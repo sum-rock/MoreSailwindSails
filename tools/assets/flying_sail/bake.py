@@ -22,7 +22,11 @@ def bake(*, data, cut="A"):
             for frame, points in data["Poses"]
         },
         arrays=(
-            ("Vertices", "Vector3", [vector(p, "Vector3") for p in data["Vertices"]]),
+            (
+                "Corners",
+                "Vector3",
+                [vector(data["Vertices"][i], "Vector3") for i in (0, 24, 800, 824)],
+            ),
             ("UV", "Vector2", [vector(p, "Vector2") for p in data["UV"]]),
             ("Triangles", "int", data["Triangles"]),
         ),

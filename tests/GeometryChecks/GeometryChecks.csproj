@@ -207,14 +207,6 @@
       Link="FishermansFlyingSail/FishermansFlyingSailMastInstallationGeometry.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailBillow.cs"
-      Link="FishermansFlyingSail/FishermansFlyingSailBillow.cs"
-    />
-    <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailTension.cs"
-      Link="FishermansFlyingSail/FishermansFlyingSailTension.cs"
-    />
-    <Compile
       Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailAerodynamics.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailAerodynamics.cs"
     />

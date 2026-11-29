@@ -15,44 +15,24 @@ internal static class AerodynamicChecks
             Vector3 World(Vector3 point) => new Vector3(0, point.x, point.z + width);
             var foreHead = World(cut[0]);
             var foreTack = World(cut[2]);
-            var aftHead = FishermansFlyingSailFrameGeometry.UpperHead(
+            var aftHead = FishermansFlyingSailFrameGeometry.RotateAroundMast(
                 World(cut[1]),
-                FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                    World(cut[1]),
-                    foreHead,
-                    Vector3.up,
-                    trim
-                ),
                 foreHead,
-                Vector3.up,
-                1
-            );
-            var requestedClew = FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                World(cut[3]),
-                Vector3.zero,
                 Vector3.up,
                 trim
             );
-            var leech = new Vector3[FishermansFlyingSailGeometry.Rows + 1];
-            Check(
-                FishermansFlyingSailTension.Fit(
-                    requestedClew,
-                    aftHead,
-                    foreTack,
-                    Vector3.zero,
-                    (cut[1] - cut[3]).magnitude,
-                    (World(cut[3]) - foreTack).magnitude,
-                    1,
-                    leech
-                ),
-                "Aerodynamic fixture must preserve both cloth edges."
+            var clew = FishermansFlyingSailFrameGeometry.RotateAroundMast(
+                World(cut[3]),
+                foreHead,
+                Vector3.up,
+                trim
             );
             Check(
                 FishermansFlyingSailAerodynamics.TryFrame(
                     foreHead,
                     foreTack,
                     aftHead,
-                    leech[0],
+                    clew,
                     out var frame
                 ),
                 "A deployed sail must have a usable wind frame."
@@ -123,7 +103,7 @@ internal static class AerodynamicChecks
                     Move(foreHead),
                     Move(foreTack),
                     Move(aftHead),
-                    Move(leech[0]),
+                    Move(clew),
                     out var moved
                 ),
                 "Rake, heel and scaling must preserve a valid frame."
@@ -142,25 +122,8 @@ internal static class AerodynamicChecks
             ),
             "An uninitialized sail must use the guarded fallback."
         );
-        for (int col = 0; col <= FishermansFlyingSailGeometry.Columns; col++)
-        for (int row = 0; row <= FishermansFlyingSailGeometry.Rows; row++)
-        {
-            float travel = FishermansFlyingSailBillow.ClothTravel(
-                1,
-                (float)col / FishermansFlyingSailGeometry.Columns,
-                (float)row / FishermansFlyingSailGeometry.Rows
-            );
-            Check(
-                travel >= -1e-6f && travel <= 0.28f,
-                "Cloth travel must stay bounded rather than restoring the crumpling allowance."
-            );
-        }
-        Check(
-            FishermansFlyingSailBillow.ClothTravel(1, 1, 0.5f) <= 0.061f,
-            "The free leech must have bounded movement around its fitted outline."
-        );
         Console.WriteLine(
-            "PASS: reproduced donor-axis zero-force bug, corrected wind capture, forward force on both tacks, native luff/furl/shadow behavior, posed centroid and bounded cloth travel."
+            "PASS: reproduced donor-axis zero-force bug, corrected wind capture, forward force on both tacks, native luff/furl/shadow behavior, and posed centroid."
         );
     }
 

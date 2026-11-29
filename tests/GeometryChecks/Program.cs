@@ -34,10 +34,7 @@ internal static class Program
         KnotChecks.Run();
         TravelChecks.Run();
         MastInstallationChecks.Run();
-        BillowChecks.Run();
-        ShapingChecks.Run();
         AerodynamicChecks.Run();
-        MeshChecks.Run();
         BakedMeshChecks.Run();
         FishermansStaysail.MkA.CutChecks.Run();
         FishermansStaysail.BakedMeshChecks.Run();

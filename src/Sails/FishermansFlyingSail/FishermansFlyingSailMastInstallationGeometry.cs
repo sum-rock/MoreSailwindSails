@@ -77,22 +77,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             return end > start;
         }
 
-        internal static float HoistAmount(float unroll) =>
-            Math.Max(0, Math.Min(1, (unroll - 0.02f) / 0.96f));
-
-        internal static float HoistScale(float unroll) => 0.015f + 0.985f * HoistAmount(unroll);
-
-        internal static Vector3 HoistCorner(
-            Vector3 corner,
-            Vector3 foreHead,
-            Vector3 deck,
-            float unroll
-        )
-        {
-            var gathered = deck + (corner - foreHead) * 0.015f;
-            return Vector3.Lerp(gathered, corner, HoistAmount(unroll));
-        }
-
         private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
     }
 }
