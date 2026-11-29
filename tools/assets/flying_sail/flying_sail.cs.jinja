@@ -10,6 +10,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
         internal static FishermansFlyingSailMeshData Create() =>
             new FishermansFlyingSailMeshData
             {
+                WindCenter = {{ center }},
+                WindRotation = {{ rotation }},
             {% for name, kind, values in arrays %}
                 {{ name }} = new {{ kind }}[]
                 {

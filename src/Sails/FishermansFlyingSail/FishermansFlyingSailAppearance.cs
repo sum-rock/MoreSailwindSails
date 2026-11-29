@@ -15,7 +15,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             var material = sail.cloth.GetComponent<SkinnedMeshRenderer>().sharedMaterial;
             // Native recoloring obtains Renderer.material, isolating this from the donor.
             material.mainTexture = Texture2D.whiteTexture;
-            rig.ReefedRenderer.sharedMaterial = material;
+            rig.AnimatedRenderer.sharedMaterial = material;
             rig.FurledColorReference.sharedMaterial = material;
         }
     }

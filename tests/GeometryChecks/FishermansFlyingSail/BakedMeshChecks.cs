@@ -10,6 +10,30 @@ internal static class BakedMeshChecks
 {
     internal static void Run()
     {
+        var sheet = FishermansFlyingSailBakedMesh.CreateSheet();
+        var inside = FishermansFlyingSailBakedMesh.CreateReefIn();
+        var outside = FishermansFlyingSailBakedMesh.CreateReefOut();
+        var surface = new Vector3[825];
+        for (int sample = 0; sample < sheet.Length; sample++)
+        {
+            float fraction = (float)sample / (sheet.Length - 1);
+            FishermansFlyingSailAnimation.Pose(surface, 1, fraction, 1, 1);
+            for (int i = 0; i < surface.Length; i++)
+                Near((surface[i] - sheet[sample][i]).magnitude, 1e-5f, "deployed sheet pose");
+            if (sample == 0)
+                continue;
+            FishermansFlyingSailAnimation.Pose(surface, 1 - fraction, 0.5f, -1, 2);
+            for (int i = 0; i < surface.Length; i++)
+            {
+                var expected = inside[sample][i] + outside[sample][i];
+                expected.y *= -1;
+                Near(
+                    (surface[i] - expected).magnitude,
+                    1e-5f,
+                    "blended reef pose on opposite tack"
+                );
+            }
+        }
         var baked = FishermansFlyingSailBakedMesh.Create();
         if (
             baked.Vertices.Length != 825

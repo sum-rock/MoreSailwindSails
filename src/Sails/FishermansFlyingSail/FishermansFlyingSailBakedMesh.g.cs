@@ -10,6 +10,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
         internal static FishermansFlyingSailMeshData Create() =>
             new FishermansFlyingSailMeshData
             {
+                WindCenter = new Vector3(-0.999999642f, 0f, -0.474383652f),
+                WindRotation = new Quaternion(0.707106769f, 0f, 0.707106769f, 0f),
                 Vertices = new Vector3[]
                 {
                     new Vector3(0f, 0f, -1f),

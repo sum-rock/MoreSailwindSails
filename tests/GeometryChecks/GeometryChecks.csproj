@@ -189,6 +189,7 @@
       Include="../../src/Compatibility/FishermanOrderText.cs"
       Link="Compatibility/FishermanOrderText.cs"
     />
+    <Compile Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailAnimation.cs" />
     <Compile
       Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailGeometry.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailGeometry.cs"

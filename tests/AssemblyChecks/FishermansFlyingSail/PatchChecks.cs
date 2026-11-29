@@ -119,29 +119,24 @@ internal static class PatchChecks
         }
         Console.WriteLine("PASS: installed sail callbacks retain their initialized cloth mesh.");
 
-        var shapeUpdate = rigType.GetMethod(
-            "UpdateShapeBones",
+        var pose = rigType.GetMethod(
+            "PoseAnimation",
             BindingFlags.Instance | BindingFlags.NonPublic
         );
-        if (shapeUpdate == null)
-            throw new Exception("Missing bone-driven billow update.");
-        foreach (var called in CalledMethods(shapeUpdate))
-            if (
-                called.DeclaringType.FullName == "UnityEngine.Cloth"
-                || called.Name
-                    is "set_sharedMesh"
-                        or "set_bones"
-                        or "set_bindposes"
-                        or "set_localScale"
-                        or "set_localRotation"
-                        or "set_enabled"
+        var poseCalls = CalledMethods(pose).ToArray();
+        if (
+            !poseCalls.Any(m =>
+                m.DeclaringType.Name == "FishermansFlyingSailAnimation" && m.Name == "Pose"
             )
-                throw new Exception(
-                    "Billow must move existing bones without resetting or replacing cloth or reflecting transforms."
-                );
-        Console.WriteLine(
-            "PASS: billow update only moves existing shaping transforms; cloth lifecycle and transform scales remain untouched."
-        );
+            || !poseCalls.Any(m => m.DeclaringType.Name == "Mesh" && m.Name == "set_vertices")
+            || !poseCalls.Any(m =>
+                m.DeclaringType.Name == "Transform" && m.Name == "set_localPosition"
+            )
+            || assembly.GetType(family + "Patches.FishermansFlyingSailWindFramePatch") != null
+        )
+            throw new Exception(
+                "Flying sail requires authored mesh playback, posed rope attachments and a fixed wind sensor."
+            );
 
         var tiesType = assembly.GetType(
             "MoreSailwindSails.Sails.FishermansFlyingSail.FishermansFlyingSailLuffTies"

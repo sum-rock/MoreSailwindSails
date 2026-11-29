@@ -96,8 +96,9 @@ internal static class SheetVisualChecks
             throw new Exception("Both line and optional ClothRope visuals must be suppressed.");
         var lateCalls = CalledMethods(rig.GetMethod("LateUpdate", methods)).ToList();
         if (
-            lateCalls.FindIndex(m => m.DeclaringType == route && m.Name == "Draw")
-            <= lateCalls.FindIndex(m => m.Name == "UpdateShapeBones")
+            !lateCalls.Any(m => m.Name == "PoseAnimation")
+            || lateCalls.FindIndex(m => m.DeclaringType == route && m.Name == "Draw")
+                <= lateCalls.FindIndex(m => m.Name == "PoseAnimation")
         )
             throw new Exception("Rope drawing must follow the final sail pose.");
         var routeDraw = CalledMethods(route.GetMethod("Draw", methods)).ToArray();

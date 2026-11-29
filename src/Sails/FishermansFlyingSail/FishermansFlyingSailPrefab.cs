@@ -82,7 +82,10 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 mesh.vertices = geometry.Vertices;
                 mesh.triangles = geometry.Triangles;
                 mesh.uv = geometry.UV;
-                mesh.boneWeights = geometry.Weights;
+                var weights = new BoneWeight[mesh.vertexCount];
+                for (int i = 0; i < weights.Length; i++)
+                    weights[i].weight0 = 1;
+                mesh.boneWeights = weights;
                 mesh.RecalculateNormals();
                 mesh.RecalculateTangents();
                 mesh.RecalculateBounds();

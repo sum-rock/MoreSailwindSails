@@ -14,6 +14,8 @@ def bake(*, data, cut="A"):
 
     return render(
         template=Path(__file__).with_name("flying_sail.cs.jinja"),
+        center=vector(data["Center"], "Vector3"),
+        rotation=vector(data["WindRotation"], "Quaternion"),
         channels=CHANNELS,
         poses={
             frame: [vector(p, "Vector3") for p in points]

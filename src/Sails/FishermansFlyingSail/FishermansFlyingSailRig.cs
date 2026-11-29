@@ -1,5 +1,6 @@
 using System;
 using MoreSailwindSails.Controls;
+using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
 
@@ -30,7 +31,20 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
         public Vector3[] Corners;
         public Transform SheetAttachment;
         public Transform[] HalyardAttachments;
-        public SkinnedMeshRenderer ReefedRenderer;
+        public MeshRenderer AnimatedRenderer;
+        public MeshFilter AnimatedFilter;
+
+        [SerializeField]
+        private SkinnedMeshRenderer nativeRenderer;
+
+        [SerializeField]
+        private Audio.SailFlutterAudio flutterAudio;
+        private FishermansStaysailFlutter flutter;
+        private float flutterStrength;
+        private Mesh instanceMesh;
+        private FishermansStaysailFixedHead tack;
+        private Vector3[] vertices;
+        private static readonly int[] CornerIndices = { 0, 24, 800, 824 };
         public MeshRenderer FurledColorReference;
         public Transform FlyingFrame;
         public Vector3 OriginalHingeAxis;
@@ -48,15 +62,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             && Sail.transform.parent == lastMount.transform
                 ? fittedSheetSpan
                 : null;
-        private float clothLoad;
-        private float camber = 1;
-        private int camberSide = 1;
-        private bool tensionWarning;
-        private readonly Vector3[] leechPoints = new Vector3[FishermansFlyingSailGeometry.Rows + 1];
-        private int lastRenderState = -1;
         private FishermansFlyingSailRigging rigging;
         private Mast lastMount;
-        private bool refreshRequested;
         private bool bindingDirty = true;
         private bool boundToMast;
         private Vector3 pivot;
@@ -71,8 +78,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
         private void OnEnable() => bindingDirty = true;
 
         private void FixedUpdate() => RefreshFlyingFrame();
-
-        internal void RefreshCloth() => refreshRequested = true;
 
         internal static void Configure(
             Sail sail,
@@ -101,6 +106,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
 
             var rig = sail.gameObject.AddComponent<FishermansFlyingSailRig>();
             rig.Sail = sail;
+            rig.nativeRenderer = renderer;
+            rig.flutterAudio = Audio.SailFlutterAudio.Configure(sail: sail);
             rig.Corners = data.Corners;
             var originalHinge = sail.GetComponent<HingeJoint>();
             rig.OriginalHingeAxis = originalHinge.axis;
@@ -109,15 +116,13 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             rig.FlyingFrame = new GameObject("FishermansFlyingSail mast pivot frame").transform;
             rig.FlyingFrame.SetParent(sail.transform, false);
             scaleRoot.SetParent(rig.FlyingFrame, false);
-            rig.Bones = new Transform[data.BonePositions.Length];
-            var poses = new Matrix4x4[rig.Bones.Length];
+            rig.Bones = new Transform[data.Corners.Length];
             for (int i = 0; i < rig.Bones.Length; i++)
             {
                 var bone = new GameObject("FishermansFlyingSail corner " + i).transform;
                 bone.SetParent(cloth.transform, false);
-                bone.localPosition = data.BonePositions[i];
+                bone.localPosition = data.Corners[i];
                 rig.Bones[i] = bone;
-                poses[i] = bone.worldToLocalMatrix * cloth.transform.localToWorldMatrix;
             }
             // RopeEffect.LookAt rotates both endpoint transforms. Never give
             // it a skin bone directly: use independent leaves beneath the bones.
@@ -128,55 +133,20 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 attachment.SetParent(rig.Bones[i], false);
                 rig.HalyardAttachments[i] = attachment;
             }
-            mesh.bindposes = poses;
-            // The donor Cloth contains serialized simulation data for a different
-            // topology. Recreate only that component on the inactive clone, after
-            // saving its physical settings; WindCloth resolves it in Awake later.
-            var clothObject = cloth.gameObject;
-            float damping = cloth.damping,
-                friction = cloth.friction;
-            bool gravity = cloth.useGravity;
-            cloth.enabled = false;
-            UnityEngine.Object.DestroyImmediate(cloth);
-
-            renderer.sharedMesh = mesh;
-            renderer.bones = rig.Bones;
-            renderer.rootBone = clothObject.transform;
-            renderer.quality = SkinQuality.Bone4;
-            renderer.localBounds = new Bounds(
-                mesh.bounds.center,
-                new Vector3(
-                    mesh.bounds.size.x + width * 0.25f,
-                    mesh.bounds.size.x * 2.25f,
-                    width * 1.25f
-                )
-            );
-            renderer.updateWhenOffscreen = true;
-            cloth = clothObject.AddComponent<Cloth>();
-            cloth.enabled = false;
-            sail.cloth = cloth;
-            cloth.bendingStiffness = 0.15f;
-            cloth.stretchingStiffness = 0.99f;
-            cloth.damping = damping;
-            cloth.friction = friction;
-            cloth.useGravity = gravity;
-            cloth.worldVelocityScale = 0;
-            cloth.worldAccelerationScale = 0;
-            cloth.clothSolverFrequency = 120;
-            cloth.coefficients = data.Constraints;
-            if (cloth.coefficients.Length != mesh.vertexCount)
-                throw new InvalidOperationException(
-                    "The new Cloth does not match the trapezoid vertex count."
-                );
-            cloth.enabled = true;
-            var wind = clothObject.GetComponent<WindCloth>();
+            // Native sizing and color APIs retain their disabled Cloth renderer.
+            var wind = cloth.GetComponent<WindCloth>();
             if (wind)
-            {
-                // Keep the donor's serialized wind response (5 on the brig
-                // jib). The previous 0.6 override let gravity dominate it.
-                wind.minClothDamping = 0.08f;
-                wind.maxClothDamping = 0.45f;
-            }
+                wind.enabled = false;
+            cloth.enabled = false;
+            var clothObject = cloth.gameObject;
+            UnityEngine.Object.DestroyImmediate(cloth);
+            mesh.bindposes = new[] { Matrix4x4.identity };
+            renderer.sharedMesh = mesh;
+            renderer.bones = new[] { clothObject.transform };
+            renderer.rootBone = clothObject.transform;
+            renderer.enabled = false;
+            sail.cloth = clothObject.AddComponent<Cloth>();
+            sail.cloth.enabled = false;
 
             var connections = sail.GetComponent<SailConnections>();
             var left = connections.angleControllerLeft.GetComponent<RopeEffect>();
@@ -192,12 +162,13 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 throw new InvalidOperationException("Expected a shared brig jib sheet attachment.");
             rig.SheetAttachment.SetParent(rig.Bones[3], false);
             rig.SheetAttachment.localPosition = Vector3.zero;
+            // Keep the donor audio within two parents of Sail. The authored sensor
+            // follows the installed scale and the native hinge independently.
+            sail.windcenter.SetParent(rig.FlyingFrame, false);
+            sail.windcenter = new GameObject("FishermansFlyingSail wind center").transform;
             sail.windcenter.SetParent(scaleRoot, false);
-            sail.windcenter.localPosition = data.Center;
-            // The donor windcenter also carries SailFlapAudio, whose Awake only
-            // searches two parents up for Sail. Keep its initial world pose;
-            // RefreshAerodynamics supplies the posed center after scaling/hoisting.
-            sail.windcenter.SetParent(rig.FlyingFrame, true);
+            sail.windcenter.localPosition = data.WindCenter * width;
+            sail.windcenter.localRotation = data.WindRotation;
             connections.colChecker.transform.SetParent(scaleRoot, false);
             ConfigureCollision(connections.colChecker, width);
             foreach (var visual in scaleRoot.GetComponentsInChildren<MeshRenderer>(true))
@@ -224,16 +195,13 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     );
                 }
             }
-            var reefed = new GameObject("FishermansFlyingSail reefing cloth");
-            reefed.transform.SetParent(scaleRoot, false);
-            rig.ReefedRenderer = reefed.AddComponent<SkinnedMeshRenderer>();
-            rig.ReefedRenderer.sharedMesh = mesh;
-            rig.ReefedRenderer.bones = rig.Bones;
-            rig.ReefedRenderer.rootBone = cloth.transform;
-            rig.ReefedRenderer.quality = SkinQuality.Bone4;
-            rig.ReefedRenderer.localBounds = renderer.localBounds;
-            rig.ReefedRenderer.sharedMaterials = renderer.sharedMaterials;
-            rig.ReefedRenderer.enabled = false;
+            var surface = new GameObject("FishermansFlyingSail animated cloth");
+            surface.transform.SetParent(clothObject.transform, false);
+            rig.AnimatedFilter = surface.AddComponent<MeshFilter>();
+            rig.AnimatedFilter.sharedMesh = mesh;
+            rig.AnimatedRenderer = surface.AddComponent<MeshRenderer>();
+            rig.AnimatedRenderer.sharedMaterials = renderer.sharedMaterials;
+            rig.AnimatedRenderer.enabled = false;
             var furled = new GameObject("FishermansFlyingSail furled color reference");
             furled.transform.SetParent(scaleRoot, false);
             rig.FurledColorReference = furled.AddComponent<MeshRenderer>();
@@ -294,12 +262,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 )
             )
             {
-                if (
-                    !Sail
-                    || !FlyingFrame
-                    || Bones == null
-                    || Bones.Length != FishermansFlyingSailGeometry.BoneCount
-                )
+                if (!Sail || !FlyingFrame || Bones == null || Bones.Length != 4)
                     return false;
                 var mount = Sail.transform.parent
                     ? Sail.transform.parent.GetComponent<Mast>()
@@ -317,7 +280,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                         originalHinge.axis = OriginalHingeAxis;
                         originalHinge.anchor = OriginalHingeAnchor;
                         originalHinge.autoConfigureConnectedAnchor = OriginalAutoAnchor;
-                        refreshRequested = true;
                     }
                     boundToMast = false;
                     bindingDirty = true;
@@ -375,23 +337,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                         body.rotation = mount.transform.rotation;
                     body.position = forePoint - body.rotation * nextPivot;
                     RefreshCollisionStrips();
-                    RefreshClothTravel();
-                    // Hoisting can start well below the fully set panel's original
-                    // bounds, especially after fitting a smaller sail high on a mast.
-                    var clothRenderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
-                    var bounds = clothRenderer.sharedMesh.bounds;
-                    bounds.Encapsulate(
-                        Sail.cloth.transform.InverseTransformPoint(rigging.DeckPoint)
-                    );
-                    bounds.Expand(
-                        new Vector3(
-                            -Corners[0].z * 0.3f,
-                            -Corners[0].z * 2.5f,
-                            -Corners[0].z * 0.4f
-                        )
-                    );
-                    clothRenderer.localBounds = bounds;
-                    ReefedRenderer.localBounds = bounds;
                     hinge.autoConfigureConnectedAnchor = false;
                     hinge.connectedBody = mount.shipRigidbody;
                     hinge.axis = nextAxis;
@@ -423,7 +368,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     );
                     boundToMast = true;
                     bindingDirty = false;
-                    refreshRequested = true;
                 }
                 return true;
             }
@@ -447,44 +391,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 boxes[i].center = center;
                 boxes[i].size = size;
             }
-        }
-
-        private void ClothScales(out float minimum, out float maximum)
-        {
-            var scale = Sail.cloth.transform.lossyScale;
-            minimum = Mathf.Max(
-                0.0001f,
-                Mathf.Min(Mathf.Abs(scale.x), Mathf.Min(Mathf.Abs(scale.y), Mathf.Abs(scale.z)))
-            );
-            maximum = Mathf.Max(
-                minimum,
-                Mathf.Max(Mathf.Abs(scale.x), Mathf.Max(Mathf.Abs(scale.y), Mathf.Abs(scale.z)))
-            );
-        }
-
-        // Only fitting/scaling updates coefficients; tacks move existing bones.
-        private void RefreshClothTravel()
-        {
-            ClothScales(out var minimum, out var maximum);
-            var coefficients = Sail.cloth.coefficients;
-            for (int row = 0; row <= FishermansFlyingSailGeometry.Rows; row++)
-            for (int col = 0; col <= FishermansFlyingSailGeometry.Columns; col++)
-            {
-                bool pinned =
-                    (row == 0 || row == FishermansFlyingSailGeometry.Rows)
-                    && (col == 0 || col == FishermansFlyingSailGeometry.Columns);
-                coefficients[row * (FishermansFlyingSailGeometry.Columns + 1) + col].maxDistance =
-                    pinned
-                        ? 0
-                        : FishermansFlyingSailBillow.ClothTravel(
-                            -Corners[0].z,
-                            (float)col / FishermansFlyingSailGeometry.Columns,
-                            (float)row / FishermansFlyingSailGeometry.Rows,
-                            minimum,
-                            maximum
-                        );
-            }
-            Sail.cloth.coefficients = coefficients;
         }
 
         internal bool PositionCollisionChecker(
@@ -519,96 +425,112 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             return true;
         }
 
-        internal bool RefreshAerodynamics()
+        private void PoseAnimation()
         {
-            using (
-                PerformanceProfile.Measure(
-                    target: ProfileTarget.Aerodynamics,
-                    family: ProfileFamily.FlyingSail
-                )
-            )
+            if (!instanceMesh)
             {
-                if (!Sail || !Sail.windcenter || Bones == null || Bones.Length < 4)
-                    return false;
-                if (
-                    !FishermansFlyingSailAerodynamics.TryFrame(
-                        Bones[0].position,
-                        Bones[2].position,
-                        Bones[1].position,
-                        Bones[3].position,
-                        out var frame
-                    )
-                )
-                    return false;
-                Sail.windcenter.SetPositionAndRotation(
-                    frame.Center,
-                    Quaternion.LookRotation(frame.MastAxis, frame.Normal)
-                );
-                return true;
+                instanceMesh = AnimatedFilter.mesh;
+                instanceMesh.MarkDynamic();
+                flutter = new FishermansStaysailFlutter(width: -Corners[0].z);
+                vertices = new Vector3[instanceMesh.vertexCount];
             }
+            var cloth = Sail.cloth.transform;
+            var scale = cloth.parent;
+            rigging.LuffSailFrame(out var head, out var axis);
+            var aft = rigging.AftReference - head;
+            var angle = FishermansStaysailTravel.SignedAngle(
+                neutral: aft,
+                current: cloth.forward,
+                mastAxis: axis
+            );
+            var ease = FishermansStaysailAnimation.SheetEase(
+                angle: angle,
+                minimum: Sail.minAngle,
+                maximum: Sail.maxAngle
+            );
+            tack.Update(
+                wind: Sail.apparentWind,
+                mastAxis: axis,
+                aftDirection: aft,
+                seconds: Time.deltaTime
+            );
+            // The clips include sheet rotation. Place them in the mast's neutral
+            // frame so the native hinge cannot rotate the rendered sail a second time.
+            var origin = new Vector3(0, 0, Sail.GetCurrentInstallHeight() - lastMount.mastHeight);
+            var toLocal =
+                cloth.worldToLocalMatrix
+                * lastMount.transform.localToWorldMatrix
+                * Matrix4x4.TRS(
+                    origin + FlyingFrame.localPosition,
+                    FlyingFrame.localRotation,
+                    Vector3.one
+                )
+                * Matrix4x4.TRS(scale.localPosition, scale.localRotation, scale.localScale);
+            FishermansFlyingSailAnimation.Pose(
+                vertices: vertices,
+                deployment: Sail.currentUnroll,
+                ease: ease,
+                side: -tack.Side,
+                width: -Corners[0].z
+            );
+            for (int i = 0; i < Bones.Length; i++)
+                Bones[i].localPosition = toLocal.MultiplyPoint3x4(vertices[CornerIndices[i]]);
+            var waves = FlutterWaves();
+            for (int i = 0; i < vertices.Length; i++)
+                vertices[i] = toLocal.MultiplyPoint3x4(
+                    flutter.VisualVertex(authored: vertices[i], index: i, waves: waves)
+                );
+            instanceMesh.vertices = vertices;
+            instanceMesh.RecalculateNormals();
+            instanceMesh.RecalculateBounds();
         }
 
-        private void UpdateShapeBones(bool supported)
+        private Vector4 FlutterWaves()
         {
-            var normal = FishermansFlyingSailBillow.CamberNormal(
-                Bones[0].localPosition,
-                Bones[2].localPosition,
-                Bones[1].localPosition,
-                Bones[3].localPosition
+            bool sailing =
+                GameState.playing
+                && !GameState.currentShipyard
+                && !GameState.currentlyLoading
+                && !GameState.shipyardUpdatingOrder
+                && !(Sail.damage && Sail.damage.sunk);
+            flutterStrength = sailing
+                ? FishermansStaysailFlutter.SmoothStrength(
+                    current: flutterStrength,
+                    target: FishermansStaysailFlutter.Strength(
+                        capturedWind: Sail.GetCapturedWindFraction(),
+                        windSpeed: Sail.apparentWind.magnitude,
+                        shadow: Sail.GetCurrentShadowMult()
+                    ),
+                    seconds: Time.deltaTime
+                )
+                : 0;
+            float deployment = FishermansStaysailFlutter.Deployment(unroll: Sail.currentUnroll);
+            flutterAudio.SetFlutter(
+                strength: flutterStrength,
+                deployment: deployment,
+                supported: sailing
             );
-            var flow = Sail.cloth.transform.InverseTransformDirection(Sail.apparentWind);
-            camberSide = FishermansFlyingSailBillow.CamberSide(
-                camberSide,
-                Vector3.Dot(flow, normal) * Sail.GetCurrentShadowMult()
+            return FishermansStaysailFlutter.Waves(
+                time: Time.time,
+                phase: (GetInstanceID() & 0xffff) * 0.01f,
+                strength: flutterStrength * deployment
             );
-            camber = FishermansFlyingSailBillow.SmoothLoad(camber, camberSide, Time.deltaTime);
-            float deployedCamber =
-                camber * FishermansFlyingSailBillow.Deployment(Sail.currentUnroll);
-            var mastward = Vector3.back;
-            float minimumScale = 1;
-            if (supported)
-            {
-                rigging.LuffSailFrame(out var luffPoint, out var axis);
-                var aft = FishermansFlyingSailFrameGeometry.AftDirection(
-                    luffPoint,
-                    axis,
-                    rigging.AftReference
-                );
-                ClothScales(out minimumScale, out _);
-                // Never ask for more luff arc length than the scaled rest mesh
-                // contains, and never scale the inward arch beyond nine inches.
-                mastward = Sail.cloth.transform.InverseTransformVector(-aft);
-            }
-            for (int row = 0; row <= FishermansFlyingSailGeometry.Rows; row++)
-            {
-                float v = (float)row / FishermansFlyingSailGeometry.Rows;
-                var fore = Vector3.Lerp(Bones[0].localPosition, Bones[2].localPosition, v);
-                var aft = Bones[FishermansFlyingSailGeometry.LeechBone(row)].localPosition;
-                for (int column = 0; column < FishermansFlyingSailGeometry.ShapeColumns; column++)
-                {
-                    int bone = FishermansFlyingSailGeometry.ShapeBone(row, column);
-                    if (bone == 0 || bone == 2)
-                        continue;
-                    Bones[bone].localPosition = FishermansFlyingSailBillow.ShapePoint(
-                        fore,
-                        aft,
-                        normal,
-                        -Corners[0].z,
-                        (float)column / FishermansFlyingSailGeometry.ShapeColumns,
-                        v,
-                        deployedCamber,
-                        mastward,
-                        FishermansFlyingSailBillow.Deployment(Sail.currentUnroll),
-                        minimumScale
-                    );
-                }
-            }
+        }
+
+        private void OnDestroy()
+        {
+            if (instanceMesh)
+                UnityEngine.Object.Destroy(instanceMesh);
         }
 
         private void OnDisable()
         {
             fittedSheetSpan = null;
             bindingDirty = true;
+            if (flutterAudio)
+                flutterAudio.Silence();
+            if (AnimatedRenderer)
+                AnimatedRenderer.enabled = false;
             if (SupportLine)
                 SupportLine.Hide();
         }
@@ -622,11 +544,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 )
             )
             {
-                if (
-                    !Sail
-                    || Bones == null
-                    || Bones.Length != FishermansFlyingSailGeometry.BoneCount
-                )
+                if (!Sail || Bones == null || Bones.Length != 4)
                     return;
                 bool supported = RefreshFlyingFrame();
                 if (Shadow)
@@ -636,130 +554,19 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     Shadow.localRotation = scale.localRotation;
                     Shadow.localScale = scale.localScale;
                 }
-                int state;
-                using (PerformanceProfile.Measure(target: ProfileTarget.Shape))
+                bool struck = Sail.currentUnroll <= 0.02f;
+                if (supported)
                 {
-                    float targetLoad = !supported
-                        ? 0
-                        : Sail.cloth.transform.InverseTransformDirection(Sail.apparentWind).y
-                            / 8f
-                            * Sail.GetCurrentShadowMult();
-                    clothLoad = FishermansFlyingSailBillow.SmoothLoad(
-                        clothLoad,
-                        targetLoad,
-                        Time.deltaTime
-                    );
-                    var deck = supported
-                        ? Sail.cloth.transform.InverseTransformPoint(rigging.DeckPoint)
-                        : Corners[2];
-                    for (int i = 0; i < Corners.Length; i++)
-                        Bones[i].localPosition =
-                            FishermansFlyingSailMastInstallationGeometry.HoistCorner(
-                                Corners[i],
-                                Corners[0],
-                                deck,
-                                Sail.currentUnroll
-                            );
-
-                    state = FishermansFlyingSailGeometry.RenderState(Sail.currentUnroll);
-                    for (int row = 1; row < FishermansFlyingSailGeometry.Rows; row++)
-                        Bones[FishermansFlyingSailGeometry.LeechBone(row)].localPosition =
-                            Vector3.Lerp(
-                                Bones[1].localPosition,
-                                Bones[3].localPosition,
-                                (float)row / FishermansFlyingSailGeometry.Rows
-                            );
-                    if (supported)
-                    {
-                        var scaleRoot = Sail.cloth.transform.parent;
-                        var origin = new Vector3(
-                            0,
-                            0,
-                            Sail.GetCurrentInstallHeight() - lastMount.mastHeight
-                        );
-                        var neutralHead = lastMount.transform.TransformPoint(
-                            origin
-                                + FlyingFrame.localPosition
-                                + FlyingFrame.localRotation
-                                    * (
-                                        scaleRoot.localPosition
-                                        + scaleRoot.localRotation
-                                            * Vector3.Scale(
-                                                FishermansFlyingSailMastInstallationGeometry.HoistCorner(
-                                                    Corners[1],
-                                                    Corners[0],
-                                                    deck,
-                                                    Sail.currentUnroll
-                                                ),
-                                                scaleRoot.localScale
-                                            )
-                                    )
-                        );
-                        var clothTransform = Sail.cloth.transform;
-                        rigging.LuffSailFrame(out var forePoint, out var mastAxis);
-                        var head = FishermansFlyingSailFrameGeometry.UpperHead(
-                            neutralHead,
-                            clothTransform.TransformPoint(Corners[1]),
-                            clothTransform.TransformPoint(Bones[0].localPosition),
-                            mastAxis,
-                            Sail.currentUnroll
-                        );
-                        var localHead = clothTransform.InverseTransformPoint(head);
-                        var normal = Vector3
-                            .Cross(mastAxis, rigging.AftReference - forePoint)
-                            .normalized;
-                        var clew = Bones[3].localPosition;
-                        var bow = FishermansFlyingSailBillow.SupportBow(
-                            clew,
-                            localHead,
-                            clothTransform.InverseTransformDirection(normal),
-                            clothTransform.InverseTransformDirection(Vector3.down),
-                            -Corners[0].z,
-                            clothLoad
-                        );
-                        var tack = Bones[2].localPosition;
-                        bool fitted = FishermansFlyingSailTension.Fit(
-                            clew,
-                            localHead,
-                            tack,
-                            bow * FishermansFlyingSailBillow.Deployment(Sail.currentUnroll),
-                            (Corners[1] - Corners[3]).magnitude
-                                * FishermansFlyingSailMastInstallationGeometry.HoistScale(
-                                    Sail.currentUnroll
-                                ),
-                            (clew - tack).magnitude,
-                            FishermansFlyingSailBillow.Deployment(Sail.currentUnroll),
-                            leechPoints
-                        );
-                        if (!fitted && !tensionWarning && state == 2)
-                        {
-                            Plugin.Log.LogWarning(
-                                "FishermansFlyingSail corner span exceeds available foot/leech lengths; check sail fit."
-                            );
-                            tensionWarning = true;
-                        }
-                        for (int row = 0; row <= FishermansFlyingSailGeometry.Rows; row++)
-                            Bones[FishermansFlyingSailGeometry.LeechBone(row)].localPosition =
-                                leechPoints[FishermansFlyingSailGeometry.Rows - row];
-                        HalyardAttachments[0].localPosition = Vector3.zero;
-                        SheetAttachment.localPosition = Vector3.zero;
-                        rigging.UpdateHalyard(HalyardAttachments, state == 0);
-                        if (state == 0)
-                            SheetAttachment.position = rigging.Pair.ForeGuide.position;
-                    }
-                    UpdateShapeBones(supported);
+                    using (PerformanceProfile.Measure(target: ProfileTarget.Shape))
+                        PoseAnimation();
+                    HalyardAttachments[0].localPosition = Vector3.zero;
+                    SheetAttachment.localPosition = Vector3.zero;
+                    rigging.UpdateHalyard(HalyardAttachments, struck);
+                    if (struck)
+                        SheetAttachment.position = rigging.Pair.ForeGuide.position;
                 }
-                RefreshAerodynamics();
-                if (refreshRequested || state != lastRenderState)
-                {
-                    // Refresh after applying our corner poses. The donor animator's
-                    // Start never runs, so its RefreshCloth must not be invoked.
-                    Sail.cloth.enabled = false;
-                    Sail.cloth.ClearTransformMotion();
-                    refreshRequested = false;
-                }
-                Sail.cloth.enabled = supported && state == 2;
-                var clothRenderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
+                else
+                    flutterAudio.Silence();
                 bool visible = supported && !GameState.currentlyLoading;
                 if (visible)
                 {
@@ -773,21 +580,18 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                             axis,
                             rigging.AftReference
                         ),
-                        state == 0
+                        struck
                     );
                 }
                 else
                     SupportLine.Hide();
-                // WindCloth writes renderer.enabled in Update; select the correct
-                // renderer here in LateUpdate so the disabled solver cannot leave
-                // stale full-size triangles visible when the sail is struck.
-                clothRenderer.enabled = visible && state == 2;
-                ReefedRenderer.sharedMaterial = clothRenderer.sharedMaterial;
-                FurledColorReference.sharedMaterial = clothRenderer.sharedMaterial;
-                ReefedRenderer.enabled = visible && state == 1;
-                // Kept only as the native ChangeSailColor/SE reference; never display it.
+                Sail.cloth.enabled = false;
+                nativeRenderer.enabled = false;
+                AnimatedRenderer.sharedMaterial = nativeRenderer.sharedMaterial;
+                // The last baked pose supplies the gathered cloth while the ropes park.
+                AnimatedRenderer.enabled = visible;
+                FurledColorReference.sharedMaterial = nativeRenderer.sharedMaterial;
                 FurledColorReference.enabled = false;
-                lastRenderState = state;
             }
         }
     }

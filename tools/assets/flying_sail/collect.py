@@ -3,7 +3,13 @@
 import bpy
 
 from tools.assets.flying_sail.authoring import CHANNELS, OBJECT_NAME
-from tools.assets.sail_grid import collect_mesh, require, sample_grid
+from tools.assets.sail_grid import (
+    COLUMNS,
+    collect_windcenter,
+    collect_mesh,
+    require,
+    sample_grid,
+)
 
 
 def collect():
@@ -16,6 +22,11 @@ def collect():
     # to the undeformed head so the mount and animation use the same space.
     height_origin = obj.data.vertices[0].co.z
     data = collect_mesh(object_name=OBJECT_NAME, height_origin=height_origin)
+    data.update(
+        collect_windcenter(
+            span=obj.data.vertices[COLUMNS].co.x, height_origin=height_origin
+        )
+    )
     poses = sample_grid(
         obj=obj,
         frames={f for _, frames in CHANNELS for f in frames},
