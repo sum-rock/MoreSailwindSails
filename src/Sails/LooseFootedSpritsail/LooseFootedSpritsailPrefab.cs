@@ -337,7 +337,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         )
         {
             controller.jibAngleMaster = rigging.AngleMaster;
-            controller.currentLength = 1;
+            // Start 20% pulled in to avoid the fully eased deployment reported with Sail Damage.
+            controller.currentLength = 0.8f;
             controller.enabled = true;
             var rope = controller.GetComponent<RopeEffect>();
             // RopeEffect rotates its endpoint to draw slack. Give each sheet its own

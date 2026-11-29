@@ -83,6 +83,33 @@ internal static class IntegrationChecks
         )
             throw new Exception("Cuts must use the shared prefab builder.");
         var register = prefab.GetMethod(name: "Register", bindingAttr: All);
+        var configureSheet = prefab.GetMethod(name: "ConfigureSheet", bindingAttr: All);
+        var sheetInstructions = Instructions(method: configureSheet).ToArray();
+        int lengthStore = Array.FindIndex(
+            array: sheetInstructions,
+            match: i =>
+                i.Code == OpCodes.Stfld
+                && i.Operand is FieldInfo f
+                && f.DeclaringType.Name == "RopeController"
+                && f.Name == "currentLength"
+        );
+        if (
+            lengthStore <= 0
+            || sheetInstructions[lengthStore - 1].Code != OpCodes.Ldc_R4
+            || !Equals(sheetInstructions[lengthStore - 1].Operand, 0.8f)
+        )
+            throw new Exception("Spritsail sheets must start 20% pulled in, not fully eased.");
+        var registerCalls = CalledMethods(method: register).ToArray();
+        if (
+            registerCalls.Count(m => m == configureSheet) != 2
+            || !registerCalls.Any(m =>
+                m.DeclaringType.Name == "LooseFootedSpritsailRigging" && m.Name == "get_Left"
+            )
+            || !registerCalls.Any(m =>
+                m.DeclaringType.Name == "LooseFootedSpritsailRigging" && m.Name == "get_Right"
+            )
+        )
+            throw new Exception("Shared spritsail registration must initialize both sheets.");
         var instructions = Instructions(method: register).ToArray();
         int inactive = Array.FindIndex(
             array: instructions,
