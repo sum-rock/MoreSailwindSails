@@ -212,8 +212,9 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
 
         private static void ConfigureCollision(ShipyardSailColChecker checker, float width)
         {
-            checker.startMinAngle = -FishermansFlyingSailTravel.MaximumAngle;
-            checker.startMaxAngle = FishermansFlyingSailTravel.MaximumAngle;
+            // The native checker sweeps whole degrees. Include the final fractional pose.
+            checker.startMaxAngle = Mathf.CeilToInt(FishermansFlyingSailTravel.MaximumAngle);
+            checker.startMinAngle = -checker.startMaxAngle;
             checker.colAngleMin = checker.startMinAngle;
             checker.colAngleMax = checker.startMaxAngle;
             // Use narrow inscribed strips rather than the old triangular clew box.
@@ -443,11 +444,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 current: cloth.forward,
                 mastAxis: axis
             );
-            var ease = FishermansStaysailAnimation.SheetEase(
-                angle: angle,
-                minimum: Sail.minAngle,
-                maximum: Sail.maxAngle
-            );
+            var ease = FishermansFlyingSailAnimation.SheetEase(angle: angle);
             tack.Update(
                 wind: Sail.apparentWind,
                 mastAxis: axis,

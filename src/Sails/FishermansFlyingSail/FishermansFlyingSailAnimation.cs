@@ -9,6 +9,36 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
         private static readonly Vector3[][] ReefIn = FishermansFlyingSailBakedMesh.CreateReefIn();
         private static readonly Vector3[][] ReefOut = FishermansFlyingSailBakedMesh.CreateReefOut();
 
+        // Measure trim at the foot, where the sheet acts on the clew.
+        // The set pose already has camber, so it defines zero hinge travel.
+        private static readonly float[] SheetAngles = MeasureSheetAngles();
+        internal static float MaximumSheetAngle => SheetAngles[SheetAngles.Length - 1];
+
+        private static float[] MeasureSheetAngles()
+        {
+            var angles = new float[Sheet.Length];
+            float initial = 0;
+            for (int i = 0; i < Sheet.Length; i++)
+            {
+                var foot = Sheet[i][824] - Sheet[i][800];
+                float heading = (float)(System.Math.Atan2(foot.y, foot.z) * 180 / System.Math.PI);
+                if (i == 0)
+                    initial = heading;
+                angles[i] = System.Math.Abs(heading - initial);
+            }
+            return angles;
+        }
+
+        internal static float SheetEase(float angle)
+        {
+            float travel = System.Math.Abs(angle);
+            for (int i = 1; i < SheetAngles.Length; i++)
+                if (travel <= SheetAngles[i])
+                    return (i - 1 + Mathf.InverseLerp(SheetAngles[i - 1], SheetAngles[i], travel))
+                        / (SheetAngles.Length - 1);
+            return 1;
+        }
+
         internal static void Pose(
             Vector3[] vertices,
             float deployment,
