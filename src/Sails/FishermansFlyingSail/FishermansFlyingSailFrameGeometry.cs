@@ -44,8 +44,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             return (aft - axis * Vector3.Dot(aft, axis)).normalized;
         }
 
-        internal static Vector3 TieAnchor(Vector3 corner, Vector3 aftDirection) =>
-            corner - aftDirection * TieLength;
+        internal static Vector3 TieAnchor(Vector3 corner, Vector3 mastSurface, Vector3 mastAxis) =>
+            mastSurface + mastAxis * Vector3.Dot(corner - mastSurface, mastAxis);
 
         internal static Vector3 ModelOffset(Vector3 pivot, Vector3 alignedHead) =>
             pivot - alignedHead;

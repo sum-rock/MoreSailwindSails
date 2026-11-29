@@ -551,7 +551,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     Shadow.localRotation = scale.localRotation;
                     Shadow.localScale = scale.localScale;
                 }
-                bool struck = Sail.currentUnroll <= 0.02f;
+                bool struck = Sail.currentUnroll <= 0f;
                 if (supported)
                 {
                     using (PerformanceProfile.Measure(target: ProfileTarget.Shape))
@@ -568,15 +568,18 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 if (visible)
                 {
                     rigging.LuffSailFrame(out var luffPoint, out var axis);
+                    var aft = FishermansFlyingSailFrameGeometry.AftDirection(
+                        luffPoint,
+                        axis,
+                        rigging.AftReference
+                    );
                     SupportLine.Draw(
                         Bones,
                         rigging.Pair.AftGuide.position,
                         rigging.Pair.ForeGuide.position,
-                        FishermansFlyingSailFrameGeometry.AftDirection(
-                            luffPoint,
-                            axis,
-                            rigging.AftReference
-                        ),
+                        aft,
+                        luffPoint - aft * FishermansFlyingSailFrameGeometry.TieLength,
+                        axis,
                         struck
                     );
                 }
@@ -585,8 +588,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 Sail.cloth.enabled = false;
                 nativeRenderer.enabled = false;
                 AnimatedRenderer.sharedMaterial = nativeRenderer.sharedMaterial;
-                // The last baked pose supplies the gathered cloth while the ropes park.
-                AnimatedRenderer.enabled = visible;
+                AnimatedRenderer.enabled = visible && !struck;
                 FurledColorReference.sharedMaterial = nativeRenderer.sharedMaterial;
                 FurledColorReference.enabled = false;
             }

@@ -79,7 +79,11 @@ internal static class FlyingSailChecks
                     );
                 foreach (int corner in new[] { 0, 2 })
                     Near(
-                        FishermansFlyingSailFrameGeometry.TieAnchor(posed[corner], aft),
+                        FishermansFlyingSailFrameGeometry.TieAnchor(
+                            posed[corner] + Vector3.Cross(axis, aft) * scale,
+                            pivot - aft * 0.4572f,
+                            axis
+                        ),
                         posed[corner] - aft * 0.4572f,
                         "Tie length at the rigged luff"
                     );

@@ -84,6 +84,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             Vector3 aftGuide,
             Vector3 foreGuide,
             Vector3 aftDirection,
+            Vector3 mastSurface,
+            Vector3 mastAxis,
             bool struck
         )
         {
@@ -94,6 +96,10 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 )
             )
             {
+                if (struck)
+                    LuffTies.Hide();
+                else
+                    LuffTies.Draw(mastSurface: mastSurface, mastAxis: mastAxis);
                 var controls = Vector3.zero;
                 float sharedSlack = 1;
                 int active = 0;
@@ -108,7 +114,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 }
                 if (active == 0)
                 {
-                    Hide();
+                    Hide(hideTies: false);
                     return;
                 }
                 controls /= active;
@@ -122,7 +128,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 float footLength = (clew - tack).magnitude;
                 if (struck)
                 {
-                    LuffTies.Hide();
                     if (Knots)
                         Knots.Hide();
                     foreach (var span in SharedSpans)
@@ -130,7 +135,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 }
                 else
                 {
-                    LuffTies.Draw(aftDirection);
                     if (Knots)
                         Knots.Draw(bones, aftGuide, controls, aftDirection);
                     DrawSpan(
@@ -230,15 +234,16 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             rope.SetVisible(visible: true);
         }
 
-        internal void Hide()
+        internal void Hide(bool hideTies = true)
         {
+            if (hideTies)
+                LuffTies.Hide();
             foreach (var sheet in UpperSheets)
                 sheet.SetVisible(visible: false);
             foreach (var sheet in LowerSheets)
                 sheet.SetVisible(visible: false);
             foreach (var span in SharedSpans)
                 span.SetVisible(visible: false);
-            LuffTies.Hide();
             if (Knots)
                 Knots.Hide();
         }
