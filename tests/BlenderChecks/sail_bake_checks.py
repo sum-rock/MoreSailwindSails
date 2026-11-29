@@ -9,6 +9,7 @@ def check(*, bake, source_path, object_name):
     assert source == source_path.read_text(encoding="utf-8"), "Stale checked-in bake"
     obj = bpy.data.objects[object_name]
     original = obj.data
+    original_modifiers = set(obj.modifiers.keys())
 
     def reject(label, edit):
         obj.data = original.copy()
@@ -24,7 +25,9 @@ def check(*, bake, source_path, object_name):
             modified = obj.data
             obj.data = original
             obj.location = (0, 0, 0)
-            obj.modifiers.clear()
+            for modifier in list(obj.modifiers):
+                if modifier.name not in original_modifiers:
+                    obj.modifiers.remove(modifier)
             bpy.context.view_layer.update()
             bpy.data.meshes.remove(modified)
 

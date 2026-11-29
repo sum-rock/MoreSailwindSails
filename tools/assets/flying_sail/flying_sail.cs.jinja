@@ -19,5 +19,21 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 },
             {% endfor %}
             };
+        {% for name, frames in channels %}
+
+        internal static Vector3[][] Create{{ name }}() =>
+            new Vector3[][]
+            {
+                {% for frame in frames %}
+                // Blender frame {{ frame }}.
+                new Vector3[]
+                {
+                    {% for point in poses[frame] %}
+                    {{ point }},
+                    {% endfor %}
+                },
+                {% endfor %}
+            };
+        {% endfor %}
     }
 }
