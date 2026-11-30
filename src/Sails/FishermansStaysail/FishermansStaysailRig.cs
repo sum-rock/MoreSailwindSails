@@ -545,12 +545,14 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         internal bool TrySheetAngle(out float angle)
         {
             angle = 0;
-            if (!boundToMast || !lastMount || rigging?.Pair == null)
+            if (!boundToMast || !lastMount || rigging?.Pair == null || !cutInitialized)
                 return false;
+            if (FishermansStaysailGeometry.IsFurled(unroll: Sail.currentUnroll))
+                return true;
             angle = Mathf.Abs(
                 FishermansStaysailTravel.SignedAngle(
                     rigging.AftReference - rigging.ForePoint,
-                    Sail.cloth.transform.forward,
+                    Bones[3].position - Bones[2].position,
                     rigging.ForeAxis
                 )
             );
@@ -583,6 +585,8 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             float side = supported ? -fixedHead.Side : 1;
             animation.Pose(deployment: Sail.currentUnroll, ease: ease, side: side);
             var clothTransform = Sail.cloth.transform;
+            // Sheet travel is already baked into these poses. Cancel the native
+            // hinge rotation once for both the rendered panel and its rope leaves.
             var toLocal = Matrix4x4.identity;
             if (supported)
             {

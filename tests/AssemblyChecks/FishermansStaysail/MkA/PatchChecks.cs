@@ -185,6 +185,13 @@ internal static class PatchChecks
             throw new Exception(
                 "Furled bundle and both rope leaves must follow the physical stay."
             );
+        if (
+            !poseCalls.Any(m => m.Name == "get_worldToLocalMatrix")
+            || !poseCalls.Any(m => m.Name == "get_localToWorldMatrix")
+        )
+            throw new Exception(
+                "The deployed cloth and peak must share the neutral frame of the baked sheet poses."
+            );
         var bundleCalls = CalledMethods(Method("FishermansStaysailReefing", "DrawBundle"))
             .ToArray();
         if (
@@ -280,7 +287,7 @@ internal static class PatchChecks
             );
         var halyard = CalledMethods(Method("FishermansStaysailRigging", "UpdateHalyard")).ToArray();
         if (
-            !halyard.Any(m => m.Name == "get_AftPoint")
+            !halyard.Any(m => m.Name == "TransformPoint")
             || halyard.Any(m => m.Name == "get_ForePoint")
             || !halyard.Any(m => m.Name == "MastAxis")
             || !halyard.Any(m => m.Name == "AttachControls")

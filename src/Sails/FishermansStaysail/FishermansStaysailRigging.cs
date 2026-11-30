@@ -14,6 +14,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         private GameObject controlsRoot;
         private Transform mastGuide,
             upperGuide;
+        private Vector3 halyardLeadLocal;
         private bool bindingDirty;
         private bool controlsDirty;
 
@@ -49,6 +50,17 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 || Pair.Aft != resolved.Aft;
             controlsDirty |= changed;
             Pair = resolved;
+            // Put the lead on the forward face of the aft spar, one shaft radius
+            // above the stay. Work in collider space to respect mast rake and scale.
+            var spar = Pair.Aft.GetComponent<CapsuleCollider>();
+            var frame = spar.transform;
+            var axis = frame.InverseTransformVector(MastAxis(Pair.Aft)).normalized;
+            var anchor = frame.InverseTransformPoint(AftPoint);
+            var center = spar.center + Vector3.Project(anchor - spar.center, axis);
+            var towardFore = Vector3
+                .ProjectOnPlane(frame.InverseTransformPoint(ForePoint) - center, axis)
+                .normalized;
+            halyardLeadLocal = center + (towardFore + axis) * spar.radius;
             bindingDirty = false;
             if (changed)
                 Plugin.Log.LogInfo(
@@ -164,7 +176,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 return;
             // These are sail-owned guides. Never hand the physical mast fitting
             // or a skin bone to RopeEffect, which rotates endpoints with LookAt.
-            upperGuide.position = AftPoint;
+            upperGuide.position = Pair.Aft.transform.TransformPoint(halyardLeadLocal);
             mastGuide.position = upperGuide.position - MastAxis(Pair.Aft) * 0.05f;
             var connections = sail.GetComponent<SailConnections>();
             var guide = connections.mastReefAttachment;
