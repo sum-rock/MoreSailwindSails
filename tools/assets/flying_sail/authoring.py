@@ -10,6 +10,6 @@ SOURCE_PATH = ROOT / "src/Sails/FishermansFlyingSail/FishermansFlyingSailBakedMe
 # Both reef channels run from set to struck, so setting plays in reverse.
 CHANNELS = (
     ("Sheet", tuple(range(100, 201, 20))),
-    ("ReefIn", tuple(range(350, 249, -20))),
-    ("ReefOut", tuple(range(400, 501, 20))),
+    ("ReefIn", tuple(range(500, 601, 20))),
+    ("ReefOut", tuple(range(250, 351, 20))),
 )
