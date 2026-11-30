@@ -9,10 +9,10 @@ internal static class TravelChecks
     {
         float limit = FishermansFlyingSailTravel.MaximumAngle;
         var poses = FishermansFlyingSailBakedMesh.CreateSheet();
-        float initial = FootHeading(poses[0]);
+        float initial = HeadHeading(poses[0]);
         for (int i = 0; i < poses.Length; i++)
         {
-            float angle = FootHeading(poses[i]) - initial;
+            float angle = HeadHeading(poses[i]) - initial;
             float fraction = (float)i / (poses.Length - 1);
             foreach (int side in new[] { -1, 1 })
                 Check(
@@ -23,7 +23,7 @@ internal static class TravelChecks
         }
         Check(
             limit > 0
-                && Math.Abs(limit - Math.Abs(FootHeading(poses[poses.Length - 1]) - initial))
+                && Math.Abs(limit - Math.Abs(HeadHeading(poses[poses.Length - 1]) - initial))
                     < 1e-5f,
             "Full travel must reach the final sheet pose."
         );
@@ -75,10 +75,10 @@ internal static class TravelChecks
         );
     }
 
-    private static float FootHeading(UnityEngine.Vector3[] pose)
+    private static float HeadHeading(UnityEngine.Vector3[] pose)
     {
-        var foot = pose[824] - pose[800];
-        return (float)(Math.Atan2(foot.y, foot.z) * 180 / Math.PI);
+        var head = pose[24] - pose[0];
+        return (float)(Math.Atan2(head.y, head.z) * 180 / Math.PI);
     }
 
     private static float Lerp(float from, float to, float t) => from + (to - from) * t;

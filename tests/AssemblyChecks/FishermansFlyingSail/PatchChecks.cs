@@ -93,6 +93,22 @@ internal static class PatchChecks
         var rigType = assembly.GetType(
             "MoreSailwindSails.Sails.FishermansFlyingSail.FishermansFlyingSailRig"
         );
+        var configure = Instructions(rigType.GetMethod("Configure", methods)).ToArray();
+        int neutralTargets = 0;
+        for (int i = 1; i < configure.Length; i++)
+            if (
+                configure[i].Code == System.Reflection.Emit.OpCodes.Stfld
+                && configure[i].Operand is FieldInfo target
+                && target.DeclaringType.Name == "RopeControllerSailAngleJib"
+                && target.Name == "closestAngle"
+                && Equals(configure[i - 1].Operand, 0f)
+            )
+                neutralTargets++;
+        if (neutralTargets != 2)
+            throw new Exception(
+                "Both sheet controllers must haul to the trim origin of frame 100."
+            );
+
         foreach (
             var method in rigType.GetMethods(
                 BindingFlags.Instance

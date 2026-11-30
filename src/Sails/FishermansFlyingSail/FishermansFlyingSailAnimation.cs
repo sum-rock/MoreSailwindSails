@@ -9,8 +9,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
         private static readonly Vector3[][] ReefIn = FishermansFlyingSailBakedMesh.CreateReefIn();
         private static readonly Vector3[][] ReefOut = FishermansFlyingSailBakedMesh.CreateReefOut();
 
-        // Measure trim at the foot, where the sheet acts on the clew.
-        // The set pose already has camber, so it defines zero hinge travel.
+        // The throat-to-peak heading measures rotation about the mast.
+        // The foot also twists as the clew moves through the baked poses.
         private static readonly float[] SheetAngles = MeasureSheetAngles();
         internal static float MaximumSheetAngle => SheetAngles[SheetAngles.Length - 1];
 
@@ -20,8 +20,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             float initial = 0;
             for (int i = 0; i < Sheet.Length; i++)
             {
-                var foot = Sheet[i][824] - Sheet[i][800];
-                float heading = (float)(System.Math.Atan2(foot.y, foot.z) * 180 / System.Math.PI);
+                var head = Sheet[i][FishermansFlyingSailGeometry.Columns] - Sheet[i][0];
+                float heading = (float)(System.Math.Atan2(head.y, head.z) * 180 / System.Math.PI);
                 if (i == 0)
                     initial = heading;
                 angles[i] = System.Math.Abs(heading - initial);

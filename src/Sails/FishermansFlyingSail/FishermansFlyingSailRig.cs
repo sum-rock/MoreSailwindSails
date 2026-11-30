@@ -149,6 +149,10 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             sail.cloth.enabled = false;
 
             var connections = sail.GetComponent<SailConnections>();
+            // A hauled sheet targets the authored sheeted-in pose on either tack.
+            // The donor jib instead closes its port/starboard sheets at +16/-16 degrees.
+            ((RopeControllerSailAngleJib)connections.angleControllerLeft).closestAngle = 0f;
+            ((RopeControllerSailAngleJib)connections.angleControllerRight).closestAngle = 0f;
             var left = connections.angleControllerLeft.GetComponent<RopeEffect>();
             var right = connections.angleControllerRight.GetComponent<RopeEffect>();
             rig.SupportLine = FishermansFlyingSailSupportLine.Create(
