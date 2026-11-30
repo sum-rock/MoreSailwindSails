@@ -11,6 +11,7 @@ internal static class SupportChecks
 {
     internal static void Run()
     {
+        CheckHalyardHeight();
         var up = Vector3.up;
         var fore = new StayShaftGeometry(new Vector3(0, 0, 7), new Vector3(0, 12, 7), 0.4f);
         var top = new StayShaftGeometry(new Vector3(0, 10, 7.3f), new Vector3(0, 16, 7.5f), 0.2f);
@@ -118,5 +119,34 @@ internal static class SupportChecks
         Console.WriteLine(
             "PASS: unregistered mast pair, topmast continuity, forestay exclusion and three fitted cuts."
         );
+    }
+
+    private static void CheckHalyardHeight()
+    {
+        foreach (var up in new[] { Vector3.up, new Vector3(0.6f, 0.8f, 0) })
+        foreach (float rake in new[] { 0f, -0.35f })
+        {
+            var axis = (up + Vector3.forward * rake).normalized;
+            var face = Vector3.ProjectOnPlane(Vector3.forward, axis).normalized * 0.3f;
+            var head = new Vector3(12, 18, -5);
+            foreach (float anchorOffset in new[] { -2f, -0.3f, -0.15f, 0f, 0.1f })
+            {
+                var lead = head + axis * (anchorOffset + 0.3f) + face;
+                var capped = FishermansStaysailFrameGeometry.CapLeadAtMasthead(
+                    lead: lead,
+                    masthead: head,
+                    mastAxis: axis * 2,
+                    boatUp: up
+                );
+                float expectedHeight = Math.Min(0, Vector3.Dot(lead - head, up));
+                if (
+                    Math.Abs(Vector3.Dot(capped - head, up) - expectedHeight) > 0.00001f
+                    || (Vector3.ProjectOnPlane(capped - head, axis) - face).magnitude > 0.00001f
+                )
+                    throw new Exception(
+                        "Halyard lead must stay on the spar face at or below masthead height."
+                    );
+            }
+        }
     }
 }

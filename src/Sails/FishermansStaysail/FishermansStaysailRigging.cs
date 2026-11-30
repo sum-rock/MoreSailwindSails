@@ -54,13 +54,28 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             // above the stay. Work in collider space to respect mast rake and scale.
             var spar = Pair.Aft.GetComponent<CapsuleCollider>();
             var frame = spar.transform;
-            var axis = frame.InverseTransformVector(MastAxis(Pair.Aft)).normalized;
+            var axis =
+                spar.direction == 0 ? Vector3.right
+                : spar.direction == 1 ? Vector3.up
+                : Vector3.forward;
+            var boatUp = Pair.Boat.transform.up;
+            if (Vector3.Dot(frame.TransformVector(axis), boatUp) < 0)
+                axis = -axis;
             var anchor = frame.InverseTransformPoint(AftPoint);
             var center = spar.center + Vector3.Project(anchor - spar.center, axis);
             var towardFore = Vector3
                 .ProjectOnPlane(frame.InverseTransformPoint(ForePoint) - center, axis)
                 .normalized;
-            halyardLeadLocal = center + (towardFore + axis) * spar.radius;
+            var lead = center + (towardFore + axis) * spar.radius;
+            var masthead = spar.center + axis * (0.5f * spar.height);
+            halyardLeadLocal = frame.InverseTransformPoint(
+                FishermansStaysailFrameGeometry.CapLeadAtMasthead(
+                    lead: frame.TransformPoint(lead),
+                    masthead: frame.TransformPoint(masthead),
+                    mastAxis: frame.TransformVector(axis),
+                    boatUp: boatUp
+                )
+            );
             bindingDirty = false;
             if (changed)
                 Plugin.Log.LogInfo(
