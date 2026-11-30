@@ -32,8 +32,8 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             float span = Vector3.ProjectOnPlane(stay, mastAxis).magnitude;
             if (!Finite(along) || !Finite(span) || span < 0.25f)
                 throw new ArgumentException("Invalid stay frame.");
-            // The baked cuts support this range even when a boat's aft anchor is lower.
-            return Mathf.Clamp((float)(Math.Atan2(along, span) * 180 / Math.PI), 0f, 80f);
+            // The luff runs down the mast, so the interior angle is 90 degrees plus this slope.
+            return Mathf.Clamp((float)(Math.Atan2(along, span) * 180 / Math.PI), 0f, 30f);
         }
 
         internal static string FitError(float width, float luff, float drop, float room, float span)

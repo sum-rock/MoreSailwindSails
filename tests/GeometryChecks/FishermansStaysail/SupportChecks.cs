@@ -75,9 +75,24 @@ internal static class SupportChecks
             throw new Exception(
                 "Stay tips extending around the shaft must resolve to their contact point."
             );
-        foreach (var stay in new[] { new Vector3(0, -4, -8), new Vector3(0, 40, -1) })
+        foreach (
+            var (intended, expected) in new[]
+            {
+                (-15, 0),
+                (0, 0),
+                (20, 20),
+                (30, 30),
+                (40, 30),
+                (70, 30),
+            }
+        )
         {
+            var stay = Vector3.forward + up * (float)Math.Tan(intended * Math.PI / 180);
             float slope = FishermansStaysailInstallationGeometry.HeadSlope(stay, up);
+            if (Math.Abs(slope - expected) > 0.0001f)
+                throw new Exception(
+                    $"Expected fitted head slope {expected} for {intended}, got {slope}."
+                );
             BehaviorCases.CreateA(1, slope);
             BehaviorCases.CreateB(1, slope);
             BehaviorCases.CreateC(1, slope);
