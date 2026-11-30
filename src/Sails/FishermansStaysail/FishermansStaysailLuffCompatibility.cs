@@ -1,6 +1,6 @@
 // Applies luff-only fitting compatibility to staysails paired with gaffs or spritsails.
-using MoreSailwindSails.BoatConfiguration;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
+using MoreSailwindSails.Stays;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail
@@ -25,13 +25,9 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 : null;
             if (
                 !otherMast
-                || !FishermansStaysailRigging.TryResolve(mount: mount, pair: out var pair)
+                || !InterMastStay.TryResolve(mount: mount, pair: out var pair)
                 || otherMast.GetComponentInParent<BoatRefs>() != pair.Boat
-                || !FishermansStaysailInstallationGeometry.SharesLuffMast(
-                    boat: BoatCatalog.Find(boatName: pair.Boat.name),
-                    forwardSection: pair.Fore.orderIndex,
-                    squareSection: otherMast.orderIndex
-                )
+                || !pair.SharesLuffMast(otherMast)
                 || !rig.RefreshFrame()
             )
                 return false;

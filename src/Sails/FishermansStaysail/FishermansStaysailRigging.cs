@@ -1,26 +1,15 @@
-// Binds staysail geometry and controls to the registered stay's endpoints and prerequisites.
-using MoreSailwindSails.BoatConfiguration;
-using MoreSailwindSails.Stays.FishermansStay;
+// Binds staysail geometry and controls to the fitted stay's endpoints and prerequisites.
+using MoreSailwindSails.Controls;
+using MoreSailwindSails.Stays;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail
 {
-    // Save ownership stays on the registered stay; the physical pivot is the fore mast.
+    // Save ownership stays on the fitted stay; the physical pivot is the fore mast.
     internal sealed class FishermansStaysailRigging : MonoBehaviour
     {
-        internal sealed class MountPair
-        {
-            internal BoatRefs Boat;
-            internal Mast Mount,
-                Fore,
-                Aft;
-            internal FishermansStay Stay;
-            internal Transform AftGuide;
-            internal bool Active => Mount && Mount.gameObject.activeInHierarchy && Stay.Available;
-        }
-
-        internal MountPair Pair { get; private set; }
+        internal InterMastStay Pair { get; private set; }
         private Sail sail;
         private GameObject controlsRoot;
         private Transform mastGuide,
@@ -39,29 +28,6 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             return rig;
         }
 
-        internal static bool TryResolve(Mast mount, out MountPair pair)
-        {
-            pair = null;
-            if (
-                !FishermansStayRegistry.TryFind(mount, out var stay)
-                || !stay.Available
-                || !mount.gameObject.activeInHierarchy
-            )
-                return false;
-            var refs = stay.References;
-            var boat = mount.GetComponentInParent<BoatRefs>();
-            pair = new MountPair
-            {
-                Boat = boat,
-                Mount = mount,
-                Stay = stay,
-                Fore = refs.Fore,
-                Aft = refs.Aft,
-                AftGuide = refs.Guide,
-            };
-            return true;
-        }
-
         internal bool Bind(Mast mast)
         {
             // A removal preview temporarily enables two mutually exclusive options.
@@ -74,28 +40,27 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 && (!bindingDirty || GameState.currentShipyard)
             )
                 return true;
-            if (!TryResolve(mast, out var resolved))
+            if (!InterMastStay.TryResolve(mast, out var resolved))
                 return false;
             bool changed =
                 Pair == null
                 || Pair.Mount != resolved.Mount
                 || Pair.Fore != resolved.Fore
-                || Pair.Aft != resolved.Aft
-                || Pair.AftGuide != resolved.AftGuide;
+                || Pair.Aft != resolved.Aft;
             controlsDirty |= changed;
             Pair = resolved;
             bindingDirty = false;
             if (changed)
                 Plugin.Log.LogInfo(
-                    $"FishermansStaysail mast rig: boat={Pair.Boat.name}, fore={Pair.Fore.orderIndex}, aft={Pair.Aft.orderIndex}, upperGuide={Pair.AftGuide.parent.name}/{Pair.AftGuide.name}."
+                    $"FishermansStaysail mast rig: boat={Pair.Boat.name}, fore={Pair.Fore.orderIndex}, aft={Pair.Aft.orderIndex}."
                 );
             return true;
         }
 
         internal static string InstallError(Sail sail, Mast mast)
         {
-            if (!TryResolve(mast, out var pair))
-                return "(REQUIRES AN ACTIVE FISHERMAN'S STAY)";
+            if (!InterMastStay.TryResolve(mast, out _))
+                return "(REQUIRES AN ACTIVE INTER-MAST STAY)";
             var rig = sail.GetComponent<FishermansStaysailRig>();
             if (!rig || !rig.RefreshFrame())
                 return "(STAYSAIL RIG NOT READY)";
@@ -117,10 +82,8 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             );
         }
 
-        internal Vector3 ForePoint =>
-            Pair.Fore.transform.TransformPoint(Pair.Stay.References.Definition.ForePoint);
-        internal Vector3 AftPoint =>
-            Pair.Aft.transform.TransformPoint(Pair.Stay.References.Definition.AftPoint);
+        internal Vector3 ForePoint => Pair.ForePoint;
+        internal Vector3 AftPoint => Pair.AftPoint;
         internal Vector3 ForeAxis => MastAxis(Pair.Fore);
 
         private Vector3 MastAxis(Mast mast)
@@ -134,47 +97,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             return Vector3.Dot(axis, Pair.Boat.transform.up) < 0 ? -axis : axis;
         }
 
-        internal Vector3 SupportBottom =>
-            FishermansStaysailInstallationGeometry.SupportBottom(
-                boat: BoatCatalog.Find(boatName: Pair.Boat.name),
-                section: Pair.Fore.orderIndex,
-                sectionBottom: MastBottom(mast: Pair.Fore),
-                axis: ForeAxis,
-                parentBottom: ActiveParentBottom
-            );
-
-        private Vector3? ActiveParentBottom(int section)
-        {
-            if (Pair.Boat.masts == null)
-                return null;
-            foreach (var mast in Pair.Boat.masts)
-                if (
-                    mast
-                    && mast.orderIndex == section
-                    && mast.gameObject.activeInHierarchy
-                    && !mast.onlyStaysails
-                )
-                {
-                    var collider = mast.GetComponent<CapsuleCollider>();
-                    if (!collider || !(collider.height > 0))
-                        return null;
-                    return MastBottom(mast: mast);
-                }
-            return null;
-        }
-
-        private Vector3 MastBottom(Mast mast)
-        {
-            var c = mast.GetComponent<CapsuleCollider>();
-            var center = c.transform.TransformPoint(c.center);
-            var direction =
-                c.direction == 0 ? Vector3.right
-                : c.direction == 1 ? Vector3.up
-                : Vector3.forward;
-            return center
-                - MastAxis(mast: mast)
-                    * c.transform.TransformVector(direction * c.height * 0.5f).magnitude;
-        }
+        internal Vector3 SupportBottom => Pair.SupportBottom;
 
         internal float HeadSlope =>
             FishermansStaysailInstallationGeometry.HeadSlope(AftPoint - ForePoint, ForeAxis);
@@ -218,6 +141,13 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 upperGuide.SetParent(controlsRoot.transform, false);
                 controlsRoot.SetActive(true);
             }
+            FittedStayControls.Attach(
+                sail: sail,
+                boat: Pair.Boat,
+                mount: mast,
+                fore: Pair.Fore,
+                aft: Pair.Aft
+            );
             controlsDirty = false;
             var connections = sail.GetComponent<SailConnections>();
             connections.colChecker.RegisterBoatWalkCol(mast.walkColMast);
@@ -234,7 +164,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 return;
             // These are sail-owned guides. Never hand the physical mast fitting
             // or a skin bone to RopeEffect, which rotates endpoints with LookAt.
-            upperGuide.position = Pair.Stay.HalyardPoint;
+            upperGuide.position = AftPoint;
             mastGuide.position = upperGuide.position - MastAxis(Pair.Aft) * 0.05f;
             var connections = sail.GetComponent<SailConnections>();
             var guide = connections.mastReefAttachment;
@@ -250,19 +180,13 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             upper.GetComponent<RopeEffect>().attachment = attachment;
         }
 
-        internal bool DependsOn(BoatPartOption option)
-        {
-            if (Pair == null || !option)
-                return false;
-            // Only authored prerequisites support the stay. A topmast option can
-            // reference its base through childMast without supporting a lower stay.
-            if (Pair.Mount && Pair.Stay.Option == option)
-                return true;
-            foreach (var required in Pair.Stay.References.Required)
-                if (required && required == option)
-                    return true;
-            return false;
-        }
+        internal bool DependsOn(BoatPartOption option) =>
+            Pair != null
+            && Pair.Mount
+            && transform.parent == Pair.Mount.transform
+            && Pair.DependsOn(option);
+
+        private void OnEnable() => Invalidate();
 
         private void OnDestroy()
         {

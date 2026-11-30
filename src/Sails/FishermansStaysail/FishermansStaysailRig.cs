@@ -1,4 +1,5 @@
 using System;
+using MoreSailwindSails.Controls;
 using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
 
@@ -22,7 +23,10 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
 
     // Serialized fields are intentionally copied into each installed prefab instance.
     [DefaultExecutionOrder(100)]
-    internal sealed class FishermansStaysailRig : MonoBehaviour
+    internal sealed class FishermansStaysailRig
+        : MonoBehaviour,
+            INativeSailControlRig,
+            IFittedSheetSpan
     {
         public Sail Sail;
 
@@ -67,7 +71,10 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         private Quaternion lastFrameRotation;
         private float? fittedSheetSpan;
 
-        internal float? FittedSheetSpan =>
+        void INativeSailControlRig.AttachControls() =>
+            FishermansStaysailRigging.For(Sail).AttachControls();
+
+        public float? FittedSheetSpan =>
             isActiveAndEnabled
             && boundToMast
             && lastMount
@@ -76,7 +83,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 ? fittedSheetSpan
                 : null;
 
-        internal void InvalidateSheetSpan()
+        public void InvalidateSheetSpan()
         {
             fittedSheetSpan = null;
             bindingDirty = true;

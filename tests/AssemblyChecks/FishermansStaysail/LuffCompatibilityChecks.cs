@@ -30,7 +30,11 @@ internal static class LuffCompatibilityChecks
             "Installation and movement must share connected mast support limits."
         );
         Require(
-            CalledMethods(binding.GetMethod("ActiveParentBottom", All))
+            CalledMethods(
+                    assembly
+                        .GetType("MoreSailwindSails.Stays.InterMastStay", true)
+                        .GetMethod("Shafts", All)
+                )
                 .Any(m => m.Name == "get_activeInHierarchy"),
             "Connected support must ignore inactive parent masts."
         );

@@ -63,6 +63,12 @@ namespace MoreSailwindSails.Controls
             return group;
         }
 
+        internal static bool HasMountConsumer(BoatRefs boat, GameObject owner)
+        {
+            var manager = boat.GetComponent<WinchControls>();
+            return manager && manager.groups.Any(g => g.Owner == owner && g.Consumer != null);
+        }
+
         internal static void Register(BoatRefs boat, GameObject owner, ISailControlRig consumer)
         {
             var group = For(boat: boat).Group(owner: owner);
@@ -126,7 +132,8 @@ namespace MoreSailwindSails.Controls
             Transform parent,
             Mast donorMast,
             WinchRole role,
-            string label
+            string label,
+            bool allowBoatTemplate = false
         )
         {
             var manager = For(boat: boat);
@@ -135,6 +142,18 @@ namespace MoreSailwindSails.Controls
             var source = NativeWinchInventory
                 .Sources(mast: donorMast, role: role)
                 ?.FirstOrDefault(manager.native.TemplateUsable);
+            if (!source && allowBoatTemplate)
+            {
+                // Bootstrap the visual independently of the eventual seat and fallback policy.
+                source = manager
+                    .native.Masts.SelectMany(mast =>
+                        NativeWinchInventory.Sources(mast: mast, role: role)
+                        ?? Array.Empty<GPButtonRopeWinch>()
+                    )
+                    .FirstOrDefault(manager.native.TemplateUsable);
+                if (!source)
+                    return null;
+            }
             if (!source)
                 throw new InvalidOperationException(
                     $"Winch bootstrap template unavailable: {label}."

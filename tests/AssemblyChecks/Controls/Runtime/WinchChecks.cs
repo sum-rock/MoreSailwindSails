@@ -181,7 +181,7 @@ internal static class WinchChecks
         foreach (string family in new[] { "FishermansFlyingSail", "FishermansStaysail" })
         {
             var type = assembly.GetType($"MoreSailwindSails.Sails.{family}.{family}Rigging", true);
-            foreach (string method in new[] { "AttachControls", "TryResolve", "OnDestroy" })
+            foreach (string method in new[] { "AttachControls", "Bind", "OnDestroy" })
                 Check(
                     !CalledMethods(type.GetMethod(method, all))
                         .Any(m => m.DeclaringType == manager || m.DeclaringType == owned),
