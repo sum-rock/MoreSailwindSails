@@ -1,4 +1,4 @@
-// Verifies the authored cut retains the analytical rest surface, topology and proportional UVs.
+// Verifies the authored cut retains the frame-100 rest surface, topology and proportional UVs.
 using System;
 using System.Linq;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
@@ -10,6 +10,30 @@ internal static class BakedMeshChecks
 {
     internal static void Run()
     {
+        var sheet = FishermansFlyingSailBakedMesh.CreateSheet();
+        var inside = FishermansFlyingSailBakedMesh.CreateReefIn();
+        var outside = FishermansFlyingSailBakedMesh.CreateReefOut();
+        var surface = new Vector3[825];
+        for (int sample = 0; sample < sheet.Length; sample++)
+        {
+            float fraction = (float)sample / (sheet.Length - 1);
+            FishermansFlyingSailAnimation.Pose(surface, 1, fraction, 1, 1);
+            for (int i = 0; i < surface.Length; i++)
+                Near((surface[i] - sheet[sample][i]).magnitude, 1e-5f, "deployed sheet pose");
+            if (sample == 0)
+                continue;
+            FishermansFlyingSailAnimation.Pose(surface, 1 - fraction, 0.5f, -1, 2);
+            for (int i = 0; i < surface.Length; i++)
+            {
+                var expected = inside[sample][i] + outside[sample][i];
+                expected.y *= -1;
+                Near(
+                    (surface[i] - expected).magnitude,
+                    1e-5f,
+                    "blended reef pose on opposite tack"
+                );
+            }
+        }
         var baked = FishermansFlyingSailBakedMesh.Create();
         if (
             baked.Vertices.Length != 825
@@ -17,11 +41,28 @@ internal static class BakedMeshChecks
             || baked.Triangles.Length != 4608
         )
             throw new Exception("Flying Sail baked grid changed.");
+        foreach (float invalid in new[] { 0f, -1f, float.NaN, float.PositiveInfinity, 101f })
+        {
+            try
+            {
+                FishermansFlyingSailGeometry.Create(width: invalid);
+            }
+            catch (ArgumentException)
+            {
+                continue;
+            }
+            throw new Exception("Invalid Flying Sail width accepted.");
+        }
         float slope = (float)Math.Tan(20 * Math.PI / 180);
         float uvScale = 0.9f / (2 + 2 * slope);
         foreach (float width in new[] { 0.25f, 3.80f, 3.81f, 3.82f, 4.6f, 13.8f, 100f })
         {
             var data = FishermansFlyingSailGeometry.Create(width: width);
+            Near(
+                (data.Corners[0] - data.Corners[2]).magnitude - 2 * width,
+                width * 1e-5f,
+                "nominal installation height"
+            );
             if (!data.UV.SequenceEqual(baked.UV) || !data.Triangles.SequenceEqual(baked.Triangles))
                 throw new Exception("Flying Sail must retain baked UVs and topology.");
             for (int row = 0; row <= 32; row++)
@@ -31,16 +72,11 @@ internal static class BakedMeshChecks
                 float u = col / 24f,
                     v = row / 32f;
                 float flatHeight = slope * u * (1 - v) + (-2 - slope * u) * v;
-                var expected = new Vector3(
-                    width * flatHeight,
-                    FishermansFlyingSailGeometry.RestCamber(width: width, u: u, v: v),
-                    -width * (1 - u)
-                        - FishermansFlyingSailGeometry.RestLuffBow(width: width, u: u, v: v)
-                );
+                var expected = sheet[0][i] * width;
                 Near(
                     value: (data.Vertices[i] - expected).magnitude,
                     tolerance: width * 0.000002f,
-                    label: "analytical rest surface"
+                    label: "frame-100 rest surface"
                 );
                 var expectedUV = new Vector2(
                     (1 - uvScale) / 2 + u * uvScale,
@@ -62,11 +98,6 @@ internal static class BakedMeshChecks
                 )
                     throw new Exception("Flying Sail triangle diagonal or winding changed.");
             }
-            Near(
-                value: -data.Vertices[400].z - width - Math.Min(width * 0.06f, 0.2286f),
-                tolerance: width * 0.000002f,
-                label: "mastward bow cap"
-            );
             var other = FishermansFlyingSailGeometry.Create(width: width);
             data.Vertices[0] = Vector3.one;
             data.UV[0] = Vector2.zero;
@@ -86,7 +117,7 @@ internal static class BakedMeshChecks
         )
             throw new Exception("Flying Sail fitting mutated the baked source.");
         Console.WriteLine(
-            "PASS: Flying Sail bake preserves analytical surface, bow cap, planar UVs, topology and array ownership."
+            "PASS: Flying Sail bake preserves frame-100 surface, planar UVs, topology and array ownership."
         );
     }
 

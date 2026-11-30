@@ -82,7 +82,10 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 mesh.vertices = geometry.Vertices;
                 mesh.triangles = geometry.Triangles;
                 mesh.uv = geometry.UV;
-                mesh.boneWeights = geometry.Weights;
+                var weights = new BoneWeight[mesh.vertexCount];
+                for (int i = 0; i < weights.Length; i++)
+                    weights[i].weight0 = 1;
+                mesh.boneWeights = weights;
                 mesh.RecalculateNormals();
                 mesh.RecalculateTangents();
                 mesh.RecalculateBounds();
@@ -118,7 +121,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
 
                 string registrationMessage =
                     $"Registered {DisplayName}: source={SourceIndex}, index={PrefabIndex}, "
-                    + $"vertices={mesh.vertexCount}, corners=4, luffWidthRatio=2, edgeSlope=20, mastTies=0.4572m, camberDepth=0.20, "
+                    + $"vertices={mesh.vertexCount}, corners=4, luffWidthRatio=2, edgeSlope=20, mastTies=0.4572m, "
                     + $"baseWidth={-geometry.Corners[0].z:F2}m, baseLuff={sail.installHeight:F2}m, "
                     + $"area={sail.sailArea:F2}.";
 

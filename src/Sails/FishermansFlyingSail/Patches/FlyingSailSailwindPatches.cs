@@ -7,19 +7,6 @@ using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
 {
-    // Refreshes the custom aerodynamic frame before native wind-force calculation.
-    [HarmonyPatch(typeof(Sail), "UpdateWindForceOnSail")]
-    internal static class FishermansFlyingSailWindFramePatch
-    {
-        [HarmonyPrefix]
-        private static void Prefix(Sail __instance)
-        {
-            var rig = __instance.GetComponent<FishermansFlyingSailRig>();
-            if (rig)
-                rig.RefreshAerodynamics();
-        }
-    }
-
     // Supplies force direction from the custom sail aerodynamic frame.
     [HarmonyPatch(typeof(Sail), "GetSailForceDirection")]
     internal static class FishermansFlyingSailForceDirectionPatch
@@ -28,7 +15,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
         private static bool Prefix(Sail __instance, ref Vector3 __result)
         {
             var rig = __instance.GetComponent<FishermansFlyingSailRig>();
-            if (!rig || !rig.RefreshAerodynamics())
+            if (!rig || !__instance.windcenter)
                 return true;
             __result = FishermansFlyingSailAerodynamics.ForceDirection(
                 __instance.apparentWind,
@@ -83,7 +70,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
             var rig = __instance.GetComponent<FishermansFlyingSailRig>();
             if (!rig)
                 return true;
-            rig.RefreshCloth();
             return false;
         }
     }

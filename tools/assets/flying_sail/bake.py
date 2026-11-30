@@ -1,6 +1,7 @@
 """Render the extracted Flying Sail mesh as C# outside Blender."""
 
 from pathlib import Path
+from tools.assets.flying_sail.authoring import CHANNELS
 from tools.assets.rendering import render
 
 
@@ -13,8 +14,19 @@ def bake(*, data, cut="A"):
 
     return render(
         template=Path(__file__).with_name("flying_sail.cs.jinja"),
+        center=vector(data["Center"], "Vector3"),
+        rotation=vector(data["WindRotation"], "Quaternion"),
+        channels=CHANNELS,
+        poses={
+            frame: [vector(p, "Vector3") for p in points]
+            for frame, points in data["Poses"]
+        },
         arrays=(
-            ("Vertices", "Vector3", [vector(p, "Vector3") for p in data["Vertices"]]),
+            (
+                "Corners",
+                "Vector3",
+                [vector(data["Vertices"][i], "Vector3") for i in (0, 24, 800, 824)],
+            ),
             ("UV", "Vector2", [vector(p, "Vector2") for p in data["UV"]]),
             ("Triangles", "int", data["Triangles"]),
         ),

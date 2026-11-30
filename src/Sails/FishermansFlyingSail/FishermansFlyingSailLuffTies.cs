@@ -38,7 +38,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             return ties;
         }
 
-        internal void Draw(Vector3 aftDirection)
+        internal void Draw(Vector3 mastSurface, Vector3 mastAxis)
         {
             using (
                 PerformanceProfile.Measure(
@@ -52,7 +52,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     var corner = CornerEnds[i].position;
                     MastEnds[i].position = FishermansFlyingSailFrameGeometry.TieAnchor(
                         corner,
-                        aftDirection
+                        mastSurface,
+                        mastAxis
                     );
                     Ropes[i].SetPosition(0, MastEnds[i].position);
                     Ropes[i].SetPosition(1, corner);

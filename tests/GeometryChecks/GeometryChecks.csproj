@@ -139,10 +139,6 @@
       Link="Utils/WinchCaptureGeometry.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailKnotChannels.cs"
-      Link="FishermansFlyingSail/FishermansFlyingSailKnotChannels.cs"
-    />
-    <Compile
       Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailKnotGeometry.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailKnotGeometry.cs"
     />
@@ -189,6 +185,7 @@
       Include="../../src/Compatibility/FishermanOrderText.cs"
       Link="Compatibility/FishermanOrderText.cs"
     />
+    <Compile Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailAnimation.cs" />
     <Compile
       Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailGeometry.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailGeometry.cs"
@@ -204,14 +201,6 @@
     <Compile
       Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailMastInstallationGeometry.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailMastInstallationGeometry.cs"
-    />
-    <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailBillow.cs"
-      Link="FishermansFlyingSail/FishermansFlyingSailBillow.cs"
-    />
-    <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailTension.cs"
-      Link="FishermansFlyingSail/FishermansFlyingSailTension.cs"
     />
     <Compile
       Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailAerodynamics.cs"

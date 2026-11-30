@@ -44,8 +44,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             return (aft - axis * Vector3.Dot(aft, axis)).normalized;
         }
 
-        internal static Vector3 TieAnchor(Vector3 corner, Vector3 aftDirection) =>
-            corner - aftDirection * TieLength;
+        internal static Vector3 TieAnchor(Vector3 corner, Vector3 mastSurface, Vector3 mastAxis) =>
+            mastSurface + mastAxis * Vector3.Dot(corner - mastSurface, mastAxis);
 
         internal static Vector3 ModelOffset(Vector3 pivot, Vector3 alignedHead) =>
             pivot - alignedHead;
@@ -74,35 +74,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 height = candidate;
             }
             return best;
-        }
-
-        internal static Vector3 UpperHead(
-            Vector3 neutralHead,
-            Vector3 requestedHead,
-            Vector3 foreHead,
-            Vector3 mastAxis,
-            float unroll
-        )
-        {
-            var axis = mastAxis.normalized;
-            var neutral = neutralHead - foreHead;
-            var requested = requestedHead - foreHead;
-            neutral -= axis * Vector3.Dot(neutral, axis);
-            requested -= axis * Vector3.Dot(requested, axis);
-            float angle = (float)(
-                Math.Atan2(
-                    Vector3.Dot(axis, Vector3.Cross(neutral, requested)),
-                    Vector3.Dot(neutral, requested)
-                )
-                * 180
-                / Math.PI
-            );
-            return RotateAroundMast(
-                neutralHead,
-                foreHead,
-                axis,
-                angle * 0.85f * FishermansFlyingSailBillow.Deployment(unroll)
-            );
         }
 
         internal static float SheetSlack(float currentLength, float totalLength)

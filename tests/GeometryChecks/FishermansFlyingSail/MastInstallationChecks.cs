@@ -73,108 +73,6 @@ internal static class MastInstallationChecks
                 "Invalid fitting geometry was accepted."
             );
 
-        foreach (float width in new[] { 0.25f, 6f, 13.8f, 40f })
-        foreach (float scale in new[] { 0.3f, 0.6f, 1f, 1.5f })
-        {
-            var cut = FishermansFlyingSailGeometry
-                .Create(width)
-                .Corners.Select(c => c * scale)
-                .ToArray();
-            var deck = cut[0] - Vector3.right * (width * scale * 2.6f);
-            var previous = cut.Select(c =>
-                    FishermansFlyingSailMastInstallationGeometry.HoistCorner(c, cut[0], deck, 0)
-                )
-                .ToArray();
-            Near(previous[0], deck, "The head must begin at the deck gathering point.");
-            for (int step = 0; step <= 100; step++)
-            {
-                float unroll = step / 100f;
-                var posed = cut.Select(c =>
-                        FishermansFlyingSailMastInstallationGeometry.HoistCorner(
-                            c,
-                            cut[0],
-                            deck,
-                            unroll
-                        )
-                    )
-                    .ToArray();
-                for (int i = 0; i < 4; i++)
-                {
-                    Require(
-                        float.IsFinite(posed[i].x)
-                            && float.IsFinite(posed[i].y)
-                            && float.IsFinite(posed[i].z),
-                        "Nonfinite hoist corner."
-                    );
-                    Require(
-                        posed[i].x >= previous[i].x - 1e-5f,
-                        "Hoisting moved cloth back toward the deck."
-                    );
-                    if (unroll >= 0.98f)
-                        Near(
-                            posed[i],
-                            cut[i],
-                            "Fully raised cloth did not regain the existing sail cut."
-                        );
-                    for (int j = i + 1; j < 4; j++)
-                        Require(
-                            Math.Abs(
-                                (posed[i] - posed[j]).magnitude / (cut[i] - cut[j]).magnitude
-                                    - FishermansFlyingSailMastInstallationGeometry.HoistScale(
-                                        unroll
-                                    )
-                            ) < 1e-4f,
-                            "Hoisting stretched one edge differently from the others."
-                        );
-                }
-                // The tension solver must accept the new partially raised pose.
-                var leech = new Vector3[FishermansFlyingSailGeometry.Rows + 1];
-                bool fitted = FishermansFlyingSailTension.Fit(
-                    posed[3],
-                    posed[1],
-                    posed[2],
-                    Vector3.zero,
-                    (cut[3] - cut[1]).magnitude
-                        * FishermansFlyingSailMastInstallationGeometry.HoistScale(unroll),
-                    (posed[3] - posed[2]).magnitude,
-                    0,
-                    leech
-                );
-                Require(fitted, "The hoist pose violates coupled foot/leech limits.");
-                previous = posed;
-            }
-            foreach (float heel in new[] { -45f, 45f })
-            {
-                var half = FishermansFlyingSailMastInstallationGeometry.HoistCorner(
-                    cut[0],
-                    cut[0],
-                    deck,
-                    0.5f
-                );
-                var rotated = FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                    half,
-                    Vector3.zero,
-                    Vector3.forward,
-                    heel
-                );
-                var expected = Vector3.Lerp(
-                    FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                        deck,
-                        Vector3.zero,
-                        Vector3.forward,
-                        heel
-                    ),
-                    FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                        cut[0],
-                        Vector3.zero,
-                        Vector3.forward,
-                        heel
-                    ),
-                    0.5f
-                );
-                Near(rotated, expected, "Hoisting must follow the boat when it heels.");
-            }
-        }
         // At full strike the upper route collapses to the existing aft pulley.
         var pulley = new Vector3(0, 22, 10);
         var control = new Vector3(2, 2, 8);
@@ -188,9 +86,7 @@ internal static class MastInstallationChecks
             control,
             "Parked upper rope lost its deck control."
         );
-        Console.WriteLine(
-            "PASS: mast-pair clearance, pulley height, deck-up hoisting, finite scaled poses, coupled tension, heel and parked ropes."
-        );
+        Console.WriteLine("PASS: mast-pair clearance, pulley height, and parked ropes.");
     }
 
     private static void CheckMastAxis()

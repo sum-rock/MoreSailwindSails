@@ -10,6 +10,9 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
         internal static FishermansFlyingSailMeshData Create() =>
             new FishermansFlyingSailMeshData
             {
+                Vertices = CreateSetVertices(),
+                WindCenter = {{ center }},
+                WindRotation = {{ rotation }},
             {% for name, kind, values in arrays %}
                 {{ name }} = new {{ kind }}[]
                 {
@@ -19,5 +22,33 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 },
             {% endfor %}
             };
+        // Frame 100 supplies both the prefab surface and the first sheet sample.
+        private static Vector3[] CreateSetVertices() =>
+            new Vector3[]
+            {
+                {% for point in poses[100] %}
+                {{ point }},
+                {% endfor %}
+            };
+        {% for name, frames in channels %}
+
+        internal static Vector3[][] Create{{ name }}() =>
+            new Vector3[][]
+            {
+                {% for frame in frames %}
+                {% if frame == 100 %}
+                CreateSetVertices(),
+                {% else %}
+                // Blender frame {{ frame }}.
+                new Vector3[]
+                {
+                    {% for point in poses[frame] %}
+                    {{ point }},
+                    {% endfor %}
+                },
+                {% endif %}
+                {% endfor %}
+            };
+        {% endfor %}
     }
 }

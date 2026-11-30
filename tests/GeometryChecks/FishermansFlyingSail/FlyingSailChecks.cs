@@ -77,94 +77,17 @@ internal static class FlyingSailChecks
                         posed[1].y * angle < 0 && posed[3].y * angle < 0,
                         "Head and clew moved to different sides."
                     );
-                foreach (float unroll in new[] { 0f, 0.5f, 0.75f, 0.8f, 0.9f, 0.98f, 1f })
-                {
-                    var upper = FishermansFlyingSailFrameGeometry.UpperHead(
-                        rest[1],
-                        posed[1],
-                        pivot,
-                        axis,
-                        unroll
-                    );
+                foreach (int corner in new[] { 0, 2 })
                     Near(
-                        upper,
-                        FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                            rest[1],
-                            pivot,
-                            axis,
-                            angle * 0.85f * FishermansFlyingSailBillow.Deployment(unroll)
+                        FishermansFlyingSailFrameGeometry.TieAnchor(
+                            posed[corner] + Vector3.Cross(axis, aft) * scale,
+                            pivot - aft * 0.4572f,
+                            axis
                         ),
-                        "Upper head lost its angle, pivot or neutral frame on a scaled/raked mast."
+                        posed[corner] - aft * 0.4572f,
+                        "Tie length at the rigged luff"
                     );
-                    Check(
-                        Math.Abs((upper - pivot).magnitude - (rest[1] - pivot).magnitude) < 0.001f,
-                        "The moving upper corner changed the top span."
-                    );
-                    var reefed = FishermansFlyingSailMastInstallationGeometry.HoistCorner(
-                        rest[2],
-                        rest[0],
-                        rest[2] - axis * width,
-                        unroll
-                    );
-                    Near(
-                        FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                            reefed,
-                            pivot,
-                            axis,
-                            angle
-                        ),
-                        reefed,
-                        "Hoisting tack must follow the mast at every sheet angle."
-                    );
-                    foreach (int corner in new[] { 0, 2 })
-                    {
-                        var hoisted = FishermansFlyingSailMastInstallationGeometry.HoistCorner(
-                            rest[corner],
-                            rest[0],
-                            rest[2] - axis * width,
-                            unroll
-                        );
-                        var trimmed = FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                            hoisted,
-                            pivot,
-                            axis,
-                            angle
-                        );
-                        var anchor = FishermansFlyingSailFrameGeometry.TieAnchor(trimmed, aft);
-                        Near(trimmed, hoisted, "Sheeting moved a tied luff corner.");
-                        Near(
-                            anchor,
-                            mastPoint + axis * Vector3.Dot(hoisted - pivot, axis) + aft * radius,
-                            "The tie must meet the mast surface at its corner's height."
-                        );
-                        Check(
-                            Math.Abs((trimmed - anchor).magnitude - 0.4572f) < 0.001f,
-                            "Scaling or hoisting changed the eighteen-inch rope length."
-                        );
-                        var translation = new Vector3(100, -20, 80);
-                        Vector3 Turn(Vector3 p) =>
-                            FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                                p,
-                                Vector3.zero,
-                                Vector3.forward,
-                                35
-                            );
-                        Near(
-                            FishermansFlyingSailFrameGeometry.TieAnchor(
-                                Turn(trimmed) + translation,
-                                Turn(aft)
-                            ),
-                            Turn(anchor) + translation,
-                            "Boat motion detached a mast tie."
-                        );
-                    }
-                }
             }
-            for (int col = 1; col < FishermansFlyingSailGeometry.Columns; col++)
-                Check(
-                    data.Constraints[col].maxDistance > 0,
-                    "Top-edge cloth must remain free between corners."
-                );
         }
         Check(
             !FishermansFlyingSailFrameGeometry.PositionChanged(

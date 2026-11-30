@@ -5,7 +5,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
     internal static class FishermansFlyingSailTravel
     {
         // Degrees either side of the neutral, fore-and-aft mast frame.
-        internal const int MaximumAngle = 40;
+        internal static float MaximumAngle => FishermansFlyingSailAnimation.MaximumSheetAngle;
 
         internal static float Clamp(float angle) =>
             Math.Max(-MaximumAngle, Math.Min(MaximumAngle, angle));
