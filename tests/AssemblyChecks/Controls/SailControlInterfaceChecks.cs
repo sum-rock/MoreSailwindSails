@@ -129,9 +129,12 @@ internal static class SailControlInterfaceChecks
             "Flying controls must be released on disable and destruction."
         );
         Check(
-            Instructions(flying.GetMethod("OnEnable", flags))
-                .Any(i =>
-                    i.Code == OpCodes.Stfld && i.Operand is FieldInfo f && f.Name == "controlsDirty"
+            CalledMethods(flying.GetMethod("OnEnable", flags)).Any(m => m.Name == "Invalidate")
+                && new[] { "bindingDirty", "controlsDirty" }.All(field =>
+                    Instructions(flying.GetMethod("Invalidate", flags))
+                        .Any(i =>
+                            i.Code == OpCodes.Stfld && i.Operand is FieldInfo f && f.Name == field
+                        )
                 ),
             "Re-enabled Flying Sails must recreate registration."
         );

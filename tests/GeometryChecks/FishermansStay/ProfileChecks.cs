@@ -7,7 +7,6 @@ using MoreSailwindSails.BoatConfiguration;
 using MoreSailwindSails.BoatConfiguration.Boats;
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Controls.Configuration.Boats;
-using MoreSailwindSails.Sails.FishermansFlyingSail.Configuration;
 using MoreSailwindSails.Stays.FishermansStay.Configuration;
 using MoreSailwindSails.Stays.FishermansStay.Configuration.Boats;
 
@@ -19,12 +18,6 @@ internal static class ProfileChecks
     {
         foreach (var boat in BoatCatalog.All)
             CheckCopies(boat);
-        foreach (var boat in FlyingSailCatalog.All)
-        {
-            CheckCopies(boat);
-            foreach (var support in boat.Supports)
-                CheckCopies(support);
-        }
         foreach (var boat in FishermansStayCatalog.All)
         {
             CheckCopies(boat);
@@ -61,11 +54,6 @@ internal static class ProfileChecks
             name: boat => boat.BoatName
         );
         CheckCatalog(
-            all: FlyingSailCatalog.All,
-            find: FlyingSailCatalog.Find,
-            name: boat => boat.BoatName
-        );
-        CheckCatalog(
             all: BoatControlCatalog.All,
             find: BoatControlCatalog.Find,
             name: boat => boat.BoatName
@@ -83,7 +71,6 @@ internal static class ProfileChecks
                     FishermansStayCatalog.Find(boatName: name),
                     ShBaStays.Definition
                 )
-                || FlyingSailCatalog.Find(boatName: name) != null
                 || !ReferenceEquals(
                     BoatControlCatalog.Find(boatName: name),
                     ShBaControls.Definition

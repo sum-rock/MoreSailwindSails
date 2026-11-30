@@ -1,27 +1,8 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail
 {
-    internal readonly struct FishermansFlyingSailSheetGuideState
-    {
-        internal readonly Vector3 Position;
-        internal readonly bool MastActive;
-        internal readonly bool AttachmentActive;
-
-        internal FishermansFlyingSailSheetGuideState(
-            Vector3 position,
-            bool mastActive,
-            bool attachmentActive
-        )
-        {
-            Position = position;
-            MastActive = mastActive;
-            AttachmentActive = attachmentActive;
-        }
-    }
-
     internal static class FishermansFlyingSailFrameGeometry
     {
         internal const float TieLength = 0.4572f;
@@ -52,29 +33,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
 
         internal static bool PositionChanged(Vector3 a, Vector3 b) =>
             (a - b).sqrMagnitude > 0.000004f;
-
-        // Positions are relative to the boat. Measure height along its up axis,
-        // so heel cannot select a different pulley. Keep the first equal-height guide.
-        internal static int HighestGuideIndex(
-            IReadOnlyList<FishermansFlyingSailSheetGuideState> guides,
-            Vector3 boatUp
-        )
-        {
-            int best = -1;
-            float height = float.NegativeInfinity;
-            for (int i = 0; i < guides.Count; i++)
-            {
-                var guide = guides[i];
-                if (!guide.MastActive || !guide.AttachmentActive)
-                    continue;
-                float candidate = Vector3.Dot(guide.Position, boatUp);
-                if (float.IsNaN(candidate) || float.IsInfinity(candidate) || candidate <= height)
-                    continue;
-                best = i;
-                height = candidate;
-            }
-            return best;
-        }
 
         internal static float SheetSlack(float currentLength, float totalLength)
         {
