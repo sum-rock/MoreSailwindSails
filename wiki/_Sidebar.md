@@ -1,5 +1,6 @@
 [Home](Home)
 
+- [Changelog](Changelog)
 - [Boats](Boats)
   - [Brig](Boat-Brig)
   - [Junk](Boat-Junk)
