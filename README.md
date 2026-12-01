@@ -27,7 +27,7 @@ support, fitting and sailing instructions.
 
 ### Current release
 
-**Current release:** 0.4.1, fixing Loose Footed Spritsail fitting and previews.
+**Current release:** 0.4.2.
 
 See the [changelog](#changelog).
 
@@ -208,6 +208,13 @@ Before uninstalling, remove all sails and rigging added by MoreSailwindSails
 fitted sails before removing the stays or masts that support them.
 
 ## Changelog
+
+### 0.4.2
+
+- Updated Fisherman's Staysail and Flying Sail cloth animations.
+- Added Fisherman's Stay fittings for Sh'ba.
+- Updated Flying Sail and spritsail topsail fitting to use connected mast
+  sections.
 
 ### 0.4.1
 
