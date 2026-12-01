@@ -28,13 +28,13 @@ internal static class SupportChecks
         foreach (var mounted in new[] { "207", "394" })
         {
             var sections = new HashSet<string>();
-            StayShaftGeometry.CollectSections(
+            var root = StayShaftGeometry.CollectSections(
                 shafts: shafts,
                 fore: mounted,
                 up: up,
                 sections: sections
             );
-            if (!sections.SetEquals(new[] { "207", "394" }))
+            if (root != "207" || !sections.SetEquals(new[] { "207", "394" }))
                 throw new Exception(
                     "Shared luff space must include both sections and exclude the aft mast."
                 );

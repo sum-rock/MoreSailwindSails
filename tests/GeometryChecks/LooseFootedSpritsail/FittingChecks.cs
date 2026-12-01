@@ -1,49 +1,42 @@
 // Exercises neutral mast fitting, independent resizing, rigid hardware and attachment preservation.
 using System;
-using MoreSailwindSails.BoatConfiguration.Boats;
+using System.Collections.Generic;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
+using MoreSailwindSails.Stays;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.LooseFootedSpritsail;
 
 internal static class FittingChecks
 {
-    private static void CheckShBaSupport()
+    private static void CheckConnectedSections()
     {
-        // Installed fore and main topmasts must support only their matching base option.
-        foreach (
-            var pair in new[]
-            {
-                (Top: 25, Base: 0),
-                (Top: 26, Base: 1),
-                (Top: 27, Base: 2),
-                (Top: 28, Base: 3),
-            }
-        )
+        var axis = new Vector3(0, 1, 0.12f).normalized;
+        StayShaftGeometry Shaft(float bottom, float top, float offset = 0) =>
+            new StayShaftGeometry(
+                axis * bottom + Vector3.right * offset,
+                axis * top + Vector3.right * offset,
+                0.2f
+            );
+
+        var shafts = new Dictionary<string, StayShaftGeometry>
         {
-            for (int selected = 0; selected <= 5; selected++)
-            {
-                bool supported = LooseFootedSpritsailFittingGeometry.SupportedSection(
-                    parents: ShBa.Definition.MastParents,
-                    selected: selected,
-                    section: pair.Top,
-                    active: index => true
-                );
-                if (supported != (selected == pair.Base))
-                    throw new Exception("Sh'ba topsails require the matching physical base mast.");
-            }
-            foreach (int inactive in new[] { pair.Base, pair.Top })
-                if (
-                    LooseFootedSpritsailFittingGeometry.SupportedSection(
-                        parents: ShBa.Definition.MastParents,
-                        selected: pair.Base,
-                        section: pair.Top,
-                        active: index => index != inactive
-                    )
-                )
-                    throw new Exception(
-                        "Sh'ba topsail support requires both mast sections active."
-                    );
+            ["base"] = Shaft(0, 10),
+            ["top"] = Shaft(9, 16),
+            ["detached"] = Shaft(18, 24),
+            ["neighbor"] = Shaft(0, 20, 1),
+        };
+        foreach (var selected in new[] { "base", "top" })
+        {
+            var sections = new HashSet<string>();
+            StayShaftGeometry.CollectSections(
+                shafts: shafts,
+                fore: selected,
+                up: Vector3.up,
+                sections: sections
+            );
+            if (!sections.SetEquals(new[] { "base", "top" }))
+                throw new Exception("Only the connected raked sections may support the topsail.");
         }
     }
 
@@ -157,36 +150,10 @@ internal static class FittingChecks
 
     internal static void Run()
     {
-        var parents = new System.Collections.Generic.Dictionary<int, int>
-        {
-            { 0, -1 },
-            { 1, 0 },
-            { 2, 1 },
-            { 3, -1 },
-            { 4, 0 },
-        };
-        bool Supports(int selected, int section, int inactive = -1) =>
-            LooseFootedSpritsailFittingGeometry.SupportedSection(
-                parents: parents,
-                selected: selected,
-                section: section,
-                active: index => index != inactive
-            );
-        if (
-            !Supports(0, 2)
-            || !Supports(1, 2)
-            || Supports(1, 4)
-            || Supports(0, 3)
-            || Supports(0, 2, 1)
-            || Supports(0, 2, 2)
-            || Supports(0, 2, 0)
-            || Supports(99, 2)
-        )
-            throw new Exception("Topmast support requires a complete active descendant chain.");
         CheckMirroring();
         CheckMastRadius();
         CheckTopsailFit();
-        CheckShBaSupport();
+        CheckConnectedSections();
         var data = LooseFootedSpritsailMkABakedAsset.Create();
         float scale = LooseFootedSpritsailFittingGeometry.BaseScale(
             data: data,

@@ -35,15 +35,48 @@ namespace MoreSailwindSails.Stays
                 return false;
             if (first == second)
                 return true;
-            var boat = first.GetComponentInParent<BoatRefs>();
-            if (!boat || second.GetComponentInParent<BoatRefs>() != boat)
-                return false;
-            var shafts = Shafts(boat);
-            if (!shafts.ContainsKey(first) || !shafts.ContainsKey(second))
-                return false;
+            return PhysicalMastSections(mast: first).Contains(second);
+        }
+
+        internal static HashSet<Mast> PhysicalMastSections(Mast mast)
+        {
             var sections = new HashSet<Mast>();
-            StayShaftGeometry.CollectSections(shafts, first, boat.transform.up, sections);
-            return sections.Contains(second);
+            var boat = mast.GetComponentInParent<BoatRefs>();
+            if (!boat || boat.masts == null)
+                return sections;
+            var shafts = Shafts(boat);
+            if (shafts.ContainsKey(mast))
+                StayShaftGeometry.CollectSections(
+                    shafts: shafts,
+                    fore: mast,
+                    up: boat.transform.up,
+                    sections: sections
+                );
+            return sections;
+        }
+
+        // Resolve each fitted shaft group once when a sail needs all the boat's physical masts.
+        internal static Dictionary<Mast, Mast> PhysicalMastBases(BoatRefs boat)
+        {
+            var shafts = Shafts(boat);
+            var up = boat.transform.up;
+            var bases = new Dictionary<Mast, Mast>();
+            var sections = new HashSet<Mast>();
+            foreach (var shaft in shafts)
+            {
+                if (bases.ContainsKey(shaft.Key) || !shaft.Value.Upright(up))
+                    continue;
+                sections.Clear();
+                var root = StayShaftGeometry.CollectSections(
+                    shafts: shafts,
+                    fore: shaft.Key,
+                    up: up,
+                    sections: sections
+                );
+                foreach (var section in sections)
+                    bases.Add(section, root);
+            }
+            return bases;
         }
 
         internal bool DependsOn(BoatPartOption option) => required.Contains(option);
