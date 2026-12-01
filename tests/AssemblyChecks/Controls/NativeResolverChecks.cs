@@ -257,7 +257,7 @@ internal static class NativeResolverChecks
                 && !CalledMethods(selected).Any(m => m.Name == "StaySources"),
             "Discovery and retention must share live eligibility, with selected donors still in the inventory."
         );
-        foreach (string method in new[] { "ReachesBoth", "TryFind", "Any" })
+        foreach (string method in new[] { "ReachesBoth", "HasMountConsumer", "Any" })
             Check(
                 CalledMethods(eligibility).Any(m => m.Name == method),
                 "Stay discovery must check dependencies, exclude owned stays and skip sails: "

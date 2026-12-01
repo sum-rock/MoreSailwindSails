@@ -30,7 +30,11 @@ internal static class LuffCompatibilityChecks
             "Installation and movement must share connected mast support limits."
         );
         Require(
-            CalledMethods(binding.GetMethod("ActiveParentBottom", All))
+            CalledMethods(
+                    assembly
+                        .GetType("MoreSailwindSails.Stays.InterMastStay", true)
+                        .GetMethod("Shafts", All)
+                )
                 .Any(m => m.Name == "get_activeInHierarchy"),
             "Connected support must ignore inactive parent masts."
         );
@@ -63,6 +67,7 @@ internal static class LuffCompatibilityChecks
             {
                 "SharesLuffMast",
                 "ForeSailFrame",
+                "LuffSailFrame",
                 "LuffsOverlap",
                 "TransformPoint",
                 "GetCurrentInstallHeight",
@@ -73,7 +78,8 @@ internal static class LuffCompatibilityChecks
                 "Missing physical luff frame calculation: " + call
             );
         Require(
-            CalledMethods(pair).Count(m => m.Name == "GetScaledHeight") == 2,
+            CalledMethods(pair).Count(m => m.Name == "ForeSailFrame") == 2
+                && CalledMethods(pair).Any(m => m.Name == "GetScaledHeight"),
             "Use deployed fitted luff lengths for both sails."
         );
         foreach (string field in new[] { "masts", "sails" })

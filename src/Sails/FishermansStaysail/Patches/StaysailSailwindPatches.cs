@@ -2,11 +2,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection.Emit;
 using HarmonyLib;
-using MoreSailwindSails.BoatConfiguration;
 using MoreSailwindSails.Sails.FishermansStaysail.MkA;
 using MoreSailwindSails.Sails.FishermansStaysail.MkB;
 using MoreSailwindSails.Sails.FishermansStaysail.MkC;
+using MoreSailwindSails.Stays;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
@@ -93,16 +94,12 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
                 : null;
             if (
                 !squareMast
-                || !FishermansStaysailRigging.TryResolve(mount: stayMount, pair: out var pair)
+                || !InterMastStay.TryResolve(mount: stayMount, pair: out var pair)
                 || squareMast.GetComponentInParent<BoatRefs>() != pair.Boat
             )
                 return true;
 
-            return !FishermansStaysailInstallationGeometry.SharesLuffMast(
-                boat: BoatCatalog.Find(boatName: pair.Boat.name),
-                forwardSection: pair.Fore.orderIndex,
-                squareSection: squareMast.orderIndex
-            );
+            return !pair.SharesLuffMast(squareMast);
         }
     }
 
@@ -197,7 +194,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
         private static void Postfix(GameObject sailPrefab, ref bool __result)
         {
             if (__result && sailPrefab.GetComponent<FishermansStaysailRig>())
-                __result = FishermansStaysailRigging.TryResolve(
+                __result = InterMastStay.TryResolve(
                     GameState.currentShipyard.sailInstaller.GetCurrentMast(),
                     out _
                 );
@@ -254,18 +251,41 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
         }
     }
 
-    // Native mast ordering binds controls; restore custom guide routing and travel afterwards.
-    [HarmonyPatch(typeof(Mast), "UpdateControllerAttachments")]
-    internal static class FishermansStaysailControlsPatch
+    // The sail supplies its own upper guides, even when the mount has no native halyard guide.
+    [HarmonyPatch(typeof(Mast), nameof(Mast.UpdateControllerAttachments))]
+    internal static class FishermansStaysailGuidePatch
     {
-        [HarmonyPostfix]
-        [HarmonyAfter("com.nandbrew.shipyardexpansion")]
-        private static void Postfix(Mast __instance)
+        [HarmonyTranspiler]
+        private static IEnumerable<CodeInstruction> Transpiler(
+            IEnumerable<CodeInstruction> instructions
+        )
         {
-            foreach (var item in __instance.sails)
-                if (item && item.GetComponent<FishermansStaysailRig>())
-                    FishermansStaysailRigging.For(sail: item.GetComponent<Sail>()).AttachControls();
+            var code = instructions.ToList();
+            var guide = typeof(SailConnections).GetField(
+                nameof(SailConnections.mastReefAttachment)
+            );
+            int index = code.FindIndex(i => i.opcode == OpCodes.Ldfld && Equals(i.operand, guide));
+            if (
+                index < 0
+                || index + 1 >= code.Count
+                || !Equals(
+                    code[index + 1].operand,
+                    typeof(UnityEngine.Object).GetMethod("op_Implicit")
+                )
+            )
+                throw new InvalidOperationException("Native mast reef guide check changed.");
+            code[index].opcode = OpCodes.Call;
+            code[index].operand = typeof(FishermansStaysailGuidePatch).GetMethod(
+                nameof(NativeGuide),
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic
+            );
+            return code;
         }
+
+        private static Transform NativeGuide(SailConnections connections) =>
+            connections.GetComponent<FishermansStaysailRig>()
+                ? null
+                : connections.mastReefAttachment;
     }
 
     // Rejects removal of parts supporting installed custom sails.

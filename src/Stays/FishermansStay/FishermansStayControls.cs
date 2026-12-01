@@ -1,7 +1,6 @@
 // Adapts a dedicated stay mount and its fitted sail to the shared control allocator.
 using System;
 using MoreSailwindSails.Controls;
-using MoreSailwindSails.Sails.FishermansStaysail;
 using UnityEngine;
 
 namespace MoreSailwindSails.Stays.FishermansStay
@@ -12,7 +11,7 @@ namespace MoreSailwindSails.Stays.FishermansStay
         private readonly BoatRefs boat;
         private GameObject currentSail;
         private SailConnections connections;
-        private FishermansStaysailRig rig;
+        private IFittedSheetSpan rig;
         private readonly Mast[] supports = new Mast[2];
 
         internal FishermansStayControls(FishermansStay stay, BoatRefs boat)
@@ -38,12 +37,12 @@ namespace MoreSailwindSails.Stays.FishermansStay
             {
                 currentSail = fitted;
                 connections = fitted ? fitted.GetComponent<SailConnections>() : null;
-                rig = fitted ? fitted.GetComponent<FishermansStaysailRig>() : null;
+                rig = fitted ? fitted.GetComponent<IFittedSheetSpan>() : null;
             }
             var references = stay.References;
             if (supports[0] != references.Fore || supports[1] != references.Aft)
             {
-                if (rig)
+                if (rig != null)
                     rig.InvalidateSheetSpan();
                 supports[0] = references.Fore;
                 supports[1] = references.Aft;
@@ -59,7 +58,7 @@ namespace MoreSailwindSails.Stays.FishermansStay
                 NativeMount = mount,
                 Supports = supports,
                 SourcePolicy = NativeControlSourcePolicy.MatchingStays,
-                FittedSheetSpan = rig ? rig.FittedSheetSpan : (float?)0f,
+                FittedSheetSpan = rig != null ? rig.FittedSheetSpan : (float?)0f,
                 Left = connections.angleControllerLeft,
                 Right = connections.angleControllerRight,
                 Reef = connections.reefController,

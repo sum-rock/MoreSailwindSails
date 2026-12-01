@@ -1,11 +1,8 @@
-// Exercises connected luff support, missing ancestors and fitting across mast sections.
+// Exercises live shaft resolution using arbitrary mount identities and no boat profile.
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using MoreSailwindSails.BoatConfiguration;
 using MoreSailwindSails.Sails.FishermansStaysail;
-using MoreSailwindSails.Stays.FishermansStay.Configuration;
-using MoreSailwindSails.Tests.GeometryChecks.FishermansStay;
+using MoreSailwindSails.Stays;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail;
@@ -14,133 +11,157 @@ internal static class SupportChecks
 {
     internal static void Run()
     {
-        var boat = new BoatDefinition(
-            boatName: "support test",
-            mastParents: new Dictionary<int, int>
-            {
-                { 0, -1 },
-                { 1, 0 },
-                { 2, 1 },
-                { 3, -1 },
-            }
-        );
-        var bottoms = new Dictionary<int, Vector3?>
+        CheckHalyardHeight();
+        var up = Vector3.up;
+        var fore = new StayShaftGeometry(new Vector3(0, 0, 7), new Vector3(0, 12, 7), 0.4f);
+        var top = new StayShaftGeometry(new Vector3(0, 10, 7.3f), new Vector3(0, 16, 7.5f), 0.2f);
+        var aft = new StayShaftGeometry(new Vector3(0, 0, -2), new Vector3(0, 18, -3), 0.35f);
+        var sprit = new StayShaftGeometry(new Vector3(0, 2, 12), new Vector3(0, 9, 20.4f), 0.33f);
+        var shafts = new Dictionary<string, StayShaftGeometry>
         {
-            [0] = Vector3.zero,
-            [1] = new Vector3(0, 6, 0),
-            [3] = new Vector3(0, -100, 0),
+            ["207"] = fore,
+            ["394"] = top,
+            ["141"] = aft,
         };
-        Vector3 Bottom(int section = 2, BoatDefinition definition = null) =>
-            FishermansStaysailInstallationGeometry.SupportBottom(
-                boat: definition ?? boat,
-                section: section,
-                sectionBottom: new Vector3(0, 10, 0),
-                axis: Vector3.up,
-                parentBottom: id => bottoms.GetValueOrDefault(id)
-            );
-        Near(Bottom().y, 0, "Multiple ancestors must reach the base, ignoring unrelated masts.");
-        Near(Bottom(section: 99).y, 10, "Unknown sections must retain their own bottom.");
-        Near(Bottom(section: 0).y, 10, "Base sections must not extend to descendants.");
-        bottoms[0] = null;
-        Near(Bottom().y, 6, "A missing base must retain the last supported section.");
-        bottoms[0] = Vector3.zero;
-        bottoms[1] = null;
-        Near(Bottom().y, 10, "An inactive or unusable parent must not be skipped.");
-        bottoms[1] = new Vector3(float.NaN, 0, 0);
-        Near(Bottom().y, 10, "Invalid geometry must stop support traversal.");
-        bottoms[1] = new Vector3(0, 12, 0);
-        bottoms[0] = null;
-        Near(Bottom().y, 10, "Overlapping sections must never shorten available support.");
-
-        var measurements = StaySparMeasurement.Load();
-        int extended = 0;
-        foreach (var definition in FishermansStayCatalog.All)
-        foreach (var stay in definition.Stays.SelectMany(group => group.Variants))
+        shafts.Add("bowsprit", sprit);
+        // Both installation orders must treat a base and its topmast as one luff mast.
+        foreach (var mounted in new[] { "207", "394" })
         {
-            var masts = measurements[definition.BoatName];
-            var fore = masts[stay.Fore];
-            var axis = (fore.Top - fore.Bottom).normalized;
-            var bottom = FishermansStaysailInstallationGeometry.SupportBottom(
-                boat: definition.Boat,
-                section: stay.Fore,
-                sectionBottom: fore.Bottom,
-                axis: axis,
-                parentBottom: id => masts[id].Bottom
+            var sections = new HashSet<string>();
+            StayShaftGeometry.CollectSections(
+                shafts: shafts,
+                fore: mounted,
+                up: up,
+                sections: sections
             );
-            var head =
-                fore.Point(stay.ForePoint)
-                - axis * FishermansStaysailInstallationGeometry.HeadClearance;
-            float oldRoom = Vector3.Dot(head - fore.Bottom, axis);
-            float room = Vector3.Dot(head - bottom, axis);
-            var offset = new Vector3(30, -20, 10);
-            Vector3 Rotate(Vector3 p) => new Vector3(p.y, -p.z, -p.x);
-            var posed = FishermansStaysailInstallationGeometry.SupportBottom(
-                boat: definition.Boat,
-                section: stay.Fore,
-                sectionBottom: Rotate(fore.Bottom) + offset,
-                axis: Rotate(axis),
-                parentBottom: id => Rotate(masts[id].Bottom) + offset
-            );
-            Near(
-                Vector3.Dot(Rotate(head) + offset - posed, Rotate(axis)),
-                room,
-                "Support length must survive boat translation, rotation and mast rake."
-            );
-            if (room <= oldRoom + 0.1f)
-                continue;
-            extended++;
-            foreach (
-                var cut in new Func<float, float, FishermansStaysailMeshData>[]
-                {
-                    BehaviorCases.CreateA,
-                    BehaviorCases.CreateB,
-                    BehaviorCases.CreateC,
-                }
-            )
-            {
-                // Height and width can be independently scaled by the shipyard.
-                var mesh = cut(1, 20);
-                float luff = oldRoom + (room - oldRoom) * 0.5f;
-                float heightScale = luff / -mesh.Corners[2].x;
-                float scaledLuff = -mesh.Corners[2].x * heightScale;
-                if (
-                    FishermansStaysailInstallationGeometry.FitError(
-                        width: 1,
-                        luff: scaledLuff,
-                        drop: 0,
-                        room: room,
-                        span: 5
-                    ) != null
-                    || FishermansStaysailInstallationGeometry.FitError(
-                        width: 1,
-                        luff: scaledLuff,
-                        drop: 0,
-                        room: oldRoom,
-                        span: 5
-                    ) == null
-                    || FishermansStaysailInstallationGeometry.FitError(
-                        width: 1,
-                        luff: room + 0.1f,
-                        drop: 0,
-                        room: room,
-                        span: 5
-                    ) == null
-                )
-                    throw new Exception(
-                        "Cross-section luffs must fit only within connected support."
-                    );
-            }
+            if (!sections.SetEquals(new[] { "207", "394" }))
+                throw new Exception(
+                    "Shared luff space must include both sections and exclude the aft mast."
+                );
         }
-        if (extended == 0)
-            throw new Exception("No authored topmast supports were exercised.");
+        bool Resolve(
+            Vector3 start,
+            Vector3 end,
+            out string front,
+            out string back,
+            out Vector3 bottom
+        ) =>
+            StayShaftGeometry.TryResolve(
+                shafts,
+                ref start,
+                ref end,
+                start,
+                end,
+                up,
+                new HashSet<string>(),
+                out front,
+                out back,
+                out bottom
+            );
+        if (
+            !Resolve(top.Top, aft.Top, out var front, out var back, out var bottom)
+            || front != "394"
+            || back != "141"
+            || bottom != fore.Bottom
+            || Resolve(sprit.Top, aft.Top, out _, out _, out _)
+            || Resolve(top.Top, fore.Bottom, out _, out _, out _)
+            || Resolve(Vector3.forward * 40, aft.Top, out _, out _, out _)
+        )
+            throw new Exception(
+                "Profile-free endpoint, topmast or bowsprit classification failed."
+            );
+        var shaftCenter = (fore.Bottom + fore.Top) * 0.5f;
+        var wrappedFore = shaftCenter + new Vector3(0, 0, 0.6f);
+        var aftTip = aft.Top;
+        if (
+            !StayShaftGeometry.TryResolve(
+                shafts,
+                ref wrappedFore,
+                ref aftTip,
+                shaftCenter - Vector3.forward,
+                aft.Top,
+                up,
+                new HashSet<string>(),
+                out _,
+                out _,
+                out _
+            )
+            || (wrappedFore - shaftCenter).magnitude > 0.001f
+        )
+            throw new Exception(
+                "Stay tips extending around the shaft must resolve to their contact point."
+            );
+        foreach (
+            var (intended, expected) in new[]
+            {
+                (-15, 0),
+                (0, 0),
+                (20, 20),
+                (30, 30),
+                (40, 30),
+                (70, 30),
+            }
+        )
+        {
+            var stay = Vector3.forward + up * (float)Math.Tan(intended * Math.PI / 180);
+            float slope = FishermansStaysailInstallationGeometry.HeadSlope(stay, up);
+            if (Math.Abs(slope - expected) > 0.0001f)
+                throw new Exception(
+                    $"Expected fitted head slope {expected} for {intended}, got {slope}."
+                );
+            BehaviorCases.CreateA(1, slope);
+            BehaviorCases.CreateB(1, slope);
+            BehaviorCases.CreateC(1, slope);
+        }
+        foreach (
+            var cut in new Func<float, float, FishermansStaysailMeshData>[]
+            {
+                BehaviorCases.CreateA,
+                BehaviorCases.CreateB,
+                BehaviorCases.CreateC,
+            }
+        )
+        {
+            var mesh = cut(1, 20);
+            if (
+                FishermansStaysailInstallationGeometry.FitError(1, -mesh.Corners[2].x, 0, 12, 8)
+                    != null
+                || FishermansStaysailInstallationGeometry.FitError(9, -mesh.Corners[2].x, 0, 12, 8)
+                    == null
+            )
+                throw new Exception("Fitted cut must respect the live mast span.");
+        }
         Console.WriteLine(
-            $"PASS: connected staysail support across {extended} authored topmast stays, all cuts and missing-parent limits."
+            "PASS: unregistered mast pair, topmast continuity, forestay exclusion and three fitted cuts."
         );
     }
 
-    private static void Near(float actual, float expected, string message)
+    private static void CheckHalyardHeight()
     {
-        if (float.IsNaN(actual) || Math.Abs(actual - expected) > 0.0001f)
-            throw new Exception(message);
+        foreach (var up in new[] { Vector3.up, new Vector3(0.6f, 0.8f, 0) })
+        foreach (float rake in new[] { 0f, -0.35f })
+        {
+            var axis = (up + Vector3.forward * rake).normalized;
+            var face = Vector3.ProjectOnPlane(Vector3.forward, axis).normalized * 0.3f;
+            var head = new Vector3(12, 18, -5);
+            foreach (float anchorOffset in new[] { -2f, -0.3f, -0.15f, 0f, 0.1f })
+            {
+                var lead = head + axis * (anchorOffset + 0.3f) + face;
+                var capped = FishermansStaysailFrameGeometry.CapLeadAtMasthead(
+                    lead: lead,
+                    masthead: head,
+                    mastAxis: axis * 2,
+                    boatUp: up
+                );
+                float expectedHeight = Math.Min(0, Vector3.Dot(lead - head, up));
+                if (
+                    Math.Abs(Vector3.Dot(capped - head, up) - expectedHeight) > 0.00001f
+                    || (Vector3.ProjectOnPlane(capped - head, axis) - face).magnitude > 0.00001f
+                )
+                    throw new Exception(
+                        "Halyard lead must stay on the spar face at or below masthead height."
+                    );
+            }
+        }
     }
 }

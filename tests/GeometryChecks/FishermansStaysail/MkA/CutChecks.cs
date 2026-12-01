@@ -167,10 +167,10 @@ internal static class CutChecks
             var head = mesh.Corners[1] - mesh.Corners[0];
             var physical = axis * head.x + transverse * head.z;
             Near(
-                Vector3.Cross(physical.normalized, direction.normalized).magnitude,
-                0,
-                1e-5f,
-                "actual stay alignment"
+                Vector3.Angle(-axis, physical),
+                Mathf.Clamp(Vector3.Angle(-axis, direction), 90f, 120f),
+                0.0001f,
+                "fitted head-to-luff angle"
             );
             CheckMesh(mesh, 5);
             var span = Vector3.ProjectOnPlane(direction, axis).magnitude;

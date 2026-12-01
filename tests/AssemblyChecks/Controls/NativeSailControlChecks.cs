@@ -21,7 +21,14 @@ internal static class NativeSailControlChecks
         Type Find(string name) => assembly.GetType("MoreSailwindSails." + name, true);
         var helper = Find("Controls.NativeSailControls");
         var marker = Find("Controls.INativeSailControlRig");
-        foreach (string family in new[] { "FishermansFlyingSail", "LooseFootedSpritsail" })
+        foreach (
+            string family in new[]
+            {
+                "FishermansFlyingSail",
+                "LooseFootedSpritsail",
+                "FishermansStaysail",
+            }
+        )
         {
             var rig = Find($"Sails.{family}.{family}Rig");
             Check(
@@ -71,6 +78,15 @@ internal static class NativeSailControlChecks
         var transpiler = patch.GetMethod("Transpiler", All);
         var generator = Generator();
         var original = PatchInstructions.Read(target, generator);
+        var guidePatch = Find("Sails.FishermansStaysail.Patches.FishermansStaysailGuidePatch");
+        var routed = Transform(
+            guidePatch.GetMethod("Transpiler", All),
+            PatchInstructions.Read(target, Generator())
+        );
+        Check(
+            Calls(routed, guidePatch, "NativeGuide") == 1 && routed.Count == original.Count,
+            "Aft guide routing must bypass only the native guide guard."
+        );
         var changed = Transform(transpiler, original);
         Check(
             changed.Count == original.Count - 13,

@@ -46,51 +46,50 @@ internal static class PatchChecks
                 .info.before.Contains("NatoriusG.AllSailsAllShipyards")
         )
             throw new Exception("Mk.A registration must follow SE and precede All Sails.");
-        var resolve = CalledMethods(Method("FishermansStaysailRigging", "TryResolve")).ToArray();
-        if (
-            !resolve.Any(m =>
-                m.DeclaringType.Name == "FishermansStayRegistry" && m.Name == "TryFind"
-            )
+        var resolver = assembly.GetType("MoreSailwindSails.Stays.InterMastStay", true);
+        foreach (
+            var subsystem in new[]
+            {
+                (family, "MoreSailwindSails.Stays.FishermansStay"),
+                ("MoreSailwindSails.Stays.FishermansStay", family.TrimEnd('.')),
+            }
         )
-            throw new Exception("Mk.A must resolve exact registered stays.");
-        if (
-            resolve.Any(m => m.DeclaringType.Namespace == "MoreSailwindSails.BoatConfiguration")
-            || !resolve.Any(m =>
-                m.DeclaringType.Name == "FishermansStay" && m.Name == "get_Available"
-            )
-            || !CalledMethods(Method("FishermansStaysailRigging+MountPair", "get_Active"))
-                .Any(m => m.DeclaringType.Name == "FishermansStay" && m.Name == "get_Available")
+        foreach (
+            var type in assembly
+                .GetTypes()
+                .Where(t =>
+                    t.Namespace?.StartsWith(subsystem.Item1.TrimEnd('.'), StringComparison.Ordinal)
+                    == true
+                )
         )
-            throw new Exception(
-                "Staysail binding must use stay availability without ancestry lookup."
-            );
+        foreach (var method in type.GetMethods(all | BindingFlags.DeclaredOnly))
+            if (
+                CalledMethods(method)
+                    .Any(m =>
+                        m.DeclaringType?.Namespace?.StartsWith(
+                            subsystem.Item2,
+                            StringComparison.Ordinal
+                        ) == true
+                    )
+            )
+                throw new Exception(
+                    $"Feature modules must be independent: {type.Name}.{method.Name}"
+                );
+        foreach (
+            var method in new[]
+            {
+                Method("FishermansStaysailRigging", "Bind"),
+                Method("FishermansStaysailRigging", "InstallError"),
+                Patch("MastCompatible", "Postfix"),
+            }
+        )
+            if (!CalledMethods(method).Contains(resolver.GetMethod("TryResolve", all)))
+                throw new Exception(
+                    "Stay selection, validation and binding must use the same live geometry."
+                );
         var dependsOn = Method("FishermansStaysailRigging", "DependsOn");
-        var dependencyFields = Instructions(dependsOn)
-            .Select(i => i.Operand)
-            .OfType<FieldInfo>()
-            .ToArray();
-        if (
-            !dependencyFields.Any(f =>
-                f.DeclaringType.Name == "FishermansStayReferences" && f.Name == "Required"
-            )
-            || !dependencyFields.Any(f =>
-                f.DeclaringType.Name == "FishermansStay" && f.Name == "Option"
-            )
-        )
-            throw new Exception(
-                "Staysail dependencies must retain the occupied stay and its explicit prerequisites."
-            );
-        // Sh'ba's topmast options point childMast at their lower masts. Treating
-        // those references as dependencies forces unselected topmasts on during
-        // SetOptionEnabled(false), and incorrectly blocks their removal.
-        if (
-            dependencyFields.Any(f =>
-                f.DeclaringType.Name == "BoatPartOption" && f.Name == "childMast"
-            )
-        )
-            throw new Exception(
-                "Staysail support guards must not infer prerequisites from childMast references."
-            );
+        if (!CalledMethods(dependsOn).Contains(resolver.GetMethod("DependsOn", all)))
+            throw new Exception("Removal guards must protect the resolved stay supports.");
         foreach (string patch in new[] { "SupportRemoval", "SupportPreview" })
         {
             var patchType = Type("Patches.FishermansStaysail" + patch + "Patch");
@@ -121,11 +120,11 @@ internal static class PatchChecks
             throw new Exception("Native installation bypasses the custom staysail fit check.");
         if (assembly.GetType(family + "Patches.FishermansStaysailInstallGuardPatch") != null)
             throw new Exception("The redundant staysail installation guard returned.");
-        Shared.NativeControlBindingChecks.Run(
-            assembly,
-            family + "Patches.FishermansStaysailControlsPatch",
-            "Staysail family (Mk.A/Mk.B/Mk.C)"
-        );
+        if (
+            !CalledMethods(Method("FishermansStaysailRigging", "AttachControls"))
+                .Any(m => m.DeclaringType.Name == "FittedStayControls")
+        )
+            throw new Exception("Staysails must hand all fittings to shared controls.");
         if (!CalledMethods(Patch("Travel", "Postfix")).Any(m => m.Name == "ConstrainHinge"))
             throw new Exception("Mk.A travel is not constrained after native sway.");
         if (
@@ -185,6 +184,13 @@ internal static class PatchChecks
         )
             throw new Exception(
                 "Furled bundle and both rope leaves must follow the physical stay."
+            );
+        if (
+            !poseCalls.Any(m => m.Name == "get_worldToLocalMatrix")
+            || !poseCalls.Any(m => m.Name == "get_localToWorldMatrix")
+        )
+            throw new Exception(
+                "The deployed cloth and peak must share the neutral frame of the baked sheet poses."
             );
         var bundleCalls = CalledMethods(Method("FishermansStaysailReefing", "DrawBundle"))
             .ToArray();
@@ -281,7 +287,8 @@ internal static class PatchChecks
             );
         var halyard = CalledMethods(Method("FishermansStaysailRigging", "UpdateHalyard")).ToArray();
         if (
-            halyard.Any(m => m.Name == "get_ForePoint")
+            !halyard.Any(m => m.Name == "TransformPoint")
+            || halyard.Any(m => m.Name == "get_ForePoint")
             || !halyard.Any(m => m.Name == "MastAxis")
             || !halyard.Any(m => m.Name == "AttachControls")
         )

@@ -66,7 +66,7 @@ namespace MoreSailwindSails.Controls.Discovery
         {
             HierarchyScans += 2;
             Masts = Boat.GetComponentsInChildren<Mast>(true)
-                .Where(m => m && m.orderIndex < 128)
+                .Where(m => m && !WinchControls.HasMountConsumer(Boat, m.gameObject))
                 .ToArray();
             Controls = Boat.GetComponentsInChildren<GPButtonRopeWinch>(true)
                 .Where(c => c && !owned(c))
@@ -237,7 +237,7 @@ namespace MoreSailwindSails.Controls.Discovery
             if (
                 !source
                 || !source.onlyStaysails
-                || Stays.FishermansStay.FishermansStayRegistry.TryFind(mount: source, stay: out _)
+                || WinchControls.HasMountConsumer(Boat, source.gameObject)
                 || (source.sails != null && source.sails.Any(sail => sail))
             )
                 return false;

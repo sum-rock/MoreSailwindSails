@@ -1,6 +1,5 @@
 // Defines staysail fitting limits, collision strips and shared-luff mast compatibility.
 using System;
-using MoreSailwindSails.BoatConfiguration;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail
@@ -9,18 +8,6 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
     {
         internal const float HeadClearance = 0.15f;
         internal const float AftClearance = 0.15f;
-
-        // Square sails on any section of the luff's physical mast can coexist.
-        // Unknown sections retain native collision behavior instead of guessing ancestry.
-        internal static bool SharesLuffMast(
-            BoatDefinition boat,
-            int forwardSection,
-            int squareSection
-        ) =>
-            boat != null
-            && boat.MastParents.ContainsKey(forwardSection)
-            && boat.MastParents.ContainsKey(squareSection)
-            && boat.Base(section: forwardSection) == boat.Base(section: squareSection);
 
         // Project both luffs onto one physical mast axis, including raked/topmast sections.
         // Touching endpoints count as overlap, matching the native fitting rule.
@@ -45,34 +32,8 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             float span = Vector3.ProjectOnPlane(stay, mastAxis).magnitude;
             if (!Finite(along) || !Finite(span) || span < 0.25f)
                 throw new ArgumentException("Invalid stay frame.");
-            return (float)(Math.Atan2(along, span) * 180 / Math.PI);
-        }
-
-        // Extend only through usable ancestors; overlapping sections do not add length twice.
-        internal static Vector3 SupportBottom(
-            BoatDefinition boat,
-            int section,
-            Vector3 sectionBottom,
-            Vector3 axis,
-            Func<int, Vector3?> parentBottom
-        )
-        {
-            var bottom = sectionBottom;
-            while (
-                boat != null && boat.MastParents.TryGetValue(section, out int parent) && parent >= 0
-            )
-            {
-                var candidate = parentBottom(parent);
-                if (!candidate.HasValue)
-                    break;
-                var point = candidate.Value;
-                if (!Finite(point.x) || !Finite(point.y) || !Finite(point.z))
-                    break;
-                if (Vector3.Dot(point - bottom, axis) < 0)
-                    bottom = point;
-                section = parent;
-            }
-            return bottom;
+            // The luff runs down the mast, so the interior angle is 90 degrees plus this slope.
+            return Mathf.Clamp((float)(Math.Atan2(along, span) * 180 / Math.PI), 0f, 30f);
         }
 
         internal static string FitError(float width, float luff, float drop, float room, float span)
@@ -89,7 +50,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             )
                 return "(INVALID STAYSAIL SUPPORT GEOMETRY)";
             if (drop < -0.001f)
-                return "(SAIL HEAD ABOVE FISHERMAN'S STAY)";
+                return "(SAIL HEAD ABOVE STAY)";
             if (luff > room + 0.02f)
                 return "(LUFF EXCEEDS SUPPORTED FORWARD MAST)";
             if (width > span - AftClearance)
