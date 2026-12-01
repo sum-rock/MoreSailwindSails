@@ -1,8 +1,8 @@
 using System;
 using System.Linq;
-using MoreSailwindSails.BoatConfiguration;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Controls.Runtime;
+using MoreSailwindSails.Stays;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail
@@ -174,7 +174,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             var collider = fore.GetComponent<CapsuleCollider>();
             if (!boat || !collider || boat.masts == null)
                 return false;
-            var definition = BoatCatalog.Find(boatName: boat.name);
+            var bases = InterMastStay.PhysicalMastBases(boat: boat);
             var masts = boat.masts;
             var roots = new Mast[masts.Length];
             var stations = new Vector3[masts.Length];
@@ -182,12 +182,11 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             for (int i = 0; i < masts.Length; i++)
             {
                 var section = masts[i];
-                if (!section || section.onlyStaysails || !section.gameObject.activeInHierarchy)
+                if (!section || !bases.TryGetValue(section, out var root))
                 {
                     stations[i].y = float.NaN;
                     continue;
                 }
-                var root = PhysicalMast(section, definition, masts);
                 roots[i] = root;
                 var head = boat.transform.InverseTransformPoint(root.transform.position);
                 var axis = boat.transform.InverseTransformDirection(root.transform.forward);
@@ -201,8 +200,9 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             }
             if (
                 !FishermansFlyingSailMastInstallationGeometry.SelectMastheads(
-                    stations,
-                    mounted,
+                    stations: stations,
+                    roots: roots,
+                    mounted: mounted,
                     out int foreHead,
                     out int aftHead
                 )
@@ -218,31 +218,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 ForeCollider = collider,
             };
             return true;
-        }
-
-        private static Mast PhysicalMast(Mast section, BoatDefinition definition, Mast[] masts)
-        {
-            // Some native upper sections are siblings of their lower mast.
-            if (definition != null && definition.MastParents.ContainsKey(section.orderIndex))
-            {
-                int index = definition.Base(section.orderIndex);
-                if (
-                    index < masts.Length
-                    && masts[index]
-                    && masts[index].gameObject.activeInHierarchy
-                )
-                    return masts[index];
-            }
-            var root = section;
-            for (var parent = section.transform.parent; parent; parent = parent.parent)
-            {
-                var mast = parent.GetComponent<Mast>();
-                if (mast)
-                    root = mast;
-                if (parent.GetComponent<BoatRefs>())
-                    break;
-            }
-            return root;
         }
 
         private static GPButtonRopeWinch FirstControl(GPButtonRopeWinch[] winches) =>

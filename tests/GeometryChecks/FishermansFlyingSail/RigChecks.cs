@@ -25,11 +25,14 @@ internal static class RigChecks
             Section(-4, 16),
             Section(-4, 8),
             new Vector3(0, float.NaN, -1),
+            Section(0, 30), // Detached section aligned with the forward mast.
         };
+        var roots = new[] { "bow", "fore", "fore", "stern", "main", "main", null, "detached" };
         foreach (int mounted in new[] { 1, 2 })
             if (
                 !FishermansFlyingSailMastInstallationGeometry.SelectMastheads(
                     sections,
+                    roots,
                     mounted,
                     out int fore,
                     out int aft
@@ -41,9 +44,16 @@ internal static class RigChecks
                     "Expected highest heads on the mounted and nearest aft physical masts."
                 );
         if (
-            FishermansFlyingSailMastInstallationGeometry.SelectMastheads(sections, 3, out _, out _)
+            FishermansFlyingSailMastInstallationGeometry.SelectMastheads(
+                sections,
+                roots,
+                3,
+                out _,
+                out _
+            )
             || FishermansFlyingSailMastInstallationGeometry.SelectMastheads(
                 new[] { sections[1], sections[2] },
+                new[] { "fore", "fore" },
                 0,
                 out _,
                 out _

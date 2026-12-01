@@ -33,12 +33,14 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             return new Vector3(head.x, sectionHeight, head.z);
         }
 
-        internal static bool SelectMastheads(
+        internal static bool SelectMastheads<T>(
             Vector3[] stations,
+            T[] roots,
             int mounted,
             out int fore,
             out int aft
         )
+            where T : class
         {
             fore = mounted;
             aft = -1;
@@ -50,7 +52,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 var point = stations[i];
                 if (!Finite(point.y) || !Finite(point.z))
                     continue;
-                if (SameStation(point, origin))
+                if (roots[i] == roots[mounted])
                 {
                     if (point.y > stations[fore].y)
                         fore = i;
@@ -60,7 +62,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     && (
                         aft < 0
                         || (
-                            SameStation(point, stations[aft])
+                            roots[i] == roots[aft]
                                 ? point.y > stations[aft].y
                                 : point.z > stations[aft].z
                         )
@@ -70,10 +72,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             }
             return aft >= 0;
         }
-
-        // Allow a centimetre of alignment error for separately modelled sections.
-        private static bool SameStation(Vector3 a, Vector3 b) =>
-            Math.Abs(a.x - b.x) < 0.01f && Math.Abs(a.z - b.z) < 0.01f;
 
         // Check the neutral sheet, not a solid volume filled to maximum billow
         // on both tacks. The offset luff normally needs no mast clipping.

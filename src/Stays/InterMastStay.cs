@@ -55,6 +55,30 @@ namespace MoreSailwindSails.Stays
             return sections;
         }
 
+        // Resolve each fitted shaft group once when a sail needs all the boat's physical masts.
+        internal static Dictionary<Mast, Mast> PhysicalMastBases(BoatRefs boat)
+        {
+            var shafts = Shafts(boat);
+            var up = boat.transform.up;
+            var bases = new Dictionary<Mast, Mast>();
+            var sections = new HashSet<Mast>();
+            foreach (var shaft in shafts)
+            {
+                if (bases.ContainsKey(shaft.Key) || !shaft.Value.Upright(up))
+                    continue;
+                sections.Clear();
+                var root = StayShaftGeometry.CollectSections(
+                    shafts: shafts,
+                    fore: shaft.Key,
+                    up: up,
+                    sections: sections
+                );
+                foreach (var section in sections)
+                    bases.Add(section, root);
+            }
+            return bases;
+        }
+
         internal bool DependsOn(BoatPartOption option) => required.Contains(option);
 
         internal static bool TryResolve(Mast mount, out InterMastStay pair)
