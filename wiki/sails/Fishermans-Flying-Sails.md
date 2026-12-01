@@ -4,7 +4,7 @@ The Fisherman's Flying Sail is a four-corner trapezoid hoisted from the deck on
 a physical mast, with an aft mast supplying support. It appears in the
 shipyard's **Other** category and uses the physical mast's native sail slot.
 
-This reference follows revision `fbc225d` (plugin metadata **0.4.1**). The
+This reference follows revision `826d38b` (plugin metadata **0.4.1**). The
 linked code is the source of truth.
 
 ## Prefab ID and fitting
@@ -22,11 +22,22 @@ boat mast indexes. Registration rejects an occupied destination and runs after
 optional Shipyard Expansion setup and before All Sails in All Shipyards caches
 its inventory.
 
-The forward mast must be a supported, fitted physical mast. The boat's authored
-support pairs identify eligible aft masts; the [rigging resolver][rigging] finds
-active guides on their connected sections and selects the nearest valid pair by
-horizontal guide separation. Sail height, span, guide clearance, and shipyard
-collision checks determine whether the fitting succeeds.
+Select an active physical mast that accepts **Other** sails. Stay mounts and
+square-only mounts are ineligible. The [rigging resolver][rigging] groups active
+upright mast capsules into connected shafts and selects the nearest distinct
+shaft aft of the selected one. It compares fore-and-aft positions at a common
+boat-local height so rake cannot turn a topmast into an aft support. The highest
+connected section on each shaft supplies its masthead guide directly from the
+section transform. For example, on a three-masted boat a sail on the foremast
+uses the mainmast while a sail on the mizzen has no mast aft. The saved mount
+remains the selected section. This works without a boat catalog entry or a
+preconfigured mast pair. [Mast selection][selection]
+
+Native fitting and collision checks still apply. Square sails can share the
+forward physical mast, including a connected topmast. A Fisherman's Staysail
+sharing its luff mast must have a separate luff interval. [Square-sail
+fitting][square] ·
+[Staysail fitting](Fishermans-Staysails#placement-and-coexistence)
 
 ## Shape and movement
 
@@ -35,53 +46,37 @@ The luff is `2 × W`, the head rises 20° aft, and the foot falls 20° aft, givi
 an aft edge approximately `2.728 × W` long. New selections start at 100% native
 scale; saved sizes are restored normally.
 
-Two fixed **0.4572 m (18-inch)** ties hold the forward corners beyond the mast
-surface. The sail pivots around this offset luff. At full deployment the upper
-aft corner follows **85%** of the sheeting angle, while coupled foot/leech
-fitting constrains the lower corner. The head response fades during lowering.
+The luff pivot sits **0.4572 m (18 inches)** aft of the mast surface. Two ties
+connect the animated throat and tack to the mast surface at each corner's
+projected height. Neutral collision strips sweep around that pivot during
+fitting. [Mast frame][frame] · [Luff ties][ties]
 
-The [rest mesh][geometry] has a circular-arc belly **20% of W** deep, carried
-from head to foot. The luff bows toward the mast, capped at **0.2286 m (9
-inches)**; shrinking reduces the bow while enlarging retains the cap. A **24 ×
-32** panel grid uses twelve spanwise shaping intervals. Only the four corners
-are pinned, allowing the luff and interior Cloth to move within bounded travel.
-Scale-dependent constraints preserve clearance from the mast.
-
-Apparent wind drives the smoothed belly and tack changes. These changes move the
-skinning bones without swapping the initialized mesh, UVs, or bind poses.
-Separate neutral collision strips follow the offset pivot during shipyard
-checks; visual billow is not used as the installation envelope.
+The rig poses a 24 × 32 quad panel from baked Blender animation. For each sheet
+sample it measures the change in throat-to-peak heading from the first pose.
+Those angles map hinge rotation to sheet ease on either tack. The final sample
+sets maximum trim travel (about **46.2°** to either side in the current bake).
+Tighter collision limits still apply. Apparent wind selects the tack. The rig
+applies the baked rotation once, then adds visual flutter after locating the
+rope attachments on the posed corners. The same flutter response drives the
+sail's flap audio. [Animation sampler][animation] · [Rig][rig]
 
 ## Physics and hoisting
 
-The [aerodynamic frame][aerodynamics] uses the four posed corners to calculate
-the luff axis, sail chord, normal, and area-weighted center of two triangles.
-The rig refreshes Sailwind's wind sensor before native wind-force calculation. A
-scoped patch supplies the normal facing with the apparent wind as the force
-direction, while native code retains the force-magnitude calculation. The
-propulsion frame follows the posed sail rather than individual Cloth ripples.
+The authored `WindCenter` supplies the sensor's position and orientation under
+the resize hierarchy. It follows fitting scale and hinge rotation while the
+cloth animates independently. The force-direction patch uses the sensor normal
+facing apparent wind. Sailwind calculates the magnitude and uses a separate
+nine-point center-plane mesh and collider for wind shielding. The sail body
+retains mass `0.1` and angular drag `1`. [Rig][rig] · [Native
+integration][patches] · [Prefab][prefab]
 
-| Setting                                    | Value in this rig                         |
-| ------------------------------------------ | ----------------------------------------- |
-| Maximum trim travel                        | ±40°, retaining tighter controller limits |
-| Sail Rigidbody mass / angular drag         | `0.1` / `1`                               |
-| Cloth bending / stretching stiffness       | `0.15` / `0.99`                           |
-| Cloth solver frequency                     | `120`                                     |
-| Cloth world velocity / acceleration scales | Both `0`                                  |
-| WindCloth damping range                    | `0.08–0.45`                               |
-
-The donor supplies Cloth friction, gravity, and serialized wind response. A
-separate nine-point center-plane mesh and collider participate in native wind
-shielding.
-
-Lowering brings the sail back to the deck. The rig uses `currentUnroll` to move
-its corners through the hoist and chooses the visible representation:
-
-| `currentUnroll`              | Visible representation            |
-| ---------------------------- | --------------------------------- |
-| `0.02` and below             | Sail hidden; ropes parked         |
-| Above `0.02` to below `0.98` | Procedurally posed hoisting panel |
-| `0.98` and above             | Deployed Cloth                    |
+At full deployment the sheet angle selects a set pose. As `currentUnroll` falls,
+the rig blends the tight-sheet and eased-sheet striking sequences according to
+current trim. Raising the sail plays that motion in reverse. Every positive
+deployment uses the same animated panel. At zero the panel, corner knots, luff
+ties and shared spans disappear. The lower sheets and halyard park at the
+forward masthead, while active upper sheets still lead from the aft guide to
+their controls. [Rope routes][routes] · [Rigging][rigging]
 
 Flying Sails own cloned controls through the
 [shared allocator](Controls#consumer-contract-and-ownership). Native candidates
@@ -105,11 +100,14 @@ do not.
 ## Assets and ownership
 
 The editable mesh is [`assets/flying_sail/fishermans_flying_sail.blend`][asset].
-Its nominal flat cut is 4.6 units wide with a 9.2-unit luff. Blender X points
-aft, Z points up, and the panel lies at Y = 0. The [collector][collector]
-validates the quad grid, applied transforms, finite coordinates, and seam-free
-`ClothUV` layer, then the baker writes `FishermansFlyingSailBakedMesh.g.cs`.
-Runtime geometry scales those arrays and adds the belly and luff bow.
+The [collector][collector] exports the cut's topology, UVs, authored
+`WindCenter` Empty (unparented, unanimated, unconstrained, with unit scale) and
+three evaluated animation channels. Each channel has six samples spaced 20
+frames apart. **Sheet** uses frames 100–200, **ReefIn** (tight sheets) uses
+500–600, and **ReefOut** (eased sheets) uses 250–350. Both reef channels run
+from set to struck. Frame 100 supplies the prefab surface as well as the first
+sheet sample. Preserve the grid's vertex order across all three sequences so the
+sampler interpolates corresponding points. [Frame definitions][authoring]
 
 From the repository root, bake an edited asset and check the generated data
 with:
@@ -119,20 +117,16 @@ with:
 ./mss assets bake flying_sail --check
 ```
 
-Commit the Blender asset and generated C# together. The plugin uses the baked
-arrays without loading Blender files or a separate sail asset bundle.
+The bake writes `FishermansFlyingSailBakedMesh.g.cs`. Commit the Blender asset
+and generated C# together. The plugin uses the baked arrays without loading
+Blender files or a separate sail asset bundle.
 
-Construction happens beneath an inactive prefab container, replacing the donor's
-Cloth component with fresh Cloth for the new topology. The container owns the
-cloth, wind-shadow, and extracted corner-knot meshes. Installed sails share
-these read-only meshes, with their own bones and Cloth state; removing one sail
-must not destroy the shared meshes. The container releases them when it is
-destroyed.
-
-Native recoloring creates a private material shared by the deployed and hoisting
-renderers and the hidden color reference. New sails use palette **11** and a
-plain white texture. Optional Shipyard Expansion texture handling keeps the same
-blank-white appearance while preserving recoloring.
+The inactive prefab container owns the template sail, wind-shadow and extracted
+knot meshes. Each fitted rig animates a private mesh copy and destroys it on
+removal. A disabled Cloth and its renderer supply the references native sizing
+and recoloring expect. The visible panel uses the native recolored material,
+initially palette **11** and plain white. Optional Shipyard Expansion texture
+handling keeps the cloth plain. [Rig][rig] · [Appearance][appearance]
 
 Custom sheet routes, shared spans, and fixed ties follow the game's
 `Settings.clothRopes` option. [Routed ropes][ropes] use six-sided tubes with a
@@ -143,8 +137,8 @@ are retained.
 
 ## Implementation reference
 
-- [Shared rig: Cloth setup, bone motion, hoisting, and mesh ownership][rig]
-- [Mast frame, fixed ties, and upper-corner response][frame]
+- [Animated mesh, flutter, hoisting, and mesh ownership][rig]
+- [Mast frame and luff pivot][frame]
 - [Native integration: force direction, controls, fitting, and
   registration][patches]
 - [Plain cloth and recoloring][appearance]
@@ -153,30 +147,36 @@ are retained.
 - [Fisherman's Staysails](Fishermans-Staysails) for the stay-mounted family
 
 [prefab]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Sails/FishermansFlyingSail/FishermansFlyingSailPrefab.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailPrefab.cs
 [rigging]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Sails/FishermansFlyingSail/FishermansFlyingSailRigging.cs
-[geometry]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Sails/FishermansFlyingSail/FishermansFlyingSailGeometry.cs
-[aerodynamics]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Sails/FishermansFlyingSail/FishermansFlyingSailAerodynamics.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailRigging.cs
 [asset]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/assets/flying_sail/fishermans_flying_sail.blend
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/assets/flying_sail/fishermans_flying_sail.blend
 [ropes]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Visuals/RoutedRope.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Visuals/RoutedRope.cs
 [rig]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Sails/FishermansFlyingSail/FishermansFlyingSailRig.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailRig.cs
 [frame]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Sails/FishermansFlyingSail/FishermansFlyingSailFrameGeometry.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailFrameGeometry.cs
 [patches]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Sails/FishermansFlyingSail/Patches/FlyingSailSailwindPatches.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/Patches/FlyingSailSailwindPatches.cs
 [appearance]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Sails/FishermansFlyingSail/FishermansFlyingSailAppearance.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailAppearance.cs
 [knots]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Sails/FishermansFlyingSail/FishermansFlyingSailKnots.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailKnots.cs
 [authoring]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/tools/assets/flying_sail/authoring.py
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/tools/assets/flying_sail/authoring.py
 [handoff]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Patches/ControlsSailwindPatches.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Controls/Patches/ControlsSailwindPatches.cs
 [collector]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/tools/assets/flying_sail/collect.py
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/tools/assets/flying_sail/collect.py
+[selection]:
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailMastInstallationGeometry.cs
+[ties]:
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailLuffTies.cs
+[routes]:
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailSupportLine.cs
+[animation]:
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailAnimation.cs
+[square]:
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/Patches/LooseFootedSpritsailSailwindPatches.cs

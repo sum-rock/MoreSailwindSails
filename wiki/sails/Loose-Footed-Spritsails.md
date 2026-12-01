@@ -6,7 +6,7 @@ assembly around the mast. The sprit and snotter turn with the sail, while the
 rotation plate remains fixed in the mast frame.
 
 Loose Footed Spritsails were introduced in **0.4.0**. This reference follows
-revision `f453a17` (plugin metadata **0.4.1**). The linked code is the source of
+revision `826d38b` (plugin metadata **0.4.1**). The linked code is the source of
 truth.
 
 ## Cuts and fitting
@@ -33,11 +33,14 @@ the base scale squared and the fitted height and width scales. Hardware is
 fitted separately from the stretched cloth; the snotter radius follows the mast
 surface where it can be measured, with collider and authored-radius fallbacks.
 
-Mk.C and Mk.D need room above the main sail for the topsail. The [mast support
-resolver][support] includes active descendant sections from the boat's authored
-ancestry map, provided the connecting sections are fitted. This lets the
-mainsail use a lower mast while the topsail extends onto its connected topmast.
-Without a known ancestry map, support is limited to the selected mast.
+Mk.C and Mk.D need room above the mainsail for the topsail. The [mast support
+resolver][support] starts with the selected mast's height and measures the
+highest connected, fitted masthead along that section's axis. For example, a
+mainsail can stay on the lower mast while its topsail extends onto a fitted
+topmast, including on a boat without a catalog entry. The [shaft
+geometry][shafts] groups active, upright mast capsules by alignment and
+proximity. An absent or disconnected topmast supplies no extra height. The sail
+keeps its selected mount when saved.
 
 The upper installation limit is the lower of the selected mast's height and
 available support height minus scaled topsail rise. The luff must fit below the
@@ -54,10 +57,13 @@ geometry][fitting], [rig][rig], and [shipyard patches][patches].
 
 ## Sheets, halyard, and reefing
 
-Port and starboard sheets both terminate at the clew. Native jib controllers and
-a hinge provide the live trim motion, constrained to the clearance angles found
-by the shipyard. Both sheet winches must be placed before the sheets activate
-and the sail can produce force.
+Port and starboard sheets both terminate at the clew. On a new fitting, both
+start **20% pulled in** (`currentLength = 0.8`). This prefab default leaves
+subsequent trim adjustments to the player. [Sheet initialization][prefab]
+
+Native jib controllers and a hinge provide the live trim motion, constrained to
+the clearance angles found by the shipyard. Both sheet winches must be placed
+before the sheets activate and the sail can produce force.
 
 The rig uses the [shared control allocator](How-winches-are-placed), requesting
 native controls from its fitted mast and using eligible authored fallbacks. Its
@@ -238,48 +244,50 @@ Sources: [builder][prefab], [asset ownership][assets], [cut catalog][catalog],
 [baker][baker], [geometry checks][checks], and [assembly checks][assembly].
 
 [prefab]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailPrefab.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailPrefab.cs
 [fitting]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailFittingGeometry.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailFittingGeometry.cs
 [rig]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailRig.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailRig.cs
 [rigging]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailRigging.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailRigging.cs
 [ropes]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailRopes.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailRopes.cs
 [cloth]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailCloth.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailCloth.cs
 [geometry]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailClothGeometry.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailClothGeometry.cs
 [sailing]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailSailingGeometry.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailSailingGeometry.cs
 [physics]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailPhysics.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailPhysics.cs
 [notice]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailNotice.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailNotice.cs
 [assets]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailAssets.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailAssets.cs
 [patches]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/Patches/LooseFootedSpritsailSailwindPatches.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/Patches/LooseFootedSpritsailSailwindPatches.cs
 [catalog]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/tools/assets/loose_foot_spritsail/authoring.py
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/tools/assets/loose_foot_spritsail/authoring.py
 [baker]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/tools/assets/loose_foot_spritsail/bake.py
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/tools/assets/loose_foot_spritsail/bake.py
 [plugin]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Plugin.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Plugin.cs
 [flip]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Compatibility/Patches/ShipyardExpansionSpritsailFlipPatch.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Compatibility/Patches/ShipyardExpansionSpritsailFlipPatch.cs
 [textures]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Compatibility/Patches/ShipyardExpansionTexturesPatch.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Compatibility/Patches/ShipyardExpansionTexturesPatch.cs
 [names]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Compatibility/Patches/SailInfoNamesPatch.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Compatibility/Patches/SailInfoNamesPatch.cs
 [checks]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/tests/GeometryChecks/LooseFootedSpritsail
+  https://github.com/sum-rock/MoreSailwindSails/tree/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/tests/GeometryChecks/LooseFootedSpritsail
 [assembly]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/tests/AssemblyChecks/LooseFootedSpritsail
+  https://github.com/sum-rock/MoreSailwindSails/tree/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/tests/AssemblyChecks/LooseFootedSpritsail
 [mkd]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/MkD/LooseFootedSpritsailMkD.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/MkD/LooseFootedSpritsailMkD.cs
 [support]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailMastSupport.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailMastSupport.cs
 [collector]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/f453a179075fcc3cf6675f98277e0cadaadcb6e4/tools/assets/loose_foot_spritsail/collect.py
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/tools/assets/loose_foot_spritsail/collect.py
+[shafts]:
+  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Stays/StayShaftGeometry.cs
