@@ -1,11 +1,9 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
+using MoreSailwindSails.BoatConfiguration;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Controls.Runtime;
-using MoreSailwindSails.Sails.FishermansFlyingSail.Configuration;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail
 {
@@ -17,24 +15,20 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             internal BoatRefs Boat;
             internal Mast Fore,
                 Aft;
-            internal Transform ForeGuide,
-                AftGuide;
-            internal Mast ForeGuideMast,
-                AftGuideMast;
+            internal Mast ForeHead,
+                AftHead;
+            internal CapsuleCollider ForeCollider;
 
             internal bool Active =>
                 Fore
+                && ForeCollider
                 && Aft
+                && ForeHead
+                && AftHead
                 && Fore.gameObject.activeInHierarchy
                 && Aft.gameObject.activeInHierarchy
-                && ForeGuide
-                && AftGuide
-                && ForeGuideMast
-                && AftGuideMast
-                && ForeGuideMast.gameObject.activeInHierarchy
-                && AftGuideMast.gameObject.activeInHierarchy
-                && ForeGuide.gameObject.activeInHierarchy
-                && AftGuide.gameObject.activeInHierarchy;
+                && ForeHead.gameObject.activeInHierarchy
+                && AftHead.gameObject.activeInHierarchy;
         }
 
         internal MountPair Pair { get; private set; }
@@ -61,8 +55,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 return false;
             controlSupports[0] = Pair.Fore;
             controlSupports[1] = Pair.Aft;
-            controlSupports[2] = Pair.ForeGuideMast;
-            controlSupports[3] = Pair.AftGuideMast;
+            controlSupports[2] = Pair.ForeHead;
+            controlSupports[3] = Pair.AftHead;
             request = new SailControlRequest
             {
                 Owner = sail.gameObject,
@@ -146,13 +140,12 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             controlBoat = null;
         }
 
-        private void OnEnable() => controlsDirty = true;
+        private void OnEnable() => Invalidate();
 
         private void OnDisable() => ReleaseControls();
 
-        private GameObject controlsRoot;
-        private Transform mastGuide,
-            upperGuide;
+        private Mast lastResolvedMount;
+        private float retryMountAfter;
         private bool bindingDirty;
         private bool controlsDirty;
 
@@ -178,86 +171,78 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             )
                 return false;
             var boat = fore.GetComponentInParent<BoatRefs>();
-            var profile = boat ? FlyingSailCatalog.Find(boatName: boat.name) : null;
-            if (profile == null)
+            var collider = fore.GetComponent<CapsuleCollider>();
+            if (!boat || !collider || boat.masts == null)
                 return false;
-            var masts = boat.GetComponentsInChildren<Mast>(true)
-                .GroupBy(m => m.orderIndex)
-                .ToDictionary(g => g.Key, g => g.First());
-            float nearest = float.PositiveInfinity;
-            var groups = profile.MastPairs(fore.orderIndex);
-            foreach (var group in groups)
+            var definition = BoatCatalog.Find(boatName: boat.name);
+            var masts = boat.masts;
+            var roots = new Mast[masts.Length];
+            var stations = new Vector3[masts.Length];
+            int mounted = -1;
+            for (int i = 0; i < masts.Length; i++)
             {
-                var foreSections = group
-                    .SelectMany(v => v.ForeSections)
-                    .Distinct()
-                    .Where(masts.ContainsKey)
-                    .Select(id => masts[id])
-                    .ToArray();
-                var aftSections = group
-                    .SelectMany(v => v.AftSections)
-                    .Distinct()
-                    .Where(masts.ContainsKey)
-                    .Select(id => masts[id])
-                    .ToArray();
-                var fg = HighestGuide(foreSections, boat, out var foreGuideMast);
-                var ag = HighestGuide(aftSections, boat, out var aftGuideMast);
-                if (!fg || !ag)
-                    continue;
-                var aft =
-                    aftSections.FirstOrDefault(m =>
-                        m.orderIndex == group.Key && m.gameObject.activeInHierarchy
-                    ) ?? aftSections.FirstOrDefault(m => m.gameObject.activeInHierarchy);
-                if (
-                    !aft
-                    || !fore.GetComponent<CapsuleCollider>()
-                    || !aft.GetComponent<CapsuleCollider>()
-                )
-                    continue;
-                float distance = Vector3
-                    .ProjectOnPlane(ag.position - fg.position, boat.transform.up)
-                    .sqrMagnitude;
-                if (distance < 0.25f || distance >= nearest)
-                    continue;
-                nearest = distance;
-                pair = new MountPair
+                var section = masts[i];
+                if (!section || section.onlyStaysails || !section.gameObject.activeInHierarchy)
                 {
-                    Boat = boat,
-                    Fore = fore,
-                    Aft = aft,
-                    ForeGuide = fg,
-                    AftGuide = ag,
-                    ForeGuideMast = foreGuideMast,
-                    AftGuideMast = aftGuideMast,
-                };
+                    stations[i].y = float.NaN;
+                    continue;
+                }
+                var root = PhysicalMast(section, definition, masts);
+                roots[i] = root;
+                var head = boat.transform.InverseTransformPoint(root.transform.position);
+                var axis = boat.transform.InverseTransformDirection(root.transform.forward);
+                stations[i] = FishermansFlyingSailMastInstallationGeometry.Station(
+                    head,
+                    axis,
+                    boat.transform.InverseTransformPoint(section.transform.position).y
+                );
+                if (section == fore)
+                    mounted = i;
             }
-            return pair != null;
+            if (
+                !FishermansFlyingSailMastInstallationGeometry.SelectMastheads(
+                    stations,
+                    mounted,
+                    out int foreHead,
+                    out int aftHead
+                )
+            )
+                return false;
+            pair = new MountPair
+            {
+                Boat = boat,
+                Fore = fore,
+                Aft = roots[aftHead],
+                ForeHead = masts[foreHead],
+                AftHead = masts[aftHead],
+                ForeCollider = collider,
+            };
+            return true;
         }
 
-        private static Transform HighestGuide(Mast[] sections, BoatRefs boat, out Mast owner)
+        private static Mast PhysicalMast(Mast section, BoatDefinition definition, Mast[] masts)
         {
-            var candidates = sections
-                .SelectMany(section =>
-                    (section.mastReefAtt ?? new Transform[0])
-                        .Concat(section.mastReefAttExtension ?? new Transform[0])
-                        .Where(guide => guide)
-                        .Select(guide => Tuple.Create(section, guide))
+            // Some native upper sections are siblings of their lower mast.
+            if (definition != null && definition.MastParents.ContainsKey(section.orderIndex))
+            {
+                int index = definition.Base(section.orderIndex);
+                if (
+                    index < masts.Length
+                    && masts[index]
+                    && masts[index].gameObject.activeInHierarchy
                 )
-                .Distinct()
-                .ToArray();
-            var states = candidates
-                .Select(c => new FishermansFlyingSailSheetGuideState(
-                    c.Item2.position - boat.transform.position,
-                    c.Item1.gameObject.activeInHierarchy,
-                    c.Item2.gameObject.activeInHierarchy
-                ))
-                .ToArray();
-            int selected = FishermansFlyingSailFrameGeometry.HighestGuideIndex(
-                states,
-                boat.transform.up
-            );
-            owner = selected >= 0 ? candidates[selected].Item1 : null;
-            return selected >= 0 ? candidates[selected].Item2 : null;
+                    return masts[index];
+            }
+            var root = section;
+            for (var parent = section.transform.parent; parent; parent = parent.parent)
+            {
+                var mast = parent.GetComponent<Mast>();
+                if (mast)
+                    root = mast;
+                if (parent.GetComponent<BoatRefs>())
+                    break;
+            }
+            return root;
         }
 
         private static GPButtonRopeWinch FirstControl(GPButtonRopeWinch[] winches) =>
@@ -267,75 +252,51 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
 
         internal bool Bind(Mast mast)
         {
-            // A removal preview temporarily enables two mutually exclusive options.
-            // Keep the current support until that order finishes, so the removal
-            // guard cannot be evaded by silently rebinding to the preview option.
-            if (
-                Pair != null
-                && Pair.Fore == mast
-                && Pair.Active
-                && (!bindingDirty || GameState.currentShipyard)
-            )
+            if (!bindingDirty && lastResolvedMount == mast)
+            {
+                if (Pair != null && Pair.Active)
+                    return true;
+                if (Pair == null && Time.unscaledTime < retryMountAfter)
+                    return false;
+            }
+            // A pending removal can temporarily activate mutually exclusive mast options.
+            if (GameState.shipyardUpdatingOrder && Pair != null && Pair.Fore == mast && Pair.Active)
                 return true;
-            if (!TryResolve(mast, out var resolved))
-                return false;
-            bool changed =
-                Pair == null
-                || Pair.Fore != resolved.Fore
-                || Pair.Aft != resolved.Aft
-                || Pair.ForeGuide != resolved.ForeGuide
-                || Pair.AftGuide != resolved.AftGuide;
-            controlsDirty |= changed;
-            Pair = resolved;
+            lastResolvedMount = mast;
             bindingDirty = false;
-            if (changed)
-                Plugin.Log.LogInfo(
-                    $"FishermansFlyingSail mast rig: boat={Pair.Boat.name}, fore={Pair.Fore.orderIndex}, aft={Pair.Aft.orderIndex}, upperGuide={Pair.AftGuideMast.name}/{Pair.AftGuide.parent.name}/{Pair.AftGuide.name}."
-                );
+            if (!TryResolve(mast, out var resolved))
+            {
+                if (Pair != null)
+                    ReleaseControls();
+                Pair = null;
+                controlsDirty = true;
+                retryMountAfter = Time.unscaledTime + 1f;
+                return false;
+            }
+            controlsDirty |=
+                Pair == null
+                || Pair.Fore != mast
+                || Pair.Aft != resolved.Aft
+                || Pair.ForeHead != resolved.ForeHead
+                || Pair.AftHead != resolved.AftHead;
+            Pair = resolved;
             return true;
         }
 
         internal static string InstallError(Sail sail, Mast mast)
         {
-            var pair = sail.GetComponent<FishermansFlyingSailRigging>()?.Pair;
-            if (pair == null || pair.Fore != mast || !pair.Active)
-                if (!TryResolve(mast, out pair))
-                    return "(REQUIRES AN ACTIVE AFT MAST WITH HALYARD GUIDES)";
-            var rig = sail.GetComponent<FishermansFlyingSailRig>();
-            var scale = sail.cloth.transform.parent.localScale;
-            var head = mast.transform.TransformPoint(
-                new Vector3(0, 0, sail.GetCurrentInstallHeight() - mast.mastHeight)
-            );
-            MastFrame(pair, head, out var mastPoint, out var axis);
-            var aft = FishermansFlyingSailFrameGeometry.AftDirection(
-                mastPoint,
-                axis,
-                pair.AftGuide.position
-            );
-            var foreHead = FishermansFlyingSailFrameGeometry.LuffPivot(
-                mastPoint,
-                axis,
-                pair.AftGuide.position,
-                MastRadius(mast)
-            );
-            var aftHead =
-                foreHead
-                + axis * ((rig.Corners[1].x - rig.Corners[0].x) * scale.x)
-                + aft * ((rig.Corners[1].z - rig.Corners[0].z) * scale.z);
-            float span = Vector3.Dot(pair.AftGuide.position - mastPoint, aft);
-            return FishermansFlyingSailMastInstallationGeometry.FitError(
-                Vector3.Dot(aftHead - mastPoint, aft),
-                pair.Boat.transform.InverseTransformPoint(foreHead).y,
-                pair.Boat.transform.InverseTransformPoint(aftHead).y,
-                pair.Boat.transform.InverseTransformPoint(pair.ForeGuide.position).y,
-                pair.Boat.transform.InverseTransformPoint(pair.AftGuide.position).y,
-                span
-            );
+            var rig = sail.GetComponent<FishermansFlyingSailRigging>();
+            if (
+                rig && mast && sail.transform.parent == mast.transform
+                    ? rig.Bind(mast)
+                    : TryResolve(mast, out _)
+            )
+                return null;
+            return "(REQUIRES A SUPPORTED MAST WITH A SECOND MAST AFT)";
         }
 
-        internal static float MastRadius(Mast mast)
+        private static float MastRadius(CapsuleCollider collider)
         {
-            var collider = mast.GetComponent<CapsuleCollider>();
             var scale = collider.transform.lossyScale;
             return collider.radius
                 * Mathf.Max(
@@ -355,7 +316,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 point,
                 axis,
                 AftReference,
-                MastRadius(mast)
+                MastRadius(Pair.ForeCollider)
             );
         }
 
@@ -366,8 +327,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             out Vector3 axis
         )
         {
-            var mast = pair.Fore;
-            var collider = mast.GetComponent<CapsuleCollider>();
+            var collider = pair.ForeCollider;
             var localAxis =
                 collider.direction == 0 ? Vector3.right
                 : collider.direction == 1 ? Vector3.up
@@ -398,7 +358,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             axis = pair.Boat.transform.TransformDirection((top - bottom).normalized);
         }
 
-        internal Vector3 AftReference => Pair.AftGuide.position;
+        internal Vector3 AftReference => Pair.AftHead.transform.position;
 
         internal Vector3 DeckPoint
         {
@@ -428,17 +388,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             var mast = sail.transform.parent ? sail.transform.parent.GetComponent<Mast>() : null;
             if (!Bind(mast))
                 return;
-            if (!controlsRoot)
-            {
-                controlsRoot = new GameObject("FishermansFlyingSail rope guides");
-                controlsRoot.SetActive(false);
-                controlsRoot.transform.SetParent(Pair.Boat.transform, false);
-                mastGuide = new GameObject("FishermansFlyingSail halyard guide").transform;
-                mastGuide.SetParent(controlsRoot.transform, false);
-                upperGuide = new GameObject("FishermansFlyingSail upper halyard guide").transform;
-                upperGuide.SetParent(controlsRoot.transform, false);
-                controlsRoot.SetActive(true);
-            }
             if (!EnsureControls())
                 return;
             controlsDirty = false;
@@ -459,8 +408,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
         internal void UpdateHalyard(Transform[] attachments, bool struck)
         {
             if (
-                !controlsRoot
-                || controlsDirty
+                controlsDirty
                 || leftControl == null
                 || !leftControl.Winch
                 || rightControl == null
@@ -469,38 +417,28 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 || !reefControl.Winch
             )
                 AttachControls();
-            if (!controlsRoot)
+            if (!sailRig || Pair == null)
                 return;
-            mastGuide.position = Pair.ForeGuide.position;
-            upperGuide.position = Pair.ForeGuide.position + Pair.Boat.transform.up * 0.05f;
-            var connections = sail.GetComponent<SailConnections>();
-            var guide = connections.mastReefAttachment;
-            var upper = connections.mastReefAttExtension;
-            guide.SetParent(mastGuide, false);
-            guide.localPosition = Vector3.zero;
-            upper.SetParent(upperGuide, false);
-            upper.localPosition = Vector3.zero;
+            var guide = sailRig.HalyardGuide;
+            var upper = sailRig.UpperHalyardGuide;
+            guide.position = Pair.ForeHead.transform.position;
+            upper.position = guide.position + Pair.Boat.transform.up * 0.05f;
             connections.reefController.GetComponent<RopeEffect>().attachment = guide;
             guide.GetComponent<RopeEffect>().attachment = upper;
             upper.GetComponent<RopeEffect>().attachment = attachments[0];
             if (struck)
-                attachments[0].position = Pair.ForeGuide.position;
+                attachments[0].position = Pair.ForeHead.transform.position;
         }
 
         internal bool DependsOn(BoatPartOption option)
         {
             if (Pair == null)
                 return false;
-            return new[] { Pair.Fore, Pair.Aft, Pair.ForeGuideMast, Pair.AftGuideMast }.Any(m =>
+            return new[] { Pair.Fore, Pair.Aft, Pair.ForeHead, Pair.AftHead }.Any(m =>
                 m && (m.GetComponent<BoatPartOption>() == option || option.childMast == m)
             );
         }
 
-        private void OnDestroy()
-        {
-            ReleaseControls();
-            if (controlsRoot)
-                Object.Destroy(controlsRoot);
-        }
+        private void OnDestroy() => ReleaseControls();
     }
 }

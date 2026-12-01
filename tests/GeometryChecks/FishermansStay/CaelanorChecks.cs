@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Controls.Configuration.Boats;
-using MoreSailwindSails.Sails.FishermansFlyingSail.Configuration;
-using MoreSailwindSails.Sails.FishermansFlyingSail.Configuration.Boats;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Stays.FishermansStay;
 using MoreSailwindSails.Stays.FishermansStay.Configuration;
@@ -87,10 +85,6 @@ internal static class CaelanorChecks
                 "Caelanor stay requires both full support chains and must retain optional T'gallants."
             );
         }
-        Check(
-            !CaelanorFlyingSail.Definition.MastPairs(foreIndex: 4).Any(),
-            "Caelanor Midmast gained an unintended sail support pair."
-        );
         Console.WriteLine(
             "PASS: one Caelanor topmast stay across 512 support combinations, installed capsules and independent T'gallants."
         );

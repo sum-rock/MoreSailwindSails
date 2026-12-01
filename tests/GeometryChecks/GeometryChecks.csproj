@@ -215,10 +215,6 @@
       Link="Stays/FishermansStay/Configuration/%(RecursiveDir)%(Filename)%(Extension)"
     />
     <Compile
-      Include="../../src/Sails/FishermansFlyingSail/Configuration/**/*.cs"
-      Link="Sails/FishermansFlyingSail/Configuration/%(RecursiveDir)%(Filename)%(Extension)"
-    />
-    <Compile
       Include="../../src/BoatConfiguration/**/*.cs"
       Link="BoatConfiguration/%(RecursiveDir)%(Filename)%(Extension)"
     />

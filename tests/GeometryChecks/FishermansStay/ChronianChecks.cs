@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Controls.Configuration.Boats;
-using MoreSailwindSails.Sails.FishermansFlyingSail.Configuration;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Stays.FishermansStay;
 using MoreSailwindSails.Stays.FishermansStay.Configuration;

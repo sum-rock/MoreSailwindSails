@@ -31,6 +31,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
         public Vector3[] Corners;
         public Transform SheetAttachment;
         public Transform[] HalyardAttachments;
+        public Transform HalyardGuide;
+        public Transform UpperHalyardGuide;
         public MeshRenderer AnimatedRenderer;
         public MeshFilter AnimatedFilter;
 
@@ -149,6 +151,14 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             sail.cloth.enabled = false;
 
             var connections = sail.GetComponent<SailConnections>();
+            // Own both donor rope ends. Native Mast would otherwise move them to
+            // indexed reef guides, which are optional on a flying sail mount.
+            rig.HalyardGuide = connections.mastReefAttachment;
+            rig.UpperHalyardGuide = connections.mastReefAttExtension;
+            rig.HalyardGuide.SetParent(sail.transform, true);
+            rig.UpperHalyardGuide.SetParent(sail.transform, true);
+            connections.mastReefAttachment = null;
+            connections.mastReefAttExtension = null;
             // A hauled sheet targets the authored sheeted-in pose on either tack.
             // The donor jib instead closes its port/starboard sheets at +16/-16 degrees.
             ((RopeControllerSailAngleJib)connections.angleControllerLeft).closestAngle = 0f;
@@ -564,7 +574,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     SheetAttachment.localPosition = Vector3.zero;
                     rigging.UpdateHalyard(HalyardAttachments, struck);
                     if (struck)
-                        SheetAttachment.position = rigging.Pair.ForeGuide.position;
+                        SheetAttachment.position = rigging.Pair.ForeHead.transform.position;
                 }
                 else
                     flutterAudio.Silence();
@@ -579,8 +589,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     );
                     SupportLine.Draw(
                         Bones,
-                        rigging.Pair.AftGuide.position,
-                        rigging.Pair.ForeGuide.position,
+                        rigging.Pair.AftHead.transform.position,
+                        rigging.Pair.ForeHead.transform.position,
                         aft,
                         luffPoint - aft * FishermansFlyingSailFrameGeometry.TieLength,
                         axis,

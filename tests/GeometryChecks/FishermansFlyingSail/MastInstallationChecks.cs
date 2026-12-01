@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
-using MoreSailwindSails.Sails.FishermansFlyingSail.Configuration;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansFlyingSail;
@@ -12,67 +11,6 @@ internal static class MastInstallationChecks
     {
         CheckMastAxis();
         CheckCollisionEnvelope();
-        var brig = FlyingSailCatalog.Find("BOAT medi medium (50)");
-        var forwardPairs = brig.MastPairs(2).ToArray();
-        Require(
-            forwardPairs.Select(g => g.Key).OrderBy(i => i).SequenceEqual(new[] { 4, 5 }),
-            "Selecting the physical foremast must find both supported mainmast options from its physical mast selection."
-        );
-        Require(
-            forwardPairs
-                .Single(g => g.Key == 4)
-                .SelectMany(v => v.AftSections)
-                .Distinct()
-                .OrderBy(i => i)
-                .SequenceEqual(new[] { 4, 58 }),
-            "The physical mast pair must combine lower and optional topmast pulley candidates."
-        );
-        Require(
-            brig.MastPairs(4).Select(g => g.Key).OrderBy(i => i).SequenceEqual(new[] { 6, 7 }),
-            "The Brig mainmast must support a fisherman ahead of either mizzen option."
-        );
-        Require(
-            !brig.MastPairs(6).Any() && !brig.MastPairs(999).Any(),
-            "The last mast and unknown mast IDs must not invent an aft support."
-        );
-        Require(
-            FishermansFlyingSailMastInstallationGeometry.FitError(8, 18, 20, 22, 22, 10) == null,
-            "A supported mast installation was rejected."
-        );
-        Require(
-            FishermansFlyingSailMastInstallationGeometry.FitError(10, 18, 20, 22, 22, 10) != null,
-            "The sail must leave clearance at the aft mast."
-        );
-        Require(
-            FishermansFlyingSailMastInstallationGeometry.FitError(8, 23, 20, 22, 22, 10) != null,
-            "A sail above its supporting pulley was accepted."
-        );
-        Require(
-            FishermansFlyingSailMastInstallationGeometry.FitError(8, 18, 23, 22, 22, 10) != null,
-            "Rising aft head above its own guide was accepted."
-        );
-        Require(
-            FishermansFlyingSailMastInstallationGeometry.FitError(8, 18, 23, 20, 24, 10) == null,
-            "The aft head should use its own guide rather than the shorter fore guide."
-        );
-        Require(
-            FishermansFlyingSailMastInstallationGeometry.FitError(
-                9.7f + 0.4572f,
-                18,
-                20,
-                22,
-                22,
-                10
-            ) != null,
-            "The mast gap must count toward available span."
-        );
-        foreach (float invalid in new[] { float.NaN, float.PositiveInfinity, -1f, 0f })
-            Require(
-                FishermansFlyingSailMastInstallationGeometry.FitError(invalid, 18, 20, 22, 22, 10)
-                    != null,
-                "Invalid fitting geometry was accepted."
-            );
-
         // At full strike the upper route collapses to the existing aft pulley.
         var pulley = new Vector3(0, 22, 10);
         var control = new Vector3(2, 2, 8);
@@ -86,7 +24,7 @@ internal static class MastInstallationChecks
             control,
             "Parked upper rope lost its deck control."
         );
-        Console.WriteLine("PASS: mast-pair clearance, pulley height, and parked ropes.");
+        Console.WriteLine("PASS: mast-axis geometry, collision strips and parked ropes.");
     }
 
     private static void CheckMastAxis()

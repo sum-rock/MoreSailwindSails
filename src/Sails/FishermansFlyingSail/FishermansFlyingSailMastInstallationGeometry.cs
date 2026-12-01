@@ -24,32 +24,56 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             return point;
         }
 
-        internal static string FitError(
-            float reach,
-            float foreHeadHeight,
-            float aftHeadHeight,
-            float foreGuideHeight,
-            float aftGuideHeight,
-            float span
+        // Compare shaft positions at the same boat-local height, so mast rake
+        // does not turn a higher section of one mast into a second mast aft.
+        internal static Vector3 Station(Vector3 head, Vector3 axis, float sectionHeight)
+        {
+            if (Math.Abs(axis.y) > 0.0001f)
+                head -= axis * (head.y / axis.y);
+            return new Vector3(head.x, sectionHeight, head.z);
+        }
+
+        internal static bool SelectMastheads(
+            Vector3[] stations,
+            int mounted,
+            out int fore,
+            out int aft
         )
         {
-            if (
-                !Finite(reach)
-                || !Finite(foreHeadHeight)
-                || !Finite(aftHeadHeight)
-                || !Finite(foreGuideHeight)
-                || !Finite(aftGuideHeight)
-                || !Finite(span)
-                || reach <= 0
-                || span <= 0
-            )
-                return "(INVALID MAST SUPPORT GEOMETRY)";
-            if (foreHeadHeight > foreGuideHeight + 0.05f || aftHeadHeight > aftGuideHeight + 0.05f)
-                return "(SAIL HEAD ABOVE SUPPORT PULLEY)";
-            if (reach > span - 0.15f)
-                return "(SAIL TOO WIDE FOR MAST PAIR)";
-            return null;
+            fore = mounted;
+            aft = -1;
+            if (mounted < 0)
+                return false;
+            var origin = stations[mounted];
+            for (int i = 0; i < stations.Length; i++)
+            {
+                var point = stations[i];
+                if (!Finite(point.y) || !Finite(point.z))
+                    continue;
+                if (SameStation(point, origin))
+                {
+                    if (point.y > stations[fore].y)
+                        fore = i;
+                }
+                else if (
+                    point.z < origin.z
+                    && (
+                        aft < 0
+                        || (
+                            SameStation(point, stations[aft])
+                                ? point.y > stations[aft].y
+                                : point.z > stations[aft].z
+                        )
+                    )
+                )
+                    aft = i;
+            }
+            return aft >= 0;
         }
+
+        // Allow a centimetre of alignment error for separately modelled sections.
+        private static bool SameStation(Vector3 a, Vector3 b) =>
+            Math.Abs(a.x - b.x) < 0.01f && Math.Abs(a.z - b.z) < 0.01f;
 
         // Check the neutral sheet, not a solid volume filled to maximum billow
         // on both tacks. The offset luff normally needs no mast clipping.
