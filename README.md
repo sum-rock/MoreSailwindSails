@@ -13,28 +13,21 @@
 
 ## Overview
 
-MoreSailwindSails adds three families of sails to Sailwind:
+MoreSailwindSails adds three sail families to Sailwind.
 
-- **Fisherman's Staysails** — Mk.A, Mk.B and Mk.C cuts fitted to a Fisherman's
-  Stay between two masts.
-- **Fisherman's Flying Sails** — sails fitted directly to a physical mast, with
-  a fitted mast behind it for support.
-- **Loose Footed Spritsails** — Mk.A, Mk.B, Mk.C, and Mk.D cuts fitted to a
-  single mast, with no boom. Mk.C and Mk.D include a topsail.
+- **Fisherman's Staysails** come in three cuts and hang from a stay between two
+  masts.
+- **Fisherman's Flying Sail** hoists from the deck and uses the next mast aft
+  for support.
+- **Loose Footed Spritsails** fit on one mast. A diagonal wooden spar supports
+  the sail. Two of the four cuts include a topsail.
 
-Jump to [Fisherman's Sail](#fishermans-sail) or [Spritsail](#spritsail) for boat
-support, fitting and sailing instructions.
+**Current release:** 0.4.2. See the [changelog](wiki/Changelog.md).
 
-### Current release
-
-**Current release:** 0.4.2.
-
-See the [changelog](wiki/Changelog.md).
+[Installation](#requirements-and-installation) ·
+[Fisherman's sails](#fishermans-sail) · [Spritsails](#spritsail)
 
 ## Fisherman's Sail
-
-Fisherman's sails include Staysails and Flying Sails. Both need two masts;
-**Fisherman's Stays** provide the rigging mounts for the staysail family.
 
 <p align="center">
   <a href="images/junk-fishermans-sail.png"><img src="images/junk-fishermans-sail.png" width="32%" alt="Junk with a Fisherman's Staysail set between its masts, viewed from above"></a>
@@ -46,46 +39,43 @@ Fisherman's sails include Staysails and Flying Sails. Both need two masts;
   <a href="images/fishermans-staysail-at-sea.png"><img src="images/fishermans-staysail-at-sea.png" width="32%" alt="Fisherman's Staysail between two masts, viewed from astern at sea"></a>
 </p>
 
-### Supported boats
-
-Flying Sails and Fisherman's Staysails support the boats below. Available
-fittings depend on your installed mods and chosen masts; not every mast
-combination supports a sail or stay.
-
-| Boats                                 | Requirements and fitting notes                                                                               |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **Brig, Junk, Jong, Sanbuq, Baghala** | Stay options are available with the base game. Shipyard Expansion adds more mast combinations on some boats. |
-| **Cog, Kakam, Dhow**                  | Current Fisherman's Stay options require parts supplied by Shipyard Expansion.                               |
-| **Shroud**                            | Requires [Shattered Seas Expansion](https://github.com/TheOriginOfAllEvil/Shattered-Seas-Expansion).         |
-| **Gloriana, Chronian, Caelanor**      | Requires OldChronian; support targets version 0.6.0.                                                         |
-
-**Fisherman's sails do not support Leopard yet.** Future Leopard compatibility
-for Fisherman's sails is tracked in
-[issue #33](https://github.com/sum-rock/MoreSailwindSails/issues/33).
-
 ### Fitting a staysail
 
-1. Open the shipyard's **Stays** and select **Fisherman's Stay** for the mast
-   pair you want to use.
-2. Choose the variant matching your fitted masts and topmasts.
-3. Select that stay in the sail-fitting controls, open **Staysails**, and choose
-   a **Fisherman's Staysail**.
+1. At the shipyard, select a stay that joins two different masts and can carry a
+   sail. Base-game and modded stays both work, on any boat with suitable
+   rigging.
+2. Open **Staysails** and choose a **Fisherman's Staysail**. The bottom edge
+   slopes down toward the stern on Mk.A, runs level on Mk.B, and rises on Mk.C.
+   Mk.C also has a longer front edge.
+3. Adjust the size to fit. A staysail hung from a topmast can extend down the
+   lower mast. It can share the forward mast with square sails. If another sail
+   also has its front edge on that mast, leave a gap between the two edges.
 
-**Fisherman's Staysails can only be fitted to Fisherman's Stays.** Each stay
-carries one sail; these stays can also carry vanilla staysails. Staysails can
-coexist with square sails on their forward physical mast, including its topmast
-sections.
+### Boats with extra Fisherman's Stays
+
+The following boats also have **Fisherman's Stays** in the shipyard's **Stays**
+menu. To add one, choose the option that matches your fitted masts. A lower stay
+can be used with topmasts installed. Each Fisherman's Stay can carry one
+Fisherman's or base-game staysail.
+
+| Boats                             | What you need for the extra stays                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------ |
+| Brig, Junk, Jong, Sanbuq, Baghala | Base game. Shipyard Expansion adds more mast combinations on some boats.                   |
+| Cog, Kakam, Dhow                  | Shipyard Expansion supplies the required rigging.                                          |
+| Shroud                            | [Shattered Seas Expansion](https://github.com/TheOriginOfAllEvil/Shattered-Seas-Expansion) |
+| Sh'ba                             | Shattered Seas Small                                                                       |
+| Gloriana, Chronian, Caelanor      | OldChronian                                                                                |
 
 ### Using the Flying Sail
 
-At a shipyard, select a **physical mast**, open **Other**, and choose
-**Fisherman's Flying Sail**. It needs a supported fitted mast behind it.
+At the shipyard, select a mast with another mast behind it. Open **Other** and
+choose **Fisherman's Flying Sail**. The nearest fitted mast aft supports the
+sail. For example, on a three-masted boat, a Flying Sail on the foremast uses
+the mainmast. You can hoist or lower it with the sheets tight or eased.
 
 ## Spritsail
 
-Loose Footed Spritsails are boomless sails supported by a diagonal wooden spar.
-Mk.A and Mk.B have only the mainsail portion. Mk.C and Mk.D have both a mainsail
-and topsail.
+Mk.A and Mk.B carry a mainsail only. Mk.C and Mk.D include a topsail.
 
 <p align="center">
   <a href="images/baghala-spritsail.png"><img src="images/baghala-spritsail.png" width="32%" alt="Baghala fitted with spritsails"></a>
@@ -97,68 +87,41 @@ and topsail.
   <a href="images/sanbuq-spritsail.png"><img src="images/sanbuq-spritsail.png" width="32%" alt="Sanbuq fitted with spritsails"></a>
 </p>
 
-### Bad tack
-
-Spritsails have a "bad tack" that incurs a 10% force penalty. This occurs when
-the sprit is leeward of the mast and interferes with the sail's billowing.
-
-When sailing on the bad tack, a small notification appears in the bottom-right
-corner of the screen for 30 seconds. To hide the notice, set
-`ShowSpritsailBadTackNotice` to `false` in the `[Interface]` section of
-`com.august.moresailwindsails.cfg`. Hiding it does not change sailing
-performance.
-
-### Mast and boat support
-
-Loose Footed Spritsails can be installed on any mast. The fitting is similar to
-native gaff sails; it depends on enough room for the sail and available winch
-positions.
-
-On all native boats and some modded boats, cuts with a topsail can span both the
-lower mast and topmast. The topsail sits on the topmast, while the mainsail
-portion of the same sail sits on the lower mast.
-
 ### Fitting a spritsail
 
-1. At a shipyard, select the **mast** you want to use and open **Other**.
-2. Choose a **Loose Footed Spritsail**. Preview the cuts to choose a shape that
-   suits your rig.
-3. Adjust height, width and position. With Shipyard Expansion, you can flip the
-   spritsail to change which tack is the bad tack.
+1. At the shipyard, select a mast that accepts **Other** sails. Stays and
+   square-only mounts cannot carry a spritsail.
+2. Open **Other**, choose a **Loose Footed Spritsail**, and adjust its height,
+   width and position. Leave room for the sail and its controls.
+3. For Mk.C or Mk.D, leave room above the mainsail for the topsail. A connected
+   topmast can provide that space on base-game or modded boats.
 
-**Topsail:** For cuts with a topsail, the topsail is hidden once the sail is 20%
-reefed.
+New spritsails start with the sheets 20% pulled in. You can ease them fully. On
+Mk.C and Mk.D, the topsail comes down when you reef the sail by 20%.
+
+### Bad tack
+
+When the wind presses the cloth against the spar, the spritsail produces 10%
+less force. A notice appears for 30 seconds. With Shipyard Expansion, you can
+flip the sail at the shipyard to switch which tack gets the penalty.
+
+To hide the notice, set `ShowSpritsailBadTackNotice` to `false` under
+`[Interface]` in `BepInEx/config/com.august.moresailwindsails.cfg`.
 
 ### Price and sailing performance
 
-Spritsails cost less than gaff or junk sails of equal area: about **20% less
-than a gaff** and **25% less than a junk sail**, before currency rounding.
-Larger sails cost more. For Mk.C and Mk.D, the price includes the topsail.
-
-On the favorable tack, their basic power sits between gaff and junk sails of
-equal area.
+For the same sail area, a spritsail costs about **20% less than a gaff** and
+**25% less than a junk sail**. The price includes the topsail on Mk.C and Mk.D.
+On the good tack, a spritsail's basic power falls between a gaff and a junk sail
+of the same area.
 
 ## Controls (winches, belaying pins and fife rails)
 
-By adding new sail types, this mod makes it possible for players to create sail
-plans that exhaust the available mounting positions for control winches.
-Fisherman's Stays in particular can cause this problem because they provide
-additional sail placements that boat authors did not account for.
-
-To make this mod work, additional locations were identified on each supported
-boat where winches for sheeting or reefing could be placed. All sails in the mod
-attempt to use native winch positions and fall back to these custom placements
-when no native position is available. The logic here is very difficult to get
-right.
-
-**Missing control lines?**
-
-If a player creates a sail plan with many sails, it is possible to run out of
-placements for winches. When that happens, the sail's reefing or sheeting lines
-hang from the clew or throat and disappear into the deck. If this happens,
-submit a [GitHub issue](https://github.com/sum-rock/MoreSailwindSails/issues)
-with details of the boat and sail plan so I can identify where more fallback
-placements are needed.
+The sails use the boat's available winch positions first. Some boats have extra
+positions for crowded sail plans. If a sheet or halyard hangs loose or
+disappears into the deck, there may be no free spot for its winch. Include your
+boat and sail plan when
+[reporting a missing line](https://github.com/sum-rock/MoreSailwindSails/issues).
 
 ## Requirements and installation
 
@@ -166,46 +129,46 @@ placements are needed.
 responsible for damage, data loss, or other issues affecting your computer,
 game, or save files from using this mod. Back up your saves before installing.
 
-- Developed against **Sailwind 0.40.1**
-- Requires **BepInEx 5**; developed against **5.4.23.5**.
+**BepInEx 5 is required.** The mod was developed with Sailwind 0.40.1 and
+BepInEx 5.4.23.5.
 
-**Optional mods (development versions):**
+**Optional mods**
 
-- **Shipyard Expansion 0.12.2** for additional rigging and shipyard controls.
-  Starting with 0.3.0, it is no longer required to load MoreSailwindSails, but
-  some boat fittings still need its parts (see
-  [supported boats](#supported-boats)).
-- **SailInfo 1.2.1** for control hover labels and sail information.
-- **Shattered Seas Expansion 0.1.3** or **OldChronian 0.6.0** for their
-  respective boats.
+- **Shipyard Expansion 0.12.2** adds rigging options and lets you flip
+  spritsails.
+- **SailInfo 1.2.1** adds control labels and sail information.
+- **Shattered Seas Expansion 0.1.3**, **Shattered Seas Small**, and
+  **OldChronian 0.6.0** provide the modded boats listed under
+  [Boats with extra Fisherman's Stays](#boats-with-extra-fishermans-stays).
 
-1. Download `MoreSailwindSails.dll` from the
-   [release page](https://github.com/sum-rock/MoreSailwindSails/releases).
-2. Close Sailwind.
-3. Place the DLL in `<Sailwind>/BepInEx/plugins/MoreSailwindSails/`, creating
-   the folder if needed.
-4. When updating, replace the old DLL and remove any duplicate copies.
-5. Launch the game and visit a shipyard.
+### Installing
+
+1. With BepInEx 5 installed, close Sailwind.
+2. Download `MoreSailwindSails.dll` from the
+   [releases page](https://github.com/sum-rock/MoreSailwindSails/releases).
+3. In your Sailwind folder, put the DLL in `BepInEx/plugins/MoreSailwindSails/`.
+   Create the folder if needed.
+4. Launch the game and visit a shipyard to fit your sails.
 
 ### Updating
 
-Back up your save before updating.
+Back up your save and close Sailwind. Replace the old DLL and keep only one copy
+in `BepInEx/plugins/`. Your fitted Fisherman's sails and stays keep their saved
+selections. If you're updating from 0.3.0, some winches may move. Older
+patterned sails use plain cloth with Shipyard Expansion.
 
-Existing Fisherman's sail and stay selections retain their saved identifiers.
-When updating from 0.3.0, winch positions may change under the new allocation
-rules. Older patterned sails use plain cloth through the supported Shipyard
-Expansion texture integration.
+### Reporting a problem
 
-For a bug report, include the boat, fitted masts, mod versions, steps to
-reproduce, a screenshot if useful, and `BepInEx/LogOutput.log`. Submit it
-through the
-[issue tracker](https://github.com/sum-rock/MoreSailwindSails/issues).
+Include your boat, fitted masts, mod versions, steps to reproduce the problem,
+and `BepInEx/LogOutput.log`. A screenshot helps with fitting or rigging issues.
+[Report a problem](https://github.com/sum-rock/MoreSailwindSails/issues).
 
 ## Removing the mod
 
-Before uninstalling, remove all sails and rigging added by MoreSailwindSails
-(including spritsails, Fisherman's sails and stays), then save your game. Remove
-fitted sails before removing the stays or masts that support them.
+At a shipyard, remove all sails added by the mod. Take down any other sails
+hanging from Fisherman's Stays, then remove the stays. Save your game. Repeat
+for each save you plan to use, then close Sailwind and delete
+`MoreSailwindSails.dll` from your plugins folder.
 
 For building the mod, technical details and testing notes, see the
 [Developer Guide](wiki/developer-guide/Building-and-contributing.md).
