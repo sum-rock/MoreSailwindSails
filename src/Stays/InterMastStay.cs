@@ -29,6 +29,23 @@ namespace MoreSailwindSails.Stays
 
         internal bool SharesLuffMast(Mast section) => luffSections.Contains(section);
 
+        internal static bool SamePhysicalMast(Mast first, Mast second)
+        {
+            if (!first || !second)
+                return false;
+            if (first == second)
+                return true;
+            var boat = first.GetComponentInParent<BoatRefs>();
+            if (!boat || second.GetComponentInParent<BoatRefs>() != boat)
+                return false;
+            var shafts = Shafts(boat);
+            if (!shafts.ContainsKey(first) || !shafts.ContainsKey(second))
+                return false;
+            var sections = new HashSet<Mast>();
+            StayShaftGeometry.CollectSections(shafts, first, boat.transform.up, sections);
+            return sections.Contains(second);
+        }
+
         internal bool DependsOn(BoatPartOption option) => required.Contains(option);
 
         internal static bool TryResolve(Mast mount, out InterMastStay pair)

@@ -1,6 +1,5 @@
-// Applies luff-only fitting compatibility to staysails paired with gaffs or spritsails.
-using MoreSailwindSails.Sails.LooseFootedSpritsail;
-using MoreSailwindSails.Stays;
+// Checks the fitted edges of sails sharing a fisherman’s staysail luff mast.
+using MoreSailwindSails.Sails.FishermansFlyingSail;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail
@@ -14,36 +13,58 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 return false;
             var staysail = first.GetComponent<FishermansStaysailRig>() ? first : second;
             var other = staysail == first ? second : first;
-            var rig = staysail.GetComponent<FishermansStaysailRig>();
-            if (!rig || !IsMastSail(sail: other))
-                return false;
-            var mount = staysail.transform.parent
-                ? staysail.transform.parent.GetComponent<Mast>()
-                : null;
-            var otherMast = other.transform.parent
-                ? other.transform.parent.GetComponent<Mast>()
-                : null;
             if (
-                !otherMast
-                || !InterMastStay.TryResolve(mount: mount, pair: out var pair)
-                || otherMast.GetComponentInParent<BoatRefs>() != pair.Boat
-                || !pair.SharesLuffMast(otherMast)
-                || !rig.RefreshFrame()
+                !staysail.GetComponent<FishermansStaysailRig>()
+                || other.category == SailCategory.square
             )
                 return false;
-
             var binding = FishermansStaysailRigging.For(sail: staysail);
-            binding.ForeSailFrame(point: out var head, axis: out var axis);
-            float otherTop = other.GetCurrentInstallHeight() - otherMast.mastHeight;
+            if (!binding.Bind(mast: Mount(staysail)))
+                return false;
+            var otherMast = Mount(other);
+            if (!otherMast)
+                return false;
+            Vector3 otherHead,
+                otherFoot;
+            if (other.GetComponent<FishermansStaysailRig>())
+            {
+                var otherBinding = FishermansStaysailRigging.For(sail: other);
+                if (
+                    !otherBinding.Bind(mast: otherMast)
+                    || !binding.Pair.SharesLuffMast(otherBinding.Pair.Fore)
+                )
+                    return false;
+                otherBinding.ForeSailFrame(out otherHead, out var otherAxis);
+                otherFoot = otherHead - otherAxis * other.GetScaledHeight();
+            }
+            else
+            {
+                // An ordinary jib's parent is a stay mount rather than a luff section.
+                if (!binding.Pair.SharesLuffMast(otherMast))
+                    return false;
+                if (other.GetComponent<FishermansFlyingSailRig>())
+                {
+                    var flying = FishermansFlyingSailRigging.For(sail: other);
+                    if (!flying.Bind(mast: otherMast))
+                        return false;
+                    flying.LuffSailFrame(out otherHead, out var otherAxis);
+                    otherFoot = otherHead - otherAxis * other.GetScaledHeight();
+                }
+                else
+                {
+                    float top = other.GetCurrentInstallHeight() - otherMast.mastHeight;
+                    otherHead = otherMast.transform.TransformPoint(Vector3.forward * top);
+                    otherFoot = otherMast.transform.TransformPoint(
+                        Vector3.forward * (top - other.GetScaledHeight())
+                    );
+                }
+            }
+            binding.ForeSailFrame(out var head, out var axis);
             overlap = FishermansStaysailInstallationGeometry.LuffsOverlap(
                 firstHead: head,
                 firstFoot: head - axis * staysail.GetScaledHeight(),
-                secondHead: otherMast.transform.TransformPoint(
-                    position: new Vector3(x: 0, y: 0, z: otherTop)
-                ),
-                secondFoot: otherMast.transform.TransformPoint(
-                    position: new Vector3(x: 0, y: 0, z: otherTop - other.GetScaledHeight())
-                ),
+                secondHead: otherHead,
+                secondFoot: otherFoot,
                 axis: axis
             );
             return true;
@@ -51,7 +72,11 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
 
         internal static bool HasOverlap(Sail sail, Mast mast)
         {
-            if (!sail || (!sail.GetComponent<FishermansStaysailRig>() && !IsMastSail(sail: sail)))
+            if (
+                !sail
+                || sail.category == SailCategory.square
+                || (mast && mast.onlyStaysails && !sail.GetComponent<FishermansStaysailRig>())
+            )
                 return false;
             var boat = mast ? mast.GetComponentInParent<BoatRefs>() : null;
             if (!boat || boat.masts == null)
@@ -82,7 +107,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             return false;
         }
 
-        private static bool IsMastSail(Sail sail) =>
-            sail.category == SailCategory.gaff || sail.GetComponent<LooseFootedSpritsailRig>();
+        private static Mast Mount(Sail sail) =>
+            sail.transform.parent ? sail.transform.parent.GetComponent<Mast>() : null;
     }
 }

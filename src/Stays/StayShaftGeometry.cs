@@ -111,10 +111,21 @@ namespace MoreSailwindSails.Stays
                 < 0.25f
             )
                 return false;
+            bottom = CollectSections(shafts, fore, up, sections);
+            return !sections.Contains(aft);
+        }
+
+        internal static Vector3 CollectSections<T>(
+            Dictionary<T, StayShaftGeometry> shafts,
+            T fore,
+            Vector3 up,
+            HashSet<T> sections
+        )
+        {
             var pending = new Queue<T>();
             pending.Enqueue(fore);
             sections.Add(fore);
-            bottom = shafts[fore].Bottom;
+            var bottom = shafts[fore].Bottom;
             while (pending.Count > 0)
             {
                 var current = shafts[pending.Dequeue()];
@@ -132,7 +143,7 @@ namespace MoreSailwindSails.Stays
                         bottom = item.Value.Bottom;
                 }
             }
-            return !sections.Contains(aft);
+            return bottom;
         }
 
         internal bool Connected(StayShaftGeometry other, Vector3 up)

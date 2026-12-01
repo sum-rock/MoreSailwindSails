@@ -80,17 +80,16 @@ internal static class CollisionIntegrationChecks
 
         var pairCalls = CalledMethods(method: pair).OfType<MethodInfo>().ToArray();
         Require(
-            pairCalls.Count(m =>
+            pairCalls.Any(m =>
                 m.IsGenericMethod
                 && m.GetGenericArguments().Single() == Find(name: "LooseFootedSpritsailRig")
-            ) == 2,
-            "Both installation orders need the spritsail identity check."
-        );
-        Require(
-            pairCalls.Any(m => m.IsGenericMethod && m.GetGenericArguments().Single().Name == "Mast")
-                && pairCalls.Count(m => m.Name == "get_parent") >= 3
-                && pairCalls.Any(m => m.Name == "op_Inequality"),
-            "The exemption must require the same physical Mast parent."
+            )
+                && pairCalls.Any(m =>
+                    m.IsGenericMethod
+                    && m.GetGenericArguments().Single().Name == "FishermansFlyingSailRig"
+                )
+                && pairCalls.Any(m => m.Name == "SamePhysicalMast"),
+            "Exempt square pairs on the spritsail mount or the flying sail's physical mast."
         );
         var contactInstructions = Instructions(method: contactPatch).ToArray();
         foreach (string tag in new[] { "SailColChecker", "SailColCheckerSub" })

@@ -67,6 +67,7 @@ internal static class LuffCompatibilityChecks
             {
                 "SharesLuffMast",
                 "ForeSailFrame",
+                "LuffSailFrame",
                 "LuffsOverlap",
                 "TransformPoint",
                 "GetCurrentInstallHeight",
@@ -77,7 +78,8 @@ internal static class LuffCompatibilityChecks
                 "Missing physical luff frame calculation: " + call
             );
         Require(
-            CalledMethods(pair).Count(m => m.Name == "GetScaledHeight") == 2,
+            CalledMethods(pair).Count(m => m.Name == "ForeSailFrame") == 2
+                && CalledMethods(pair).Any(m => m.Name == "GetScaledHeight"),
             "Use deployed fitted luff lengths for both sails."
         );
         foreach (string field in new[] { "masts", "sails" })

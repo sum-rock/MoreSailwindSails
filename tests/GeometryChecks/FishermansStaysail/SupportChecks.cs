@@ -24,6 +24,21 @@ internal static class SupportChecks
             ["141"] = aft,
         };
         shafts.Add("bowsprit", sprit);
+        // Both installation orders must treat a base and its topmast as one luff mast.
+        foreach (var mounted in new[] { "207", "394" })
+        {
+            var sections = new HashSet<string>();
+            StayShaftGeometry.CollectSections(
+                shafts: shafts,
+                fore: mounted,
+                up: up,
+                sections: sections
+            );
+            if (!sections.SetEquals(new[] { "207", "394" }))
+                throw new Exception(
+                    "Shared luff space must include both sections and exclude the aft mast."
+                );
+        }
         bool Resolve(
             Vector3 start,
             Vector3 end,

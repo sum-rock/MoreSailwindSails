@@ -1,9 +1,11 @@
 // Integrates spritsail fitting, paired sheets and native sailing physics with Sailwind.
 using HarmonyLib;
+using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkA;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkB;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkC;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkD;
+using MoreSailwindSails.Stays;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
@@ -229,22 +231,21 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
         {
             if (!first || !second || first == second)
                 return false;
-            bool pair =
-                (
-                    first.category == SailCategory.square
-                    && second.GetComponent<LooseFootedSpritsailRig>()
-                )
-                || (
-                    second.category == SailCategory.square
-                    && first.GetComponent<LooseFootedSpritsailRig>()
-                );
+            var square = first.category == SailCategory.square ? first : second;
+            var other = square == first ? second : first;
             if (
-                !pair
-                || !first.transform.parent
-                || first.transform.parent != second.transform.parent
+                square.category != SailCategory.square
+                || !square.transform.parent
+                || !other.transform.parent
             )
                 return false;
-            return first.transform.parent.GetComponent<Mast>();
+            var squareMast = square.transform.parent.GetComponent<Mast>();
+            var otherMast = other.transform.parent.GetComponent<Mast>();
+            if (other.GetComponent<FishermansFlyingSailRig>())
+                return InterMastStay.SamePhysicalMast(first: squareMast, second: otherMast);
+            return squareMast
+                && squareMast == otherMast
+                && other.GetComponent<LooseFootedSpritsailRig>();
         }
     }
 
