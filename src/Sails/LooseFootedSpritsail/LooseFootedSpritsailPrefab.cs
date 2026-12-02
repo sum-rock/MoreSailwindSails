@@ -420,6 +420,9 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             int index = shipyard.sailPrefabs.Length;
             Array.Resize(array: ref shipyard.sailPrefabs, newSize: index + 1);
             shipyard.sailPrefabs[index] = prefab;
+            Plugin.Log.LogInfo(
+                $"Added {prefab.name} to {shipyard.name} at inventory slot {index}."
+            );
         }
     }
 }
