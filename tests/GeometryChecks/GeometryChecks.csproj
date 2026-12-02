@@ -6,6 +6,10 @@
       >$(HOME)/.local/share/Steam/steamapps/common/Sailwind</SailwindDir>
   </PropertyGroup>
   <ItemGroup>
+    <Compile
+      Include="../../src/Stays/MastSectionHierarchy.cs"
+      Link="Stays/MastSectionHierarchy.cs"
+    />
     <Compile Include="../../src/Stays/StayShaftGeometry.cs" Link="Stays/StayShaftGeometry.cs" />
     <Compile Include="../../benchmark/Core/*.cs" Link="Benchmark/%(Filename)%(Extension)" />
     <Compile
