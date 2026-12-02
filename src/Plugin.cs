@@ -16,10 +16,10 @@ namespace MoreSailwindSails
     {
         public const string PluginGuid = "com.august.moresailwindsails";
         public const string PluginName = "MoreSailwindSails";
-        public const string PluginVersion = "0.4.2";
+        public const string PluginVersion = "0.4.3";
 
         // BepInEx 5 accepts numeric System.Version metadata, not prerelease labels.
-        public const string PluginRuntimeVersion = "0.4.2";
+        public const string PluginRuntimeVersion = "0.4.3";
 
         internal static ManualLogSource Log { get; private set; }
         internal static bool ForceSheetFallbacks { get; private set; }
