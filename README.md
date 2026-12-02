@@ -22,22 +22,26 @@ MoreSailwindSails adds three sail families to Sailwind.
 - **Loose Footed Spritsails** fit on one mast. A diagonal wooden spar supports
   the sail. Two of the four cuts include a topsail.
 
+<p align="center">
+  <a href="images/dark-sails-broadside.jpg"><img src="images/dark-sails-broadside.jpg" width="32%" alt="Dark sails seen broadside in low light"></a>
+  <a href="images/pale-sails-at-sea.jpg"><img src="images/pale-sails-at-sea.jpg" width="32%" alt="Pale sails on a two-masted boat at sea"></a>
+  <a href="images/blue-trimmed-hull.jpg"><img src="images/blue-trimmed-hull.jpg" width="32%" alt="Blue-trimmed hull heeling under dark sails"></a>
+  <br>
+  <a href="images/red-hull-from-astern.jpg"><img src="images/red-hull-from-astern.jpg" width="32%" alt="Red hull and white sails viewed from astern"></a>
+  <a href="images/sails-at-sunset.jpg"><img src="images/sails-at-sunset.jpg" width="32%" alt="Sails silhouetted against the setting sun"></a>
+  <a href="images/sailing-by-cliffs.jpg"><img src="images/sailing-by-cliffs.jpg" width="32%" alt="White sails set against coastal cliffs"></a>
+  <br>
+  <a href="images/long-bowsprit.jpg"><img src="images/long-bowsprit.jpg" width="32%" alt="Two-masted boat with a long bowsprit and cream sails"></a>
+  <a href="images/staysail-underway.jpg"><img src="images/staysail-underway.jpg" width="32%" alt="Boat under way with a staysail between its masts"></a>
+  <a href="images/single-mast.jpg"><img src="images/single-mast.jpg" width="32%" alt="Single-masted boat carrying a tall dark sail"></a>
+</p>
+
 **Current release:** 0.4.2. See the [changelog](wiki/Changelog.md).
 
 [Installation](#requirements-and-installation) ·
 [Fisherman's sails](#fishermans-sail) · [Spritsails](#spritsail)
 
 ## Fisherman's Sail
-
-<p align="center">
-  <a href="images/junk-fishermans-sail.png"><img src="images/junk-fishermans-sail.png" width="32%" alt="Junk with a Fisherman's Staysail set between its masts, viewed from above"></a>
-  <a href="images/chronian-fishermans-staysail.png"><img src="images/chronian-fishermans-staysail.png" width="32%" alt="Chronian with a Fisherman's Staysail"></a>
-  <a href="images/shroud-fishermans-sails.png"><img src="images/shroud-fishermans-sails.png" width="32%" alt="Fisherman's sails fitted to Shroud, viewed from alongside near shore"></a>
-  <br>
-  <a href="images/caelanor-fishermans-staysail.png"><img src="images/caelanor-fishermans-staysail.png" width="32%" alt="Caelanor with a Fisherman's Staysail set between its masts at sea"></a>
-  <a href="images/sailinfo-staysail-halyard-label.png"><img src="images/sailinfo-staysail-halyard-label.png" width="32%" alt="SailInfo hover label identifying a Fisherman's Staysail halyard"></a>
-  <a href="images/fishermans-staysail-at-sea.png"><img src="images/fishermans-staysail-at-sea.png" width="32%" alt="Fisherman's Staysail between two masts, viewed from astern at sea"></a>
-</p>
 
 ### Fitting a staysail
 
@@ -76,16 +80,6 @@ the mainmast. You can hoist or lower it with the sheets tight or eased.
 ## Spritsail
 
 Mk.A and Mk.B carry a mainsail only. Mk.C and Mk.D include a topsail.
-
-<p align="center">
-  <a href="images/baghala-spritsail.png"><img src="images/baghala-spritsail.png" width="32%" alt="Baghala fitted with spritsails"></a>
-  <a href="images/cog-spritsail.png"><img src="images/cog-spritsail.png" width="32%" alt="Cog fitted with spritsails"></a>
-  <a href="images/junk-spritsail.png"><img src="images/junk-spritsail.png" width="32%" alt="Junk fitted with spritsails"></a>
-  <br>
-  <a href="images/kakam-spritsail.png"><img src="images/kakam-spritsail.png" width="32%" alt="Kakam fitted with spritsails"></a>
-  <a href="images/brig-spritsail.png"><img src="images/brig-spritsail.png" width="32%" alt="Brig fitted with spritsails"></a>
-  <a href="images/sanbuq-spritsail.png"><img src="images/sanbuq-spritsail.png" width="32%" alt="Sanbuq fitted with spritsails"></a>
-</p>
 
 ### Fitting a spritsail
 
