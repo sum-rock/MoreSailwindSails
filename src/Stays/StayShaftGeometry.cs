@@ -1,5 +1,4 @@
 // Represents an active mast capsule in world coordinates during stay fitting.
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -59,8 +58,7 @@ namespace MoreSailwindSails.Stays
         private static T Support<T>(
             Dictionary<T, StayShaftGeometry> shafts,
             ref Vector3 point,
-            Vector3 fittingEnd,
-            Vector3 up
+            Vector3 fittingEnd
         )
             where T : class
         {
@@ -69,8 +67,6 @@ namespace MoreSailwindSails.Stays
             float distance = float.PositiveInfinity;
             foreach (var shaft in shafts)
             {
-                if (!shaft.Value.Upright(up))
-                    continue;
                 var candidatePoint = shaft.Value.Contact(point, fittingEnd);
                 float candidate =
                     shaft.Value.EndpointDistance(candidatePoint)
@@ -88,11 +84,11 @@ namespace MoreSailwindSails.Stays
 
         internal static bool TryResolve<T>(
             Dictionary<T, StayShaftGeometry> shafts,
+            Dictionary<T, T> bases,
             ref Vector3 forePoint,
             ref Vector3 aftPoint,
             Vector3 foreFittingEnd,
             Vector3 aftFittingEnd,
-            Vector3 up,
             HashSet<T> sections,
             out T fore,
             out T aft,
@@ -100,8 +96,8 @@ namespace MoreSailwindSails.Stays
         )
             where T : class
         {
-            fore = Support(shafts, ref forePoint, foreFittingEnd, up);
-            aft = Support(shafts, ref aftPoint, aftFittingEnd, up);
+            fore = Support(shafts, ref forePoint, foreFittingEnd);
+            aft = Support(shafts, ref aftPoint, aftFittingEnd);
             bottom = default;
             if (fore == null || aft == null || fore == aft)
                 return false;
@@ -111,58 +107,12 @@ namespace MoreSailwindSails.Stays
                 < 0.25f
             )
                 return false;
-            bottom = shafts[CollectSections(shafts, fore, up, sections)].Bottom;
-            return !sections.Contains(aft);
-        }
-
-        internal static T CollectSections<T>(
-            Dictionary<T, StayShaftGeometry> shafts,
-            T fore,
-            Vector3 up,
-            HashSet<T> sections
-        )
-        {
-            var pending = new Queue<T>();
-            pending.Enqueue(fore);
-            sections.Add(fore);
-            var lowest = fore;
-            while (pending.Count > 0)
-            {
-                var current = shafts[pending.Dequeue()];
-                foreach (var item in shafts)
-                {
-                    if (
-                        sections.Contains(item.Key)
-                        || !item.Value.Upright(up)
-                        || !current.Connected(item.Value, up)
-                    )
-                        continue;
-                    sections.Add(item.Key);
-                    pending.Enqueue(item.Key);
-                    if (Vector3.Dot(item.Value.Bottom - shafts[lowest].Bottom, up) < 0)
-                        lowest = item.Key;
-                }
-            }
-            return lowest;
-        }
-
-        internal bool Connected(StayShaftGeometry other, Vector3 up)
-        {
-            var a = Top - Bottom;
-            var b = other.Top - other.Bottom;
-            float h = Vector3.Dot(a, up),
-                k = Vector3.Dot(b, up);
-            if (h <= 0 || k <= 0 || Vector3.Dot(a.normalized, b.normalized) < 0.9f)
+            var root = bases[fore];
+            if (EqualityComparer<T>.Default.Equals(root, bases[aft]))
                 return false;
-            float offset = Vector3.Dot(other.Bottom - Bottom, up);
-            float overlap = Math.Max(0, offset);
-            float radius = Radius + other.Radius;
-            if (overlap > Math.Min(h, offset + k) + radius)
-                return false;
-            return (
-                    Bottom + a * (overlap / h) - other.Bottom - b * ((overlap - offset) / k)
-                ).sqrMagnitude
-                <= radius * radius;
+            MastSectionHierarchy.CollectSections(bases: bases, mast: fore, sections: sections);
+            bottom = shafts[root].Bottom;
+            return true;
         }
     }
 }

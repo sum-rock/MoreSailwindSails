@@ -44,39 +44,29 @@ namespace MoreSailwindSails.Stays
             var boat = mast.GetComponentInParent<BoatRefs>();
             if (!boat || boat.masts == null)
                 return sections;
-            var shafts = Shafts(boat);
-            if (shafts.ContainsKey(mast))
-                StayShaftGeometry.CollectSections(
-                    shafts: shafts,
-                    fore: mast,
-                    up: boat.transform.up,
-                    sections: sections
-                );
+            MastSectionHierarchy.CollectSections(
+                bases: PhysicalMastBases(boat: boat),
+                mast: mast,
+                sections: sections
+            );
             return sections;
         }
 
-        // Resolve each fitted shaft group once when a sail needs all the boat's physical masts.
-        internal static Dictionary<Mast, Mast> PhysicalMastBases(BoatRefs boat)
+        internal static Dictionary<Mast, Mast> PhysicalMastBases(BoatRefs boat) =>
+            ResolveBases(shafts: Shafts(boat));
+
+        private static Dictionary<Mast, Mast> ResolveBases(
+            Dictionary<Mast, StayShaftGeometry> shafts
+        ) => MastSectionHierarchy.ResolveBases(fitted: shafts.Keys, requirements: RequiredMasts);
+
+        private static IEnumerable<Mast> RequiredMasts(Mast mast)
         {
-            var shafts = Shafts(boat);
-            var up = boat.transform.up;
-            var bases = new Dictionary<Mast, Mast>();
-            var sections = new HashSet<Mast>();
-            foreach (var shaft in shafts)
-            {
-                if (bases.ContainsKey(shaft.Key) || !shaft.Value.Upright(up))
-                    continue;
-                sections.Clear();
-                var root = StayShaftGeometry.CollectSections(
-                    shafts: shafts,
-                    fore: shaft.Key,
-                    up: up,
-                    sections: sections
-                );
-                foreach (var section in sections)
-                    bases.Add(section, root);
-            }
-            return bases;
+            var option = mast.GetComponent<BoatPartOption>();
+            if (!option || option.requires == null)
+                yield break;
+            foreach (var part in option.requires)
+                if (part && part.GetComponent<Mast>() is Mast parent)
+                    yield return parent;
         }
 
         internal bool DependsOn(BoatPartOption option) => required.Contains(option);
@@ -109,14 +99,15 @@ namespace MoreSailwindSails.Stays
                 (startFitting, endFitting) = (endFitting, startFitting);
             }
             var resolved = new InterMastStay { Boat = boat, Mount = mount };
+            var shafts = Shafts(boat);
             if (
                 !StayShaftGeometry.TryResolve(
-                    shafts: Shafts(boat),
+                    shafts: shafts,
+                    bases: ResolveBases(shafts: shafts),
                     forePoint: ref start,
                     foreFittingEnd: startFitting,
                     aftPoint: ref end,
                     aftFittingEnd: endFitting,
-                    up: boat.transform.up,
                     sections: resolved.luffSections,
                     fore: out var fore,
                     aft: out var aft,
@@ -223,7 +214,8 @@ namespace MoreSailwindSails.Stays
                     center + delta,
                     c.radius * radiusScale
                 );
-                result[mast] = shaft;
+                if (shaft.Upright(up))
+                    result[mast] = shaft;
             }
             return result;
         }

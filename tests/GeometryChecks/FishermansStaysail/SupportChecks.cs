@@ -13,8 +13,13 @@ internal static class SupportChecks
     {
         CheckHalyardHeight();
         var up = Vector3.up;
-        var fore = new StayShaftGeometry(new Vector3(0, 0, 7), new Vector3(0, 12, 7), 0.4f);
-        var top = new StayShaftGeometry(new Vector3(0, 10, 7.3f), new Vector3(0, 16, 7.5f), 0.2f);
+        // Reproduce the Brig mizzen joint spacing (0.598 m against 0.582 m combined radius).
+        var fore = new StayShaftGeometry(new Vector3(0, 0, 7), new Vector3(0, 12, 7), 0.45f);
+        var top = new StayShaftGeometry(
+            new Vector3(0, 10, 7.598f),
+            new Vector3(0, 16, 7.598f),
+            0.132f
+        );
         var aft = new StayShaftGeometry(new Vector3(0, 0, -2), new Vector3(0, 18, -3), 0.35f);
         var sprit = new StayShaftGeometry(new Vector3(0, 2, 12), new Vector3(0, 9, 20.4f), 0.33f);
         var shafts = new Dictionary<string, StayShaftGeometry>
@@ -23,22 +28,13 @@ internal static class SupportChecks
             ["394"] = top,
             ["141"] = aft,
         };
-        shafts.Add("bowsprit", sprit);
-        // Both installation orders must treat a base and its topmast as one luff mast.
-        foreach (var mounted in new[] { "207", "394" })
-        {
-            var sections = new HashSet<string>();
-            var root = StayShaftGeometry.CollectSections(
-                shafts: shafts,
-                fore: mounted,
-                up: up,
-                sections: sections
-            );
-            if (root != "207" || !sections.SetEquals(new[] { "207", "394" }))
-                throw new Exception(
-                    "Shared luff space must include both sections and exclude the aft mast."
-                );
-        }
+        if (sprit.Upright(up) || !top.Upright(up))
+            throw new Exception("Only upright shafts can supply stay endpoints.");
+        var bases = MastSectionHierarchy.ResolveBases(
+            fitted: shafts.Keys,
+            requirements: mast => mast == "394" ? new[] { "207" } : Array.Empty<string>()
+        );
+        var luffSections = new HashSet<string>();
         bool Resolve(
             Vector3 start,
             Vector3 end,
@@ -48,12 +44,12 @@ internal static class SupportChecks
         ) =>
             StayShaftGeometry.TryResolve(
                 shafts,
+                bases,
                 ref start,
                 ref end,
                 start,
                 end,
-                up,
-                new HashSet<string>(),
+                luffSections,
                 out front,
                 out back,
                 out bottom
@@ -62,7 +58,16 @@ internal static class SupportChecks
             !Resolve(top.Top, aft.Top, out var front, out var back, out var bottom)
             || front != "394"
             || back != "141"
+            || !luffSections.SetEquals(new[] { "207", "394" })
             || bottom != fore.Bottom
+            || FishermansStaysailInstallationGeometry.FitError(
+                width: 3,
+                luff: 9,
+                drop: 0,
+                room: Vector3.Dot(top.Top - bottom, up)
+                    - FishermansStaysailInstallationGeometry.HeadClearance,
+                span: 8
+            ) != null
             || Resolve(sprit.Top, aft.Top, out _, out _, out _)
             || Resolve(top.Top, fore.Bottom, out _, out _, out _)
             || Resolve(Vector3.forward * 40, aft.Top, out _, out _, out _)
@@ -76,11 +81,11 @@ internal static class SupportChecks
         if (
             !StayShaftGeometry.TryResolve(
                 shafts,
+                bases,
                 ref wrappedFore,
                 ref aftTip,
                 shaftCenter - Vector3.forward,
                 aft.Top,
-                up,
                 new HashSet<string>(),
                 out _,
                 out _,

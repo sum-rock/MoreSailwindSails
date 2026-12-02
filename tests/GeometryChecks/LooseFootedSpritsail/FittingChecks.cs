@@ -11,32 +11,44 @@ internal static class FittingChecks
 {
     private static void CheckConnectedSections()
     {
-        var axis = new Vector3(0, 1, 0.12f).normalized;
-        StayShaftGeometry Shaft(float bottom, float top, float offset = 0) =>
-            new StayShaftGeometry(
-                axis * bottom + Vector3.right * offset,
-                axis * top + Vector3.right * offset,
-                0.2f
-            );
-
-        var shafts = new Dictionary<string, StayShaftGeometry>
+        // Leopard top -> mid -> base and Chronian topgallant -> top -> base.
+        // Only the dictionary keys represent fitted physical masts.
+        var requires = new Dictionary<string, string[]>
         {
-            ["base"] = Shaft(0, 10),
-            ["top"] = Shaft(9, 16),
-            ["detached"] = Shaft(18, 24),
-            ["neighbor"] = Shaft(0, 20, 1),
+            ["leopard base"] = new[] { "shrouds" },
+            ["leopard mid"] = new[] { "leopard base", "shrouds" },
+            ["leopard top"] = new[] { "leopard mid", "shrouds" },
+            ["chronian base"] = Array.Empty<string>(),
+            ["chronian top"] = new[] { "chronian base", "shrouds" },
+            ["chronian topgallant"] = new[] { "reinforcement", "chronian top" },
+            ["adjacent section"] = new[] { "reinforcement" },
+            ["unsupported top"] = new[] { "inactive base" },
+            ["ambiguous"] = new[] { "leopard base", "chronian base" },
+            ["cycle A"] = new[] { "cycle B" },
+            ["cycle B"] = new[] { "cycle A" },
         };
-        foreach (var selected in new[] { "base", "top" })
+        var bases = MastSectionHierarchy.ResolveBases(
+            fitted: requires.Keys,
+            requirements: section => requires[section]
+        );
+        foreach (
+            var group in new[]
+            {
+                new[] { "leopard base", "leopard mid", "leopard top" },
+                new[] { "chronian base", "chronian top", "chronian topgallant" },
+                new[] { "adjacent section" },
+                new[] { "unsupported top" },
+                new[] { "ambiguous" },
+                new[] { "cycle A" },
+                new[] { "cycle B" },
+            }
+        )
+        foreach (var mounted in group)
         {
             var sections = new HashSet<string>();
-            StayShaftGeometry.CollectSections(
-                shafts: shafts,
-                fore: selected,
-                up: Vector3.up,
-                sections: sections
-            );
-            if (!sections.SetEquals(new[] { "base", "top" }))
-                throw new Exception("Only the connected raked sections may support the topsail.");
+            MastSectionHierarchy.CollectSections(bases: bases, mast: mounted, sections: sections);
+            if (bases[mounted] != group[0] || !sections.SetEquals(group))
+                throw new Exception($"Incorrect mast requirements for {mounted}.");
         }
     }
 
