@@ -13,7 +13,7 @@ sections.
 
 Indexes below are `Mast.orderIndex` values. Labels, providers, and asset object
 IDs were read from the installed files. Parent sections come from the
-[authored ancestry map](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/BoatConfiguration/Boats/Caelanor.cs).
+[mast ancestry in the control profile](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/CaelanorControls.cs).
 A parent of “base” means a physical base section; “—” means a stay-only mount.
 The use column describes this mod’s references to the object.
 
@@ -32,7 +32,7 @@ Asset keys identify the serialized file containing the **Mast component**:
 ## Stay configurations
 
 These rows describe
-[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/Stays/FishermansStay/Configuration/Boats/CaelanorStays.cs),
+[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/CaelanorStays.cs),
 not objects stored in the original boat assets. **Mount** is the new custom stay
 index. **Donor**, **Fore**, **Aft**, **Required**, and **Excluded** refer to the
 object table above. Required options must be fitted; exclusions must be absent
@@ -41,9 +41,9 @@ itself have to be fitted.
 
 ### Foremast / mainmast
 
-| Mount | Configuration                                                                                                                                                                                | Donor | Fore | Aft | Required   | Excluded |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---- | --- | ---------- | -------- |
-| 128   | [Foremast Top / Mainmast Top](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/Stays/FishermansStay/Configuration/Boats/CaelanorStays.cs#L16) | 14    | 2    | 6   | 1, 2, 5, 6 | —        |
+| Mount | Configuration                                                                                                                                                                          | Donor | Fore | Aft | Required   | Excluded |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---- | --- | ---------- | -------- |
+| 128   | [Foremast Top / Mainmast Top](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/CaelanorStays.cs#L15) | 14    | 2    | 6   | 1, 2, 5, 6 | —        |
 
 Attachment vectors, collar dimensions, and guide selection are linked from each
 configuration. See [Fisherman's Stay](Fishermans-Stay) for their coordinate

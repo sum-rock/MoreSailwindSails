@@ -6,7 +6,8 @@ is declared in `pyproject.toml` and commands are registered in `tools/cli.py`;
 boat inspection is implemented in `tools/inspection.py`.
 
 This reference follows revision `5d0dd01` (plugin metadata **0.4.1**, benchmark
-**0.1.2**, Python package **0.1.0**). The linked code is the source of truth.
+**0.1.2**, Python package **0.1.0**). The stay asset path and boat profile
+sources follow `ddeb05d` (plugin **0.5.0**).
 
 ## Running mss
 
@@ -90,7 +91,7 @@ also evaluates authored sheeting and reefing animation and exports the static
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `flying_sail`          | `src/Sails/FishermansFlyingSail/FishermansFlyingSailBakedMesh.g.cs`                                                            |
 | `staysail`             | `src/Sails/FishermansStaysail/MkA/FishermansStaysailMkABakedMesh.g.cs` (substitute `B` or `C` for the selected cut)            |
-| `stay`                 | `src/Stays/FishermansStay/FishermansStayBakedMesh.g.cs`                                                                        |
+| `stay`                 | `src/FishermansStay/FishermansStayBakedMesh.g.cs`                                                                              |
 | `loose_foot_spritsail` | `src/Sails/LooseFootedSpritsail/MkA/LooseFootedSpritsailMkABakedAsset.g.cs` (substitute `B`, `C`, or `D` for the selected cut) |
 
 `--check` leaves the destination unchanged and fails if it is missing or differs
@@ -126,7 +127,11 @@ inventory helps verify the [boat reference](Boats) and identify rigging parts.
 Supported names are `brig`, `junk`, `jong`, `sanbuq`, `baghala`, `cog`, `kakam`,
 and `dhow`, with `large_dhow` as an alias for `baghala`. Names are
 case-insensitive. Installed SE additions are included by default. Shattered Seas
-and OldChronian boats are outside the supported profiles.
+and OldChronian boats are outside the supported profiles. The inspection tool
+and halyard generator resolve these names through the boat catalog and read the
+mast ancestry from the corresponding Controls definition. The CLI has its own
+list of accepted boat names.
+[Profile reader](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/tools/halyards/profiles.py)
 
 The command reads assets without modifying the installation or exporting meshes.
 Its output describes serialized assets and the reader's SE adaptations, not live
@@ -318,7 +323,8 @@ Log commands use `--path`, not `--game-dir`, for other installations.
   [package entry point](https://github.com/sum-rock/MoreSailwindSails/blob/5d0dd0167e578f77deba2f9e2d3a2bce591fbb5a/pyproject.toml)
 - [Boat inspection](https://github.com/sum-rock/MoreSailwindSails/blob/5d0dd0167e578f77deba2f9e2d3a2bce591fbb5a/tools/inspection.py)
   and
-  [profiles](https://github.com/sum-rock/MoreSailwindSails/blob/5d0dd0167e578f77deba2f9e2d3a2bce591fbb5a/tools/halyards/profiles.py)
+  [profiles](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/tools/halyards/profiles.py)
+- [Stay asset and generated source path](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/tools/assets/stay/authoring.py)
 - [Spritsail cut catalog](https://github.com/sum-rock/MoreSailwindSails/blob/5d0dd0167e578f77deba2f9e2d3a2bce591fbb5a/tools/assets/loose_foot_spritsail/authoring.py)
   and
   [C# rendering and comparison](https://github.com/sum-rock/MoreSailwindSails/blob/5d0dd0167e578f77deba2f9e2d3a2bce591fbb5a/tools/assets/rendering.py)

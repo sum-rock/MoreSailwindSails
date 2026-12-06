@@ -1,9 +1,9 @@
 # Sail reference
 
 Choose a sail family for its prefab IDs, fitting rules, shape, physics, and
-asset ownership. These pages describe
-[revision `826d38b`](https://github.com/sum-rock/MoreSailwindSails/tree/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc),
-which includes fitting and animation changes made after the **v0.4.1** release.
+asset ownership. Each family checks the fitted rigging on the boat. A boat can
+carry these sails without a catalog entry.
+[Fitted mast sections](Boats#fitted-mast-sections)
 
 | Sail family                                         | Prefab sail IDs                                | Fitting                                                       |
 | --------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------- |

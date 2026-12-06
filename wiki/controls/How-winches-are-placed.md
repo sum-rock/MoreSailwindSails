@@ -14,8 +14,8 @@ Placement depends on the consumer's native source policy, usable templates,
 fitted supports, sail span, and occupancy. All consumers share the boat's
 reservation ledger. The
 [forced-fallback setting](Winch-placement-diagnostics#forcing-sheet-fallbacks)
-skips native sheet positions for all three consumers; it leaves halyard
-selection unchanged.
+skips native sheet positions for all consumers; it leaves halyard selection
+unchanged.
 
 ## Winch templates and mounting positions
 
@@ -35,13 +35,22 @@ initial sheet templates and its aft attachment mast supplies the initial halyard
 template. Placement can later replace those clones with templates from other
 eligible sources. The configured donor does not fix the final winch positions.
 
+On a qualifying native or modded stay without a mount-owned consumer, the
+Fisherman's Staysail submits its own request. It uses the fitted stay's winch
+arrays as its native source. The forward support sets the sheet fallback
+boundary and the aft support selects the halyard fallback. This works on an
+unregistered boat using its available native positions.
+[FittedStayControls](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/FittedStayControls.cs)
+
 ### Matching stays to the supporting mast pair
 
 The allocator resolves the stay's forward and aft attachment sections to their
-physical base masts using the boat's authored ancestry map. For example, Brig
-topmasts **55** and **56** resolve to base masts **3** and **5**. This lets a
-stay attached to topmasts find controls associated with the underlying mast
-pair.
+physical base masts using the ancestry in its optional control profile. With no
+profile or no entry for a section, Controls uses the requested section directly.
+For example, Brig topmasts **55** and **56** resolve to base masts **3** and
+**5**. This lets a stay attached to topmasts find controls associated with the
+underlying mast pair.
+[Control mast lookup](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Discovery/NativeWinchInventory.cs)
 
 It then walks the boat's registered shipyard options in their existing order. An
 eligible source must:
@@ -84,9 +93,8 @@ does not discard working sheets. See
 
 ## Selecting sheet and halyard positions
 
-The following placement rules apply to all three consumers, using their
-respective native source policy. Fisherman's Stays use `MatchingStays`; Flying
-Sails and spritsails use `FittedMast`.
+Fisherman's Stays use `MatchingStays`. A Fisherman's Staysail with its own
+consumer, a Flying Sail, or a spritsail uses `FittedMast`.
 
 ### Sheeting winches
 
@@ -150,10 +158,10 @@ can recover without waiting for the next scheduled retry.
 ### Halyard winch
 
 For each eligible native source, the allocator examines its `reefWinch` entries
-in array order. Each usable entry is a single-position candidate. For a stay,
-this uses the same base-mast pair as the sheet search, but the halyard and
-sheets can come from different source stays. Flying Sails and spritsails search
-only their fitted physical mast's reef array.
+in array order. Each usable entry is a single-position candidate. For a
+Fisherman's Stay, this uses the same base-mast pair as the sheet search, but the
+halyard and sheets can come from different source stays. Flying Sails and
+spritsails search only their fitted physical mast's reef array.
 
 After those candidates, it tries the `HalyardFallbacks` entry matching the
 requested **physical base mast's** `orderIndex`: the aft mast for a Fisherman's
@@ -218,27 +226,27 @@ See
 ## Source
 
 This page describes
-[revision `fbc225d`](https://github.com/sum-rock/MoreSailwindSails/tree/fbc225db947d12a6658ac4016c1b4708c1395448),
-whose plugin metadata version is **0.4.1**.
+[revision `ddeb05d`](https://github.com/sum-rock/MoreSailwindSails/tree/ddeb05d5886efcb260034c26e4674734580e58cc),
+whose plugin metadata version is **0.5.0**.
 
-- [Diagnostic settings and shortcuts](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Plugin.cs)
-- [Native control discovery](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Discovery/NativeWinchInventory.cs)
-- [Stay control construction](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Stays/FishermansStay/FishermansStay.cs)
-- [Control setup and base-mast resolution](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/WinchControls.cs)
-- [Stay dependency traversal](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Discovery/Inventory/StayDependencies.cs)
-- [Matching native sheet pairs](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Discovery/Inventory/NativeSheetPairing.cs)
-- [Halyard placement](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Placement/HalyardWinchPlacementResolver.cs)
-- [Sheet placement](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Placement/SheetingWinchPlacementResolver.cs)
-- [Per-pair donor and mounting data](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/SheetFallbackPair.cs)
-- [Sheet surface alignment](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/SheetFallbackSeat.cs)
-- [Sheet fallback ordering](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Placement/SheetFallbackOrder.cs)
-- [Candidate selection](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Placement/WinchPlacementPolicy.cs)
-- [Position reservations](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Placement/WinchReservations.cs)
-- [Placement retention and retry](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Runtime/WinchGroup.cs)
-- [Boat control configuration](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/BoatControlCatalog.cs)
-- [Stay consumer adapter](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Stays/FishermansStay/FishermansStayControls.cs)
-- [Flying Sail consumer adapter](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Sails/FishermansFlyingSail/FishermansFlyingSailRigging.cs)
-- [Neutral span validation](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/SailControlGeometry.cs)
-- [Staysail fitted width](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Sails/FishermansStaysail/FishermansStaysailRig.cs)
-- [Flying Sail fitted width](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Sails/FishermansFlyingSail/FishermansFlyingSailRig.cs)
-- [Spritsail consumer adapter](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailRigging.cs)
+- [Diagnostic settings and shortcuts](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Plugin.cs)
+- [Native control discovery](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Discovery/NativeWinchInventory.cs)
+- [Stay control construction](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/FishermansStay.cs)
+- [Control setup and base-mast resolution](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/WinchControls.cs)
+- [Stay dependency traversal](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Boats/Rigging/PartRequirements.cs)
+- [Matching native sheet pairs](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Discovery/Inventory/NativeSheetPairing.cs)
+- [Halyard placement](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Placement/HalyardWinchPlacementResolver.cs)
+- [Sheet placement](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Placement/SheetingWinchPlacementResolver.cs)
+- [Per-pair donor and mounting data](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/SheetFallbackPair.cs)
+- [Sheet surface alignment](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/SheetFallbackSeat.cs)
+- [Sheet fallback ordering](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Placement/SheetFallbackOrder.cs)
+- [Candidate selection](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Placement/WinchPlacementPolicy.cs)
+- [Position reservations](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Placement/WinchReservations.cs)
+- [Placement retention and retry](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Runtime/WinchGroup.cs)
+- [Boat control configuration](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Boats/BoatCatalog.cs)
+- [Stay consumer adapter](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/FishermansStayControls.cs)
+- [Flying Sail consumer adapter](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/FishermansFlyingSail/FishermansFlyingSailRigging.cs)
+- [Neutral span validation](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/SailControlGeometry.cs)
+- [Staysail fitted width](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/FishermansStaysail/FishermansStaysailRig.cs)
+- [Flying Sail fitted width](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/FishermansFlyingSail/FishermansFlyingSailRig.cs)
+- [Spritsail consumer adapter](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailRigging.cs)

@@ -2,9 +2,8 @@
 
 Tools and workflows for developing MoreSailwindSails.
 
-- [Adding boat support](Adding-boat-support) explains boat registration, stay
-  geometry, optional additional control positions, mast ancestry, and
-  contribution checks.
+- [Boat registration](Boats#optional-boat-registration) shows where to add
+  shipyard stays and winch placements for a hull.
 - [Building and contributing](Building-and-contributing) covers the development
   environment, plugin builds, automated checks, and contributions.
 - [Profiling](Profiling) explains the Utils profiler for attributing CPU time

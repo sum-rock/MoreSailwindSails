@@ -31,17 +31,69 @@ serialized files used for its object IDs. Custom stay mappings come from the
 linked MoreSailwindSails source. Missing optional-mod parts can make a
 configuration unavailable without changing its saved position.
 
-These tables cover Fisherman's Stay support. The shared boat catalog also
-contains
-[Sh’ba's ancestry](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/BoatConfiguration/Boats/ShBa.cs)
-for spritsail topsail fitting, without Fisherman's Stay definitions. Shared
-ancestry alone does not add stays or Flying Sail support pairs.
+Sh’ba (`BOAT Shroud Small (160)`) also has authored fittings. Its six stay
+mounts occupy slots 128–133. The control profile supplies three fallback sheet
+pairs and three halyard placements.
+[Sh’ba stays](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/ShBaStays.cs)
+·
+[Sh’ba controls](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/ShBaControls.cs)
 
 Winch donors are documented in the [Controls reference](Controls), including
 [the fallback donor table](Fallback-winch-templates#sheet-donors). The object
 tables on these boat pages identify mast and stay components, not individual
 winches. A fallback's `TemplateIndex` is a slot in one of those masts' winch
 arrays; it is not another mast index or a prefab ID.
+
+## Fitted mast sections
+
+All three sail families can fit on an unregistered boat. Fisherman's Staysails
+need an active stay whose endpoints meet two distinct physical masts. Flying
+Sails need a compatible mast with a second fitted mast aft. Spritsails need a
+compatible mast with room for the selected cut. [Sail fitting rules](Sails)
+
+`FittedMasts` reads active, upright mast capsules from `BoatRefs.masts`. The
+hierarchy follows direct `BoatPartOption.requires` references between those
+fitted sections. A fitted section with no fitted mast parent is a base. An upper
+section with a unique chain to a base is a topmast. For example, a topgallant
+that requires a topmast belongs to the same physical mast as the lower section
+supporting both. Ambiguous or cyclic chains stay isolated for fitting.
+[FittedMasts](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Boats/Rigging/FittedMasts.cs)
+·
+[MastSectionHierarchy](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Boats/Rigging/MastSectionHierarchy.cs)
+
+Use `IsBaseMast` and `IsTopmast` to classify a fitted section. Use
+`AreConnected` to compare two sections and `ConnectedSections` to enumerate the
+sections of one mast. Use `InterMastStay.TryResolve` when you need a stay's
+forward and aft supports, attachment points, and lower luff limit.
+`IsInterMastStay` runs the same check for callers that only need a yes or no.
+[InterMastStay](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Boats/Rigging/InterMastStay.cs)
+
+## Optional boat registration
+
+For extra shipyard stays or boat-specific winch placements, add one entry to
+`BoatCatalog.All`. Match the name of the GameObject holding `BoatRefs` exactly.
+Lookup strips trailing `(Clone)` suffixes and is case-sensitive. Both profile
+arguments are optional, so a contributor can supply either one independently.
+The Brig uses both.
+[BoatCatalog](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Boats/BoatCatalog.cs)
+·
+[BoatRegistration](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Boats/BoatRegistration.cs)
+
+```csharp
+new BoatRegistration(
+    boatName: "BOAT medi medium (50)",
+    stays: BrigStays.Definition,
+    controls: BrigControls.Definition
+)
+```
+
+- Author the stay groups under `src/FishermansStay/Configuration/Boats/`.
+  Preserve mount IDs and the order of saved groups and options.
+  [Stay geometry and saved selections](Fishermans-Stay)
+- Author the control profile under `src/Controls/Configuration/Boats/`. Its mast
+  ancestry maps a section's `orderIndex` to its supporting section, with `-1`
+  marking a base. Controls uses this map to place winches.
+  [Winch placement](How-winches-are-placed#matching-stays-to-the-supporting-mast-pair)
 
 ## Table conventions
 

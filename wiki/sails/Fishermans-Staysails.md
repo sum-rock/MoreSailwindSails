@@ -2,11 +2,13 @@
 
 Mk.A, Mk.B, and Mk.C share one rig and differ in their authored sail cut. At the
 shipyard, select a fitted stay whose ends meet two distinct physical masts, then
-choose a cut under **Staysails**. Custom Fisherman's Stays and qualifying native
-or modded stays use the same fitting rules, including on unregistered boats.
+choose a cut under **Staysails**. The same fitting rules apply to custom
+Fisherman's Stays and to qualifying native or modded stays. A boat with a
+suitable stay can carry the sail without a catalog entry.
 
-This reference follows revision `826d38b` (plugin metadata **0.4.1**). The
-linked code is the source of truth.
+Fitting and rigging references follow `ddeb05d` (plugin **0.5.0**). Earlier
+source links document the sail assets and other family-specific behavior at
+`826d38b`.
 
 ## Prefab IDs and fitting
 
@@ -57,11 +59,12 @@ wind shielding.
 
 The [stay resolver][resolver] reads the ends of an active staysail-only mount
 and matches each end to a fitted, upright mast shaft. A stay ending on deck or
-on a bowsprit fails this test. Connected lower and upper sections count as one
-physical mast. The ends must land on different masts and span at least 25 cm
-perpendicular to the forward shaft. The stay, its supporting parts, and their
-explicit prerequisites are protected while the sail is fitted. An unselected
-topmast is not a prerequisite merely because it references a base mast.
+on a bowsprit fails this test. Lower and upper sections linked by fitted mast
+requirements count as one physical mast. The ends must land on different masts
+and span at least 25 cm perpendicular to the forward shaft. The stay, its
+supporting parts, and their explicit prerequisites are protected while the sail
+is fitted. An unselected topmast is not a prerequisite merely because it
+references a base mast. [Fitted mast sections](Boats#fitted-mast-sections)
 
 [Fitting][installation] reserves 15 cm below the forward stay attachment and 15
 cm ahead of the aft attachment. The luff can extend down to the bottom of the
@@ -192,12 +195,12 @@ selection. Borrowed game assets remain intact.
 [appearance]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansStaysail/FishermansStaysailAppearance.cs
 [patches]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansStaysail/Patches/StaysailSailwindPatches.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/FishermansStaysail/Patches/StaysailSailwindPatches.cs
 [resolver]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Stays/InterMastStay.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Boats/Rigging/InterMastStay.cs
 [shba]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Stays/FishermansStay/Configuration/Boats/ShBaStays.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/ShBaStays.cs
 [rigging]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansStaysail/FishermansStaysailRigging.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/FishermansStaysail/FishermansStaysailRigging.cs
 [controls]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Controls/FittedStayControls.cs

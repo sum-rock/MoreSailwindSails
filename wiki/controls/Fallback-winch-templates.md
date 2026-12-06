@@ -15,13 +15,13 @@ selected donors, parents them beneath placement mounts, and binds them to the
 consumer's rope controllers. Cloning a donor does not take over its rope
 binding.
 
-`WinchControls` tracks the clones for all three consumers. The stay adapter
-publishes them into its dedicated `Mast` arrays; Flying Sails and spritsails
-retain the physical mast's native arrays and bind their controllers through
-their own adapter. An `OwnedWinchMarker` excludes them from native donor
-discovery. Replacing a donor transfers the existing controller binding to the
-replacement clone and destroys the old clone. These ownership rules are
-implemented by [OwnedWinch][owned] and [WinchGroup][group]. See the
+`WinchControls` tracks each consumer’s clones. The stay adapter publishes them
+into its dedicated `Mast` arrays; Flying Sails and spritsails retain the
+physical mast's native arrays and bind their controllers through their own
+adapter. An `OwnedWinchMarker` excludes them from native donor discovery.
+Replacing a donor transfers the existing controller binding to the replacement
+clone and destroys the old clone. These ownership rules are implemented by
+[OwnedWinch][owned] and [WinchGroup][group]. See the
 [consumer contract](Controls#consumer-contract-and-ownership) for registration,
 managed-sail native-binding handoff, and cleanup.
 
@@ -49,7 +49,7 @@ original donor position may already be occupied. A donor must exist, have a
 renderer and collider, and not be a mod-owned clone. Its selection does not
 reserve or activate the original control.
 
-The **32 configured pairs across 12 boats** use these donors. Configuration
+The **35 configured pairs across 13 boats** use these donors. Configuration
 links include the authored contact points, normals, offsets, and supporting-part
 requirements.
 
@@ -87,6 +87,9 @@ requirements.
 | [Shroud][shroud]     | `Midships`        | 6          | `reefWinch[0]`      | `Coil_Foremast_Reef_1`           |
 | [Shroud][shroud]     | `Aft`             | 6          | `reefWinch[0]`      | `Coil_Foremast_Reef_1`           |
 | [Shroud][shroud]     | `Stern`           | 6          | `reefWinch[0]`      | `Coil_Foremast_Reef_1`           |
+| [Sh’ba][shba]        | `Forward`         | 0          | `leftAngleWinch[0]` | `Foremast_Sheet_Port`            |
+| [Sh’ba][shba]        | `Midships`        | 0          | `leftAngleWinch[0]` | `Foremast_Sheet_Port`            |
+| [Sh’ba][shba]        | `Aft`             | 0          | `leftAngleWinch[0]` | `Foremast_Sheet_Port`            |
 
 The base-game boats use wheel models. Gloriana, Chronian, Caelanor, and Shroud
 use rope-coil models. Shroud deliberately takes its **sheet** template from a
@@ -96,8 +99,7 @@ binding determines which rope it controls.
 Baghala's source configuration is named `LargeDhowControls`. The source comments
 record the installed donor inspections and captured contacts, including the
 October donor inspections and November additions. The complete set of boat
-profiles is in [BoatControlCatalog][catalog]. A configured pair still needs to
-pass the
+profiles is in [BoatCatalog][catalog]. A configured pair still needs to pass the
 [fitted-span and availability rules](How-winches-are-placed#fitted-span-and-fallback-eligibility).
 
 If a pair's donor is missing or unusable, that pair cannot be allocated. The
@@ -113,20 +115,21 @@ spritsail. Its `HalyardFallbackSeat.TemplateIndex` selects
 `requestedMast.reefWinch[TemplateIndex]`. For example, Brig mast **3** and
 Gloriana mast **2** both select `reefWinch[1]` in their respective
 configurations. Other mast definitions can select different indexes; consult the
-boat profiles linked from [BoatControlCatalog][catalog].
+boat profiles linked from [BoatCatalog][catalog].
 
 The donor's original seat may be occupied, but the requested mast must be fitted
 and the fallback destination must be available. A missing definition, array, or
 usable donor leaves no halyard fallback candidate. Halyard selection is
 independent of the sheet pair's template. See [halyard resolution][halyards].
 
-The catalog contains **62 halyard definitions**. Definitions count mast
+The catalog contains **65 halyard definitions**. Definitions count mast
 mappings, not unique physical positions: alternative mast configurations can
 share a seat. These captured placements supplement or replace generated
 positions:
 
 | Boat             | Mast indexes    | Authored placement                                                                                                                     |
 | ---------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [Sh’ba][shba]    | 3, 4, 5         | Three halyard seats use the native reef arrays at indexes 0, 1, and 0 respectively.                                                    |
 | [Shroud][shroud] | 5/6, 7/8, 9/10  | Six definitions use three captured halyard stands, one per physical mast location; both mast heights share a seat and reef-coil donor. |
 | [Jong][jong]     | 1, 3; 4, 51, 53 | Captures supply the formerly unresolved seats for 1 and 3 and reposition seats for 4, 51, and 53.                                      |
 | [Junk][junk]     | 10, 11          | Both mainmast alternatives use the same intentional off-rail contact and normal, matching the boat's halyard layout.                   |
@@ -182,55 +185,57 @@ the resulting mounting frame without reserving it.
 
 ## Source
 
-This reference follows [revision `fbc225d`][revision], whose plugin metadata
-version is **0.4.1**. The linked configuration and implementation are the source
+This reference follows [revision `ddeb05d`][revision], whose plugin metadata
+version is **0.5.0**. The linked configuration and implementation are the source
 of truth; recorded donor inspections describe their cited installed assets.
 
 [revision]:
-  https://github.com/sum-rock/MoreSailwindSails/tree/fbc225db947d12a6658ac4016c1b4708c1395448
+  https://github.com/sum-rock/MoreSailwindSails/tree/ddeb05d5886efcb260034c26e4674734580e58cc
 [owned]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Runtime/OwnedWinch.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Runtime/OwnedWinch.cs
 [group]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Runtime/WinchGroup.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Runtime/WinchGroup.cs
 [registry]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Stays/FishermansStay/FishermansStayRegistry.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/FishermansStayRegistry.cs
 [pair]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/SheetFallbackPair.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/SheetFallbackPair.cs
 [inventory]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Discovery/NativeWinchInventory.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Discovery/NativeWinchInventory.cs
 [brig]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/Boats/BrigControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/BrigControls.cs
 [kakam]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/Boats/KakamControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/KakamControls.cs
 [gloriana]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/Boats/GlorianaControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/GlorianaControls.cs
 [chronian]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/Boats/ChronianControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/ChronianControls.cs
 [caelanor]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/Boats/CaelanorControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/CaelanorControls.cs
+[shba]:
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/ShBaControls.cs
 [shroud]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/Boats/ShroudControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/ShroudControls.cs
 [catalog]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/BoatControlCatalog.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Boats/BoatCatalog.cs
 [sheets]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Placement/SheetingWinchPlacementResolver.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Placement/SheetingWinchPlacementResolver.cs
 [halyards]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Placement/HalyardWinchPlacementResolver.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Placement/HalyardWinchPlacementResolver.cs
 [seat]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/SheetFallbackSeat.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/SheetFallbackSeat.cs
 [halyard-seat]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/HalyardFallbackSeat.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/HalyardFallbackSeat.cs
 [measurements]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/tools/halyards/controls.py
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/tools/halyards/controls.py
 [junk]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/Boats/JunkControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/JunkControls.cs
 [jong]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/Boats/JongControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/JongControls.cs
 [sanbuq]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/Boats/SanbuqControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/SanbuqControls.cs
 [baghala]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/Boats/LargeDhowControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/LargeDhowControls.cs
 [cog]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/Boats/CogControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/CogControls.cs
 [dhow]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/Controls/Configuration/Boats/DhowControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/DhowControls.cs

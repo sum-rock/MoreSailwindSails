@@ -4,8 +4,9 @@ The Fisherman's Flying Sail is a four-corner trapezoid hoisted from the deck on
 a physical mast, with an aft mast supplying support. It appears in the
 shipyard's **Other** category and uses the physical mast's native sail slot.
 
-This reference follows revision `826d38b` (plugin metadata **0.4.1**). The
-linked code is the source of truth.
+Fitting and rigging references follow `ddeb05d` (plugin **0.5.0**). Earlier
+source links document the sail assets and other family-specific behavior at
+`826d38b`.
 
 ## Prefab ID and fitting
 
@@ -23,15 +24,16 @@ optional Shipyard Expansion setup and before All Sails in All Shipyards caches
 its inventory.
 
 Select an active physical mast that accepts **Other** sails. Stay mounts and
-square-only mounts are ineligible. The [rigging resolver][rigging] groups active
-upright mast capsules into connected shafts and selects the nearest distinct
-shaft aft of the selected one. It compares fore-and-aft positions at a common
-boat-local height so rake cannot turn a topmast into an aft support. The highest
-connected section on each shaft supplies its masthead guide directly from the
-section transform. For example, on a three-masted boat a sail on the foremast
-uses the mainmast while a sail on the mizzen has no mast aft. The saved mount
-remains the selected section. This works without a boat catalog entry or a
-preconfigured mast pair. [Mast selection][selection]
+square-only mounts are ineligible. The [rigging resolver][rigging] uses the
+[fitted mast hierarchy](Boats#fitted-mast-sections) to group sections by their
+supporting base, then selects the nearest distinct shaft aft of the selected
+one. It compares fore-and-aft positions at a common boat-local height so rake
+cannot turn a topmast into an aft support. The highest connected section on each
+shaft supplies its masthead guide directly from the section transform. For
+example, on a three-masted boat a sail on the foremast uses the mainmast while a
+sail on the mizzen has no mast aft. The saved mount remains the selected
+section. This works without a boat catalog entry or a preconfigured mast pair.
+[Mast selection][selection]
 
 Native fitting and collision checks still apply. Square sails can share the
 forward physical mast, including a connected topmast. A Fisherman's Staysail
@@ -149,7 +151,7 @@ are retained.
 [prefab]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailPrefab.cs
 [rigging]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailRigging.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/FishermansFlyingSail/FishermansFlyingSailRigging.cs
 [asset]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/assets/flying_sail/fishermans_flying_sail.blend
 [ropes]:
@@ -159,7 +161,7 @@ are retained.
 [frame]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailFrameGeometry.cs
 [patches]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/Patches/FlyingSailSailwindPatches.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/FishermansFlyingSail/Patches/FlyingSailSailwindPatches.cs
 [appearance]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailAppearance.cs
 [knots]:
@@ -171,7 +173,7 @@ are retained.
 [collector]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/tools/assets/flying_sail/collect.py
 [selection]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailMastInstallationGeometry.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/FishermansFlyingSail/FishermansFlyingSailMastInstallationGeometry.cs
 [ties]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailLuffTies.cs
 [routes]:
@@ -179,4 +181,4 @@ are retained.
 [animation]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/FishermansFlyingSail/FishermansFlyingSailAnimation.cs
 [square]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/Patches/LooseFootedSpritsailSailwindPatches.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/LooseFootedSpritsail/Patches/LooseFootedSpritsailSailwindPatches.cs
