@@ -36,7 +36,7 @@ MoreSailwindSails adds three sail families to Sailwind.
   <a href="images/single-mast.jpg"><img src="images/single-mast.jpg" width="32%" alt="Single-masted boat carrying a tall dark sail"></a>
 </p>
 
-**Current release:** 0.4.3. See the [changelog](wiki/Changelog.md).
+**Current release:** 0.5.0. See the [changelog](wiki/Changelog.md).
 
 [Installation](#requirements-and-installation) ·
 [Fisherman's sails](#fishermans-sail) · [Spritsails](#spritsail)
