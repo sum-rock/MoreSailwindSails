@@ -1,13 +1,11 @@
 using System;
 using System.IO;
 using System.Linq;
-using MoreSailwindSails.BoatConfiguration;
-using MoreSailwindSails.BoatConfiguration.Boats;
+using MoreSailwindSails.Boats;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Controls.Configuration.Boats;
 using MoreSailwindSails.Controls.Placement;
-using MoreSailwindSails.Stays.FishermansStay.Configuration;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.Controls;
@@ -18,7 +16,7 @@ internal static class NativeSeatProfileChecks
     internal static void Run()
     {
         SheetFallbackDonorChecks.Run();
-        foreach (var boat in BoatControlCatalog.All)
+        foreach (var boat in BoatCatalog.All.Select(b => b.Controls).Where(c => c != null))
         {
             foreach (var fallback in boat.SheetFallbacks)
                 Check(
@@ -27,16 +25,20 @@ internal static class NativeSeatProfileChecks
                 );
             foreach (var fallback in boat.HalyardFallbacks)
                 Check(
-                    boat.Boat.Base(section: fallback.Mast) == fallback.Mast
+                    boat.Ancestry.Base(section: fallback.Mast) == fallback.Mast
                         && fallback.Fallback.Valid,
                     "Halyard fallback must belong to a physical base mast."
                 );
         }
         Check(
-            BoatControlCatalog.All.Sum(boat => boat.SheetFallbacks.Count) == 35,
+            BoatCatalog.All.Sum(boat => boat.Controls?.SheetFallbacks.Count ?? 0) == 35,
             "Preserve the thirty-five authored sheet fallback pairs."
         );
-        foreach (var pair in BoatControlCatalog.All.SelectMany(boat => boat.SheetFallbacks))
+        foreach (
+            var pair in BoatCatalog
+                .All.Where(b => b.Controls != null)
+                .SelectMany(boat => boat.Controls.SheetFallbacks)
+        )
         foreach (var seat in new[] { pair.Fallback.Port, pair.Fallback.Starboard })
         {
             var displacement = seat.Position(offset: pair.Fallback.Offset) - seat.Contact;
@@ -189,7 +191,7 @@ internal static class NativeSeatProfileChecks
             );
         }
         Check(
-            shba.Boat.Base(section: 28) == 3,
+            shba.Ancestry.Base(section: 28) == 3,
             "Sh'ba main topmast must share its base mast's halyard fallback."
         );
         var reef = caelanor.HalyardFallbacks.Single();
@@ -245,13 +247,14 @@ internal static class NativeSeatProfileChecks
             "Dhow",
             "ShBa",
         };
-        for (int b = 0; b < BoatControlCatalog.All.Count; b++)
+        for (int b = 0; b < BoatCatalog.All.Count; b++)
         {
-            var profile = BoatControlCatalog.All[b];
+            var profile = BoatCatalog.All[b];
+            if (profile.StayProfile == null)
+                continue;
             foreach (
-                var donor in FishermansStayCatalog
-                    .Find(boatName: profile.BoatName)
-                    .Stays.SelectMany(g => g.Variants)
+                var donor in profile
+                    .StayProfile.Stays.SelectMany(g => g.Variants)
                     .Select(v => v.Donor)
                     .Distinct()
             )

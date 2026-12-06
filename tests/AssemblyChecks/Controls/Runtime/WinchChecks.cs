@@ -146,7 +146,7 @@ internal static class WinchChecks
         var adopt = owned.GetMethod("Adopt", all);
         CheckOrderedCalls(adopt, "Detach", "Destroy", "Bind");
         var publish = assembly
-            .GetType("MoreSailwindSails.Stays.FishermansStay.FishermansStayControls", true)
+            .GetType("MoreSailwindSails.FishermansStay.FishermansStayControls", true)
             .GetMethod("OnControlsChanged", all);
         foreach (string field in new[] { "reefWinch", "leftAngleWinch", "rightAngleWinch" })
             Check(
@@ -193,7 +193,7 @@ internal static class WinchChecks
                 family + " retains independent owned winches."
             );
         }
-        var stay = assembly.GetType("MoreSailwindSails.Stays.FishermansStay.FishermansStay", true);
+        var stay = assembly.GetType("MoreSailwindSails.FishermansStay.FishermansStay", true);
         foreach (
             var cleanup in new[]
             {

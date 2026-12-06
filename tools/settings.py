@@ -11,7 +11,7 @@ BENCHMARK_RELEASE_DLL = (
     ROOT / "benchmark/bin/Release/netstandard2.0/SailwindBenchmark.dll"
 )
 RELEASE_NOTES = ROOT / "RELEASE_NOTES.md"
-BOAT_PROFILES = ROOT / "src/BoatConfiguration/Boats"
+BOAT_PROFILES = ROOT / "src/Controls/Configuration/Boats"
 RELEASE_BRANCH = "master"
 RELEASE_REMOTE = "origin"
 

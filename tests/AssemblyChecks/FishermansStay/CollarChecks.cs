@@ -11,7 +11,7 @@ internal static class CollarChecks
 {
     internal static void Run(Assembly assembly)
     {
-        const string prefix = "MoreSailwindSails.Stays.FishermansStay.";
+        const string prefix = "MoreSailwindSails.FishermansStay.";
         const BindingFlags flags =
             BindingFlags.NonPublic
             | BindingFlags.Public

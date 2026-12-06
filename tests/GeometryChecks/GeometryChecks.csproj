@@ -7,10 +7,13 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile
-      Include="../../src/Stays/MastSectionHierarchy.cs"
-      Link="Stays/MastSectionHierarchy.cs"
+      Include="../../src/Boats/Rigging/MastSectionHierarchy.cs"
+      Link="Boats/Rigging/MastSectionHierarchy.cs"
     />
-    <Compile Include="../../src/Stays/StayShaftGeometry.cs" Link="Stays/StayShaftGeometry.cs" />
+    <Compile
+      Include="../../src/Boats/Rigging/StayShaftGeometry.cs"
+      Link="Boats/Rigging/StayShaftGeometry.cs"
+    />
     <Compile Include="../../benchmark/Core/*.cs" Link="Benchmark/%(Filename)%(Extension)" />
     <Compile
       Include="../../src/Sails/Audio/SailFlutterAudioResponse.cs"
@@ -95,11 +98,11 @@
       Link="Visuals/RoutedRopeGeometry.cs"
     />
     <Compile
-      Include="../../src/Stays/FishermansStay/FishermansStayMeshData.cs"
+      Include="../../src/FishermansStay/FishermansStayMeshData.cs"
       Link="FishermansStay/FishermansStayMeshData.cs"
     />
     <Compile
-      Include="../../src/Stays/FishermansStay/FishermansStayBakedMesh.g.cs"
+      Include="../../src/FishermansStay/FishermansStayBakedMesh.g.cs"
       Link="FishermansStay/FishermansStayBakedMesh.g.cs"
     />
 
@@ -112,8 +115,8 @@
       Link="Controls/Placement/SheetFallbackOrder.cs"
     />
     <Compile
-      Include="../../src/Controls/Discovery/Inventory/StayDependencies.cs"
-      Link="Controls/Discovery/Inventory/StayDependencies.cs"
+      Include="../../src/Boats/Rigging/PartRequirements.cs"
+      Link="Boats/Rigging/PartRequirements.cs"
     />
     <Compile
       Include="../../src/Controls/Discovery/Inventory/NativeSheetPairing.cs"
@@ -178,12 +181,12 @@
       CopyToOutputDirectory="PreserveNewest"
     />
     <Compile
-      Include="../../src/Stays/FishermansStay/FishermansStaySaveState.cs"
+      Include="../../src/FishermansStay/FishermansStaySaveState.cs"
       Link="FishermansStay/FishermansStaySaveState.cs"
     />
     <None Update="FishermansStay/StayMeasurements.txt" CopyToOutputDirectory="PreserveNewest" />
     <Compile
-      Include="../../src/Stays/FishermansStay/FishermansStayGeometry.cs"
+      Include="../../src/FishermansStay/FishermansStayGeometry.cs"
       Link="FishermansStay/FishermansStayGeometry.cs"
     />
     <Compile
@@ -216,13 +219,10 @@
       Link="Controls/Configuration/%(RecursiveDir)%(Filename)%(Extension)"
     />
     <Compile
-      Include="../../src/Stays/FishermansStay/Configuration/**/*.cs"
-      Link="Stays/FishermansStay/Configuration/%(RecursiveDir)%(Filename)%(Extension)"
+      Include="../../src/FishermansStay/Configuration/**/*.cs"
+      Link="FishermansStay/Configuration/%(RecursiveDir)%(Filename)%(Extension)"
     />
-    <Compile
-      Include="../../src/BoatConfiguration/**/*.cs"
-      Link="BoatConfiguration/%(RecursiveDir)%(Filename)%(Extension)"
-    />
+    <Compile Include="../../src/Boats/*.cs" Link="Boats/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile
       Include="../../src/Sails/FishermansStaysail/FishermansStaysailGeometry.cs"
       Link="FishermansStaysail/FishermansStaysailGeometry.cs"

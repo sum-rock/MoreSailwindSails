@@ -88,7 +88,10 @@ internal static class CollisionIntegrationChecks
                     m.IsGenericMethod
                     && m.GetGenericArguments().Single().Name == "FishermansFlyingSailRig"
                 )
-                && pairCalls.Any(m => m.Name == "SamePhysicalMast"),
+                && pairCalls.Any(m =>
+                    m.DeclaringType?.Namespace == "MoreSailwindSails.Boats.Rigging"
+                    && m.Name == "AreConnected"
+                ),
             "Exempt square pairs on the spritsail mount or the flying sail's physical mast."
         );
         var contactInstructions = Instructions(method: contactPatch).ToArray();

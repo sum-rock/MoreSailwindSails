@@ -23,7 +23,7 @@ internal static class SailControlInterfaceChecks
         var manager = Find("Controls.WinchControls");
         var owned = Find("Controls.Runtime.OwnedWinch");
         var flying = Find("Sails.FishermansFlyingSail.FishermansFlyingSailRigging");
-        var stay = Find("Stays.FishermansStay.FishermansStayControls");
+        var stay = Find("FishermansStay.FishermansStayControls");
         Check(
             contract.IsInterface && contract.GetMethods().Length == 2,
             "Consumers need the request and replacement contract."

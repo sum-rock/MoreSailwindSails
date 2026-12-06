@@ -1,4 +1,5 @@
 // Owns Junk's mirrored sheet pairs and generated/captured halyard fallbacks.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoreSailwindSails.Controls.Configuration.Boats
@@ -7,7 +8,21 @@ namespace MoreSailwindSails.Controls.Configuration.Boats
     internal static class JunkControls
     {
         internal static readonly BoatControlDefinition Definition = new BoatControlDefinition(
-            boat: BoatConfiguration.Boats.Junk.Definition,
+            ancestry: new MastAncestry(
+                mastParents: new Dictionary<int, int>
+                {
+                    { 8, -1 },
+                    { 9, -1 },
+                    { 58, -1 },
+                    { 10, -1 },
+                    { 11, -1 },
+                    { 12, -1 },
+                    { 13, -1 },
+                    { 57, -1 },
+                    { 53, 12 },
+                    { 62, 9 },
+                }
+            ),
             sheetFallbacks: new[]
             {
                 new SheetFallbackDefinition(

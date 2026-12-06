@@ -1,4 +1,5 @@
 // Owns LargeDhow's mirrored sheet pairs and generated per-mast halyard fallbacks.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoreSailwindSails.Controls.Configuration.Boats
@@ -7,7 +8,21 @@ namespace MoreSailwindSails.Controls.Configuration.Boats
     internal static class LargeDhowControls
     {
         internal static readonly BoatControlDefinition Definition = new BoatControlDefinition(
-            boat: BoatConfiguration.Boats.LargeDhow.Definition,
+            // Native topmast options require their matching mainmast despite being siblings.
+            ancestry: new MastAncestry(
+                mastParents: new Dictionary<int, int>
+                {
+                    { 0, -1 },
+                    { 1, -1 },
+                    { 2, -1 },
+                    { 3, 2 },
+                    { 4, -1 },
+                    { 5, 4 },
+                    { 6, -1 },
+                    { 7, -1 },
+                    { 8, -1 },
+                }
+            ),
             sheetFallbacks: new[]
             {
                 new SheetFallbackDefinition(

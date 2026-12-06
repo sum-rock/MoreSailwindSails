@@ -3,4 +3,4 @@
 from tools.settings import ROOT
 
 ASSET_PATH = ROOT / "assets/stays/stay.blend"
-SOURCE_PATH = ROOT / "src/Stays/FishermansStay/FishermansStayBakedMesh.g.cs"
+SOURCE_PATH = ROOT / "src/FishermansStay/FishermansStayBakedMesh.g.cs"

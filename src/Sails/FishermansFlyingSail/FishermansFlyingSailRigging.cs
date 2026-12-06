@@ -1,8 +1,8 @@
 using System;
 using System.Linq;
+using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Controls.Runtime;
-using MoreSailwindSails.Stays;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail
@@ -174,7 +174,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             var collider = fore.GetComponent<CapsuleCollider>();
             if (!boat || !collider || boat.masts == null)
                 return false;
-            var bases = InterMastStay.PhysicalMastBases(boat: boat);
+            var fitted = new FittedMasts(boat: boat);
             var masts = boat.masts;
             var roots = new Mast[masts.Length];
             var stations = new Vector3[masts.Length];
@@ -182,7 +182,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             for (int i = 0; i < masts.Length; i++)
             {
                 var section = masts[i];
-                if (!section || !bases.TryGetValue(section, out var root))
+                var root = fitted.Hierarchy.BaseOf(section: section);
+                if (!root)
                 {
                     stations[i].y = float.NaN;
                     continue;

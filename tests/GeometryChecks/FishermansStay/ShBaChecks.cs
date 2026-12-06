@@ -2,8 +2,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MoreSailwindSails.Stays.FishermansStay;
-using MoreSailwindSails.Stays.FishermansStay.Configuration.Boats;
+using MoreSailwindSails.FishermansStay;
+using MoreSailwindSails.FishermansStay.Configuration.Boats;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStay;
@@ -39,7 +39,7 @@ internal static class ShBaChecks
             new[] { 1, 26, 3, 28 },
         };
         int[] sections = { 0, 1, 2, 3, 4, 5, 25, 26, 27, 28 };
-        var masts = StaySparMeasurement.Load()[boat.BoatName];
+        var masts = StaySparMeasurement.Load()["BOAT Shroud Small (160)"];
         // Visible shaft radii at the authored band heights, independently measured
         // from mesh cross sections (the native capsule radii are 0.15/0.12 m).
         float[] foreRadii =

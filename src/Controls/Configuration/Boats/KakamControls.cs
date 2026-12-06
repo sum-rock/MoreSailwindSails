@@ -1,4 +1,5 @@
 // Owns Kakam's authored sheet pairs and generated halyard fallback placements.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoreSailwindSails.Controls.Configuration.Boats
@@ -7,7 +8,14 @@ namespace MoreSailwindSails.Controls.Configuration.Boats
     internal static class KakamControls
     {
         internal static readonly BoatControlDefinition Definition = new BoatControlDefinition(
-            boat: BoatConfiguration.Boats.Kakam.Definition,
+            ancestry: new MastAncestry(
+                mastParents: new Dictionary<int, int>
+                {
+                    { 5, -1 },
+                    { 6, -1 },
+                    { 7, -1 },
+                }
+            ),
             sheetFallbacks: new SheetFallbackDefinition[]
             {
                 new SheetFallbackDefinition(name: "Mainmast", fallback: MainmastFallback),

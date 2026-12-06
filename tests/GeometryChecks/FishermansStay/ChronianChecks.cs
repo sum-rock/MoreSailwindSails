@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MoreSailwindSails.Boats;
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Controls.Configuration.Boats;
+using MoreSailwindSails.FishermansStay;
+using MoreSailwindSails.FishermansStay.Configuration;
+using MoreSailwindSails.FishermansStay.Configuration.Boats;
 using MoreSailwindSails.Sails.FishermansStaysail;
-using MoreSailwindSails.Stays.FishermansStay;
-using MoreSailwindSails.Stays.FishermansStay.Configuration;
-using MoreSailwindSails.Stays.FishermansStay.Configuration.Boats;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStay;
@@ -19,7 +20,7 @@ internal static class ChronianChecks
         var boat = ChronianStays.Definition;
         Check(
             ReferenceEquals(
-                FishermansStayCatalog.Find(boatName: "BOAT CHRONIAN (187)(Clone)"),
+                BoatCatalog.Find(boatName: "BOAT CHRONIAN (187)(Clone)")?.StayProfile,
                 boat
             )
                 && boat.Stays.Count == 2
@@ -44,7 +45,7 @@ internal static class ChronianChecks
                 && aft.Forbidden.SequenceEqual(new[] { 14 }),
             "Chronian aft stay must retain the existing prototype, physical supports and scoped exclusion."
         );
-        var masts = StaySparMeasurement.Load()[boat.BoatName];
+        var masts = StaySparMeasurement.Load()["BOAT CHRONIAN (187)"];
         foreach (var stay in new[] { forward, aft })
         {
             var foreSpar = masts[stay.Fore];
@@ -79,7 +80,9 @@ internal static class ChronianChecks
         }
         foreach (var (top, middle, lower) in new[] { (15, 3, 2), (16, 5, 4), (17, 7, 6) })
             Check(
-                boat.Boat.Sections(section: top).SequenceEqual(new[] { top, middle, lower }),
+                ChronianControls
+                    .Definition.Ancestry.Sections(section: top)
+                    .SequenceEqual(new[] { top, middle, lower }),
                 "Chronian mast ancestry or independent T'gallant reef sources changed."
             );
         // Installed capsule bounds differ from the rendered end rings; registration

@@ -37,6 +37,13 @@ Building does not copy it to the installed game.
 
 GeometryChecks covers calculations and authored configuration, including stay
 endpoints, mount identities, fitting dependencies, and saved option behavior.
+Boat checks exercise stay-only and controls-only registrations. The mast
+hierarchy fixtures cover connected upper sections, ambiguous parents, and cyclic
+dependencies.
+[Boat registration checks](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/tests/GeometryChecks/FishermansStay/ProfileChecks.cs)
+·
+[Fitted mast checks](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/tests/GeometryChecks/LooseFootedSpritsail/FittingChecks.cs)
+
 Control checks cover neutral fitted-span projection, fallback boundaries and
 retention, donor selections and mounting depths, authored sheet/halyard
 profiles, and preview transforms and position grouping. AssemblyChecks inspects

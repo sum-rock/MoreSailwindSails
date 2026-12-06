@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using MoreSailwindSails.Boats;
 using MoreSailwindSails.Controls.Configuration;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.Controls;
@@ -34,7 +35,7 @@ internal static class HalyardProfileChecks
             .ToArray();
         int count = 0;
         for (int i = 0; i < boats.Length; i++)
-            foreach (var group in BoatControlCatalog.All[i].HalyardFallbacks)
+            foreach (var group in BoatCatalog.All[i].Controls.HalyardFallbacks)
             {
                 if (
                     group.FallbackId != "halyard-fallback/" + group.Mast

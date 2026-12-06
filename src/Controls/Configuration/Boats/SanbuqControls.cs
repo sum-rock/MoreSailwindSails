@@ -1,4 +1,5 @@
 // Owns Sanbuq's authored sheet pairs and generated/manual halyard fallbacks.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoreSailwindSails.Controls.Configuration.Boats
@@ -7,7 +8,24 @@ namespace MoreSailwindSails.Controls.Configuration.Boats
     internal static class SanbuqControls
     {
         internal static readonly BoatControlDefinition Definition = new BoatControlDefinition(
-            boat: BoatConfiguration.Boats.Sanbuq.Definition,
+            ancestry: new MastAncestry(
+                mastParents: new Dictionary<int, int>
+                {
+                    { 10, -1 },
+                    { 11, -1 },
+                    { 12, -1 },
+                    { 55, -1 },
+                    { 69, -1 },
+                    { 13, 10 },
+                    { 14, 11 },
+                    { 51, -1 },
+                    { 62, -1 },
+                    { 64, 51 },
+                    { 59, 55 },
+                    { 70, 69 },
+                    { 80, 12 },
+                }
+            ),
             sheetFallbacks: new[]
             {
                 new SheetFallbackDefinition(

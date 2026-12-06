@@ -5,9 +5,9 @@ luff is tied to the mast; a wooden sprit supports the peak from a snotter
 assembly around the mast. The sprit and snotter turn with the sail, while the
 rotation plate remains fixed in the mast frame.
 
-Loose Footed Spritsails were introduced in **0.4.0**. This reference follows
-revision `826d38b` (plugin metadata **0.4.1**). The linked code is the source of
-truth.
+Loose Footed Spritsails were introduced in **0.4.0**. Fitting and rigging
+references follow `ddeb05d` (plugin **0.5.0**). Earlier source links document
+the sail assets and other family-specific behavior at `826d38b`.
 
 ## Cuts and fitting
 
@@ -37,9 +37,9 @@ Mk.C and Mk.D need room above the mainsail for the topsail. The [mast support
 resolver][support] starts with the selected mast's height and measures the
 highest connected, fitted masthead along that section's axis. For example, a
 mainsail can stay on the lower mast while its topsail extends onto a fitted
-topmast, including on a boat without a catalog entry. The [shaft
-geometry][shafts] groups active, upright mast capsules by alignment and
-proximity. An absent or disconnected topmast supplies no extra height. The sail
+topmast, including on a boat without a catalog entry. The [mast
+hierarchy][shafts] follows direct part requirements between fitted upright
+sections. An absent or disconnected topmast supplies no extra height. The sail
 keeps its selected mount when saved.
 
 The upper installation limit is the lower of the selected mast's height and
@@ -250,7 +250,7 @@ Sources: [builder][prefab], [asset ownership][assets], [cut catalog][catalog],
 [rig]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailRig.cs
 [rigging]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailRigging.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailRigging.cs
 [ropes]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailRopes.cs
 [cloth]:
@@ -266,7 +266,7 @@ Sources: [builder][prefab], [asset ownership][assets], [cut catalog][catalog],
 [assets]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailAssets.cs
 [patches]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/Patches/LooseFootedSpritsailSailwindPatches.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/LooseFootedSpritsail/Patches/LooseFootedSpritsailSailwindPatches.cs
 [catalog]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/tools/assets/loose_foot_spritsail/authoring.py
 [baker]:
@@ -286,8 +286,8 @@ Sources: [builder][prefab], [asset ownership][assets], [cut catalog][catalog],
 [mkd]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/MkD/LooseFootedSpritsailMkD.cs
 [support]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailMastSupport.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailMastSupport.cs
 [collector]:
   https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/tools/assets/loose_foot_spritsail/collect.py
 [shafts]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/826d38b04f68c4dd35d3b5a06d087a8738c4b7bc/src/Stays/StayShaftGeometry.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Boats/Rigging/MastSectionHierarchy.cs

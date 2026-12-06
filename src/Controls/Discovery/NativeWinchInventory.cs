@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Controls.Placement;
 using UnityEngine;
@@ -35,7 +36,7 @@ namespace MoreSailwindSails.Controls.Discovery
         internal NativeWinchInventory(BoatRefs boat, Func<GPButtonRopeWinch, bool> owned)
         {
             Boat = boat;
-            Profile = BoatControlCatalog.Find(boatName: boat.name);
+            Profile = Boats.BoatCatalog.Find(boatName: boat.name)?.Controls;
             this.owned = owned;
         }
 
@@ -150,8 +151,10 @@ namespace MoreSailwindSails.Controls.Discovery
         internal Mast Mast(int id) => mastsById.TryGetValue(id, out var mast) ? mast : null;
 
         internal Mast PhysicalMast(Mast section) =>
-            section && Profile != null && Profile.Boat.MastParents.ContainsKey(section.orderIndex)
-                ? Mast(id: Profile.Boat.Base(section: section.orderIndex))
+            section
+            && Profile != null
+            && Profile.Ancestry.MastParents.ContainsKey(section.orderIndex)
+                ? Mast(id: Profile.Ancestry.Base(section: section.orderIndex))
                 : section;
 
         internal IEnumerable<Mast> ControlSources(
@@ -241,7 +244,7 @@ namespace MoreSailwindSails.Controls.Discovery
                 || (source.sails != null && source.sails.Any(sail => sail))
             )
                 return false;
-            return StayDependencies.ReachesBoth(
+            return PartRequirements.ReachesBoth(
                 option: option,
                 requires: current => current ? current.requires : null,
                 matchesFirst: dependency =>

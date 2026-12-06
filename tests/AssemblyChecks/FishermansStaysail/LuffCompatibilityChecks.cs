@@ -32,8 +32,8 @@ internal static class LuffCompatibilityChecks
         Require(
             CalledMethods(
                     assembly
-                        .GetType("MoreSailwindSails.Stays.InterMastStay", true)
-                        .GetMethod("Shafts", All)
+                        .GetType("MoreSailwindSails.Boats.Rigging.FittedMasts", true)
+                        .GetMethod("ReadShafts", All)
                 )
                 .Any(m => m.Name == "get_activeInHierarchy"),
             "Connected support must ignore inactive parent masts."

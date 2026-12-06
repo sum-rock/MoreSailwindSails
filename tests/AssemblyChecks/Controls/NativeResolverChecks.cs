@@ -52,7 +52,7 @@ internal static class NativeResolverChecks
                 && CalledMethods(
                         assembly
                             .GetType(
-                                "MoreSailwindSails.Stays.FishermansStay.FishermansStayControls",
+                                "MoreSailwindSails.FishermansStay.FishermansStayControls",
                                 true
                             )
                             .GetMethod("TryGetControlRequest", flags)
@@ -66,7 +66,9 @@ internal static class NativeResolverChecks
         Check(
             supportCalls.Any(m => m.Name == "get_activeInHierarchy")
                 && !supportCalls.Any(m =>
-                    m.DeclaringType.Namespace == "MoreSailwindSails.BoatConfiguration"
+                    m.DeclaringType.Namespace
+                        is "MoreSailwindSails.Controls.Configuration"
+                            or "MoreSailwindSails.Boats"
                 )
                 && !Instructions(activeSupport).Any(i => i.Operand is FieldInfo),
             "Support activity must use the mount's hierarchy state without authored ancestry or inventory lookups."

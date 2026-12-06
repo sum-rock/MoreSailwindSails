@@ -1,4 +1,5 @@
 // Owns Caelanor's measured mainmast reef and symmetric aft sheet fallbacks.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoreSailwindSails.Controls.Configuration.Boats
@@ -6,7 +7,20 @@ namespace MoreSailwindSails.Controls.Configuration.Boats
     internal static class CaelanorControls
     {
         internal static readonly BoatControlDefinition Definition = new BoatControlDefinition(
-            boat: BoatConfiguration.Boats.Caelanor.Definition,
+            ancestry: new MastAncestry(
+                mastParents: new Dictionary<int, int>
+                {
+                    { 1, -1 },
+                    { 2, 1 },
+                    { 17, 2 },
+                    { 3, -1 },
+                    { 4, 3 },
+                    { 19, 4 },
+                    { 5, -1 },
+                    { 6, 5 },
+                    { 18, 6 },
+                }
+            ),
             sheetFallbacks: new[]
             {
                 new SheetFallbackDefinition(

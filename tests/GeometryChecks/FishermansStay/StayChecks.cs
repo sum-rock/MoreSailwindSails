@@ -1,10 +1,9 @@
 using System;
 using System.Linq;
-using MoreSailwindSails.BoatConfiguration;
-using MoreSailwindSails.BoatConfiguration.Boats;
-using MoreSailwindSails.Stays.FishermansStay;
-using MoreSailwindSails.Stays.FishermansStay.Configuration;
-using MoreSailwindSails.Stays.FishermansStay.Configuration.Boats;
+using MoreSailwindSails.Boats;
+using MoreSailwindSails.FishermansStay;
+using MoreSailwindSails.FishermansStay.Configuration;
+using MoreSailwindSails.FishermansStay.Configuration.Boats;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStay;
@@ -30,11 +29,12 @@ internal static class StayChecks
         int variants = 0,
             fallback = 0;
         int[] counts = { 24, 9, 9, 26, 3, 8, 14, 3, 2, 1, 2, 2, 6 };
-        for (int boatIndex = 0; boatIndex < FishermansStayCatalog.All.Count; boatIndex++)
+        var boats = BoatCatalog.All.Where(b => b.StayProfile != null).ToArray();
+        for (int boatIndex = 0; boatIndex < boats.Length; boatIndex++)
         {
-            var boat = FishermansStayCatalog.All[boatIndex];
+            var boat = boats[boatIndex];
             var masts = measurements[boat.BoatName];
-            var stays = boat.Stays.SelectMany(g => g.Variants).ToArray();
+            var stays = boat.StayProfile.Stays.SelectMany(g => g.Variants).ToArray();
             Check(
                 stays.Length == counts[boatIndex],
                 "Stay variant coverage changed: " + boat.BoatName
@@ -142,7 +142,7 @@ internal static class StayChecks
         Check(fallback == 22, "Shorter-foremast fallback coverage changed.");
         // The large dhow's foremast capsules extend 6.7 cm beyond the rendered
         // end rings. Both upright and raked options must use the visible spar.
-        var dhowSpars = measurements[LargeDhowStays.Definition.BoatName];
+        var dhowSpars = measurements["BOAT dhow large (30)"];
         foreach (int id in new[] { 0, 1 })
             Check(
                 !OnSegment(dhowSpars[id].Point(new Vector3(-0.006836f, 0f, 2.29f)), dhowSpars[id]),
@@ -156,10 +156,10 @@ internal static class StayChecks
         );
         // Actual Brig coordinates straddle the boundary: the same authored aft
         // anchor meets a bare foremast head, or the preferred line on its topmast.
-        var brig = FishermansStayCatalog.All[0].Stays[0].Variants;
+        var brig = boats[0].StayProfile.Stays[0].Variants;
         var bare = brig.Single(s => s.MountIndex == 129);
         var tall = brig.Single(s => s.MountIndex == 131);
-        var data = measurements[FishermansStayCatalog.All[0].BoatName];
+        var data = measurements[boats[0].BoatName];
         var start = data[bare.Aft].Point(bare.AftPoint);
         var target = data[tall.Fore].Point(tall.ForePoint);
         var direction = (data[bare.Aft].Bottom - data[bare.Aft].Top).normalized;
@@ -207,13 +207,11 @@ internal static class StayChecks
         );
         Reject(() =>
             new FishermansStayDefinition(
-                boat: Brig.Definition,
                 stays: new[] { new FishermansStayGroupDefinition("test", new[] { sample, sample }) }
             )
         );
         Reject(() =>
             new FishermansStayDefinition(
-                boat: Brig.Definition,
                 stays: new[]
                 {
                     new FishermansStayGroupDefinition(label: "first", variants: new[] { sample }),
@@ -222,7 +220,7 @@ internal static class StayChecks
             )
         );
         Console.WriteLine(
-            $"PASS: {variants} authored stays across {FishermansStayCatalog.All.Count} Fisherman boat profiles, {fallback} masthead fallbacks, physical endpoints, topmast dependencies, stable IDs and pose invariance."
+            $"PASS: {variants} authored stays across {boats.Length} Fisherman boat profiles, {fallback} masthead fallbacks, physical endpoints, topmast dependencies, stable IDs and pose invariance."
         );
     }
 

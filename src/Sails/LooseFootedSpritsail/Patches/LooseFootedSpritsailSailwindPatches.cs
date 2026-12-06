@@ -1,11 +1,11 @@
 // Integrates spritsail fitting, paired sheets and native sailing physics with Sailwind.
 using HarmonyLib;
+using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkA;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkB;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkC;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkD;
-using MoreSailwindSails.Stays;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
@@ -241,11 +241,16 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
                 return false;
             var squareMast = square.transform.parent.GetComponent<Mast>();
             var otherMast = other.transform.parent.GetComponent<Mast>();
+            if (!squareMast || !otherMast)
+                return false;
             if (other.GetComponent<FishermansFlyingSailRig>())
-                return InterMastStay.SamePhysicalMast(first: squareMast, second: otherMast);
-            return squareMast
-                && squareMast == otherMast
-                && other.GetComponent<LooseFootedSpritsailRig>();
+            {
+                if (squareMast == otherMast)
+                    return true;
+                var fitted = new FittedMasts(boat: squareMast.GetComponentInParent<BoatRefs>());
+                return fitted.Hierarchy.AreConnected(first: squareMast, second: otherMast);
+            }
+            return squareMast == otherMast && other.GetComponent<LooseFootedSpritsailRig>();
         }
     }
 

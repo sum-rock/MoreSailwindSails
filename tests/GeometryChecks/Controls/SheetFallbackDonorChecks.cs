@@ -61,13 +61,13 @@ internal static class SheetFallbackDonorChecks
             var pair = boat.SheetFallbacks.Single(f => f.Name == name).Fallback;
             Check(
                 pair.TemplateMast == mast && pair.TemplateRole == role && pair.TemplateIndex == 0,
-                $"Unexpected donor for {boat.BoatName}/{name}."
+                $"Unexpected donor for {name} (mast {pair.TemplateMast})."
             );
             Check(
-                boat.Boat.MastParents.ContainsKey(pair.TemplateMast)
+                boat.Ancestry.MastParents.ContainsKey(pair.TemplateMast)
                     && Math.Abs(pair.SourceNormal.magnitude - 1f) < 0.00001f
                     && Math.Abs(pair.Offset - rearDepth * scale) < 0.000001f,
-                $"Donor mounting measurements differ from the installed model: {boat.BoatName}/{name}."
+                $"Donor mounting measurements differ from the installed model: {name} (mast {pair.TemplateMast})."
             );
             foreach (var seat in new[] { pair.Port, pair.Starboard })
             {
@@ -120,7 +120,7 @@ internal static class SheetFallbackDonorChecks
         );
         Reject(action: () =>
             new BoatControlDefinition(
-                boat: KakamControls.Definition.Boat,
+                ancestry: KakamControls.Definition.Ancestry,
                 sheetFallbacks: new[]
                 {
                     new SheetFallbackDefinition(name: "Unknown", fallback: Pair(mast: 127)),
