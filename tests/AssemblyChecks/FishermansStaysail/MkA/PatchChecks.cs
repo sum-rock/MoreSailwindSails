@@ -46,7 +46,7 @@ internal static class PatchChecks
                 .info.before.Contains("NatoriusG.AllSailsAllShipyards")
         )
             throw new Exception("Mk.A registration must follow SE and precede All Sails.");
-        var resolver = assembly.GetType("MoreSailwindSails.Stays.InterMastStay", true);
+        var resolver = assembly.GetType("MoreSailwindSails.Boats.Rigging.InterMastStay", true);
         foreach (
             var subsystem in new[]
             {
@@ -75,15 +75,21 @@ internal static class PatchChecks
                 throw new Exception(
                     $"Feature modules must be independent: {type.Name}.{method.Name}"
                 );
+        var resolve = resolver.GetMethod("TryResolve", all);
+        var isStay = resolver.GetMethod("IsInterMastStay", all);
+        if (
+            !CalledMethods(isStay).Contains(resolve)
+            || !CalledMethods(Method("FishermansStaysailRigging", "Bind")).Contains(resolve)
+        )
+            throw new Exception("Stay classification and binding must use the same live geometry.");
         foreach (
             var method in new[]
             {
-                Method("FishermansStaysailRigging", "Bind"),
                 Method("FishermansStaysailRigging", "InstallError"),
                 Patch("MastCompatible", "Postfix"),
             }
         )
-            if (!CalledMethods(method).Contains(resolver.GetMethod("TryResolve", all)))
+            if (!CalledMethods(method).Contains(isStay))
                 throw new Exception(
                     "Stay selection, validation and binding must use the same live geometry."
                 );

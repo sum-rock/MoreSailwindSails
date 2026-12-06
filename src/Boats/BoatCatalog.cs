@@ -5,7 +5,7 @@ using System.Linq;
 using MoreSailwindSails.Controls.Configuration.Boats;
 using MoreSailwindSails.Stays.FishermansStay.Configuration.Boats;
 
-namespace MoreSailwindSails.BoatConfiguration
+namespace MoreSailwindSails.Boats
 {
     internal static class BoatCatalog
     {

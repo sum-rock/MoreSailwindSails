@@ -1,10 +1,10 @@
-// Traverses installation dependencies without requiring donor options to be active.
+// Checks whether a part transitively requires both requested supports.
 using System;
 using System.Collections.Generic;
 
-namespace MoreSailwindSails.Controls.Discovery
+namespace MoreSailwindSails.Boats.Rigging
 {
-    internal static class StayDependencies
+    internal static class PartRequirements
     {
         internal static bool ReachesBoth<T>(
             T option,
@@ -32,7 +32,7 @@ namespace MoreSailwindSails.Controls.Discovery
                         return true;
                 return false;
             }
-            // The source itself is a stay, not a dependency on a physical mast.
+            // Start at the prerequisites so a cycle cannot count the part as its own support.
             visited.Add(option);
             foreach (var dependency in requires(option) ?? Array.Empty<T>())
                 if (Visit(dependency))

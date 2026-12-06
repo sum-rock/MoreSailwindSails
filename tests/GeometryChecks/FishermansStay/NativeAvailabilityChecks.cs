@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using MoreSailwindSails.BoatConfiguration;
+using MoreSailwindSails.Boats;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStay;
 

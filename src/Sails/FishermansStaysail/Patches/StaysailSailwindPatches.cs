@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
 using HarmonyLib;
+using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansStaysail.MkA;
 using MoreSailwindSails.Sails.FishermansStaysail.MkB;
 using MoreSailwindSails.Sails.FishermansStaysail.MkC;
-using MoreSailwindSails.Stays;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
@@ -194,9 +194,8 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
         private static void Postfix(GameObject sailPrefab, ref bool __result)
         {
             if (__result && sailPrefab.GetComponent<FishermansStaysailRig>())
-                __result = InterMastStay.TryResolve(
-                    GameState.currentShipyard.sailInstaller.GetCurrentMast(),
-                    out _
+                __result = InterMastStay.IsInterMastStay(
+                    mount: GameState.currentShipyard.sailInstaller.GetCurrentMast()
                 );
         }
     }

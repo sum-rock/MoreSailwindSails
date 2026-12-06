@@ -1,5 +1,5 @@
 // Resolves physically connected mast sections without changing the sail's saved mount.
-using MoreSailwindSails.Stays;
+using MoreSailwindSails.Boats.Rigging;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
@@ -9,7 +9,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         internal static float Height(Mast mast)
         {
             float height = mast.mastHeight;
-            foreach (var candidate in InterMastStay.PhysicalMastSections(mast: mast))
+            var fitted = new FittedMasts(boat: mast.GetComponentInParent<BoatRefs>());
+            foreach (var candidate in fitted.Hierarchy.ConnectedSections(section: mast))
             {
                 // Native mast origins are at their heads; local Z runs along the shaft.
                 float top =

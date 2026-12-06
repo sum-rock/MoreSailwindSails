@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoreSailwindSails.Stays
+namespace MoreSailwindSails.Boats.Rigging
 {
     internal readonly struct StayShaftGeometry
     {
@@ -56,7 +56,7 @@ namespace MoreSailwindSails.Stays
         }
 
         private static T Support<T>(
-            Dictionary<T, StayShaftGeometry> shafts,
+            IReadOnlyDictionary<T, StayShaftGeometry> shafts,
             ref Vector3 point,
             Vector3 fittingEnd
         )
@@ -83,8 +83,8 @@ namespace MoreSailwindSails.Stays
         }
 
         internal static bool TryResolve<T>(
-            Dictionary<T, StayShaftGeometry> shafts,
-            Dictionary<T, T> bases,
+            IReadOnlyDictionary<T, StayShaftGeometry> shafts,
+            MastSectionHierarchy<T> hierarchy,
             ref Vector3 forePoint,
             ref Vector3 aftPoint,
             Vector3 foreFittingEnd,
@@ -107,11 +107,10 @@ namespace MoreSailwindSails.Stays
                 < 0.25f
             )
                 return false;
-            var root = bases[fore];
-            if (EqualityComparer<T>.Default.Equals(root, bases[aft]))
+            if (hierarchy.AreConnected(first: fore, second: aft))
                 return false;
-            MastSectionHierarchy.CollectSections(bases: bases, mast: fore, sections: sections);
-            bottom = shafts[root].Bottom;
+            sections.UnionWith(hierarchy.ConnectedSections(section: fore));
+            bottom = shafts[hierarchy.BaseOf(section: fore)].Bottom;
             return true;
         }
     }

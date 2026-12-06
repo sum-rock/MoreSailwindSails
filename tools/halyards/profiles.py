@@ -31,7 +31,7 @@ def read_profile(boat: str) -> Profile:
     name = PROFILES[boat.lower()]
     path = BOAT_PROFILES / f"{name}Controls.cs"
     source = re.sub(r"//[^\n]*", "", path.read_text())
-    catalog = (ROOT / "src/BoatConfiguration/BoatCatalog.cs").read_text()
+    catalog = (ROOT / "src/Boats/BoatCatalog.cs").read_text()
     names = re.findall(
         rf'new BoatRegistration\(\s*boatName:\s*"([^"]+)"\s*,[^)]*?controls:\s*{name}Controls\.Definition',
         catalog,

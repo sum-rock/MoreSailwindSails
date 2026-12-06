@@ -68,7 +68,7 @@ internal static class NativeResolverChecks
                 && !supportCalls.Any(m =>
                     m.DeclaringType.Namespace
                         is "MoreSailwindSails.Controls.Configuration"
-                            or "MoreSailwindSails.BoatConfiguration"
+                            or "MoreSailwindSails.Boats"
                 )
                 && !Instructions(activeSupport).Any(i => i.Operand is FieldInfo),
             "Support activity must use the mount's hierarchy state without authored ancestry or inventory lookups."

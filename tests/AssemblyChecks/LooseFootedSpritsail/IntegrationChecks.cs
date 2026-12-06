@@ -198,7 +198,7 @@ internal static class IntegrationChecks
         foreach (var call in CalledMethods(method: method))
             if (
                 call.DeclaringType?.Namespace
-                is "MoreSailwindSails.BoatConfiguration"
+                is "MoreSailwindSails.Boats"
                     or "MoreSailwindSails.Controls.Configuration"
             )
                 throw new Exception("Spritsail fitting must not whitelist boats.");

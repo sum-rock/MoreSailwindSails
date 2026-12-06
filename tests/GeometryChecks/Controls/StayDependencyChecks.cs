@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Controls.Discovery;
@@ -25,7 +26,7 @@ internal static class StayDependencyChecks
             ["loop"] = new[] { "unrelated", null },
         };
         bool Matches(string option, string fore, string aft) =>
-            StayDependencies.ReachesBoth(
+            PartRequirements.ReachesBoth(
                 option: option,
                 requires: current => graph[current],
                 matchesFirst: current => current == fore,
@@ -67,7 +68,7 @@ internal static class StayDependencyChecks
         );
         var visits = new Dictionary<string, int>();
         Check(
-            !StayDependencies.ReachesBoth(
+            !PartRequirements.ReachesBoth(
                 option: "cycle",
                 requires: node =>
                 {

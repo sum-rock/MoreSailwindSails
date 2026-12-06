@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 
-namespace MoreSailwindSails.Stays
+namespace MoreSailwindSails.Boats.Rigging
 {
     internal sealed class InterMastStay
     {
@@ -29,47 +29,9 @@ namespace MoreSailwindSails.Stays
 
         internal bool SharesLuffMast(Mast section) => luffSections.Contains(section);
 
-        internal static bool SamePhysicalMast(Mast first, Mast second)
-        {
-            if (!first || !second)
-                return false;
-            if (first == second)
-                return true;
-            return PhysicalMastSections(mast: first).Contains(second);
-        }
-
-        internal static HashSet<Mast> PhysicalMastSections(Mast mast)
-        {
-            var sections = new HashSet<Mast>();
-            var boat = mast.GetComponentInParent<BoatRefs>();
-            if (!boat || boat.masts == null)
-                return sections;
-            MastSectionHierarchy.CollectSections(
-                bases: PhysicalMastBases(boat: boat),
-                mast: mast,
-                sections: sections
-            );
-            return sections;
-        }
-
-        internal static Dictionary<Mast, Mast> PhysicalMastBases(BoatRefs boat) =>
-            ResolveBases(shafts: Shafts(boat));
-
-        private static Dictionary<Mast, Mast> ResolveBases(
-            Dictionary<Mast, StayShaftGeometry> shafts
-        ) => MastSectionHierarchy.ResolveBases(fitted: shafts.Keys, requirements: RequiredMasts);
-
-        private static IEnumerable<Mast> RequiredMasts(Mast mast)
-        {
-            var option = mast.GetComponent<BoatPartOption>();
-            if (!option || option.requires == null)
-                yield break;
-            foreach (var part in option.requires)
-                if (part && part.GetComponent<Mast>() is Mast parent)
-                    yield return parent;
-        }
-
         internal bool DependsOn(BoatPartOption option) => required.Contains(option);
+
+        internal static bool IsInterMastStay(Mast mount) => TryResolve(mount: mount, pair: out _);
 
         internal static bool TryResolve(Mast mount, out InterMastStay pair)
         {
@@ -99,11 +61,11 @@ namespace MoreSailwindSails.Stays
                 (startFitting, endFitting) = (endFitting, startFitting);
             }
             var resolved = new InterMastStay { Boat = boat, Mount = mount };
-            var shafts = Shafts(boat);
+            var fitted = new FittedMasts(boat: boat);
             if (
                 !StayShaftGeometry.TryResolve(
-                    shafts: shafts,
-                    bases: ResolveBases(shafts: shafts),
+                    shafts: fitted.Shafts,
+                    hierarchy: fitted.Hierarchy,
                     forePoint: ref start,
                     foreFittingEnd: startFitting,
                     aftPoint: ref end,
@@ -180,44 +142,6 @@ namespace MoreSailwindSails.Stays
                 return;
             foreach (var parent in option.requires)
                 Require(parent);
-        }
-
-        private static Vector3 Direction(CapsuleCollider c) =>
-            c.direction == 0 ? Vector3.right
-            : c.direction == 1 ? Vector3.up
-            : Vector3.forward;
-
-        private static Dictionary<Mast, StayShaftGeometry> Shafts(BoatRefs boat)
-        {
-            var result = new Dictionary<Mast, StayShaftGeometry>();
-            var up = boat.transform.up;
-            foreach (var mast in boat.masts)
-            {
-                if (!mast || mast.onlyStaysails || !mast.gameObject.activeInHierarchy)
-                    continue;
-                var c = mast.GetComponent<CapsuleCollider>();
-                if (!c || !(c.height > 0))
-                    continue;
-                var axis = Direction(c);
-                var delta = mast.transform.TransformVector(axis * (0.5f * c.height));
-                if (Vector3.Dot(delta, up) < 0)
-                    delta = -delta;
-                var center = mast.transform.TransformPoint(c.center);
-                var scale = mast.transform.lossyScale;
-                float radiusScale = Mathf.Max(
-                    c.direction == 0 ? 0 : Mathf.Abs(scale.x),
-                    c.direction == 1 ? 0 : Mathf.Abs(scale.y),
-                    c.direction == 2 ? 0 : Mathf.Abs(scale.z)
-                );
-                var shaft = new StayShaftGeometry(
-                    center - delta,
-                    center + delta,
-                    c.radius * radiusScale
-                );
-                if (shaft.Upright(up))
-                    result[mast] = shaft;
-            }
-            return result;
         }
     }
 }

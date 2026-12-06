@@ -1,8 +1,8 @@
 // Exercises live shaft resolution using arbitrary mount identities and no boat profile.
 using System;
 using System.Collections.Generic;
+using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansStaysail;
-using MoreSailwindSails.Stays;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail;
@@ -30,7 +30,7 @@ internal static class SupportChecks
         };
         if (sprit.Upright(up) || !top.Upright(up))
             throw new Exception("Only upright shafts can supply stay endpoints.");
-        var bases = MastSectionHierarchy.ResolveBases(
+        var hierarchy = new MastSectionHierarchy<string>(
             fitted: shafts.Keys,
             requirements: mast => mast == "394" ? new[] { "207" } : Array.Empty<string>()
         );
@@ -44,7 +44,7 @@ internal static class SupportChecks
         ) =>
             StayShaftGeometry.TryResolve(
                 shafts,
-                bases,
+                hierarchy,
                 ref start,
                 ref end,
                 start,
@@ -81,7 +81,7 @@ internal static class SupportChecks
         if (
             !StayShaftGeometry.TryResolve(
                 shafts,
-                bases,
+                hierarchy,
                 ref wrappedFore,
                 ref aftTip,
                 shaftCenter - Vector3.forward,

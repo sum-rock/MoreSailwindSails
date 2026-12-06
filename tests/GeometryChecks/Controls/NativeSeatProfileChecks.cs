@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
-using MoreSailwindSails.BoatConfiguration;
+using MoreSailwindSails.Boats;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Controls.Configuration.Boats;

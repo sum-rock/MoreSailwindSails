@@ -2,7 +2,7 @@
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Stays.FishermansStay.Configuration;
 
-namespace MoreSailwindSails.BoatConfiguration
+namespace MoreSailwindSails.Boats
 {
     internal sealed class BoatRegistration
     {

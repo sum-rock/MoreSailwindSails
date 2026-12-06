@@ -1,8 +1,8 @@
 // Exercises neutral mast fitting, independent resizing, rigid hardware and attachment preservation.
 using System;
 using System.Collections.Generic;
+using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
-using MoreSailwindSails.Stays;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.LooseFootedSpritsail;
@@ -27,7 +27,7 @@ internal static class FittingChecks
             ["cycle A"] = new[] { "cycle B" },
             ["cycle B"] = new[] { "cycle A" },
         };
-        var bases = MastSectionHierarchy.ResolveBases(
+        var hierarchy = new MastSectionHierarchy<string>(
             fitted: requires.Keys,
             requirements: section => requires[section]
         );
@@ -45,11 +45,32 @@ internal static class FittingChecks
         )
         foreach (var mounted in group)
         {
-            var sections = new HashSet<string>();
-            MastSectionHierarchy.CollectSections(bases: bases, mast: mounted, sections: sections);
-            if (bases[mounted] != group[0] || !sections.SetEquals(group))
+            var sections = new HashSet<string>(hierarchy.ConnectedSections(section: mounted));
+            if (hierarchy.BaseOf(section: mounted) != group[0] || !sections.SetEquals(group))
                 throw new Exception($"Incorrect mast requirements for {mounted}.");
         }
+        if (
+            !hierarchy.IsBaseMast(section: "chronian base")
+            || hierarchy.IsTopmast(section: "chronian base")
+            || !hierarchy.IsTopmast(section: "chronian top")
+            || !hierarchy.IsTopmast(section: "chronian topgallant")
+            || hierarchy.IsBaseMast(section: "chronian topgallant")
+            || !hierarchy.AreConnected(first: "chronian topgallant", second: "chronian base")
+            || hierarchy.AreConnected(first: "chronian top", second: "leopard mid")
+        )
+            throw new Exception(
+                "Fitted lower and upper sections must resolve on their own physical mast."
+            );
+
+        foreach (string unknown in new[] { "ambiguous", "cycle A", "inactive base", null })
+            if (
+                hierarchy.IsBaseMast(section: unknown)
+                || hierarchy.IsTopmast(section: unknown)
+                || hierarchy.AreConnected(first: unknown, second: "leopard base")
+            )
+                throw new Exception(
+                    "An unresolved section must not assert a mast role or connection."
+                );
     }
 
     private static void CheckTopsailFit()

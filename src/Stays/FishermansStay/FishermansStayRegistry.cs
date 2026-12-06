@@ -32,7 +32,7 @@ namespace MoreSailwindSails.Stays.FishermansStay
             var parts = customization.GetComponent<BoatCustomParts>();
             if (!boat || !parts || parts.availableParts == null)
                 return;
-            var profile = BoatConfiguration.BoatCatalog.Find(boatName: boat.name)?.StayProfile;
+            var profile = Boats.BoatCatalog.Find(boatName: boat.name)?.StayProfile;
             if (profile == null || profile.Stays.Count == 0)
                 return;
             var registry =

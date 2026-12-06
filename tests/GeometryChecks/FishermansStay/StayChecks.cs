@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using MoreSailwindSails.BoatConfiguration;
+using MoreSailwindSails.Boats;
 using MoreSailwindSails.Stays.FishermansStay;
 using MoreSailwindSails.Stays.FishermansStay.Configuration;
 using MoreSailwindSails.Stays.FishermansStay.Configuration.Boats;

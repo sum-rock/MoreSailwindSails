@@ -1,6 +1,6 @@
 // Binds staysail geometry and controls to the fitted stay's endpoints and prerequisites.
+using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Controls;
-using MoreSailwindSails.Stays;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -86,7 +86,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
 
         internal static string InstallError(Sail sail, Mast mast)
         {
-            if (!InterMastStay.TryResolve(mast, out _))
+            if (!InterMastStay.IsInterMastStay(mount: mast))
                 return "(REQUIRES AN ACTIVE INTER-MAST STAY)";
             var rig = sail.GetComponent<FishermansStaysailRig>();
             if (!rig || !rig.RefreshFrame())
