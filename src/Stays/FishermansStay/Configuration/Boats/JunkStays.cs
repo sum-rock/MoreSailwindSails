@@ -6,7 +6,6 @@ namespace MoreSailwindSails.Stays.FishermansStay.Configuration.Boats
     internal static class JunkStays
     {
         internal static readonly FishermansStayDefinition Definition = new FishermansStayDefinition(
-            boat: BoatConfiguration.Boats.Junk.Definition,
             stays: Stays()
         );
 

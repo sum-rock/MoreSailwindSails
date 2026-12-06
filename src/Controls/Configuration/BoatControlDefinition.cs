@@ -1,25 +1,23 @@
-// Owns shared sheet and halyard placement data for one boat.
+// Owns one boat's physical mast ancestry and fallback winch placements.
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MoreSailwindSails.BoatConfiguration;
 
 namespace MoreSailwindSails.Controls.Configuration
 {
     internal sealed class BoatControlDefinition
     {
-        internal readonly BoatDefinition Boat;
+        internal readonly MastAncestry Ancestry;
         internal readonly IReadOnlyList<SheetFallbackDefinition> SheetFallbacks;
         internal readonly IReadOnlyList<HalyardFallbackDefinition> HalyardFallbacks;
-        internal string BoatName => Boat.BoatName;
 
         internal BoatControlDefinition(
-            BoatDefinition boat,
+            MastAncestry ancestry,
             IEnumerable<SheetFallbackDefinition> sheetFallbacks = null,
             IEnumerable<HalyardFallbackDefinition> halyardFallbacks = null
         )
         {
-            Boat = boat;
+            Ancestry = ancestry;
             var sheetFallbacksCopy = (
                 sheetFallbacks ?? Array.Empty<SheetFallbackDefinition>()
             ).ToArray();
@@ -29,7 +27,7 @@ namespace MoreSailwindSails.Controls.Configuration
             SheetFallbacks = Array.AsReadOnly(sheetFallbacksCopy);
             HalyardFallbacks = Array.AsReadOnly(halyardFallbacksCopy);
             if (
-                HalyardFallbacks.Any(g => g == null || !Boat.MastParents.ContainsKey(g.Mast))
+                HalyardFallbacks.Any(g => g == null || !Ancestry.MastParents.ContainsKey(g.Mast))
                 || HalyardFallbacks.Select(g => g.Mast).Distinct().Count() != HalyardFallbacks.Count
             )
                 throw new ArgumentException("Unknown or duplicate halyard fallback mast.");
@@ -37,7 +35,7 @@ namespace MoreSailwindSails.Controls.Configuration
                 throw new ArgumentException("Duplicate sheet fallback name.");
             if (
                 SheetFallbacks.Any(g =>
-                    g.Fallback == null || !Boat.MastParents.ContainsKey(g.Fallback.TemplateMast)
+                    g.Fallback == null || !Ancestry.MastParents.ContainsKey(g.Fallback.TemplateMast)
                 )
             )
                 throw new ArgumentException("Unknown sheet fallback donor mast.");

@@ -1,4 +1,5 @@
 // Owns Chronian's mirrored sheet pairs and captured main/mizzen halyard fallbacks.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoreSailwindSails.Controls.Configuration.Boats
@@ -7,7 +8,20 @@ namespace MoreSailwindSails.Controls.Configuration.Boats
     internal static class ChronianControls
     {
         internal static readonly BoatControlDefinition Definition = new BoatControlDefinition(
-            boat: BoatConfiguration.Boats.Chronian.Definition,
+            ancestry: new MastAncestry(
+                mastParents: new Dictionary<int, int>
+                {
+                    { 2, -1 },
+                    { 3, 2 },
+                    { 15, 3 },
+                    { 4, -1 },
+                    { 5, 4 },
+                    { 16, 5 },
+                    { 6, -1 },
+                    { 7, 6 },
+                    { 17, 7 },
+                }
+            ),
             sheetFallbacks: new[]
             {
                 new SheetFallbackDefinition(

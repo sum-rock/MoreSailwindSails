@@ -196,7 +196,11 @@ internal static class IntegrationChecks
         )
         foreach (var method in type.GetMethods(bindingAttr: All | BindingFlags.DeclaredOnly))
         foreach (var call in CalledMethods(method: method))
-            if (call.DeclaringType?.Namespace?.Contains(value: "BoatConfiguration") == true)
+            if (
+                call.DeclaringType?.Namespace
+                is "MoreSailwindSails.BoatConfiguration"
+                    or "MoreSailwindSails.Controls.Configuration"
+            )
                 throw new Exception("Spritsail fitting must not whitelist boats.");
 
         var strip = prefab.GetMethod(name: "StripDonor", bindingAttr: All);

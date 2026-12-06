@@ -6,7 +6,6 @@ namespace MoreSailwindSails.Stays.FishermansStay.Configuration.Boats
     internal static class KakamStays
     {
         internal static readonly FishermansStayDefinition Definition = new FishermansStayDefinition(
-            boat: BoatConfiguration.Boats.Kakam.Definition,
             stays: new[]
             {
                 new FishermansStayGroupDefinition(

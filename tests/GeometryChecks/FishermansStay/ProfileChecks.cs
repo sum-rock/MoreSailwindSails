@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using MoreSailwindSails.BoatConfiguration;
-using MoreSailwindSails.BoatConfiguration.Boats;
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Controls.Configuration.Boats;
 using MoreSailwindSails.Stays.FishermansStay.Configuration;
@@ -16,9 +15,7 @@ internal static class ProfileChecks
 {
     internal static void Run()
     {
-        foreach (var boat in BoatCatalog.All)
-            CheckCopies(boat);
-        foreach (var boat in FishermansStayCatalog.All)
+        foreach (var boat in BoatCatalog.All.Select(b => b.StayProfile).Where(s => s != null))
         {
             CheckCopies(boat);
             foreach (var group in boat.Stays)
@@ -28,9 +25,10 @@ internal static class ProfileChecks
                     CheckCopies(variant);
             }
         }
-        foreach (var boat in BoatControlCatalog.All)
+        foreach (var boat in BoatCatalog.All.Select(b => b.Controls).Where(c => c != null))
         {
             CheckCopies(boat);
+            CheckCopies(boat.Ancestry);
             foreach (var group in boat.HalyardFallbacks)
             {
                 CheckCopies(group);
@@ -47,17 +45,7 @@ internal static class ProfileChecks
                 }
             }
         }
-        CheckCatalog(all: BoatCatalog.All, find: BoatCatalog.Find, name: boat => boat.BoatName);
-        CheckCatalog(
-            all: FishermansStayCatalog.All,
-            find: FishermansStayCatalog.Find,
-            name: boat => boat.BoatName
-        );
-        CheckCatalog(
-            all: BoatControlCatalog.All,
-            find: BoatControlCatalog.Find,
-            name: boat => boat.BoatName
-        );
+        CheckCatalog();
         ChronianChecks.Run();
         CaelanorChecks.Run();
         DhowChecks.Run();
@@ -66,18 +54,17 @@ internal static class ProfileChecks
         {
             string name = "BOAT Shroud Small (160)" + suffix;
             if (
-                !ReferenceEquals(BoatCatalog.Find(boatName: name), ShBa.Definition)
-                || !ReferenceEquals(
-                    FishermansStayCatalog.Find(boatName: name),
+                !ReferenceEquals(
+                    BoatCatalog.Find(boatName: name)?.StayProfile,
                     ShBaStays.Definition
                 )
                 || !ReferenceEquals(
-                    BoatControlCatalog.Find(boatName: name),
+                    BoatCatalog.Find(boatName: name)?.Controls,
                     ShBaControls.Definition
                 )
             )
                 throw new Exception(
-                    "Sh'ba must resolve in the shared boat, stay and control catalogs only."
+                    "Sh'ba must resolve to its authored stay and control profiles."
                 );
         }
         if (!ReferenceEquals(BoatCatalog.All, BoatCatalog.All))
@@ -88,21 +75,29 @@ internal static class ProfileChecks
 
         if (
             !ReferenceEquals(
-                BoatCatalog.Find(boatName: "BOAT medi medium (50)(Clone)(Clone)"),
-                Brig.Definition
+                BoatCatalog
+                    .Find(boatName: "BOAT medi medium (50)(Clone)(Clone)")
+                    ?.Controls.Ancestry,
+                BrigControls.Definition.Ancestry
             )
-            || !Brig.Definition.Sections(56).SequenceEqual(new[] { 56, 5 })
-            || Brig.Definition.Base(section: 56) != 5
-            || Brig.Definition.Sections(-1).Length != 0
+            || !BrigControls.Definition.Ancestry.Sections(56).SequenceEqual(new[] { 56, 5 })
+            || BrigControls.Definition.Ancestry.Base(section: 56) != 5
+            || BrigControls.Definition.Ancestry.Sections(-1).Length != 0
         )
             throw new Exception("Profile lookup or ordered mast ancestry changed.");
 
-        foreach (var boat in new[] { KakamStays.Definition, DhowStays.Definition })
+        foreach (
+            var (boatName, boat) in new[]
+            {
+                ("BOAT junk small singleroof(90)", KakamStays.Definition),
+                ("BOAT dhow small (10)", DhowStays.Definition),
+            }
+        )
         {
             foreach (string suffix in new[] { "", "(Clone)", "(Clone)(Clone)" })
                 if (
                     !ReferenceEquals(
-                        FishermansStayCatalog.Find(boatName: boat.BoatName + suffix),
+                        BoatCatalog.Find(boatName: boatName + suffix)?.StayProfile,
                         boat
                     )
                 )
@@ -128,9 +123,12 @@ internal static class ProfileChecks
                 throw new Exception("Small boat support included a Bermuda rig or lost controls.");
         }
 
-        var largeDhow = LargeDhow.Definition;
+        var largeDhow = LargeDhowControls.Definition.Ancestry;
         if (
-            !ReferenceEquals(BoatCatalog.Find("BOAT dhow large (30)(Clone)"), largeDhow)
+            !ReferenceEquals(
+                BoatCatalog.Find("BOAT dhow large (30)(Clone)")?.Controls.Ancestry,
+                largeDhow
+            )
             || !largeDhow.Sections(3).SequenceEqual(new[] { 3, 2 })
             || !largeDhow.Sections(5).SequenceEqual(new[] { 5, 4 })
         )
@@ -155,10 +153,12 @@ internal static class ProfileChecks
                     );
         }
 
-        var gloriana = Gloriana.Definition;
+        var gloriana = GlorianaControls.Definition.Ancestry;
         if (
-            !ReferenceEquals(BoatCatalog.Find(boatName: "BOAT GLORIANA (182)(Clone)"), gloriana)
-            || !gloriana.Sections(section: 4).SequenceEqual(new[] { 4, 3 })
+            !ReferenceEquals(
+                BoatCatalog.Find(boatName: "BOAT GLORIANA (182)(Clone)")?.Controls.Ancestry,
+                gloriana
+            ) || !gloriana.Sections(section: 4).SequenceEqual(new[] { 4, 3 })
         )
             throw new Exception("Gloriana lost its connected mizzen or mast-specific controls.");
         // Native stays supply assets only: either custom group remains available
@@ -189,10 +189,10 @@ internal static class ProfileChecks
                 throw new Exception("Gloriana has missing or ambiguous stays for fitted supports.");
         }
 
-        Reject<ArgumentException>(() => Brig.Definition.Sections(section: 127));
-        Reject<ArgumentException>(() => Brig.Definition.Base(section: 127));
-        BoatDefinition Profile(IReadOnlyDictionary<int, int> parents) =>
-            new BoatDefinition(boatName: "test", mastParents: parents);
+        Reject<ArgumentException>(() => BrigControls.Definition.Ancestry.Sections(section: 127));
+        Reject<ArgumentException>(() => BrigControls.Definition.Ancestry.Base(section: 127));
+        MastAncestry Profile(IReadOnlyDictionary<int, int> parents) =>
+            new MastAncestry(mastParents: parents);
 
         Reject<ArgumentException>(() => Profile(new Dictionary<int, int> { { 0, 1 } }));
         Reject<ArgumentException>(() => Profile(new Dictionary<int, int> { { 0, 0 } }));
@@ -206,12 +206,15 @@ internal static class ProfileChecks
         var sample = ShroudControls.Definition.SheetFallbacks[0];
         Reject<ArgumentException>(() =>
             new BoatControlDefinition(
-                boat: Brig.Definition,
+                ancestry: BrigControls.Definition.Ancestry,
                 sheetFallbacks: new[] { sample, sample }
             )
         );
         BoatControlDefinition HalyardProfile(params HalyardFallbackDefinition[] groups) =>
-            new BoatControlDefinition(boat: Cog.Definition, halyardFallbacks: groups);
+            new BoatControlDefinition(
+                ancestry: CogControls.Definition.Ancestry,
+                halyardFallbacks: groups
+            );
         var seat = GlorianaControls.Definition.HalyardFallbacks[0].Fallback;
         var halyard = new HalyardFallbackDefinition(mast: 57, fallback: seat);
         Reject<ArgumentException>(() => HalyardProfile(halyard, halyard));
@@ -226,21 +229,29 @@ internal static class ProfileChecks
         );
     }
 
-    // Feature membership is independent; each catalog must resolve only its own exact names.
-    private static void CheckCatalog<T>(
-        IReadOnlyList<T> all,
-        Func<string, T> find,
-        Func<T, string> name
-    )
-        where T : class
+    private static void CheckCatalog()
     {
+        var stayOnly = new BoatRegistration(boatName: "stay only", stays: BrigStays.Definition);
+        var controlsOnly = new BoatRegistration(
+            boatName: "controls only",
+            controls: CogControls.Definition
+        );
+        if (
+            stayOnly.StayProfile != BrigStays.Definition
+            || stayOnly.Controls != null
+            || controlsOnly.Controls != CogControls.Definition
+            || controlsOnly.StayProfile != null
+        )
+            throw new Exception("Each boat feature must be independently optional.");
+
+        var all = BoatCatalog.All;
         CheckReadOnly(all);
-        if (all.Select(name).Distinct().Count() != all.Count)
+        if (all.Select(b => b.BoatName).Distinct().Count() != all.Count)
             throw new Exception("Duplicate boat identity in a configuration catalog.");
         foreach (var entry in all)
         foreach (string suffix in new[] { "", "(Clone)", " (Clone)(Clone)" })
-            if (!ReferenceEquals(find(name(entry) + suffix), entry))
-                throw new Exception("Configuration lookup changed for " + name(entry) + suffix);
+            if (!ReferenceEquals(BoatCatalog.Find(boatName: entry.BoatName + suffix), entry))
+                throw new Exception("Configuration lookup changed for " + entry.BoatName + suffix);
         foreach (
             string unknown in new[]
             {
@@ -250,7 +261,7 @@ internal static class ProfileChecks
                 "BOAT medi medium (50) custom",
             }
         )
-            if (find(unknown) != null)
+            if (BoatCatalog.Find(boatName: unknown) != null)
                 throw new Exception("Unknown boat gained configuration: " + unknown);
     }
 

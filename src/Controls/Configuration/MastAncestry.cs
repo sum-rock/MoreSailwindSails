@@ -1,17 +1,16 @@
-// Owns immutable boat identity and physical mast ancestry, independent of sail families.
+// Resolves physical mast sections to their supporting sections for winch placement.
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 
-namespace MoreSailwindSails.BoatConfiguration
+namespace MoreSailwindSails.Controls.Configuration
 {
-    internal sealed class BoatDefinition
+    internal sealed class MastAncestry
     {
-        internal readonly string BoatName;
         internal readonly IReadOnlyDictionary<int, int> MastParents;
 
-        internal BoatDefinition(string boatName, IReadOnlyDictionary<int, int> mastParents)
+        internal MastAncestry(IReadOnlyDictionary<int, int> mastParents)
         {
             if (
                 mastParents.Any(p =>
@@ -19,7 +18,6 @@ namespace MoreSailwindSails.BoatConfiguration
                 )
             )
                 throw new ArgumentException("Invalid authored mast ancestry.");
-            BoatName = boatName;
             MastParents = new ReadOnlyDictionary<int, int>(
                 mastParents.ToDictionary(p => p.Key, p => p.Value)
             );

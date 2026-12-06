@@ -6,7 +6,6 @@ namespace MoreSailwindSails.Stays.FishermansStay.Configuration.Boats
     internal static class CaelanorStays
     {
         internal static readonly FishermansStayDefinition Definition = new FishermansStayDefinition(
-            boat: BoatConfiguration.Boats.Caelanor.Definition,
             stays: new[]
             {
                 new FishermansStayGroupDefinition(

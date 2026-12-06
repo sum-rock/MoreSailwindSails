@@ -1,4 +1,5 @@
 // Owns Brig's generated reef seats and hull/stern sheet fallback pairs.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoreSailwindSails.Controls.Configuration.Boats
@@ -7,7 +8,27 @@ namespace MoreSailwindSails.Controls.Configuration.Boats
     internal static class BrigControls
     {
         internal static readonly BoatControlDefinition Definition = new BoatControlDefinition(
-            boat: BoatConfiguration.Boats.Brig.Definition,
+            ancestry: new MastAncestry(
+                mastParents: new Dictionary<int, int>
+                {
+                    { 3, -1 },
+                    { 2, -1 },
+                    { 67, -1 },
+                    { 79, -1 },
+                    { 5, -1 },
+                    { 4, -1 },
+                    { 7, -1 },
+                    { 6, -1 },
+                    { 53, -1 },
+                    { 54, -1 },
+                    { 55, 3 },
+                    { 57, 2 },
+                    { 56, 5 },
+                    { 58, 4 },
+                    { 59, 7 },
+                    { 60, 6 },
+                }
+            ),
             sheetFallbacks: new[]
             {
                 new SheetFallbackDefinition(

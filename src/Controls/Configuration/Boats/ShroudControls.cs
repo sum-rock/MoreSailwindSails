@@ -1,4 +1,5 @@
 // Owns Shroud's authored fallback placements.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoreSailwindSails.Controls.Configuration.Boats
@@ -6,7 +7,17 @@ namespace MoreSailwindSails.Controls.Configuration.Boats
     internal static class ShroudControls
     {
         internal static readonly BoatControlDefinition Definition = new BoatControlDefinition(
-            boat: BoatConfiguration.Boats.Shroud.Definition,
+            ancestry: new MastAncestry(
+                mastParents: new Dictionary<int, int>
+                {
+                    { 6, -1 },
+                    { 5, -1 },
+                    { 8, -1 },
+                    { 7, -1 },
+                    { 10, -1 },
+                    { 9, -1 },
+                }
+            ),
             sheetFallbacks: SheetFallbacks(),
             halyardFallbacks: HalyardFallbacks()
         );

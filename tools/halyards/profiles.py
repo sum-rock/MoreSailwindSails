@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 import re
 
-from tools.settings import BOAT_PROFILES
+from tools.settings import BOAT_PROFILES, ROOT
 
 PROFILES = {
     "brig": "Brig",
@@ -29,9 +29,13 @@ class Profile:
 
 def read_profile(boat: str) -> Profile:
     name = PROFILES[boat.lower()]
-    path = BOAT_PROFILES / f"{name}.cs"
+    path = BOAT_PROFILES / f"{name}Controls.cs"
     source = re.sub(r"//[^\n]*", "", path.read_text())
-    names = re.findall(r'boatName:\s*"([^"]+)"', source)
+    catalog = (ROOT / "src/BoatConfiguration/BoatCatalog.cs").read_text()
+    names = re.findall(
+        rf'new BoatRegistration\(\s*boatName:\s*"([^"]+)"\s*,[^)]*?controls:\s*{name}Controls\.Definition',
+        catalog,
+    )
     dictionaries = re.findall(
         r"new\s+Dictionary<int,\s*int>\s*\{((?:\s*\{\s*\d+\s*,\s*-?\d+\s*\}\s*,?)+)\s*\}",
         source,

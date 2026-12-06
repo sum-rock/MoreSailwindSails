@@ -6,7 +6,6 @@ namespace MoreSailwindSails.Stays.FishermansStay.Configuration.Boats
     internal static class DhowStays
     {
         internal static readonly FishermansStayDefinition Definition = new FishermansStayDefinition(
-            boat: BoatConfiguration.Boats.Dhow.Definition,
             // Both mast pairs share one physical stay and its menu/mount identity.
             stays: new[]
             {

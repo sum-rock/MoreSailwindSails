@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using MoreSailwindSails.BoatConfiguration;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Stays.FishermansStay;
-using MoreSailwindSails.Stays.FishermansStay.Configuration;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail.MkA;
@@ -128,29 +128,32 @@ internal static class CutChecks
             );
         }
         int count = 0;
-        foreach (var boat in FishermansStayCatalog.All)
-        foreach (var stay in boat.Stays.SelectMany(g => g.Variants))
+        foreach (var boat in BoatCatalog.All.Where(b => b.StayProfile != null))
+        foreach (var stay in boat.StayProfile.Stays.SelectMany(g => g.Variants))
         {
             var masts = measurements[boat.BoatName];
             var fore = masts[stay.Fore];
             var aft = masts[stay.Aft];
-            int baseId = stay.Fore;
-            while (masts[baseId].Parents.Length != 0)
-                baseId = masts[baseId].Parents[0];
-            if (boat.Boat.Base(stay.Fore) != baseId)
-                throw new Exception("Wrong authored Mk.A fore-mast base.");
-            int aftBase = stay.Aft;
-            while (masts[aftBase].Parents.Length != 0)
-                aftBase = masts[aftBase].Parents[0];
-            if (boat.Boat.Base(stay.Aft) != aftBase)
-                throw new Exception("Wrong authored Mk.A aft halyard source.");
-            var chain = boat.Boat.Sections(stay.Aft);
-            if (
-                chain[0] != stay.Aft
-                || chain[chain.Length - 1] != aftBase
-                || chain.Distinct().Count() != chain.Length
-            )
-                throw new Exception("Invalid authored aft support chain.");
+            if (boat.Controls != null)
+            {
+                int baseId = stay.Fore;
+                while (masts[baseId].Parents.Length != 0)
+                    baseId = masts[baseId].Parents[0];
+                if (boat.Controls.Ancestry.Base(stay.Fore) != baseId)
+                    throw new Exception("Wrong authored Mk.A fore-mast base.");
+                int aftBase = stay.Aft;
+                while (masts[aftBase].Parents.Length != 0)
+                    aftBase = masts[aftBase].Parents[0];
+                if (boat.Controls.Ancestry.Base(stay.Aft) != aftBase)
+                    throw new Exception("Wrong authored Mk.A aft halyard source.");
+                var chain = boat.Controls.Ancestry.Sections(stay.Aft);
+                if (
+                    chain[0] != stay.Aft
+                    || chain[chain.Length - 1] != aftBase
+                    || chain.Distinct().Count() != chain.Length
+                )
+                    throw new Exception("Invalid authored aft support chain.");
+            }
             var direction = aft.Point(stay.AftPoint) - fore.Point(stay.ForePoint);
             var axis = (fore.Top - fore.Bottom).normalized;
             var forePoint = fore.Point(stay.ForePoint);

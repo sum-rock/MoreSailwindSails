@@ -1,4 +1,5 @@
 // Owns Gloriana's authored fallback placements.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoreSailwindSails.Controls.Configuration.Boats
@@ -6,7 +7,15 @@ namespace MoreSailwindSails.Controls.Configuration.Boats
     internal static class GlorianaControls
     {
         internal static readonly BoatControlDefinition Definition = new BoatControlDefinition(
-            boat: BoatConfiguration.Boats.Gloriana.Definition,
+            ancestry: new MastAncestry(
+                mastParents: new Dictionary<int, int>
+                {
+                    { 1, -1 },
+                    { 2, -1 },
+                    { 3, -1 },
+                    { 4, 3 },
+                }
+            ),
             sheetFallbacks: new[]
             {
                 new SheetFallbackDefinition(

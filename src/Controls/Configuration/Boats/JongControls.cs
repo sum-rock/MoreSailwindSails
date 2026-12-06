@@ -1,4 +1,5 @@
 // Owns Jong's mirrored sheet pairs and generated/captured halyard fallbacks.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoreSailwindSails.Controls.Configuration.Boats
@@ -7,7 +8,20 @@ namespace MoreSailwindSails.Controls.Configuration.Boats
     internal static class JongControls
     {
         internal static readonly BoatControlDefinition Definition = new BoatControlDefinition(
-            boat: BoatConfiguration.Boats.Jong.Definition,
+            ancestry: new MastAncestry(
+                mastParents: new Dictionary<int, int>
+                {
+                    { 0, -1 },
+                    { 1, -1 },
+                    { 67, -1 },
+                    { 2, -1 },
+                    { 51, -1 },
+                    { 3, -1 },
+                    { 52, -1 },
+                    { 4, -1 },
+                    { 53, -1 },
+                }
+            ),
             sheetFallbacks: new[]
             {
                 new SheetFallbackDefinition(

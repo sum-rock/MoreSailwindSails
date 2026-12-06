@@ -26,7 +26,7 @@ internal static class DhowChecks
             configurations.Select(v => v.Fore).SequenceEqual(new[] { 6, 7 }),
             "Dhow support configurations changed."
         );
-        var masts = StaySparMeasurement.Load()[profile.BoatName];
+        var masts = StaySparMeasurement.Load()["BOAT dhow small (10)"];
         var anchor = masts[6].Point(configurations[0].ForePoint);
         foreach (var stay in configurations)
         {

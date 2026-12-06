@@ -1,4 +1,5 @@
 // Owns Sh'ba's captured sheet pairs and native-cleat halyard fallback placements.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoreSailwindSails.Controls.Configuration.Boats
@@ -6,7 +7,21 @@ namespace MoreSailwindSails.Controls.Configuration.Boats
     internal static class ShBaControls
     {
         internal static readonly BoatControlDefinition Definition = new BoatControlDefinition(
-            boat: BoatConfiguration.Boats.ShBa.Definition,
+            ancestry: new MastAncestry(
+                mastParents: new Dictionary<int, int>
+                {
+                    { 0, -1 },
+                    { 1, -1 },
+                    { 2, -1 },
+                    { 3, -1 },
+                    { 4, -1 },
+                    { 5, -1 },
+                    { 25, 0 },
+                    { 26, 1 },
+                    { 27, 2 },
+                    { 28, 3 },
+                }
+            ),
             sheetFallbacks: SheetFallbacks(),
             halyardFallbacks: HalyardFallbacks()
         );
