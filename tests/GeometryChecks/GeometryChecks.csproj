@@ -98,11 +98,11 @@
       Link="Visuals/RoutedRopeGeometry.cs"
     />
     <Compile
-      Include="../../src/Stays/FishermansStay/FishermansStayMeshData.cs"
+      Include="../../src/FishermansStay/FishermansStayMeshData.cs"
       Link="FishermansStay/FishermansStayMeshData.cs"
     />
     <Compile
-      Include="../../src/Stays/FishermansStay/FishermansStayBakedMesh.g.cs"
+      Include="../../src/FishermansStay/FishermansStayBakedMesh.g.cs"
       Link="FishermansStay/FishermansStayBakedMesh.g.cs"
     />
 
@@ -181,12 +181,12 @@
       CopyToOutputDirectory="PreserveNewest"
     />
     <Compile
-      Include="../../src/Stays/FishermansStay/FishermansStaySaveState.cs"
+      Include="../../src/FishermansStay/FishermansStaySaveState.cs"
       Link="FishermansStay/FishermansStaySaveState.cs"
     />
     <None Update="FishermansStay/StayMeasurements.txt" CopyToOutputDirectory="PreserveNewest" />
     <Compile
-      Include="../../src/Stays/FishermansStay/FishermansStayGeometry.cs"
+      Include="../../src/FishermansStay/FishermansStayGeometry.cs"
       Link="FishermansStay/FishermansStayGeometry.cs"
     />
     <Compile
@@ -219,8 +219,8 @@
       Link="Controls/Configuration/%(RecursiveDir)%(Filename)%(Extension)"
     />
     <Compile
-      Include="../../src/Stays/FishermansStay/Configuration/**/*.cs"
-      Link="Stays/FishermansStay/Configuration/%(RecursiveDir)%(Filename)%(Extension)"
+      Include="../../src/FishermansStay/Configuration/**/*.cs"
+      Link="FishermansStay/Configuration/%(RecursiveDir)%(Filename)%(Extension)"
     />
     <Compile Include="../../src/Boats/*.cs" Link="Boats/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile

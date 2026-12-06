@@ -4,8 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using MoreSailwindSails.Boats;
+using MoreSailwindSails.FishermansStay;
 using MoreSailwindSails.Sails.FishermansStaysail;
-using MoreSailwindSails.Stays.FishermansStay;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail.MkA;

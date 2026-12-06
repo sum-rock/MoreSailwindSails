@@ -6,8 +6,8 @@ using System.Reflection;
 using MoreSailwindSails.Boats;
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Controls.Configuration.Boats;
-using MoreSailwindSails.Stays.FishermansStay.Configuration;
-using MoreSailwindSails.Stays.FishermansStay.Configuration.Boats;
+using MoreSailwindSails.FishermansStay.Configuration;
+using MoreSailwindSails.FishermansStay.Configuration.Boats;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStay;
 

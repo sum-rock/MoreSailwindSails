@@ -52,7 +52,7 @@ internal static class NativeResolverChecks
                 && CalledMethods(
                         assembly
                             .GetType(
-                                "MoreSailwindSails.Stays.FishermansStay.FishermansStayControls",
+                                "MoreSailwindSails.FishermansStay.FishermansStayControls",
                                 true
                             )
                             .GetMethod("TryGetControlRequest", flags)

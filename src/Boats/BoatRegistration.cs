@@ -1,6 +1,6 @@
 // Associates a boat's game object name with its supported features.
 using MoreSailwindSails.Controls.Configuration;
-using MoreSailwindSails.Stays.FishermansStay.Configuration;
+using MoreSailwindSails.FishermansStay.Configuration;
 
 namespace MoreSailwindSails.Boats
 {

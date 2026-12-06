@@ -50,8 +50,8 @@ internal static class PatchChecks
         foreach (
             var subsystem in new[]
             {
-                (family, "MoreSailwindSails.Stays.FishermansStay"),
-                ("MoreSailwindSails.Stays.FishermansStay", family.TrimEnd('.')),
+                (family, "MoreSailwindSails.FishermansStay"),
+                ("MoreSailwindSails.FishermansStay", family.TrimEnd('.')),
             }
         )
         foreach (

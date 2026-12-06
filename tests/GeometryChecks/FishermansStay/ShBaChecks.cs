@@ -2,8 +2,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MoreSailwindSails.Stays.FishermansStay;
-using MoreSailwindSails.Stays.FishermansStay.Configuration.Boats;
+using MoreSailwindSails.FishermansStay;
+using MoreSailwindSails.FishermansStay.Configuration.Boats;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStay;

@@ -9,7 +9,7 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE_PATH = ROOT / "src/Stays/FishermansStay/FishermansStayBakedMesh.g.cs"
+SOURCE_PATH = ROOT / "src/FishermansStay/FishermansStayBakedMesh.g.cs"
 OBJECT_NAMES = ("Rope", "ForestayCollar", "AftstayCollar")
 
 
