@@ -9,6 +9,12 @@ internal static class TopsailGaffChecks
 {
     internal static void Run()
     {
+        // A literal constructor per mesh vertex makes the startup factory expensive to JIT.
+        Func<GaffAssetData> create = TopsailGaffMkABakedAsset.Create;
+        int ilBytes = create.Method.GetMethodBody().GetILAsByteArray().Length;
+        if (ilBytes > 16384)
+            throw new Exception($"Gaff startup factory grew to {ilBytes:N0} bytes of IL.");
+        Console.WriteLine($"PASS: gaff startup factory is {ilBytes:N0} bytes of IL.");
         var data = TopsailGaffMkABakedAsset.Create();
         var fit = GaffFittingGeometry.Pose(
             data: data,

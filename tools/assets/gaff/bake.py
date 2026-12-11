@@ -16,14 +16,18 @@ def number(value):
     return ("0" if value == 0 else format(value, ".9g")) + "f"
 
 
+def components(values):
+    return ", ".join(number(n) for n in values)
+
+
 def vector(values, kind="Vector3"):
-    return f"new {kind}({', '.join(number(n) for n in values)})"
+    return f"new {kind}({components(values)})"
 
 
 def bake(*, data, cut):
     poses = [
         dict(
-            points=[vector(p) for p in points],
+            points=points,
             spar=", ".join(vector(column, "Vector4") for column in transform),
         )
         for points, transform in data["ReefPoses"]
@@ -39,5 +43,6 @@ def bake(*, data, cut):
         windcenters={name: data[name] for name in ("WindCenter", "WindCenterMain")},
         topsail=data,
         vector=vector,
+        components=components,
         number=number,
     )

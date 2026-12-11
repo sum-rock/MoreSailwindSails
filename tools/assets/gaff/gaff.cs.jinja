@@ -26,12 +26,12 @@ namespace MoreSailwindSails.Sails.Gaff.MkA
                     new GaffReefPose
                     {
                         GaffSparTransform = new Matrix4x4({{ pose.spar }}),
-                        Vertices = new Vector3[]
+                        Vertices = ReadVector3(new float[]
                         {
                         {% for point in pose.points %}
-                            {{ point }},
+                            {{ components(point) }},
                         {% endfor %}
-                        },
+                        }),
                     },
                 {% endfor %}
                 },
@@ -46,12 +46,12 @@ namespace MoreSailwindSails.Sails.Gaff.MkA
                     BoundsMin = {{ vector(part.BoundsMin) }},
                     BoundsMax = {{ vector(part.BoundsMax) }},
                 {% for field, kind in [("Vertices", "Vector3"), ("Normals", "Vector3"), ("UV", "Vector2")] %}
-                    {{ field }} = new {{ kind }}[]
+                    {{ field }} = Read{{ kind }}(new float[]
                     {
                         {% for value in part[field] %}
-                        {{ vector(value, kind) }},
+                        {{ components(value) }},
                         {% endfor %}
-                    },
+                    }),
                 {% endfor %}
                     Materials = new GaffMaterial[]
                     {
@@ -80,5 +80,21 @@ namespace MoreSailwindSails.Sails.Gaff.MkA
                 {{ name }} = {{ index }},
             {% endfor %}
             };
+        // Primitive array initializers are emitted as static data; only these loops are JIT compiled.
+        private static Vector3[] ReadVector3(float[] components)
+        {
+            var result = new Vector3[components.Length / 3];
+            for (int i = 0; i < result.Length; i++)
+                result[i] = new Vector3(components[3 * i], components[3 * i + 1], components[3 * i + 2]);
+            return result;
+        }
+
+        private static Vector2[] ReadVector2(float[] components)
+        {
+            var result = new Vector2[components.Length / 2];
+            for (int i = 0; i < result.Length; i++)
+                result[i] = new Vector2(components[2 * i], components[2 * i + 1]);
+            return result;
+        }
     }
 }
