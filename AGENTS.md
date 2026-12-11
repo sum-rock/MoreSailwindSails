@@ -16,13 +16,17 @@ precedence over historical design choices.
   in the change description or handoff.
 - Implementation requests authorize editing, building and checking. Do not
   commit, push, alter saves or replace installed game files as part of a build.
-  `mss install-local`, `mss release`, `mss decompile` and `mss logs` are manual
-  maintainer workflows. Do not run them against real installations, repositories
-  or services without an explicit user request for that operation. Test them
-  with temporary fixtures and mocked external operations; migration is not
-  execution authorization.
-- Use installed assemblies/assets as the behavioral reference; upstream source
-  may differ. Never commit proprietary assemblies or extracted game assets.
+  `mss install-local`, `mss release` and `mss logs` are manual maintainer
+  workflows. Do not run them against real installations, repositories or
+  services without an explicit user request for that operation. Test them with
+  temporary fixtures and mocked external operations; migration is not execution
+  authorization.
+- Leave game decompilation, including `mss decompile`, to the maintainer. When
+  checking game behavior, inspect only the code or assets the user points you
+  to. If you need another reference, ask the user for its path.
+- Examine those references in place and follow any applicable usage terms.
+  Describe the behavior in your own words and cite the path and relevant symbol.
+  Do not copy or redistribute proprietary game code, assemblies or assets.
 
 ## Guidelines
 
