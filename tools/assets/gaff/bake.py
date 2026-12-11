@@ -1,0 +1,43 @@
+"""Render the gaff with the common mast-mounted mesh format."""
+
+from pathlib import Path
+from tools.assets.rendering import render
+
+ATTACHMENTS = (
+    "ReefLineAttachment",
+    "SheetLineAttachment",
+    "StruckReefLineAttachment",
+    "StruckSheetLineAttachment",
+)
+CORNERS = ("Tack", "Throat", "Peak", "Clew", "SheetVertex")
+
+
+def number(value):
+    return ("0" if value == 0 else format(value, ".9g")) + "f"
+
+
+def vector(values, kind="Vector3"):
+    return f"new {kind}({', '.join(number(n) for n in values)})"
+
+
+def bake(*, data, cut):
+    poses = [
+        dict(
+            points=[vector(p) for p in points],
+            spar=", ".join(vector(column, "Vector4") for column in transform),
+        )
+        for points, transform in data["ReefPoses"]
+    ]
+    return render(
+        template=Path(__file__).with_name("gaff.cs.jinja"),
+        reef_fractions=(0, 1 / 15, 2 / 15, 0.2, 0.36, 0.52, 0.68, 0.84, 1),
+        parts={name: data[name] for name in ("Sail", "Boom", "GaffSpar", "Struck")},
+        poses=poses,
+        radius=number(data["ReferenceMastRadius"]),
+        attachments={name: vector(data[name]) for name in ATTACHMENTS},
+        corners={name: data[name] for name in CORNERS},
+        windcenters={name: data[name] for name in ("WindCenter", "WindCenterMain")},
+        topsail=data,
+        vector=vector,
+        number=number,
+    )

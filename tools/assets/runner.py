@@ -10,7 +10,7 @@ import json
 from tools.settings import ROOT
 from tools.assets import rendering
 
-ASSETS = ("flying_sail", "staysail", "stay", "loose_foot_spritsail")
+ASSETS = ("flying_sail", "staysail", "stay", "loose_foot_spritsail", "gaff")
 
 
 def paths(*, asset, cut):
