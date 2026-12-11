@@ -7,6 +7,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile
+      Include="../../src/Sails/Gaff/MkA/*BakedAsset.g.cs;../../src/Sails/Gaff/GaffAssetData.cs;../../src/Sails/Gaff/GaffFittingGeometry.cs;../../src/Sails/Gaff/GaffClothGeometry.cs;../../src/Sails/Gaff/GaffTransform.cs;../../src/Sails/Gaff/GaffFlutter.cs"
+      Link="Gaff/%(Filename)%(Extension)"
+    />
+    <Compile
       Include="../../src/Boats/Rigging/MastSectionHierarchy.cs"
       Link="Boats/Rigging/MastSectionHierarchy.cs"
     />
