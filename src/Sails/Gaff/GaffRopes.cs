@@ -1,4 +1,4 @@
-// Draws the family-owned halyard route and three sliding luff ties with native rope materials.
+// Draws three sliding luff ties with the native rope material.
 using MoreSailwindSails.Visuals;
 using UnityEngine;
 
@@ -7,13 +7,11 @@ namespace MoreSailwindSails.Sails.Gaff
     internal sealed class GaffRopes
     {
         private readonly GaffRig rig;
-        private readonly RoutedRope halyard;
         private readonly RoutedRope[] ties = new RoutedRope[3];
 
         internal GaffRopes(GaffRig rig, RopeEffect source)
         {
             this.rig = rig;
-            halyard = Create(parent: rig.transform, name: "Gaff halyard", source: source, count: 3);
             for (int i = 0; i < ties.Length; i++)
                 ties[i] = Create(
                     parent: rig.transform,
@@ -47,16 +45,8 @@ namespace MoreSailwindSails.Sails.Gaff
             return RoutedRope.Attach(line: line);
         }
 
-        internal void Draw(Transform winch, Transform guide)
+        internal void Draw()
         {
-            bool routed = winch && guide;
-            if (routed)
-            {
-                halyard.SetPosition(index: 0, position: winch.position);
-                halyard.SetPosition(index: 1, position: guide.position);
-                halyard.SetPosition(index: 2, position: rig.ReefLineAttachment.position);
-            }
-            halyard.SetVisible(visible: routed);
             var geometry = rig.ClothGeometry;
             if (geometry == null)
                 return;
@@ -93,13 +83,6 @@ namespace MoreSailwindSails.Sails.Gaff
                     .SetPosition(index: 18, position: rig.Frame.TransformPoint(position: corner));
                 ties[i].SetVisible(visible: true);
             }
-        }
-
-        internal void Hide()
-        {
-            halyard.SetVisible(visible: false);
-            foreach (var tie in ties)
-                tie.SetVisible(visible: false);
         }
     }
 }

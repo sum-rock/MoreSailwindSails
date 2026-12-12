@@ -255,40 +255,6 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         }
     }
 
-    [HarmonyPatch(typeof(JibAngleMaster), "ResetHingeRestingRot")]
-    internal static class GaffHingeResetPatch
-    {
-        // Mast schedules this native reset after attachment. The rig has already set
-        // its own neutral pivot; toggling it again would retire freshly placed sheets.
-        // The delayed callback can outlive its component, so check Unity lifetime first.
-        [HarmonyPrefix]
-        private static bool Prefix(JibAngleMaster __instance) =>
-            __instance && !__instance.GetComponent<GaffRig>();
-    }
-
-    [HarmonyPatch(typeof(JibAngleMaster), "Update")]
-    internal static class GaffSheetLimitsPatch
-    {
-        [HarmonyPostfix]
-        private static void Postfix(JibAngleMaster __instance)
-        {
-            var rig = __instance.GetComponent<GaffRig>();
-            if (!rig || rig.Sail.minAngle >= rig.Sail.maxAngle)
-                return;
-            // Native jib sway extends its limits. Gaff hardware must remain
-            // inside the clearance angles established by the shipyard sweep.
-            var hinge = __instance.sailHinge;
-            var limits = hinge.limits;
-            limits.min = Mathf.Clamp(
-                value: limits.min,
-                min: rig.Sail.minAngle,
-                max: rig.Sail.maxAngle
-            );
-            limits.max = Mathf.Clamp(value: limits.max, min: limits.min, max: rig.Sail.maxAngle);
-            hinge.limits = limits;
-        }
-    }
-
     [HarmonyPatch(typeof(ShipyardSailInstaller), "MoveHeldSail")]
     internal static class GaffMovementPatch
     {

@@ -17,7 +17,6 @@ namespace MoreSailwindSails.Sails.Gaff
         private readonly Vector3[] localVertices;
         private readonly int[] mainTriangles;
         private bool topsailVisible = true;
-        private Matrix4x4 restCloth;
         private Matrix4x4 inverseRestCloth;
         private int windFrame = -1;
         private int renderFrame = -1;
@@ -56,8 +55,7 @@ namespace MoreSailwindSails.Sails.Gaff
 
         internal void Fit(GaffPose rest)
         {
-            restCloth = rest.Sail;
-            inverseRestCloth = restCloth.inverse;
+            inverseRestCloth = rest.Sail.inverse;
             Geometry = new GaffClothGeometry(data: rig.Data, rest: rest);
             lastSet = -1;
         }
@@ -120,10 +118,7 @@ namespace MoreSailwindSails.Sails.Gaff
                 rig.Boom.localPosition = Geometry.Pivot;
                 rig.Boom.localRotation = Geometry.Boom.rotation;
                 rig.Boom.localScale = Geometry.Boom.lossyScale;
-                rig.SheetLineAttachment.localPosition = GaffTransform.InversePoint(
-                    matrix: restCloth,
-                    point: Geometry.Vertices[rig.Data.SheetVertex]
-                );
+                rig.SheetLineAttachment.localPosition = rig.Data.SheetLineAttachment;
                 visualDirty = true;
             }
         }

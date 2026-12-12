@@ -201,8 +201,6 @@ namespace MoreSailwindSails.Sails.Gaff
             + (target - current)
                 * (1 - (float)Math.Exp(-3 * Math.Max(0, Math.Min(0.1f, deltaTime))));
 
-        internal bool CanRoute(Vector3 guide) => guide.y > Pivot.y;
-
         internal GaffClearance Clearance()
         {
             // Native gaff fitting checks spars, not cloth. Keep the deployed boom

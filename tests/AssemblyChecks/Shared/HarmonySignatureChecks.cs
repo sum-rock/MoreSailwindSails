@@ -108,8 +108,8 @@ internal static class HarmonySignatureChecks
                 count++;
             }
         }
-        if (count != 101)
-            throw new Exception($"Expected all 101 patch targets, found {count}.");
+        if (count != 99)
+            throw new Exception($"Expected all 99 patch targets, found {count}.");
 
         Console.WriteLine($"PASS: {count} Harmony targets and injected argument types.");
     }

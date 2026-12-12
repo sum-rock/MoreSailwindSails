@@ -9,7 +9,6 @@ namespace MoreSailwindSails.Sails.Gaff
 {
     internal static class GaffPrefab
     {
-        internal const int SourceIndex = 110;
         internal const int FullGaffIndex = 15;
         private static readonly Dictionary<int, GaffAssetData> bakedAssets =
             new Dictionary<int, GaffAssetData>();
@@ -39,16 +38,9 @@ namespace MoreSailwindSails.Sails.Gaff
                     throw new InvalidOperationException(
                         $"Sail index {definition.PrefabIndex} is occupied; no sail was replaced."
                     );
-                var donor = directory.sails[SourceIndex].GetComponent<Sail>();
                 var fullGaff = directory.sails[FullGaffIndex].GetComponent<Sail>();
-                if (
-                    donor.prefabIndex != SourceIndex
-                    || fullGaff.prefabIndex != FullGaffIndex
-                    || !donor.cloth
-                )
-                    throw new InvalidOperationException(
-                        "Expected brig jib and Full Gaff native donors."
-                    );
+                if (fullGaff.prefabIndex != FullGaffIndex || !fullGaff.cloth)
+                    throw new InvalidOperationException("Expected native Full Gaff donor.");
                 var wood = fullGaff
                     .GetComponentsInChildren<MeshRenderer>(includeInactive: true)
                     .First(r => r.name == "boom_gaff")
@@ -71,7 +63,7 @@ namespace MoreSailwindSails.Sails.Gaff
                     worldPositionStays: false
                 );
                 var clone = Object.Instantiate(
-                    original: donor.gameObject,
+                    original: fullGaff.gameObject,
                     parent: container.transform,
                     worldPositionStays: false
                 );
@@ -89,24 +81,16 @@ namespace MoreSailwindSails.Sails.Gaff
                 sail.currentUnroll = 0;
                 var rig = clone.AddComponent<GaffRig>();
                 rig.Sail = sail;
-                var rigging = clone.AddComponent<GaffRigging>();
-                rigging.Rig = rig;
-                var connections = sail.GetComponent<SailConnections>();
-                rigging.Connections = connections;
-                rigging.AngleMaster = clone.GetComponent<JibAngleMaster>();
-                if (!rigging.Left || !rigging.Right || !rigging.Reef || !rigging.AngleMaster)
+                var connections = clone.GetComponent<SailConnections>();
+                if (
+                    !(connections.angleControllerMid is RopeControllerSailAngle)
+                    || !connections.reefController
+                    || connections.angleControllerLeft
+                    || connections.angleControllerRight
+                )
                     throw new InvalidOperationException(
-                        "Expected native jib sheet and reef controllers."
+                        "Expected a Full Gaff with a center sheet and reef controller."
                     );
-                rigging.AngleMaster.sailHinge = clone.GetComponent<HingeJoint>();
-                rigging.AngleMaster.enabled = false;
-                rigging.Left.gameObject.SetActive(value: false);
-                rigging.Right.gameObject.SetActive(value: false);
-                rigging.Reef.gameObject.SetActive(value: false);
-                rigging.Reef.sail = sail;
-                rigging.Reef.reverseReefing = false;
-                rigging.Reef.enabled = true;
-                rigging.Reef.GetComponent<RopeEffect>().enabled = false;
                 rig.BaseScale = scale;
                 rig.BaseLuff = fullGaff.installHeight;
                 rig.BaseArea = Area(data: data) * scale * scale;
@@ -117,14 +101,10 @@ namespace MoreSailwindSails.Sails.Gaff
                 rig.ScaleRoot.localScale = Vector3.one;
                 rig.FlutterAudio = Audio.SailFlutterAudio.Configure(sail: sail);
                 StripDonor(sail: sail);
-                var body = clone.GetComponent<Rigidbody>();
-                var gaffBody = fullGaff.GetComponent<Rigidbody>();
-                body.mass = gaffBody.mass;
-                body.angularDrag = gaffBody.angularDrag;
                 sail.windcenter = NewNode(name: "Gaff wind center", parent: rig.ScaleRoot);
                 var clothMaterial = assets.Own(
                     material: new Material(
-                        donor.cloth.GetComponent<SkinnedMeshRenderer>().sharedMaterial
+                        fullGaff.cloth.GetComponent<SkinnedMeshRenderer>().sharedMaterial
                     )
                 );
                 clothMaterial.name = definition.DisplayName + " Plain Cloth";
@@ -198,13 +178,9 @@ namespace MoreSailwindSails.Sails.Gaff
                 rig.BoomRenderer = rig.Boom.GetComponent<MeshRenderer>();
                 rig.ReefLineAttachment = NewNode(name: "ReefLineAttachment", parent: rig.Boom);
                 rig.ReefLineAttachment.localPosition = data.ReefLineAttachment;
-                rig.SheetLineAttachment = NewNode(
-                    name: "SheetLineAttachment",
-                    parent: rig.ClothBone
-                );
+                rig.SheetLineAttachment = NewNode(name: "SheetLineAttachment", parent: rig.Boom);
                 rig.SheetLineAttachment.localPosition = data.SheetLineAttachment;
-                ConfigureSheet(controller: rigging.Left, rigging: rigging);
-                ConfigureSheet(controller: rigging.Right, rigging: rigging);
+                BindRopeEnds(connections: connections, rig: rig);
                 var colorReference = NewNode(
                     name: "Furled color reference",
                     parent: sail.transform
@@ -220,7 +196,7 @@ namespace MoreSailwindSails.Sails.Gaff
                     Array.Resize(array: ref directory.sails, newSize: definition.PrefabIndex + 1);
                 directory.sails[definition.PrefabIndex] = clone;
                 Plugin.Log.LogInfo(
-                    $"Registered {definition.DisplayName}: index={definition.PrefabIndex}, base luff={sail.installHeight:F2}m, native sheets, brailing and propulsion."
+                    $"Registered {definition.DisplayName}: index={definition.PrefabIndex}, base luff={sail.installHeight:F2}m, native center sheet, reefing and propulsion."
                 );
                 return clone;
             }
@@ -252,7 +228,8 @@ namespace MoreSailwindSails.Sails.Gaff
         private static void StripDonor(Sail sail)
         {
             foreach (var renderer in sail.GetComponentsInChildren<Renderer>(includeInactive: true))
-                renderer.enabled = false;
+                if (!(renderer is LineRenderer))
+                    renderer.enabled = false;
             foreach (var collider in sail.GetComponentsInChildren<Collider>(includeInactive: true))
                 collider.enabled = false;
             foreach (var animator in sail.GetComponentsInChildren<Animator>(includeInactive: true))
@@ -268,24 +245,6 @@ namespace MoreSailwindSails.Sails.Gaff
             var reef = sail.GetComponent<ReefEffectAnimUniversal>();
             reef.enabled = false;
             var connections = sail.GetComponent<SailConnections>();
-            if (connections.angleControllerMid)
-                Object.DestroyImmediate(obj: connections.angleControllerMid.gameObject);
-            foreach (
-                var attachment in new[]
-                {
-                    connections.midRopeAttachment,
-                    connections.mastReefAttachment,
-                    connections.mastReefAttExtension,
-                }
-            )
-                if (attachment)
-                    Object.DestroyImmediate(obj: attachment.gameObject);
-            // Keep native controller identities for mast binding, save/load and SailInfo.
-            connections.angleControllerMid = null;
-            connections.midRopeAttachment =
-                connections.mastReefAttachment =
-                connections.mastReefAttExtension =
-                    null;
             if (connections.colChecker)
                 Object.DestroyImmediate(obj: connections.colChecker.gameObject);
             var shadow = sail.GetComponentInChildren<SailShadowCol>(includeInactive: true);
@@ -296,26 +255,40 @@ namespace MoreSailwindSails.Sails.Gaff
             body.isKinematic = true;
         }
 
-        private static void ConfigureSheet(
-            RopeControllerSailAngleJib controller,
-            GaffRigging rigging
-        )
+        // Mast.UpdateControllerAttachments moves the winches and guides into the boat.
+        // Preserve those rope segments and redirect their sail-side ends to the authored spars.
+        private static void BindRopeEnds(SailConnections connections, GaffRig rig)
         {
-            controller.jibAngleMaster = rigging.AngleMaster;
-            // Start 20% pulled in to avoid the fully eased deployment reported with Sail Damage.
-            controller.currentLength = 0.8f;
-            controller.enabled = true;
-            var rope = controller.GetComponent<RopeEffect>();
-            // RopeEffect rotates its endpoint to draw slack. Give each sheet its own
-            // endpoint at the clew so neither changes the other's rope frame.
-            rope.attachment = NewNode(
-                name: controller.side + " clew tie",
-                parent: rigging.Rig.SheetLineAttachment
-            );
-            rope.sheet = false;
-            rope.jibSheet = true;
-            rope.enabled = true;
-            rope.currentRopeLength = rope.totalRopeLength = 1;
+            var sheetGuide = connections.midRopeAttachment;
+            var reefGuide = connections.mastReefAttachment;
+            var extension = connections.mastReefAttExtension;
+            var mid = connections.angleControllerMid.transform;
+            var reef = connections.reefController.transform;
+            bool OnSheet(Transform node) =>
+                node.IsChildOf(parent: mid) || (sheetGuide && node.IsChildOf(parent: sheetGuide));
+            bool OnReef(Transform node) =>
+                node.IsChildOf(parent: reef)
+                || (reefGuide && node.IsChildOf(parent: reefGuide))
+                || (extension && node.IsChildOf(parent: extension));
+            foreach (
+                var rope in connections.GetComponentsInChildren<RopeEffect>(includeInactive: true)
+            )
+            {
+                var end = rope.attachment;
+                if (!end || OnSheet(node: end) || OnReef(node: end))
+                    continue;
+                var start = rope.transform;
+                if (OnSheet(node: start))
+                    rope.attachment = NewNode(
+                        name: "Boom sheet tie",
+                        parent: rig.SheetLineAttachment
+                    );
+                else if (OnReef(node: start))
+                    rope.attachment = NewNode(
+                        name: "Gaff reef tie",
+                        parent: rig.ReefLineAttachment
+                    );
+            }
         }
 
         private static Transform NewNode(string name, Transform parent)

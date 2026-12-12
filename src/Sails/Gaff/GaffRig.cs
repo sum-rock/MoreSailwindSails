@@ -1,12 +1,11 @@
 // Fits the sail in a neutral mast frame while allowing the native hinge to drive sailing motion.
-using MoreSailwindSails.Controls;
 using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Gaff
 {
     [DefaultExecutionOrder(100)]
-    internal sealed class GaffRig : MonoBehaviour, INativeSailControlRig
+    internal sealed class GaffRig : MonoBehaviour
     {
         [SerializeField]
         internal Sail Sail;
@@ -70,7 +69,7 @@ namespace MoreSailwindSails.Sails.Gaff
             GaffFittingGeometry.TopsailRise(data: Data, scale: BaseScale * ScaleRoot.localScale.y);
         private Rigidbody body;
         private HingeJoint hinge;
-        private GaffRigging rigging;
+        private GaffRopes ropes;
         private Transform lastParent;
         private Mast mast;
         private Rigidbody mastBody;
@@ -97,25 +96,20 @@ namespace MoreSailwindSails.Sails.Gaff
 
         internal Mast Mast => mast;
         internal BoatRefs Boat { get; private set; }
-        internal float? FittedSheetSpan { get; private set; }
         internal bool SailingReady { get; private set; }
 
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
             hinge = GetComponent<HingeJoint>();
-            rigging = GetComponent<GaffRigging>();
+            ropes = new GaffRopes(
+                rig: this,
+                source: GetComponent<SailConnections>().reefController.GetComponent<RopeEffect>()
+            );
             checker = Sail.GetComponent<SailConnections>().colChecker;
             clothRenderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
             Data = GaffPrefab.GetAsset(prefabIndex: Sail.prefabIndex);
             clothMotion = new GaffCloth(rig: this, renderer: clothRenderer);
-        }
-
-        void INativeSailControlRig.AttachControls()
-        {
-            Refresh();
-            if (rigging)
-                rigging.Refresh();
         }
 
         private void OnEnable()
@@ -142,11 +136,10 @@ namespace MoreSailwindSails.Sails.Gaff
             )
             {
                 Refresh();
-                rigging.Refresh();
                 clothMotion.Refresh();
                 UpdateWindCenter();
                 clothMotion.Render();
-                rigging.Draw();
+                ropes.Draw();
             }
         }
 
@@ -162,7 +155,6 @@ namespace MoreSailwindSails.Sails.Gaff
                 SailingReady = false;
                 Refresh();
                 UpdateBodyMotion();
-                rigging.Refresh();
                 clothMotion.Refresh();
                 UpdateWindCenter();
                 // A closed sail must stop wind torque as well as propulsion, without resetting azimuth.
@@ -184,7 +176,6 @@ namespace MoreSailwindSails.Sails.Gaff
                     && !GameState.currentShipyard
                     && !GameState.shipyardUpdatingOrder
                     && !checker.checking
-                    && rigging.SheetsReady
                     && GaffFittingGeometry.Finite(value: Sail.minAngle)
                     && GaffFittingGeometry.Finite(value: Sail.maxAngle)
                     && Sail.minAngle < Sail.maxAngle;
@@ -259,7 +250,6 @@ namespace MoreSailwindSails.Sails.Gaff
                 mastBody = mast ? mast.shipRigidbody : null;
                 Boat = mast ? mast.GetComponentInParent<BoatRefs>() : null;
                 fitted = false;
-                FittedSheetSpan = null;
                 var mesh = mast ? mast.GetComponent<MeshFilter>()?.sharedMesh : null;
                 mastVertices = mesh && mesh.isReadable ? mesh.vertices : null;
                 mastTriangles = mesh && mesh.isReadable ? mesh.triangles : null;
@@ -357,7 +347,6 @@ namespace MoreSailwindSails.Sails.Gaff
             body.inertiaTensor = Vector3.one * body.mass;
             body.inertiaTensorRotation = Quaternion.identity;
             UpdateBodyMotion();
-            rigging.AngleMaster.UpdateInitialAngle();
             fittedFrame = Time.frameCount;
             lastRadius = radius;
             if (mastVertices != null || mastSurface)
@@ -410,17 +399,6 @@ namespace MoreSailwindSails.Sails.Gaff
             clothMotion.Fit(rest: pose);
             RefreshCollision();
             Sail.sailArea = BaseArea * height * width;
-            var throat = pose.Sail.MultiplyPoint3x4(point: Data.Sail.Vertices[Data.Throat]);
-            var peak = pose.Sail.MultiplyPoint3x4(point: Data.Sail.Vertices[Data.Peak]);
-            var clew = pose.Sail.MultiplyPoint3x4(point: Data.Sail.Vertices[Data.Clew]);
-            var widthVector =
-                rotation * new Vector3(x: 0, y: 0, z: Mathf.Min(a: peak.z, b: clew.z) - throat.z);
-            FittedSheetSpan = Boat
-                ? SailControlGeometry.SheetSpan(
-                    neutralWidthInBoat: RelativeMatrix(node: mast.transform, parent: Boat.transform)
-                        .MultiplyVector(vector: widthVector)
-                )
-                : null;
             lastScale = referenceScale;
             dirty = false;
             fitted = true;
