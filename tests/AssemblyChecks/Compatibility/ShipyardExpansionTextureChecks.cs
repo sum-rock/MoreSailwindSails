@@ -32,7 +32,15 @@ internal static class ShipyardExpansionTextureChecks
 
         var prefix = patch.GetMethod(name: "Prefix", bindingAttr: methods);
         var calls = CalledMethods(method: prefix).OfType<MethodInfo>().ToArray();
-        foreach (string rig in new[] { "FishermansFlyingSailRig", "FishermansStaysailRig" })
+        foreach (
+            string rig in new[]
+            {
+                "FishermansFlyingSailRig",
+                "FishermansStaysailRig",
+                "LooseFootedSpritsailRig",
+                "GaffRig",
+            }
+        )
             if (
                 !calls.Any(method =>
                     method.Name == "GetComponent"
@@ -40,9 +48,7 @@ internal static class ShipyardExpansionTextureChecks
                     && method.GetGenericArguments()[0].Name == rig
                 )
             )
-                throw new Exception(
-                    "SE restriction must be scoped to both Fisherman rig families."
-                );
+                throw new Exception($"SE plain-cloth restriction must include {rig}.");
         if (
             prefix.ReturnType != typeof(void)
             || prefix.GetParameters()[1].Name != "___textureIndex"
