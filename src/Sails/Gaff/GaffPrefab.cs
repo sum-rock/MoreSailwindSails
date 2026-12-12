@@ -270,22 +270,37 @@ namespace MoreSailwindSails.Sails.Gaff
                 node.IsChildOf(parent: reef)
                 || (reefGuide && node.IsChildOf(parent: reefGuide))
                 || (extension && node.IsChildOf(parent: extension));
+            var retainedLines = new HashSet<LineRenderer>();
             foreach (
                 var rope in connections.GetComponentsInChildren<RopeEffect>(includeInactive: true)
             )
             {
+                var start = rope.transform;
+                bool sheet = OnSheet(node: start);
+                bool halyard = OnReef(node: start);
+                if (!sheet && !halyard)
+                {
+                    // A live RopeEffect can re-enable its line on the next frame.
+                    rope.enabled = false;
+                    continue;
+                }
+                retainedLines.Add(item: rope.GetComponent<LineRenderer>());
                 var end = rope.attachment;
                 if (!end || OnSheet(node: end) || OnReef(node: end))
                     continue;
-                var start = rope.transform;
-                if (OnSheet(node: start))
+                if (sheet)
                     rope.attachment = NewNode(
                         name: "Boom sheet tie",
                         parent: rig.SheetLineAttachment
                     );
-                else if (OnReef(node: start))
+                else
                     rope.attachment = NewNode(name: "Gaff halyard guide", parent: rig.HalyardRoute);
             }
+            foreach (
+                var line in connections.GetComponentsInChildren<LineRenderer>(includeInactive: true)
+            )
+                if (!retainedLines.Contains(item: line))
+                    line.enabled = false;
         }
 
         private static Transform NewNode(string name, Transform parent)
