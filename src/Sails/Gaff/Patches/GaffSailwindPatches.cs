@@ -1,4 +1,4 @@
-// Integrates gaff fitting, paired sheets and native sailing physics with Sailwind.
+// Integrates gaff fitting, native rigging and sailing physics with Sailwind.
 using HarmonyLib;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansFlyingSail;

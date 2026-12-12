@@ -1,4 +1,4 @@
-// Draws the halyard tail and sliding luff ties with the native rope material.
+// Draws the sheet, halyard and sliding luff ties with the native rope materials.
 using MoreSailwindSails.Visuals;
 using UnityEngine;
 
@@ -7,25 +7,33 @@ namespace MoreSailwindSails.Sails.Gaff
     internal sealed class GaffRopes
     {
         private readonly GaffRig rig;
-        private readonly RopeEffect reefRope;
-        private readonly RoutedRope halyardTail;
+        private readonly SailConnections connections;
+        private readonly RoutedRope sheet;
+        private readonly RoutedRope halyard;
         private readonly RoutedRope[] ties = new RoutedRope[3];
 
-        internal GaffRopes(GaffRig rig, RopeEffect source)
+        internal GaffRopes(GaffRig rig, SailConnections connections)
         {
             this.rig = rig;
-            reefRope = source;
-            halyardTail = Create(
+            this.connections = connections;
+            var reefRope = connections.reefController.GetComponent<RopeEffect>();
+            sheet = Create(
                 parent: rig.transform,
-                name: "Gaff halyard tail",
-                source: source,
-                count: 2
+                name: "Gaff sheet",
+                source: connections.angleControllerMid.GetComponent<RopeEffect>(),
+                count: 3
+            );
+            halyard = Create(
+                parent: rig.transform,
+                name: "Gaff halyard",
+                source: reefRope,
+                count: 4
             );
             for (int i = 0; i < ties.Length; i++)
                 ties[i] = Create(
                     parent: rig.transform,
                     name: "Gaff luff tie " + i,
-                    source: source,
+                    source: reefRope,
                     count: 19
                 );
         }
@@ -57,13 +65,34 @@ namespace MoreSailwindSails.Sails.Gaff
         internal void Draw()
         {
             var geometry = rig.ClothGeometry;
-            bool drawHalyard = geometry != null && reefRope && reefRope.isActiveAndEnabled;
+            bool drawSheet = geometry != null && Bound(controller: connections.angleControllerMid);
+            if (drawSheet)
+            {
+                var start = connections.angleControllerMid.transform.position;
+                var end = rig.SheetLineAttachment.position;
+                sheet.SetPosition(index: 0, position: start);
+                sheet.SetPosition(
+                    index: 1,
+                    position: Guide(node: connections.midRopeAttachment, start: start, end: end)
+                );
+                sheet.SetPosition(index: 2, position: end);
+            }
+            sheet.SetVisible(visible: drawSheet);
+
+            bool drawHalyard = geometry != null && Bound(controller: connections.reefController);
             if (drawHalyard)
             {
-                halyardTail.SetPosition(index: 0, position: rig.HalyardRoute.position);
-                halyardTail.SetPosition(index: 1, position: rig.HalyardTie.position);
+                var start = connections.reefController.transform.position;
+                var route = rig.HalyardRoute.position;
+                halyard.SetPosition(index: 0, position: start);
+                halyard.SetPosition(
+                    index: 1,
+                    position: Guide(node: connections.mastReefAttachment, start: start, end: route)
+                );
+                halyard.SetPosition(index: 2, position: route);
+                halyard.SetPosition(index: 3, position: rig.HalyardTie.position);
             }
-            halyardTail.SetVisible(visible: drawHalyard);
+            halyard.SetVisible(visible: drawHalyard);
             if (geometry == null)
                 return;
             for (int i = 0; i < ties.Length; i++)
@@ -100,5 +129,15 @@ namespace MoreSailwindSails.Sails.Gaff
                 ties[i].SetVisible(visible: true);
             }
         }
+
+        // The mast moves each native controller out of the sail when binding its winch.
+        private bool Bound(RopeController controller) =>
+            rig.Mast
+            && controller
+            && controller.gameObject.activeInHierarchy
+            && !controller.transform.IsChildOf(parent: rig.transform);
+
+        private static Vector3 Guide(Transform node, Vector3 start, Vector3 end) =>
+            node ? node.position : Vector3.Lerp(a: start, b: end, t: 0.5f);
     }
 }

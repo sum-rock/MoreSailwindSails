@@ -114,11 +114,9 @@ namespace MoreSailwindSails.Sails.Gaff
         {
             body = GetComponent<Rigidbody>();
             hinge = GetComponent<HingeJoint>();
-            ropes = new GaffRopes(
-                rig: this,
-                source: GetComponent<SailConnections>().reefController.GetComponent<RopeEffect>()
-            );
-            checker = Sail.GetComponent<SailConnections>().colChecker;
+            var connections = Sail.GetComponent<SailConnections>();
+            ropes = new GaffRopes(rig: this, connections: connections);
+            checker = connections.colChecker;
             clothRenderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
             Data = GaffPrefab.GetAsset(prefabIndex: Sail.prefabIndex);
             clothMotion = new GaffCloth(rig: this, renderer: clothRenderer);

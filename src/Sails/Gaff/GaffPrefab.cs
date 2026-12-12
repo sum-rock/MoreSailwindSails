@@ -204,7 +204,6 @@ namespace MoreSailwindSails.Sails.Gaff
                 rig.HalyardTie = NewNode(name: "Halyard tie", parent: rig.Boom);
                 rig.SheetLineAttachment = NewNode(name: "SheetLineAttachment", parent: rig.Boom);
                 rig.SheetLineAttachment.localPosition = data.SheetLineAttachment;
-                BindRopeEnds(connections: connections, rig: rig);
                 var colorReference = NewNode(
                     name: "Furled color reference",
                     parent: sail.transform
@@ -252,8 +251,9 @@ namespace MoreSailwindSails.Sails.Gaff
         private static void StripDonor(Sail sail)
         {
             foreach (var renderer in sail.GetComponentsInChildren<Renderer>(includeInactive: true))
-                if (!(renderer is LineRenderer))
-                    renderer.enabled = false;
+                renderer.enabled = false;
+            foreach (var rope in sail.GetComponentsInChildren<RopeEffect>(includeInactive: true))
+                rope.enabled = false;
             foreach (var collider in sail.GetComponentsInChildren<Collider>(includeInactive: true))
                 collider.enabled = false;
             foreach (var animator in sail.GetComponentsInChildren<Animator>(includeInactive: true))
@@ -277,54 +277,6 @@ namespace MoreSailwindSails.Sails.Gaff
             var body = sail.GetComponent<Rigidbody>();
             body.useGravity = false;
             body.isKinematic = true;
-        }
-
-        // Mast.UpdateControllerAttachments moves the winches and guides into the boat.
-        // Preserve those rope segments and redirect their sail-side ends to the authored spars.
-        private static void BindRopeEnds(SailConnections connections, GaffRig rig)
-        {
-            var sheetGuide = connections.midRopeAttachment;
-            var reefGuide = connections.mastReefAttachment;
-            var extension = connections.mastReefAttExtension;
-            var mid = connections.angleControllerMid.transform;
-            var reef = connections.reefController.transform;
-            bool OnSheet(Transform node) =>
-                node.IsChildOf(parent: mid) || (sheetGuide && node.IsChildOf(parent: sheetGuide));
-            bool OnReef(Transform node) =>
-                node.IsChildOf(parent: reef)
-                || (reefGuide && node.IsChildOf(parent: reefGuide))
-                || (extension && node.IsChildOf(parent: extension));
-            var retainedLines = new HashSet<LineRenderer>();
-            foreach (
-                var rope in connections.GetComponentsInChildren<RopeEffect>(includeInactive: true)
-            )
-            {
-                var start = rope.transform;
-                bool sheet = OnSheet(node: start);
-                bool halyard = OnReef(node: start);
-                if (!sheet && !halyard)
-                {
-                    // A live RopeEffect can re-enable its line on the next frame.
-                    rope.enabled = false;
-                    continue;
-                }
-                retainedLines.Add(item: rope.GetComponent<LineRenderer>());
-                var end = rope.attachment;
-                if (!end || OnSheet(node: end) || OnReef(node: end))
-                    continue;
-                if (sheet)
-                    rope.attachment = NewNode(
-                        name: "Boom sheet tie",
-                        parent: rig.SheetLineAttachment
-                    );
-                else
-                    rope.attachment = NewNode(name: "Gaff halyard guide", parent: rig.HalyardRoute);
-            }
-            foreach (
-                var line in connections.GetComponentsInChildren<LineRenderer>(includeInactive: true)
-            )
-                if (!retainedLines.Contains(item: line))
-                    line.enabled = false;
         }
 
         private static Transform NewNode(string name, Transform parent)
