@@ -9,7 +9,7 @@ ATTACHMENTS = (
     "StruckReefLineAttachment",
     "StruckSheetLineAttachment",
 )
-CORNERS = ("Tack", "Throat", "Peak", "Clew", "SheetVertex")
+CORNERS = ("Tack", "Throat", "Peak", "Clew")
 
 
 def number(value):

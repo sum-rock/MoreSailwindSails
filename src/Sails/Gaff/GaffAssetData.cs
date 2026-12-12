@@ -36,7 +36,6 @@ namespace MoreSailwindSails.Sails.Gaff
         internal int Throat;
         internal int Peak;
         internal int Clew;
-        internal int SheetVertex;
     }
 
     internal struct GaffWindCenter

@@ -101,7 +101,9 @@ def collect():
             [
                 o.name
                 for o in scene.objects
-                if o.name.startswith("Struck") and o.name != "StruckMast"
+                if o.name.startswith("Struck")
+                and o.name != "StruckMast"
+                and o.type in {"MESH", "CURVE"}
             ],
             struck_origin,
         ),
@@ -111,7 +113,6 @@ def collect():
         Throat=1,
         Clew=2,
         Peak=3,
-        SheetVertex=2,
     )
     data["Struck"]["RestTransform"] = origin
     for name in ("WindCenter", "WindCenterMain"):
@@ -124,9 +125,12 @@ def collect():
         data[name] = dict(
             Position=CONVERSION @ m.translation, Rotation=(q.x, q.y, q.z, q.w)
         )
-    data["SheetLineAttachment"] = sail["Vertices"][2]
+    data["SheetLineAttachment"] = (
+        CONVERSION @ objects["SheetingLineAttachment"].matrix_world.translation
+    )
     data["StruckSheetLineAttachment"] = CONVERSION @ (
-        struck_origin.inverted() @ objects["StruckBoomCap02"].matrix_world.translation
+        struck_origin.inverted()
+        @ objects["StruckSheetingLineAttachment"].matrix_world.translation
     )
     data["ReefLineAttachment"] = (
         CONVERSION
