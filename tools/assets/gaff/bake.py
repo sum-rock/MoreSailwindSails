@@ -37,7 +37,18 @@ def bake(*, data, cut):
     return render(
         template=Path(__file__).with_name("gaff.cs.jinja"),
         reef_fractions=(0, 1 / 15, 2 / 15, 0.2, 0.36, 0.52, 0.68, 0.84, 1),
-        parts={name: data[name] for name in ("Sail", "Boom", "GaffSpar", "Struck")},
+        parts={
+            name: data[name]
+            for name in (
+                "Sail",
+                "Boom",
+                "GaffSpar",
+                "Struck",
+                "BoomJaws",
+                "GaffJaws",
+                "StruckJaws",
+            )
+        },
         poses=poses,
         radius=number(data["ReferenceMastRadius"]),
         attachments={name: vector(data[name]) for name in ATTACHMENTS},

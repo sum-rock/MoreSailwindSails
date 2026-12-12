@@ -32,6 +32,15 @@ namespace MoreSailwindSails.Sails.Gaff
         internal Transform Struck;
 
         [SerializeField]
+        internal Transform BoomJaws;
+
+        [SerializeField]
+        internal Transform GaffJaws;
+
+        [SerializeField]
+        internal Transform StruckJaws;
+
+        [SerializeField]
         internal MeshRenderer StruckRenderer;
 
         [SerializeField]
@@ -385,6 +394,15 @@ namespace MoreSailwindSails.Sails.Gaff
             Apply(node: ClothBone, pose: pose.Sail);
             Apply(node: Boom, pose: pose.Boom);
             Apply(node: Struck, pose: pose.Struck);
+            // The authored jaws share the sail's transverse axis. Widen them
+            // independently to retain mast clearance without stretching the spars.
+            float jawWidth = GaffFittingGeometry.JawWidthScale(
+                data: Data,
+                mastRadius: radius,
+                clothScale: BaseScale
+            );
+            var jawScale = new Vector3(x: jawWidth, y: 1, z: 1);
+            BoomJaws.localScale = GaffJaws.localScale = StruckJaws.localScale = jawScale;
             var sailFrame = Matrix4x4.TRS(pos: center, q: rotation, s: Vector3.one) * pose.Sail;
             windCenter = GaffSailingGeometry.FitWindCenter(
                 authored: Data.WindCenter,

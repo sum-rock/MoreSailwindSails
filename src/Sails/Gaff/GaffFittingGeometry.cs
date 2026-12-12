@@ -80,6 +80,12 @@ namespace MoreSailwindSails.Sails.Gaff
             return radius;
         }
 
+        internal static float JawWidthScale(
+            GaffAssetData data,
+            float mastRadius,
+            float clothScale
+        ) => Mathf.Max(a: 1, b: mastRadius / (ReferenceRadius(data: data) * clothScale));
+
         internal static GaffPose Pose(
             GaffAssetData data,
             float baseScale,

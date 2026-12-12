@@ -152,6 +152,30 @@ namespace MoreSailwindSails.Sails.Gaff
                     metal: metal
                 );
                 rig.Struck = NewNode(name: "Struck sail, gaff and boom", parent: rig.Frame);
+                rig.BoomJaws = NewNode(name: "Boom jaws", parent: rig.Boom);
+                rig.GaffJaws = NewNode(name: "Gaff jaws", parent: rig.GaffSpar);
+                rig.StruckJaws = NewNode(name: "Struck jaws", parent: rig.Struck);
+                AddHardware(
+                    assets: assets,
+                    node: rig.BoomJaws,
+                    data: data.BoomJaws,
+                    wood: wood,
+                    metal: metal
+                );
+                AddHardware(
+                    assets: assets,
+                    node: rig.GaffJaws,
+                    data: data.GaffJaws,
+                    wood: wood,
+                    metal: metal
+                );
+                AddHardware(
+                    assets: assets,
+                    node: rig.StruckJaws,
+                    data: data.StruckJaws,
+                    wood: wood,
+                    metal: metal
+                );
                 var black = assets.Own(material: new Material(clothMaterial));
                 black.name = "Gaff black ties";
                 black.color = Color.black;

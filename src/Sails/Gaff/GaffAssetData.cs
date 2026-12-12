@@ -24,6 +24,9 @@ namespace MoreSailwindSails.Sails.Gaff
         internal Vector3 StruckSheetLineAttachment;
         internal GaffMeshPart GaffSpar;
         internal GaffMeshPart Boom;
+        internal GaffMeshPart BoomJaws;
+        internal GaffMeshPart GaffJaws;
+        internal GaffMeshPart StruckJaws;
 
         // Authored mast radius for fittings without a usable mast collider.
         internal float ReferenceMastRadius;

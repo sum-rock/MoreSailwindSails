@@ -90,7 +90,7 @@ def collect():
             [
                 o.name
                 for o in scene.objects
-                if o.name.startswith("Boom")
+                if (o.name.startswith("Boom") and o.name != "BoomJaws")
                 or o.name in {"SheetingControl", "HalyardTie"}
             ],
             origin,
@@ -99,7 +99,8 @@ def collect():
             [
                 o.name
                 for o in scene.objects
-                if o.name.startswith("Gaff") or o.name == "HalyardRout"
+                if (o.name.startswith("Gaff") and o.name != "GaffJaws")
+                or o.name == "HalyardRout"
             ],
             gaff_rest,
         ),
@@ -108,11 +109,14 @@ def collect():
                 o.name
                 for o in scene.objects
                 if o.name.startswith("Struck")
-                and o.name != "StruckMast"
+                and o.name not in {"StruckMast", "StruckBoomJaws", "StruckGaffJaws"}
                 and o.type in {"MESH", "CURVE"}
             ],
             struck_origin,
         ),
+        BoomJaws=part(("BoomJaws",), origin),
+        GaffJaws=part(("GaffJaws",), gaff_rest),
+        StruckJaws=part(("StruckBoomJaws", "StruckGaffJaws"), struck_origin),
         TopsailVertexStart=len(objects["MainSail"].data.vertices),
         TopsailTriangleStart=len(objects["MainSail"].data.polygons) * 6,
         Tack=0,

@@ -75,6 +75,8 @@ namespace MoreSailwindSails.Sails.Gaff
                 renderer.enabled = !struck;
                 rig.BoomRenderer.enabled = !struck;
                 rig.StruckRenderer.enabled = struck;
+                rig.BoomJaws.gameObject.SetActive(value: !struck);
+                rig.StruckJaws.gameObject.SetActive(value: struck);
                 if (struck)
                 {
                     if (rig.GaffSpar)
