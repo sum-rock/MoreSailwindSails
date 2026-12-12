@@ -36,6 +36,19 @@ internal static class TopsailGaffChecks
             throw new Exception("Gaff topsail or windcenter transition lost.");
         float peak = cloth.Peak.y;
         float spar = cloth.GaffSparPose(deployment: 0.8f).m13;
+        var struckTopsailPose = (UnityEngine.Vector3[])cloth.Vertices.Clone();
+        foreach (float deployment in new[] { 0.775f, 0.75f })
+        {
+            cloth.Pose(deployment: deployment);
+            if (cloth.TopsailVisible || cloth.GaffSparPose(deployment: deployment).m13 != spar)
+                throw new Exception("Gaff should hold its pose from 20% to 25% reefed.");
+            for (int i = 0; i < cloth.Vertices.Length; i++)
+                if ((cloth.Vertices[i] - struckTopsailPose[i]).sqrMagnitude > 1e-10f)
+                    throw new Exception("Cloth moved during the topsail reefing pause.");
+        }
+        cloth.Pose(deployment: 0.74f);
+        if (cloth.Peak.y >= peak || cloth.GaffSparPose(deployment: 0.74f).m13 >= spar)
+            throw new Exception("Mainsail reefing should resume immediately after the pause.");
         cloth.Pose(deployment: 0);
         if (
             cloth.Peak.y >= peak

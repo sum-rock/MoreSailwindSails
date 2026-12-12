@@ -34,9 +34,11 @@ def bake(*, data, cut):
         )
         for points, transform in data["ReefPoses"]
     ]
+    # Hold the topsail-struck pose for five percentage points before lowering the gaff.
+    poses.insert(4, poses[3])
     return render(
         template=Path(__file__).with_name("gaff.cs.jinja"),
-        reef_fractions=(0, 1 / 15, 2 / 15, 0.2, 0.36, 0.52, 0.68, 0.84, 1),
+        reef_fractions=(0, 1 / 15, 2 / 15, 0.2, 0.25, 0.4, 0.55, 0.7, 0.85, 1),
         parts={
             name: data[name]
             for name in (
