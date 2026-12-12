@@ -1,4 +1,4 @@
-// Draws three sliding luff ties with the native rope material.
+// Draws the halyard tail and sliding luff ties with the native rope material.
 using MoreSailwindSails.Visuals;
 using UnityEngine;
 
@@ -7,11 +7,20 @@ namespace MoreSailwindSails.Sails.Gaff
     internal sealed class GaffRopes
     {
         private readonly GaffRig rig;
+        private readonly RopeEffect reefRope;
+        private readonly RoutedRope halyardTail;
         private readonly RoutedRope[] ties = new RoutedRope[3];
 
         internal GaffRopes(GaffRig rig, RopeEffect source)
         {
             this.rig = rig;
+            reefRope = source;
+            halyardTail = Create(
+                parent: rig.transform,
+                name: "Gaff halyard tail",
+                source: source,
+                count: 2
+            );
             for (int i = 0; i < ties.Length; i++)
                 ties[i] = Create(
                     parent: rig.transform,
@@ -48,6 +57,13 @@ namespace MoreSailwindSails.Sails.Gaff
         internal void Draw()
         {
             var geometry = rig.ClothGeometry;
+            bool drawHalyard = geometry != null && reefRope && reefRope.isActiveAndEnabled;
+            if (drawHalyard)
+            {
+                halyardTail.SetPosition(index: 0, position: rig.HalyardRoute.position);
+                halyardTail.SetPosition(index: 1, position: rig.HalyardTie.position);
+            }
+            halyardTail.SetVisible(visible: drawHalyard);
             if (geometry == null)
                 return;
             for (int i = 0; i < ties.Length; i++)

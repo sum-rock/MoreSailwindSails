@@ -4,9 +4,11 @@ from pathlib import Path
 from tools.assets.rendering import render
 
 ATTACHMENTS = (
-    "ReefLineAttachment",
+    "HalyardRoute",
+    "HalyardTie",
     "SheetLineAttachment",
-    "StruckReefLineAttachment",
+    "StruckHalyardRoute",
+    "StruckHalyardTie",
     "StruckSheetLineAttachment",
 )
 CORNERS = ("Tack", "Throat", "Peak", "Clew")

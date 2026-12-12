@@ -42,7 +42,10 @@ namespace MoreSailwindSails.Sails.Gaff
         internal bool IsStruck => Sail.currentUnroll <= 0.001f;
 
         [SerializeField]
-        internal Transform ReefLineAttachment;
+        internal Transform HalyardRoute;
+
+        [SerializeField]
+        internal Transform HalyardTie;
 
         [SerializeField]
         internal Transform SheetLineAttachment;

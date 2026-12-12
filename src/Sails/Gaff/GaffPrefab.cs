@@ -176,8 +176,8 @@ namespace MoreSailwindSails.Sails.Gaff
                 );
                 rig.StruckRenderer.enabled = false;
                 rig.BoomRenderer = rig.Boom.GetComponent<MeshRenderer>();
-                rig.ReefLineAttachment = NewNode(name: "ReefLineAttachment", parent: rig.Boom);
-                rig.ReefLineAttachment.localPosition = data.ReefLineAttachment;
+                rig.HalyardRoute = NewNode(name: "HalyardRoute", parent: rig.Boom);
+                rig.HalyardTie = NewNode(name: "Halyard tie", parent: rig.Boom);
                 rig.SheetLineAttachment = NewNode(name: "SheetLineAttachment", parent: rig.Boom);
                 rig.SheetLineAttachment.localPosition = data.SheetLineAttachment;
                 BindRopeEnds(connections: connections, rig: rig);
@@ -284,10 +284,7 @@ namespace MoreSailwindSails.Sails.Gaff
                         parent: rig.SheetLineAttachment
                     );
                 else if (OnReef(node: start))
-                    rope.attachment = NewNode(
-                        name: "Gaff reef tie",
-                        parent: rig.ReefLineAttachment
-                    );
+                    rope.attachment = NewNode(name: "Gaff halyard guide", parent: rig.HalyardRoute);
             }
         }
 

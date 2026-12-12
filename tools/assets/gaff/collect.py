@@ -90,12 +90,18 @@ def collect():
             [
                 o.name
                 for o in scene.objects
-                if o.name.startswith("Boom") or o.name == "SheetingControl"
+                if o.name.startswith("Boom")
+                or o.name in {"SheetingControl", "HalyardTie"}
             ],
             origin,
         ),
         GaffSpar=part(
-            [o.name for o in scene.objects if o.name.startswith("Gaff")], gaff_rest
+            [
+                o.name
+                for o in scene.objects
+                if o.name.startswith("Gaff") or o.name == "HalyardRout"
+            ],
+            gaff_rest,
         ),
         Struck=part(
             [
@@ -132,13 +138,17 @@ def collect():
         struck_origin.inverted()
         @ objects["StruckSheetingLineAttachment"].matrix_world.translation
     )
-    data["ReefLineAttachment"] = (
+    data["HalyardRoute"] = (
         CONVERSION
         @ gaff_rest.inverted()
-        @ objects["GaffCap02"].matrix_world.translation
+        @ objects["HalyardRout"].matrix_world.translation
     )
-    data["StruckReefLineAttachment"] = CONVERSION @ (
-        struck_origin.inverted() @ objects["StruckGaffCap02"].matrix_world.translation
+    data["StruckHalyardRoute"] = CONVERSION @ (
+        struck_origin.inverted() @ objects["StruckHalyardRout"].matrix_world.translation
+    )
+    data["HalyardTie"] = CONVERSION @ objects["HalyardTie"].matrix_world.translation
+    data["StruckHalyardTie"] = CONVERSION @ (
+        struck_origin.inverted() @ objects["StruckHalyardTie"].matrix_world.translation
     )
     data["ReefPoses"] = []
     for frame in range(1, 241):

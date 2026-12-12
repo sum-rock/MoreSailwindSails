@@ -19,7 +19,8 @@ namespace MoreSailwindSails.Sails.Gaff
         internal GaffReefPose[] ReefPoses;
         internal GaffMeshPart Sail;
         internal GaffMeshPart Struck;
-        internal Vector3 StruckReefLineAttachment;
+        internal Vector3 StruckHalyardRoute;
+        internal Vector3 StruckHalyardTie;
         internal Vector3 StruckSheetLineAttachment;
         internal GaffMeshPart GaffSpar;
         internal GaffMeshPart Boom;
@@ -28,7 +29,8 @@ namespace MoreSailwindSails.Sails.Gaff
         internal float ReferenceMastRadius;
 
         // Attachment positions are relative to their corresponding mesh part's origin.
-        internal Vector3 ReefLineAttachment;
+        internal Vector3 HalyardRoute;
+        internal Vector3 HalyardTie;
         internal Vector3 SheetLineAttachment;
 
         // These indices address Sail.Vertices, retaining the Blender cloth vertex order.

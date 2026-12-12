@@ -80,8 +80,11 @@ namespace MoreSailwindSails.Sails.Gaff
                     if (rig.GaffSpar)
                         rig.GaffSpar.gameObject.SetActive(value: false);
                     Geometry.Pose(deployment: 0);
-                    rig.ReefLineAttachment.position = rig.Struck.TransformPoint(
-                        position: rig.Data.StruckReefLineAttachment
+                    rig.HalyardRoute.position = rig.Struck.TransformPoint(
+                        position: rig.Data.StruckHalyardRoute
+                    );
+                    rig.HalyardTie.position = rig.Struck.TransformPoint(
+                        position: rig.Data.StruckHalyardTie
                     );
                     rig.SheetLineAttachment.position = rig.Struck.TransformPoint(
                         position: rig.Data.StruckSheetLineAttachment
@@ -89,7 +92,6 @@ namespace MoreSailwindSails.Sails.Gaff
                     lastSet = -1;
                     return;
                 }
-                rig.ReefLineAttachment.localPosition = rig.Data.ReefLineAttachment;
                 float set = Mathf.Clamp01(value: rig.Sail.currentUnroll);
                 if (windFrame != Time.frameCount)
                 {
@@ -112,12 +114,13 @@ namespace MoreSailwindSails.Sails.Gaff
                     rig.GaffSpar.localRotation = spar.rotation;
                     rig.GaffSpar.localScale = spar.lossyScale;
                 }
-                rig.ReefLineAttachment.position = rig.GaffSpar.TransformPoint(
-                    position: rig.Data.ReefLineAttachment
+                rig.HalyardRoute.position = rig.GaffSpar.TransformPoint(
+                    position: rig.Data.HalyardRoute
                 );
                 rig.Boom.localPosition = Geometry.Pivot;
                 rig.Boom.localRotation = Geometry.Boom.rotation;
                 rig.Boom.localScale = Geometry.Boom.lossyScale;
+                rig.HalyardTie.localPosition = rig.Data.HalyardTie;
                 rig.SheetLineAttachment.localPosition = rig.Data.SheetLineAttachment;
                 visualDirty = true;
             }
