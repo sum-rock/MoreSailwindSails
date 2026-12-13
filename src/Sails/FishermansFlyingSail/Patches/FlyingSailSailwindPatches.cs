@@ -79,6 +79,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
     internal static class FishermansFlyingSailMastCompatiblePatch
     {
         [HarmonyPostfix]
+        [HarmonyAfter(Compatibility.Patches.ShipyardExpansionWinchCheckPatch.HarmonyId)]
         private static void Postfix(GameObject sailPrefab, ref bool __result)
         {
             if (__result && sailPrefab.GetComponent<FishermansFlyingSailRig>())
