@@ -73,6 +73,7 @@ namespace MoreSailwindSails
             Utils.Profiling.PerformanceProfile.Configure(config: Config);
             var harmony = new Harmony(PluginGuid);
             harmony.PatchAll(typeof(Plugin).Assembly);
+            Compatibility.Patches.ShipyardExpansionWinchCheckPatch.Install();
             Compatibility.Patches.ShipyardExpansionSpritsailFlipPatch.Install(harmony: harmony);
             Sails.FishermansStaysail.Patches.FishermansStaysailSailInfoPatch.Install(harmony);
             Compatibility.Patches.SailInfoNamesPatch.Install(harmony: harmony);
