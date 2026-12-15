@@ -1,6 +1,7 @@
 """Exercise maintainer workflows with temporary installations and fake processes."""
 
 import subprocess
+from pathlib import Path
 
 import click
 from click.testing import CliRunner
@@ -53,6 +54,81 @@ def test_install_builds_first_against_custom_game(checkout, tmp_path, monkeypatc
     assert destination.stat().st_mode & 0o777 == 0o644
     assert calls[0]["cwd"] == checkout
     assert calls[0]["arguments"][-1] == f"-p:SailwindDir={game}"
+
+
+@pytest.fixture
+def redirected_game(tmp_path):
+    game = tmp_path / "Sailwind"
+    instance = tmp_path / "Mod Synchronizer/packs/current-game/instance"
+    for root in (game, instance):
+        (root / "BepInEx/plugins").mkdir(parents=True)
+    preloader = instance / "BepInEx/core/BepInEx.Preloader.dll"
+    (game / "doorstop_config.ini").write_text(
+        f"[General]\nenabled = true\ntarget_assembly = {preloader}\n"
+    )
+    plugin = Path("BepInEx/plugins/MoreSailwindSails/MoreSailwindSails.dll")
+    return game, game / plugin, instance / plugin
+
+
+def test_install_updates_game_and_active_profile(
+    checkout, redirected_game, monkeypatch
+):
+    game, local, profile = redirected_game
+    library = checkout / "library.dll"
+    library.write_bytes(b"old")
+    profile.parent.mkdir()
+    profile.hardlink_to(library)
+    calls = []
+
+    def fake_build(*, game_dir):
+        calls.append(game_dir)
+        dll = checkout / local.name
+        dll.write_bytes(b"new")
+        return dll
+
+    monkeypatch.setattr(install, "rebuild", fake_build)
+    result = CliRunner().invoke(main, ["install", "--game-dir", str(game)])
+    assert result.exit_code == 0, result.output
+    assert calls == [game]
+    for destination in (local, profile):
+        assert destination.read_bytes() == b"new"
+        assert destination.stat().st_mode & 0o777 == 0o644
+        assert f"Installed {destination}" in result.output
+    assert library.read_bytes() == b"old"
+
+
+def test_install_rolls_back_failed_profile_update(
+    checkout, redirected_game, monkeypatch
+):
+    game, local, profile = redirected_game
+    for destination in (local, profile):
+        destination.parent.mkdir()
+        destination.write_bytes(b"old")
+    dll = checkout / local.name
+    dll.write_bytes(b"new")
+    monkeypatch.setattr(install, "rebuild", lambda **kwargs: dll)
+    replace = Path.replace
+
+    def fail_profile(source, target):
+        if target == profile:
+            raise PermissionError("profile locked")
+        return replace(source, target)
+
+    monkeypatch.setattr(Path, "replace", fail_profile)
+    result = CliRunner().invoke(main, ["install", "--game-dir", str(game)])
+    assert result.exit_code == 1 and "profile locked" in result.output
+    assert local.read_bytes() == profile.read_bytes() == b"old"
+
+
+def test_install_ignores_disabled_and_local_redirects(redirected_game):
+    game, local, profile = redirected_game
+    config = game / "doorstop_config.ini"
+    config.write_text(config.read_text().replace("true", "false"))
+    assert install.plugin_directories(game) == [local.parent.parent]
+    config.write_text(
+        "[General]\ntarget_assembly=BepInEx\\core\\BepInEx.Preloader.dll\n"
+    )
+    assert install.plugin_directories(game) == [local.parent.parent]
 
 
 def test_install_build_failure_preserves_installed_dll(checkout, tmp_path, monkeypatch):
