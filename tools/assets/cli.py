@@ -69,5 +69,5 @@ def bake(context: click.Context) -> None:
     context.obj.setdefault("blender", "blender")
 
 
-for asset in ("flying_sail", "staysail", "stay", "loose_foot_spritsail"):
+for asset in ("flying_sail", "staysail", "stay", "loose_foot_spritsail", "gaff"):
     bake.add_command(asset_command(asset=asset))
