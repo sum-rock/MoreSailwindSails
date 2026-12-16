@@ -21,6 +21,8 @@ precedence over historical design choices.
   services without an explicit user request for that operation. Test them with
   temporary fixtures and mocked external operations; migration is not execution
   authorization.
+- The maintainer-provided game code reference is at `~/Documents/SailwindGame`.
+  Read the existing snapshot in place.
 - Leave game decompilation, including `mss decompile`, to the maintainer. When
   checking game behavior, inspect only the code or assets the user points you
   to. If you need another reference, ask the user for its path.
