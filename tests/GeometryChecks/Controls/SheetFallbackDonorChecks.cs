@@ -58,7 +58,7 @@ internal static class SheetFallbackDonorChecks
         };
         foreach (var (boat, name, mast, role, rearDepth, scale) in donors)
         {
-            var pair = boat.SheetFallbacks.Single(f => f.Name == name).Fallback;
+            var pair = boat.SheetFallbacks.Single(f => f.Name == name);
             Check(
                 pair.TemplateMast == mast && pair.TemplateRole == role && pair.TemplateIndex == 0,
                 $"Unexpected donor for {name} (mast {pair.TemplateMast})."
@@ -89,6 +89,7 @@ internal static class SheetFallbackDonorChecks
             float offset = 0.05f
         ) =>
             new SheetFallbackPair(
+                name: "Test",
                 templateMast: mast,
                 templateRole: role,
                 templateIndex: index,
@@ -121,10 +122,7 @@ internal static class SheetFallbackDonorChecks
         Reject(action: () =>
             new BoatControlDefinition(
                 ancestry: KakamControls.Definition.Ancestry,
-                sheetFallbacks: new[]
-                {
-                    new SheetFallbackDefinition(name: "Unknown", fallback: Pair(mast: 127)),
-                }
+                sheetFallbacks: new[] { Pair(mast: 127) }
             )
         );
         Console.WriteLine(

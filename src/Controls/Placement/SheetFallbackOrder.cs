@@ -16,35 +16,20 @@ namespace MoreSailwindSails.Controls.Placement
                 ? mastZ - fittedSpan.Value
                 : float.NaN;
 
-        internal static IEnumerable<SheetFallbackDefinition> FromBoundary(
-            IEnumerable<SheetFallbackDefinition> fallbacks,
+        internal static IEnumerable<SheetFallbackPair> FromBoundary(
+            IEnumerable<SheetFallbackPair> fallbacks,
             float aftBoundaryZ
         ) =>
             fallbacks
                 .Where(item => Eligible(item: item, aftBoundaryZ: aftBoundaryZ))
                 .OrderByDescending(item =>
-                    System.Math.Max(item.Fallback.Port.Contact.z, item.Fallback.Starboard.Contact.z)
+                    System.Math.Max(item.Port.Contact.z, item.Starboard.Contact.z)
                 );
 
-        internal static SheetFallbackDefinition FindCurrent(
-            IReadOnlyList<SheetFallbackDefinition> fallbacks,
-            string id,
-            float aftBoundaryZ
-        )
-        {
-            for (int i = 0; i < fallbacks.Count; i++)
-            {
-                var item = fallbacks[i];
-                if (item.FallbackName == id)
-                    return Eligible(item: item, aftBoundaryZ: aftBoundaryZ) ? item : null;
-            }
-            return null;
-        }
-
-        private static bool Eligible(SheetFallbackDefinition item, float aftBoundaryZ) =>
-            item.Fallback != null
-            && item.Fallback.InvalidSide == null
-            && item.Fallback.Port.Contact.z <= aftBoundaryZ
-            && item.Fallback.Starboard.Contact.z <= aftBoundaryZ;
+        private static bool Eligible(SheetFallbackPair item, float aftBoundaryZ) =>
+            item != null
+            && item.InvalidSide == null
+            && item.Port.Contact.z <= aftBoundaryZ
+            && item.Starboard.Contact.z <= aftBoundaryZ;
     }
 }

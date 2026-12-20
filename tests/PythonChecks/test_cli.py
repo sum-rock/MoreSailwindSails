@@ -72,14 +72,14 @@ def test_generator_separates_diagnostics_and_retains_partial_output(
 
     def fake(**kwargs):
         kwargs["report"]("Mast 4 unresolved")
-        return "new HalyardFallbackDefinition();\n", 1
+        return "new HalyardFallbackSeat();\n", 1
 
     monkeypatch.setattr(generate, "generate", fake)
     result = CliRunner().invoke(
         main, ["generate-fallback-halyards", "brig", "--game-dir", str(tmp_path)]
     )
     assert result.exit_code == 1
-    assert result.stdout == "new HalyardFallbackDefinition();\n"
+    assert result.stdout == "new HalyardFallbackSeat();\n"
     assert "Mast 4 unresolved" in result.stderr
     output = tmp_path / "seats.cs"
     result = CliRunner().invoke(
@@ -93,9 +93,7 @@ def test_generator_separates_diagnostics_and_retains_partial_output(
             str(output),
         ],
     )
-    assert (
-        output.read_text() == "new HalyardFallbackDefinition();\n" and not result.stdout
-    )
+    assert output.read_text() == "new HalyardFallbackSeat();\n" and not result.stdout
 
 
 @pytest.mark.parametrize(

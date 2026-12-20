@@ -1,19 +1,20 @@
 using System;
 using MoreSailwindSails.Controls;
-using MoreSailwindSails.Controls.Discovery;
 using MoreSailwindSails.Controls.Placement;
+using MoreSailwindSails.Controls.Runtime;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.Controls;
 
-// Executes the production discovery schedule and retention policy with fixed data;
-// counts represent a model of the old coordinator, not Unity profiling.
+// Models startup, shipyard editing and dormant sailing with the production schedules.
 internal static class WinchRefreshChecks
 {
     internal static void Run()
     {
-        var discovery = new WinchDiscoverySchedule();
-        var ledger = new WinchReservations();
+        CheckShipyard();
+        var updates = new WinchUpdateSchedule();
+        updates.Request();
+        var ledger = new WinchAllocator();
         var owner = new object();
         var pair = new WinchCandidate
         {
@@ -37,64 +38,37 @@ internal static class WinchRefreshChecks
             },
         };
         WinchCandidate current = null;
-        int searches = 0,
-            scans = 0;
-        const int frames = 600;
-        for (int frame = 0; frame < frames; frame++)
+        int passes = 0,
+            retries = 0;
+        for (int frame = 0; frame < 600; frame++)
         {
-            float now = frame / 60f;
-            if (discovery.Due(now: now))
-            {
-                scans += 2;
-                discovery.Discovered(now: now);
-            }
-            if (
-                !WinchPlacementPolicy.TryRetain(
-                    ledger: ledger,
-                    owner: owner,
-                    current: current,
-                    valid: true
-                )
-            )
-            {
-                searches++;
-                current = WinchPlacementPolicy
-                    .Resolve(ledger: ledger, owner: owner, current: current, native: new[] { pair })
-                    .Candidate;
-            }
+            if (!updates.Begin(now: frame / 60f))
+                continue;
+            passes++;
+            if (updates.Rediscover)
+                retries++;
+            current = ledger
+                .Allocate(owner: owner, current: current, candidates: new[] { pair })
+                .Candidate;
+            Check(current == pair, "Lost a valid pair during settlement.");
         }
         Check(
-            scans == 20 && searches == 1 && ledger.EntriesCreated == 2,
-            "Settled placement rediscovered, searched or recreated claims every frame."
+            !updates.Pending && passes == 4 && retries == 2 && ledger.EntriesCreated == 2,
+            "Startup must settle without recreating unchanged claims."
         );
         Console.WriteLine(
-            $"PASS (model, {frames} frames/60 Hz, one pair): hierarchy-scan requests {frames * 2}->{scans}, candidate builds {frames}->{searches}, reservation entries {frames * 2}->{ledger.EntriesCreated}. Not Unity frame-time measurements."
-        );
-        Check(!discovery.Due(now: 9.99f), "Periodic discovery ran too soon.");
-        discovery.Invalidate();
-        Check(discovery.Due(now: 9.99f), "Lifecycle change waits for periodic discovery.");
-        discovery.Discovered(now: 9.99f);
-        Check(discovery.Due(now: 11f), "Incomplete startup inventory cannot recover periodically.");
-        Check(
-            !WinchPlacementPolicy.TryRetain(
-                ledger: ledger,
-                owner: owner,
-                current: current,
-                valid: false
-            ),
-            "Reclaim, changed arrays/pose or lost support retained an invalid placement."
+            "PASS: four allocation passes in 600 simulated sailing frames, two delayed snapshots, no reservation churn."
         );
         pair.Vacant = false;
         Check(
-            WinchPlacementPolicy
-                .Resolve(ledger: ledger, owner: owner, current: current, native: new[] { pair })
-                .Candidate == null
+            ledger.Allocate(owner: owner, current: current, candidates: new[] { pair }).Candidate
+                == null
                 && ledger.Count == 0,
             "Native reclaim did not release the whole pair."
         );
         pair.Vacant = true;
-        current = WinchPlacementPolicy
-            .Resolve(ledger: ledger, owner: owner, current: null, native: new[] { pair })
+        current = ledger
+            .Allocate(owner: owner, current: null, candidates: new[] { pair })
             .Candidate;
         Check(current == pair && ledger.Count == 2, "Freed seats did not recover.");
         long allocations = ledger.EntriesCreated;
@@ -110,13 +84,42 @@ internal static class WinchRefreshChecks
         );
         ledger.Release(owner: owner);
         Check(
-            !WinchPlacementPolicy.TryRetain(
-                ledger: ledger,
-                owner: owner,
-                current: current,
-                valid: true
-            ),
+            !ledger.HoldsSeats(owner: owner, seats: pair.Seats),
             "Released owner retained unclaimed controls."
+        );
+    }
+
+    private static void CheckShipyard()
+    {
+        var updates = new WinchUpdateSchedule();
+        Check(!updates.Begin(now: 0f), "Entering the shipyard alone scheduled work.");
+        updates.Request();
+        int passes = 0;
+        for (int frame = 0; frame < 299; frame++)
+            if (updates.Begin(now: frame / 60f))
+                passes++;
+        Check(
+            passes == 4 && !updates.Pending,
+            "An idle shipyard kept polling after the edit settled."
+        );
+        updates.Request();
+        Check(updates.Begin(now: 4.99f), "Shipyard edit was delayed.");
+        updates.Request(); // LoadData restores the boat on discharge.
+        Check(updates.Begin(now: 5f), "Missing exit pass.");
+        Check(updates.Begin(now: 5.1f), "Missing deferred cleanup.");
+        Check(!updates.Begin(now: 6f), "Delayed retry ran early.");
+        Check(updates.Begin(now: 6.2f), "Missing delayed discovery.");
+        Check(
+            updates.Begin(now: 7.3f) && !updates.Pending,
+            "An exhausted boat must stop retrying even without a free seat."
+        );
+        Check(!updates.Begin(now: 500f), "Time alone woke a settled boat.");
+        updates.Request();
+        Check(updates.Begin(now: 501f), "Reconfiguration did not wake the boat.");
+        updates.Request();
+        Check(
+            updates.Begin(now: 501.1f) && updates.Begin(now: 501.2f),
+            "A second change during settlement did not restart the schedule."
         );
     }
 

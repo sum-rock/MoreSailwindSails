@@ -24,67 +24,61 @@ namespace MoreSailwindSails.Controls.Configuration.Boats
             ),
             sheetFallbacks: new[]
             {
-                new SheetFallbackDefinition(
+                new SheetFallbackPair(
                     name: "Forward",
-                    fallback: new SheetFallbackPair(
-                        // Sailwind 0.39.2: winch_angle_main_front_left; inspected 2026-10-21.
-                        // Boat-local +Z normal and rendered rear depth at native scale.
-                        templateMast: 2,
-                        templateRole: WinchRole.Left,
-                        templateIndex: 0,
-                        sourceNormal: new Vector3(0.000702636258f, 0.999894261f, 0.0145261595f),
-                        offset: 0.0536448024f,
-                        // F9 #11/#10 on trim.010; average |X|, Y/Z and reflected normals.
-                        port: new SheetFallbackSeat(
-                            contact: new Vector3(-3.0936275f, 4.0916825f, 2.5284865f),
-                            normal: new Vector3(0.000640f, 0.9999715f, 0.0075225f)
-                        ),
-                        starboard: new SheetFallbackSeat(
-                            contact: new Vector3(3.0936275f, 4.0916825f, 2.5284865f),
-                            normal: new Vector3(-0.000640f, 0.9999715f, 0.0075225f)
-                        )
+                    // Sailwind 0.39.2: winch_angle_main_front_left; inspected 2026-10-21.
+                    // Boat-local +Z normal and rendered rear depth at native scale.
+                    templateMast: 2,
+                    templateRole: WinchRole.Left,
+                    templateIndex: 0,
+                    sourceNormal: new Vector3(0.000702636258f, 0.999894261f, 0.0145261595f),
+                    offset: 0.0536448024f,
+                    // F9 #11/#10 on trim.010; average |X|, Y/Z and reflected normals.
+                    port: new SheetFallbackSeat(
+                        contact: new Vector3(-3.0936275f, 4.0916825f, 2.5284865f),
+                        normal: new Vector3(0.000640f, 0.9999715f, 0.0075225f)
+                    ),
+                    starboard: new SheetFallbackSeat(
+                        contact: new Vector3(3.0936275f, 4.0916825f, 2.5284865f),
+                        normal: new Vector3(-0.000640f, 0.9999715f, 0.0075225f)
                     )
                 ),
-                new SheetFallbackDefinition(
+                new SheetFallbackPair(
                     name: "Midships",
-                    fallback: new SheetFallbackPair(
-                        // Sailwind 0.39.2: winch_angle_main_front_left; inspected 2026-10-21.
-                        // Boat-local +Z normal and rendered rear depth at native scale.
-                        templateMast: 2,
-                        templateRole: WinchRole.Left,
-                        templateIndex: 0,
-                        sourceNormal: new Vector3(0.000702636258f, 0.999894261f, 0.0145261595f),
-                        offset: 0.0536448024f,
-                        // F9 #8/#9 on trim.010; average |X|, Y/Z and reflected normals.
-                        port: new SheetFallbackSeat(
-                            contact: new Vector3(-3.058428f, 4.1058915f, -4.209527f),
-                            normal: new Vector3(-0.0000015f, 1f, 0f)
-                        ),
-                        starboard: new SheetFallbackSeat(
-                            contact: new Vector3(3.058428f, 4.1058915f, -4.209527f),
-                            normal: new Vector3(0.0000015f, 1f, 0f)
-                        )
+                    // Sailwind 0.39.2: winch_angle_main_front_left; inspected 2026-10-21.
+                    // Boat-local +Z normal and rendered rear depth at native scale.
+                    templateMast: 2,
+                    templateRole: WinchRole.Left,
+                    templateIndex: 0,
+                    sourceNormal: new Vector3(0.000702636258f, 0.999894261f, 0.0145261595f),
+                    offset: 0.0536448024f,
+                    // F9 #8/#9 on trim.010; average |X|, Y/Z and reflected normals.
+                    port: new SheetFallbackSeat(
+                        contact: new Vector3(-3.058428f, 4.1058915f, -4.209527f),
+                        normal: new Vector3(-0.0000015f, 1f, 0f)
+                    ),
+                    starboard: new SheetFallbackSeat(
+                        contact: new Vector3(3.058428f, 4.1058915f, -4.209527f),
+                        normal: new Vector3(0.0000015f, 1f, 0f)
                     )
                 ),
-                new SheetFallbackDefinition(
+                new SheetFallbackPair(
                     name: "Aft",
-                    fallback: new SheetFallbackPair(
-                        // Sailwind 0.39.2: winch_angle_main_front_left; inspected 2026-10-21.
-                        // Boat-local +Z normal and rendered rear depth at native scale.
-                        templateMast: 2,
-                        templateRole: WinchRole.Left,
-                        templateIndex: 0,
-                        sourceNormal: new Vector3(0.000702636258f, 0.999894261f, 0.0145261595f),
-                        offset: 0.0536448024f,
-                        // F9 #7/#6 on trim.010; average |X|, Y/Z and reflected normals.
-                        port: new SheetFallbackSeat(
-                            contact: new Vector3(-2.234682f, 4.3084045f, -11.391940f),
-                            normal: new Vector3(0.0004435f, 0.999718f, 0.023744f)
-                        ),
-                        starboard: new SheetFallbackSeat(
-                            contact: new Vector3(2.234682f, 4.3084045f, -11.391940f),
-                            normal: new Vector3(-0.0004435f, 0.999718f, 0.023744f)
-                        )
+                    // Sailwind 0.39.2: winch_angle_main_front_left; inspected 2026-10-21.
+                    // Boat-local +Z normal and rendered rear depth at native scale.
+                    templateMast: 2,
+                    templateRole: WinchRole.Left,
+                    templateIndex: 0,
+                    sourceNormal: new Vector3(0.000702636258f, 0.999894261f, 0.0145261595f),
+                    offset: 0.0536448024f,
+                    // F9 #7/#6 on trim.010; average |X|, Y/Z and reflected normals.
+                    port: new SheetFallbackSeat(
+                        contact: new Vector3(-2.234682f, 4.3084045f, -11.391940f),
+                        normal: new Vector3(0.0004435f, 0.999718f, 0.023744f)
+                    ),
+                    starboard: new SheetFallbackSeat(
+                        contact: new Vector3(2.234682f, 4.3084045f, -11.391940f),
+                        normal: new Vector3(-0.0004435f, 0.999718f, 0.023744f)
                     )
                 ),
             },
@@ -94,108 +88,90 @@ namespace MoreSailwindSails.Controls.Configuration.Boats
                 // Sailwind_Data/level24 sha256=dc76290ed188bf4f017489428c2b610dbe0f98628debe9ce7e5253ff0d8e0974
                 // BepInEx/plugins/ShipyardExpansion/shipyard_expansion.assets sha256=6894f7ca439b489c82a1b2f3d0c0c7f5821b9d08342b736e3c525dde0e64dbab
                 // Jong mast 0; template level24:176344; clearance 0.01 m
-                new HalyardFallbackDefinition(
+                new HalyardFallbackSeat(
                     mast: 0,
-                    fallback: new HalyardFallbackSeat(
-                        contact: new Vector3(-0.213521644f, 2.89087176f, 14.1732492f),
-                        normal: new Vector3(-0.984760165f, -0.153269753f, 0.0821934864f),
-                        sourceNormal: new Vector3(0.67962414f, 0.00530793192f, -0.73354131f),
-                        offset: 0.0702482089f,
-                        templateIndex: 0
-                    )
+                    contact: new Vector3(-0.213521644f, 2.89087176f, 14.1732492f),
+                    normal: new Vector3(-0.984760165f, -0.153269753f, 0.0821934864f),
+                    sourceNormal: new Vector3(0.67962414f, 0.00530793192f, -0.73354131f),
+                    offset: 0.0702482089f,
+                    templateIndex: 0
                 ),
                 // Jong mast 1; native winch_reef_foremast; inspected 2026-10-21.
-                new HalyardFallbackDefinition(
+                new HalyardFallbackSeat(
                     mast: 1,
-                    fallback: new HalyardFallbackSeat(
-                        // F9 capture #2 on masts_structure (1)/mast_front, 2026-10-21.
-                        contact: new Vector3(0.121117f, 2.172214f, 13.585250f),
-                        normal: new Vector3(0.605546f, 0f, 0.795811f),
-                        sourceNormal: new Vector3(-0.73394835f, -0.0305364709f, -0.678518534f),
-                        offset: 0.0702482089f,
-                        templateIndex: 0
-                    )
+                    // F9 capture #2 on masts_structure (1)/mast_front, 2026-10-21.
+                    contact: new Vector3(0.121117f, 2.172214f, 13.585250f),
+                    normal: new Vector3(0.605546f, 0f, 0.795811f),
+                    sourceNormal: new Vector3(-0.73394835f, -0.0305364709f, -0.678518534f),
+                    offset: 0.0702482089f,
+                    templateIndex: 0
                 ),
                 // Jong mast 2; template level24:174955; clearance 0.01 m
-                new HalyardFallbackDefinition(
+                new HalyardFallbackSeat(
                     mast: 2,
-                    fallback: new HalyardFallbackSeat(
-                        contact: new Vector3(-0.286821008f, 5.50699997f, 3.15730405f),
-                        normal: new Vector3(-0.865889251f, 0.0177519415f, 0.499920666f),
-                        sourceNormal: new Vector3(-0.845419824f, -0.030536443f, 0.533228695f),
-                        offset: 0.0702482089f,
-                        templateIndex: 0
-                    )
+                    contact: new Vector3(-0.286821008f, 5.50699997f, 3.15730405f),
+                    normal: new Vector3(-0.865889251f, 0.0177519415f, 0.499920666f),
+                    sourceNormal: new Vector3(-0.845419824f, -0.030536443f, 0.533228695f),
+                    offset: 0.0702482089f,
+                    templateIndex: 0
                 ),
                 // Jong mast 3; native winch_reef_main_back (0); inspected 2026-10-21.
-                new HalyardFallbackDefinition(
+                new HalyardFallbackSeat(
                     mast: 3,
-                    fallback: new HalyardFallbackSeat(
-                        // F9 capture #3 on masts_structure (1)/mast_main_2, 2026-10-21.
-                        contact: new Vector3(0.008383f, 5.117126f, -5.717896f),
-                        normal: new Vector3(0.041924f, 0f, -0.999121f),
-                        sourceNormal: new Vector3(-0.819097757f, -0.0305363648f, -0.572840631f),
-                        offset: 0.0702482089f,
-                        templateIndex: 0
-                    )
+                    // F9 capture #3 on masts_structure (1)/mast_main_2, 2026-10-21.
+                    contact: new Vector3(0.008383f, 5.117126f, -5.717896f),
+                    normal: new Vector3(0.041924f, 0f, -0.999121f),
+                    sourceNormal: new Vector3(-0.819097757f, -0.0305363648f, -0.572840631f),
+                    offset: 0.0702482089f,
+                    templateIndex: 0
                 ),
                 // Jong mast 4; template level24:177466; retained mounting offset.
-                new HalyardFallbackDefinition(
+                new HalyardFallbackSeat(
                     mast: 4,
-                    fallback: new HalyardFallbackSeat(
-                        // F9 capture #1 on masts_structure (1)/mast_back, 2026-10-21.
-                        contact: new Vector3(-0.018015f, 5.238403f, -12.465200f),
-                        normal: new Vector3(-0.090074f, 0f, 0.995935f),
-                        sourceNormal: new Vector3(-0.794766068f, -0.0305364225f, 0.60614717f),
-                        offset: 0.0702482089f,
-                        templateIndex: 0
-                    )
+                    // F9 capture #1 on masts_structure (1)/mast_back, 2026-10-21.
+                    contact: new Vector3(-0.018015f, 5.238403f, -12.465200f),
+                    normal: new Vector3(-0.090074f, 0f, 0.995935f),
+                    sourceNormal: new Vector3(-0.794766068f, -0.0305364225f, 0.60614717f),
+                    offset: 0.0702482089f,
+                    templateIndex: 0
                 ),
                 // Jong mast 51; template CAB-027b2b1c061051d0fa7aa2e47cc92195:8794304552472918686; retained mounting offset.
-                new HalyardFallbackDefinition(
+                new HalyardFallbackSeat(
                     mast: 51,
-                    fallback: new HalyardFallbackSeat(
-                        // F9 capture #5 on SE_cols_jong/mast_main_1_f, 2026-10-21.
-                        contact: new Vector3(0.031286f, 5.592822f, 6.743933f),
-                        normal: new Vector3(0f, 0.017752f, -0.999843f),
-                        sourceNormal: new Vector3(-0.998769343f, -0.0305364393f, 0.0390807465f),
-                        offset: 0.0702482611f,
-                        templateIndex: 0
-                    )
+                    // F9 capture #5 on SE_cols_jong/mast_main_1_f, 2026-10-21.
+                    contact: new Vector3(0.031286f, 5.592822f, 6.743933f),
+                    normal: new Vector3(0f, 0.017752f, -0.999843f),
+                    sourceNormal: new Vector3(-0.998769343f, -0.0305364393f, 0.0390807465f),
+                    offset: 0.0702482611f,
+                    templateIndex: 0
                 ),
                 // Jong mast 52; template CAB-027b2b1c061051d0fa7aa2e47cc92195:-2298962423922665452; clearance 0.01 m
-                new HalyardFallbackDefinition(
+                new HalyardFallbackSeat(
                     mast: 52,
-                    fallback: new HalyardFallbackSeat(
-                        contact: new Vector3(-0.0350019932f, 4.83715534f, -1.15611422f),
-                        normal: new Vector3(0f, 0.017368583f, 0.999849141f),
-                        sourceNormal: new Vector3(-0.819097757f, -0.0305363555f, -0.572840691f),
-                        offset: 0.0702483058f,
-                        templateIndex: 0
-                    )
+                    contact: new Vector3(-0.0350019932f, 4.83715534f, -1.15611422f),
+                    normal: new Vector3(0f, 0.017368583f, 0.999849141f),
+                    sourceNormal: new Vector3(-0.819097757f, -0.0305363555f, -0.572840691f),
+                    offset: 0.0702483058f,
+                    templateIndex: 0
                 ),
                 // Jong mast 53; template CAB-027b2b1c061051d0fa7aa2e47cc92195:7205078712353674357; retained mounting offset.
-                new HalyardFallbackDefinition(
+                new HalyardFallbackSeat(
                     mast: 53,
-                    fallback: new HalyardFallbackSeat(
-                        // F9 capture #4 on SE_cols_jong/mast_back (1), 2026-10-21.
-                        contact: new Vector3(-0.178135f, 4.937424f, -8.785095f),
-                        normal: new Vector3(-0.642774f, 0.003925f, -0.766046f),
-                        sourceNormal: new Vector3(-0.794766068f, -0.0305364151f, 0.60614723f),
-                        offset: 0.0702484548f,
-                        templateIndex: 0
-                    )
+                    // F9 capture #4 on SE_cols_jong/mast_back (1), 2026-10-21.
+                    contact: new Vector3(-0.178135f, 4.937424f, -8.785095f),
+                    normal: new Vector3(-0.642774f, 0.003925f, -0.766046f),
+                    sourceNormal: new Vector3(-0.794766068f, -0.0305364151f, 0.60614723f),
+                    offset: 0.0702484548f,
+                    templateIndex: 0
                 ),
                 // Jong mast 67; template CAB-027b2b1c061051d0fa7aa2e47cc92195:-5487509792166868702; clearance 0.01 m
-                new HalyardFallbackDefinition(
+                new HalyardFallbackSeat(
                     mast: 67,
-                    fallback: new HalyardFallbackSeat(
-                        contact: new Vector3(-0.171125174f, 3.66879249f, 14.1272669f),
-                        normal: new Vector3(-0.642745614f, -0.190475538f, 0.742022336f),
-                        sourceNormal: new Vector3(-0.733948469f, 0.147944644f, -0.662896752f),
-                        offset: 0.0732482895f,
-                        templateIndex: 0
-                    )
+                    contact: new Vector3(-0.171125174f, 3.66879249f, 14.1272669f),
+                    normal: new Vector3(-0.642745614f, -0.190475538f, 0.742022336f),
+                    sourceNormal: new Vector3(-0.733948469f, 0.147944644f, -0.662896752f),
+                    offset: 0.0732482895f,
+                    templateIndex: 0
                 ),
             }
         );

@@ -144,8 +144,8 @@ namespace MoreSailwindSails.Controls.Patches
         }
     }
 
-    // Installed native callbacks invalidate discovery; the one-second sweep also
-    // catches delayed/inactive SE parts that have not run their Unity callbacks.
+    // Native changes wake the boat and invalidate its inventory. The bounded
+    // follow-up passes also catch delayed parts without their own callbacks.
     [HarmonyPatch]
     internal static class WinchInventoryInvalidationPatch
     {
@@ -170,6 +170,11 @@ namespace MoreSailwindSails.Controls.Patches
             );
             yield return typeof(SaveableBoatCustomization).GetMethod(
                 name: "Awake",
+                bindingAttr: flags
+            );
+            // DischargeShip restores the committed order via CancelOrder -> LoadData.
+            yield return typeof(SaveableBoatCustomization).GetMethod(
+                name: "LoadData",
                 bindingAttr: flags
             );
         }

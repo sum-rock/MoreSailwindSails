@@ -105,16 +105,15 @@ namespace MoreSailwindSails.Utils
             if (profile == null)
                 return;
             // Authored positions remain visible regardless of allocation or support availability.
-            foreach (var definition in profile.SheetFallbacks)
+            foreach (var pair in profile.SheetFallbacks)
             {
-                var pair = definition.Fallback;
                 if (pair?.Port != null && pair.Port.Valid)
                     AddFallbackBox(position: pair.Port.Position(offset: pair.Offset));
                 if (pair?.Starboard != null && pair.Starboard.Valid)
                     AddFallbackBox(position: pair.Starboard.Position(offset: pair.Offset));
             }
             foreach (var definition in profile.HalyardFallbacks)
-                AddFallbackBox(position: definition.Fallback.Position);
+                AddFallbackBox(position: definition.Position);
         }
 
         private void AddFallbackBox(Vector3 position) =>
@@ -214,9 +213,8 @@ namespace MoreSailwindSails.Utils
             var profile = inventory.Profile;
             if (profile == null)
                 return;
-            foreach (var definition in profile.SheetFallbacks)
+            foreach (var pair in profile.SheetFallbacks)
             {
-                var pair = definition.Fallback;
                 if (pair == null)
                     continue;
                 var source = Template(
@@ -232,15 +230,13 @@ namespace MoreSailwindSails.Utils
                 var source = Template(
                     mast: definition.Mast,
                     role: WinchRole.Reef,
-                    index: definition.Fallback.TemplateIndex
+                    index: definition.TemplateIndex
                 );
                 AddFallbackModel(
                     source: source,
-                    position: definition.Fallback.Position,
+                    position: definition.Position,
                     rotation: source
-                        ? definition.Fallback.Rotation(
-                            templateRotation: inventory.Rotation(c: source)
-                        )
+                        ? definition.Rotation(templateRotation: inventory.Rotation(c: source))
                         : Quaternion.identity
                 );
             }

@@ -1,4 +1,4 @@
-// Discovers registered native stays and tracks their controls, supports and occupancy.
+// Snapshots native masts and seats for allocation. Occupancy stays live as bindings change.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,17 +18,11 @@ namespace MoreSailwindSails.Controls.Discovery
         private readonly Dictionary<int, Quaternion> wheelFrames =
             new Dictionary<int, Quaternion>();
         private readonly HashSet<string> diagnostics = new HashSet<string>();
-        private readonly WinchDiscoverySchedule discovery = new WinchDiscoverySchedule();
         private readonly Dictionary<int, Mast> mastsById = new Dictionary<int, Mast>();
         private readonly Dictionary<int, GPButtonRopeWinch> controlsById =
             new Dictionary<int, GPButtonRopeWinch>();
         private readonly Dictionary<int, WinchSeat> seatsById = new Dictionary<int, WinchSeat>();
-        private readonly Dictionary<Mast, GPButtonRopeWinch[][]> arrays =
-            new Dictionary<Mast, GPButtonRopeWinch[][]>();
         private BoatPartOption[] options = Array.Empty<BoatPartOption>();
-        private int liveFrame = -1;
-        internal long HierarchyScans { get; private set; }
-        internal long CandidateBuilds { get; private set; }
         internal Mast[] Masts { get; private set; } = Array.Empty<Mast>();
         internal GPButtonRopeWinch[] Controls { get; private set; } =
             Array.Empty<GPButtonRopeWinch>();
@@ -40,21 +34,12 @@ namespace MoreSailwindSails.Controls.Discovery
             this.owned = owned;
         }
 
-        internal void Invalidate() => discovery.Invalidate();
-
-        // The coordinator calls this only while it owns controls. Bootstrap calls
-        // it explicitly because native binding needs arrays before the first tick.
-        internal void Prepare()
+        // Rediscovery can change bindings without changing any seat or alias.
+        private void RefreshSeats()
         {
-            if (ArraysChanged() || Controls.Any(c => !c))
-                discovery.Invalidate();
-            if (discovery.Due(now: Time.unscaledTime))
-                Refresh();
-            if (liveFrame == Time.frameCount)
-                return;
-            liveFrame = Time.frameCount;
             if (
-                Controls.Any(c =>
+                seatsById.Count != Controls.Length
+                || Controls.Any(c =>
                     !c
                     || !seatsById.TryGetValue(c.GetInstanceID(), out var seat)
                     || !seat.MatchesPose(position: Position(c), rotation: Rotation(c))
@@ -65,7 +50,6 @@ namespace MoreSailwindSails.Controls.Discovery
 
         internal void Refresh()
         {
-            HierarchyScans += 2;
             Masts = Boat.GetComponentsInChildren<Mast>(true)
                 .Where(m => m && !WinchControls.HasMountConsumer(Boat, m.gameObject))
                 .ToArray();
@@ -92,38 +76,12 @@ namespace MoreSailwindSails.Controls.Discovery
             controlsById.Clear();
             foreach (var control in Controls)
                 controlsById[control.GetInstanceID()] = control;
-            arrays.Clear();
-            foreach (var mast in Masts)
-                arrays[mast] = new[]
-                {
-                    Copy(mast.reefWinch),
-                    Copy(mast.leftAngleWinch),
-                    Copy(mast.rightAngleWinch),
-                    Copy(mast.midAngleWinch),
-                };
             foreach (
                 int id in wheelFrames.Keys.Where(id => !controlsById.ContainsKey(id)).ToArray()
             )
                 wheelFrames.Remove(id);
-            RebuildSeats();
-            liveFrame = Time.frameCount;
-            discovery.Discovered(now: Time.unscaledTime);
+            RefreshSeats();
         }
-
-        private static GPButtonRopeWinch[] Copy(GPButtonRopeWinch[] controls) =>
-            controls?.ToArray() ?? Array.Empty<GPButtonRopeWinch>();
-
-        private static bool SameArray(GPButtonRopeWinch[] live, GPButtonRopeWinch[] snapshot) =>
-            live == null ? snapshot.Length == 0 : live.SequenceEqual(snapshot);
-
-        private bool ArraysChanged() =>
-            arrays.Any(entry =>
-                !entry.Key
-                || !SameArray(entry.Key.reefWinch, entry.Value[0])
-                || !SameArray(entry.Key.leftAngleWinch, entry.Value[1])
-                || !SameArray(entry.Key.rightAngleWinch, entry.Value[2])
-                || !SameArray(entry.Key.midAngleWinch, entry.Value[3])
-            );
 
         private void RebuildSeats()
         {
@@ -177,20 +135,6 @@ namespace MoreSailwindSails.Controls.Discovery
                 yield return source;
         }
 
-        internal bool IsControlSource(
-            Mast source,
-            Mast forward,
-            Mast requested,
-            NativeControlSourcePolicy policy,
-            Mast fittedMast
-        ) =>
-            policy == NativeControlSourcePolicy.FittedMast
-                ? source
-                    && source == fittedMast
-                    && ActiveSupport(mast: source)
-                    && Array.IndexOf(array: Masts, value: source) >= 0
-                : IsStaySource(source: source, forward: forward, requested: requested);
-
         internal IEnumerable<Mast> StaySources(Mast forward, Mast requested)
         {
             if (!forward || !requested || forward == requested)
@@ -212,24 +156,6 @@ namespace MoreSailwindSails.Controls.Discovery
             }
         }
 
-        // Retention checks only the selected donor against the current inventory.
-        internal bool IsStaySource(Mast source, Mast forward, Mast requested)
-        {
-            if (!source || !forward || !requested || forward == requested)
-                return false;
-            var option = source.GetComponent<BoatPartOption>();
-            return option
-                && Array.IndexOf(array: options, value: option) >= 0
-                && option.GetComponent<Mast>() == source
-                && EligibleStaySource(
-                    option: option,
-                    source: source,
-                    forward: forward,
-                    requested: requested
-                );
-        }
-
-        // Discovery and retention must apply identical live donor rules.
         private bool EligibleStaySource(
             BoatPartOption option,
             Mast source,
@@ -346,32 +272,12 @@ namespace MoreSailwindSails.Controls.Discovery
             return true;
         }
 
-        internal bool Current(WinchPlacementCandidate candidate)
-        {
-            for (int i = 0; i < candidate.Templates.Length; i++)
-            {
-                var template = candidate.Templates[i];
-                if (!TemplateUsable(template) || !Mounted(template))
-                    return false;
-                var seat = Seat(template);
-                if (
-                    seat == null
-                    || !seat.SamePose(candidate.Seats[i])
-                    || !seat.Aliases.SequenceEqual(candidate.Seats[i].Aliases)
-                    || !Available(seat)
-                )
-                    return false;
-            }
-            return true;
-        }
-
         internal WinchPlacementCandidate Candidate(
             string id,
             string context,
             params GPButtonRopeWinch[] templates
         )
         {
-            CandidateBuilds++;
             if (templates.Any(t => !TemplateUsable(t) || Seat(t) == null))
                 return null;
             var seats = templates.Select(Seat).ToArray();

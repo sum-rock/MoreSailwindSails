@@ -152,12 +152,6 @@ internal static class SailControlInterfaceChecks
                 && !deck.Any(i => i.Operand is FieldInfo f && f.Name == "reefControl"),
             "Deck geometry must retain its original native datum."
         );
-        var native = Find("Controls.Discovery.NativeWinchInventory");
-        Check(
-            CalledMethods(native.GetMethod("IsControlSource", flags))
-                .Any(m => m.Name == "IsStaySource"),
-            "Matching-stay eligibility must remain available alongside fitted-mast selection."
-        );
         Console.WriteLine(
             "PASS (structural): shared control consumers, family isolation, identity-scoped native handoff, physical mast preservation, lifecycle and cached Flying Sail span."
         );

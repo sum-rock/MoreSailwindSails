@@ -49,7 +49,7 @@ internal static class HalyardProfileChecks
                         row[1] == boats[i]
                         && row[3] == group.Mast.ToString()
                         && row[4] == "reefWinch"
-                        && row[5] == group.Fallback.TemplateIndex.ToString()
+                        && row[5] == group.TemplateIndex.ToString()
                         && row[6] != "null"
                     )
                 )

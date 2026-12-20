@@ -32,17 +32,12 @@ internal static class ProfileChecks
             foreach (var group in boat.HalyardFallbacks)
             {
                 CheckCopies(group);
-                if (group.Fallback != null)
-                    CheckCopies(group.Fallback);
             }
             foreach (var category in boat.SheetFallbacks)
             {
                 CheckCopies(category);
-                if (category.Fallback != null)
-                {
-                    CheckCopies(category.Fallback.Port);
-                    CheckCopies(category.Fallback.Starboard);
-                }
+                CheckCopies(category.Port);
+                CheckCopies(category.Starboard);
             }
         }
         CheckCatalog();
@@ -210,20 +205,26 @@ internal static class ProfileChecks
                 sheetFallbacks: new[] { sample, sample }
             )
         );
-        BoatControlDefinition HalyardProfile(params HalyardFallbackDefinition[] groups) =>
+        BoatControlDefinition HalyardProfile(params HalyardFallbackSeat[] groups) =>
             new BoatControlDefinition(
                 ancestry: CogControls.Definition.Ancestry,
                 halyardFallbacks: groups
             );
-        var seat = GlorianaControls.Definition.HalyardFallbacks[0].Fallback;
-        var halyard = new HalyardFallbackDefinition(mast: 57, fallback: seat);
-        Reject<ArgumentException>(() => HalyardProfile(halyard, halyard));
-        Reject<ArgumentException>(() =>
-            HalyardProfile(new HalyardFallbackDefinition(mast: 127, fallback: seat))
-        );
-        Reject<ArgumentException>(() => new HalyardFallbackDefinition(mast: 57, fallback: null));
-        Reject<ArgumentException>(() => new HalyardFallbackDefinition(mast: -1, fallback: seat));
-        Reject<ArgumentException>(() => new HalyardFallbackDefinition(mast: 128, fallback: seat));
+        var seat = GlorianaControls.Definition.HalyardFallbacks[0];
+        HalyardFallbackSeat At(int mast) =>
+            new HalyardFallbackSeat(
+                mast: mast,
+                contact: seat.Contact,
+                normal: seat.Normal,
+                sourceNormal: seat.SourceNormal,
+                offset: seat.Offset,
+                templateIndex: seat.TemplateIndex
+            );
+        Reject<ArgumentException>(() => HalyardProfile(At(57), At(57)));
+        Reject<ArgumentException>(() => HalyardProfile(At(127)));
+        Reject<ArgumentException>(() => HalyardProfile((HalyardFallbackSeat)null));
+        Reject<ArgumentException>(() => HalyardProfile(At(-1)));
+        Reject<ArgumentException>(() => HalyardProfile(At(128)));
         Console.WriteLine(
             "PASS: immutable boat profiles and halyard groups, ordered mast ancestry, missing entries, duplicate groups/categories and invalid-fallback/cyclic-parent rejection."
         );

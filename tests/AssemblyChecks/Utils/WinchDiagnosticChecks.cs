@@ -62,7 +62,7 @@ internal static class WinchDiagnosticChecks
                     "Diagnostic mutates a native rendering/physics source: " + method.Name
                 );
                 Check(
-                    owner != "MoreSailwindSails.Controls.Placement.WinchReservations",
+                    owner != "MoreSailwindSails.Controls.Placement.WinchAllocator",
                     "Diagnostic participates in placement reservations: " + method.Name
                 );
             }

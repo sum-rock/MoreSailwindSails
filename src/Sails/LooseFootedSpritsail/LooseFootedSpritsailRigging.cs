@@ -57,7 +57,11 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             );
         }
 
-        private void OnEnable() => retryAfter = reefRetryAfter = 0;
+        private void OnEnable()
+        {
+            retryAfter = reefRetryAfter = 0;
+            WinchControls.RequestUpdate(boat: boat);
+        }
 
         internal void Refresh()
         {
@@ -110,8 +114,11 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             if (Time.unscaledTime >= reefRetryAfter)
             {
                 reefRetryAfter = Time.unscaledTime + 1;
+                var previous = reefGuide;
                 reefGuide = FindGuide();
-                if (reefGuide)
+                if (!ReferenceEquals(previous, reefGuide))
+                    WinchControls.RequestUpdate(boat: boat);
+                if (reefGuide && (reefWinch == null || !reefWinch.Winch))
                 {
                     try
                     {
@@ -284,7 +291,11 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
         // Keep controllers in place during hierarchy activation changes. The allocator
         // releases inactive requests on its next update, when reparenting is safe.
-        private void OnDisable() => HideControls();
+        private void OnDisable()
+        {
+            HideControls();
+            WinchControls.RequestUpdate(boat: boat);
+        }
 
         private void OnDestroy()
         {

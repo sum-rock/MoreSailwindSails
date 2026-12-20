@@ -6,6 +6,8 @@ namespace MoreSailwindSails.Controls.Configuration
     // Defines one measured reef-control seat on the group's requested physical mast.
     internal sealed class HalyardFallbackSeat
     {
+        internal readonly int Mast;
+        internal string FallbackId { get; }
         internal readonly Vector3 Contact,
             Normal,
             SourceNormal;
@@ -13,6 +15,7 @@ namespace MoreSailwindSails.Controls.Configuration
         internal readonly int TemplateIndex;
 
         internal HalyardFallbackSeat(
+            int mast,
             Vector3 contact,
             Vector3 normal,
             Vector3 sourceNormal,
@@ -20,6 +23,8 @@ namespace MoreSailwindSails.Controls.Configuration
             int templateIndex
         )
         {
+            Mast = mast;
+            FallbackId = "halyard-fallback/" + mast;
             Contact = contact;
             Normal = normal;
             SourceNormal = sourceNormal;
@@ -28,7 +33,9 @@ namespace MoreSailwindSails.Controls.Configuration
         }
 
         internal bool Valid =>
-            Finite(Contact)
+            Mast >= 0
+            && Mast < 128
+            && Finite(Contact)
             && Finite(Normal)
             && Finite(SourceNormal)
             && Normal.sqrMagnitude > 0.000001f

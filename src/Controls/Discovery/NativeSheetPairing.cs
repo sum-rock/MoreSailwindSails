@@ -8,11 +8,11 @@ namespace MoreSailwindSails.Controls.Discovery
     {
         // Only matching array indices are pairs.
         // A missing side never borrows the next usable control from that side.
-        internal static IEnumerable<int[]> Indices<T>(
+        internal static IEnumerable<int> Indices<T>(
             T[] port,
             T[] starboard,
             Func<T, bool> usable,
-            Action<string> invalid
+            Action<int> invalid
         )
             where T : class
         {
@@ -20,7 +20,6 @@ namespace MoreSailwindSails.Controls.Discovery
             starboard = starboard ?? Array.Empty<T>();
             for (int i = 0; i < Math.Max(port.Length, starboard.Length); i++)
             {
-                var pair = new[] { i, i };
                 if (
                     i >= port.Length
                     || i >= starboard.Length
@@ -28,10 +27,10 @@ namespace MoreSailwindSails.Controls.Discovery
                     || !usable(starboard[i])
                 )
                 {
-                    invalid(string.Join(",", pair));
+                    invalid(i);
                     continue;
                 }
-                yield return pair;
+                yield return i;
             }
         }
     }
