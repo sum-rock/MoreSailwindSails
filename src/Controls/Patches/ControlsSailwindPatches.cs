@@ -144,15 +144,6 @@ namespace MoreSailwindSails.Controls.Patches
         }
     }
 
-    // Only the admitted boat needs continuous placement previews.
-    [HarmonyPatch(typeof(Shipyard), "AdmitShip")]
-    internal static class WinchShipyardPatch
-    {
-        [HarmonyPostfix]
-        private static void Postfix(GameObject ship) =>
-            WinchControls.RequestUpdate(boat: ship.GetComponent<BoatRefs>());
-    }
-
     // Native changes wake the boat and invalidate its inventory. The bounded
     // follow-up passes also catch delayed parts without their own callbacks.
     [HarmonyPatch]

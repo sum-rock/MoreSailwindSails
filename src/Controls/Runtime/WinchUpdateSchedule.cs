@@ -1,4 +1,4 @@
-// Bounds post-change work while keeping shipyard previews live.
+// Bounds post-change work for every boat.
 namespace MoreSailwindSails.Controls.Runtime
 {
     internal sealed class WinchUpdateSchedule
@@ -17,10 +17,8 @@ namespace MoreSailwindSails.Controls.Runtime
             retries = 2;
         }
 
-        internal bool Begin(float now, bool editing)
+        internal bool Begin(float now)
         {
-            // Edits request immediate passes through the same hooks as loading.
-            // Only check for silent changes once per second while the yard is idle.
             Rediscover = frames == 0;
             if (frames > 0)
                 frames--;
@@ -28,8 +26,7 @@ namespace MoreSailwindSails.Controls.Runtime
             {
                 if (retries == 0 || now < retryAfter)
                     return false;
-                if (!editing)
-                    retries--;
+                retries--;
             }
             // Give delayed parts two discovery passes, even if no seat is available.
             retryAfter = now + 1f;

@@ -205,9 +205,7 @@ namespace MoreSailwindSails.Controls
                 enabled = false;
                 return;
             }
-            var yard = GameState.currentShipyard;
-            bool editing = yard && yard.GetCurrentBoat() == boat.gameObject;
-            if (!updates.Begin(now: Time.unscaledTime, editing: editing))
+            if (!updates.Begin(now: Time.unscaledTime))
                 return;
             if (updates.Rediscover)
                 inventoryDirty = true;

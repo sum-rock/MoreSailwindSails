@@ -97,7 +97,6 @@ internal static class WinchChecks
         var cleanupCalls = CalledMethods(tick).ToArray();
         CheckOrderedCalls(
             tick,
-            "GetCurrentBoat",
             "Begin",
             "CleanUp",
             "PrepareInventory",
@@ -125,8 +124,6 @@ internal static class WinchChecks
                 CalledMethods(manager.GetMethod(method, all)).Any(m => m.Name == "Wake"),
                 method + " must wake the boat's allocator."
             );
-        var entry = assembly.GetType("MoreSailwindSails.Controls.Patches.WinchShipyardPatch", true);
-        CheckOrderedCalls(entry.GetMethod("Postfix", all), "GetComponent", "RequestUpdate");
         var fitted = assembly.GetType("MoreSailwindSails.Controls.FittedStayControls", true);
         Check(
             CalledMethods(fitted.GetMethod("TryGetControlRequest", all))
@@ -142,6 +139,15 @@ internal static class WinchChecks
         var targets =
             (IEnumerable<MethodBase>)
                 invalidation.GetMethod("TargetMethods", all).Invoke(null, null);
+        Check(
+            targets.Any(m =>
+                m.DeclaringType.Name == "Mast" && m.Name == "UpdateControllerAttachments"
+            )
+                && targets.Any(m =>
+                    m.DeclaringType.Name == "BoatCustomParts" && m.Name == "RefreshPartsWithOrder"
+                ),
+            "Sail and part edits must wake the allocator without shipyard polling."
+        );
         Check(
             targets.Any(m =>
                 m.DeclaringType.Name == "SaveableBoatCustomization" && m.Name == "LoadData"

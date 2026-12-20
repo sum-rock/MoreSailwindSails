@@ -42,7 +42,7 @@ internal static class WinchRefreshChecks
             retries = 0;
         for (int frame = 0; frame < 600; frame++)
         {
-            if (!updates.Begin(now: frame / 60f, editing: false))
+            if (!updates.Begin(now: frame / 60f))
                 continue;
             passes++;
             if (updates.Rediscover)
@@ -93,33 +93,33 @@ internal static class WinchRefreshChecks
     private static void CheckShipyard()
     {
         var updates = new WinchUpdateSchedule();
+        Check(!updates.Begin(now: 0f), "Entering the shipyard alone scheduled work.");
         updates.Request();
         int passes = 0;
-        for (int frame = 0; frame < 300; frame++)
-        {
-            if (updates.Begin(now: frame / 60f, editing: true))
+        for (int frame = 0; frame < 299; frame++)
+            if (updates.Begin(now: frame / 60f))
                 passes++;
-            Check(updates.Pending, "Shipyard went dormant.");
-        }
-        Check(passes == 6, "Idle previews need only the initial frames and one sweep per second.");
-        updates.Request();
-        Check(updates.Begin(now: 4.99f, editing: true), "Shipyard edit was delayed.");
-        updates.Request(); // LoadData restores the boat on discharge.
-        Check(updates.Begin(now: 5f, editing: false), "Missing exit pass.");
-        Check(updates.Begin(now: 5.1f, editing: false), "Missing deferred cleanup.");
-        Check(!updates.Begin(now: 6f, editing: false), "Delayed retry ran early.");
-        Check(updates.Begin(now: 6.2f, editing: false), "Missing delayed discovery.");
         Check(
-            updates.Begin(now: 7.3f, editing: false) && !updates.Pending,
+            passes == 4 && !updates.Pending,
+            "An idle shipyard kept polling after the edit settled."
+        );
+        updates.Request();
+        Check(updates.Begin(now: 4.99f), "Shipyard edit was delayed.");
+        updates.Request(); // LoadData restores the boat on discharge.
+        Check(updates.Begin(now: 5f), "Missing exit pass.");
+        Check(updates.Begin(now: 5.1f), "Missing deferred cleanup.");
+        Check(!updates.Begin(now: 6f), "Delayed retry ran early.");
+        Check(updates.Begin(now: 6.2f), "Missing delayed discovery.");
+        Check(
+            updates.Begin(now: 7.3f) && !updates.Pending,
             "An exhausted boat must stop retrying even without a free seat."
         );
-        Check(!updates.Begin(now: 500f, editing: false), "Time alone woke a settled boat.");
+        Check(!updates.Begin(now: 500f), "Time alone woke a settled boat.");
         updates.Request();
-        Check(updates.Begin(now: 501f, editing: false), "Reconfiguration did not wake the boat.");
+        Check(updates.Begin(now: 501f), "Reconfiguration did not wake the boat.");
         updates.Request();
         Check(
-            updates.Begin(now: 501.1f, editing: false)
-                && updates.Begin(now: 501.2f, editing: false),
+            updates.Begin(now: 501.1f) && updates.Begin(now: 501.2f),
             "A second change during settlement did not restart the schedule."
         );
     }
