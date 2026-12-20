@@ -7,6 +7,8 @@ namespace MoreSailwindSails.Controls.Configuration
     // Keeps donor selection and mounting measurements together for both sheet controls.
     internal sealed class SheetFallbackPair
     {
+        internal readonly string Name;
+        internal string FallbackName { get; }
         internal readonly SheetFallbackSeat Port,
             Starboard;
         internal readonly int TemplateMast,
@@ -16,6 +18,7 @@ namespace MoreSailwindSails.Controls.Configuration
         internal readonly float Offset;
 
         internal SheetFallbackPair(
+            string name,
             int templateMast,
             WinchRole templateRole,
             int templateIndex,
@@ -43,6 +46,8 @@ namespace MoreSailwindSails.Controls.Configuration
                 throw new ArgumentException(
                     "Invalid sheet fallback donor or mounting measurements."
                 );
+            Name = name;
+            FallbackName = name + "Fallback";
             TemplateMast = templateMast;
             TemplateRole = templateRole;
             TemplateIndex = templateIndex;

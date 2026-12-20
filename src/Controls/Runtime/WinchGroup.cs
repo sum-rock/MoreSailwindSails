@@ -11,9 +11,9 @@ namespace MoreSailwindSails.Controls.Runtime
     {
         private readonly WinchControls manager;
         private readonly BoatRefs boat;
-        private readonly WinchReservations reservations;
-        private readonly SheetingWinchPlacementResolver sheets;
-        private readonly HalyardWinchPlacementResolver halyards;
+        private readonly WinchAllocator allocator;
+        private readonly SheetResolver sheets;
+        private readonly HalyardResolver halyards;
         internal readonly GameObject Owner;
         internal Mast Forward,
             ForwardBase,
@@ -111,15 +111,15 @@ namespace MoreSailwindSails.Controls.Runtime
         internal WinchGroup(
             WinchControls manager,
             BoatRefs boat,
-            WinchReservations reservations,
-            SheetingWinchPlacementResolver sheets,
-            HalyardWinchPlacementResolver halyards,
+            WinchAllocator allocator,
+            SheetResolver sheets,
+            HalyardResolver halyards,
             GameObject owner
         )
         {
             this.manager = manager;
             this.boat = boat;
-            this.reservations = reservations;
+            this.allocator = allocator;
             this.sheets = sheets;
             this.halyards = halyards;
             Owner = owner;
@@ -171,7 +171,7 @@ namespace MoreSailwindSails.Controls.Runtime
             if (state.Released)
                 return;
             state.Released = true;
-            reservations.Release(owner: state);
+            allocator.Release(owner: state);
             state.Current = null;
             foreach (var fitting in state.Fittings)
                 fitting?.Suspend(preserveControllers: preserveControllers);
@@ -191,27 +191,33 @@ namespace MoreSailwindSails.Controls.Runtime
             try
             {
                 state.Released = false;
-                var result = pair
+                bool supportsActive;
+                var candidates = pair
                     ? sheets.Resolve(
-                        owner: state,
                         forward: ForwardBase,
                         requested: HalyardMast,
-                        current: state.Current,
                         aftBoundaryZ: SheetBoundary(),
+                        supportsActive: out supportsActive,
                         sourcePolicy: request.SourcePolicy,
                         fittedMast: request.SourceMast
                     )
                     : halyards.Resolve(
-                        owner: state,
                         forward: ForwardBase,
                         requested: HalyardMast,
-                        current: state.Current,
+                        supportsActive: out supportsActive,
                         sourcePolicy: request.SourcePolicy,
                         fittedMast: request.SourceMast
                     );
+                var result = allocator.Allocate(
+                    owner: state,
+                    current: state.Current,
+                    candidates: candidates
+                );
                 var selected = result.Candidate as WinchPlacementCandidate;
                 if (selected == null)
                 {
+                    if (!supportsActive)
+                        result.MissingSupports++;
                     Release(state: state);
                     if (!state.Failed)
                         Plugin.Log.LogWarning(

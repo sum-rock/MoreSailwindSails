@@ -2,7 +2,6 @@
 using System;
 using MoreSailwindSails.Controls.Placement;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace MoreSailwindSails.Controls.Runtime
 {
@@ -36,50 +35,8 @@ namespace MoreSailwindSails.Controls.Runtime
             clone = Prepare(source: source);
         }
 
-        internal WinchClone Prepare(GPButtonRopeWinch source)
-        {
-            var root = new GameObject(label + " mount");
-            root.SetActive(false);
-            root.transform.SetParent(parent: parent, worldPositionStays: false);
-            var prepared = new WinchClone { Source = source, Mount = root.transform };
-            try
-            {
-                var obj = Object.Instantiate(
-                    original: source.gameObject,
-                    parent: prepared.Mount,
-                    worldPositionStays: false
-                );
-                obj.name = label;
-                prepared.Winch = obj.GetComponent<GPButtonRopeWinch>();
-                prepared.Winch.rope = null;
-                obj.AddComponent<OwnedWinchMarker>();
-                WinchVisuals.ResetClonedOutline(winch: prepared.Winch);
-                obj.transform.localPosition = Vector3.zero;
-                obj.transform.localRotation = Quaternion.identity;
-                if (
-                    prepared.Winch.rotHandle
-                    && !prepared.Winch.rotHandle.transform.IsChildOf(obj.transform)
-                )
-                {
-                    prepared.Winch.rotHandle = Object.Instantiate(
-                        original: prepared.Winch.rotHandle,
-                        parent: obj.transform,
-                        worldPositionStays: false
-                    );
-                    prepared.Winch.rotHandle.transform.localPosition = Vector3.zero;
-                }
-                if (prepared.Winch.rotHandle)
-                    prepared.Winch.rotHandle.rotatable = obj.transform;
-                obj.SetActive(true);
-                return prepared;
-            }
-            catch
-            {
-                // No controller has been attached to this uncommitted clone.
-                Object.Destroy(root);
-                throw;
-            }
-        }
+        internal WinchClone Prepare(GPButtonRopeWinch source) =>
+            WinchClone.Create(source: source, parent: parent, label: label);
 
         internal void Adopt(WinchClone replacement)
         {

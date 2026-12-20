@@ -12,14 +12,14 @@ namespace MoreSailwindSails.Controls
     // Owns boat-local winch allocation, live replacement and final control cleanup.
     internal sealed class WinchControls : MonoBehaviour
     {
-        private readonly WinchReservations reservations = new WinchReservations();
+        private readonly WinchAllocator allocator = new WinchAllocator();
         private readonly WinchUpdateSchedule updates = new WinchUpdateSchedule();
         private readonly List<WinchGroup> groups = new List<WinchGroup>();
         private bool inventoryDirty = true;
         private BoatRefs boat;
         private NativeWinchInventory native;
-        private SheetingWinchPlacementResolver sheets;
-        private HalyardWinchPlacementResolver halyards;
+        private SheetResolver sheets;
+        private HalyardResolver halyards;
 
         private static WinchControls For(BoatRefs boat)
         {
@@ -32,15 +32,11 @@ namespace MoreSailwindSails.Controls
                     boat: boat,
                     owned: c => c.GetComponent<OwnedWinchMarker>()
                 );
-                manager.sheets = new SheetingWinchPlacementResolver(
+                manager.sheets = new SheetResolver(
                     native: manager.native,
-                    ledger: manager.reservations,
                     forceSheetFallbacks: Plugin.ForceSheetFallbacks
                 );
-                manager.halyards = new HalyardWinchPlacementResolver(
-                    native: manager.native,
-                    ledger: manager.reservations
-                );
+                manager.halyards = new HalyardResolver(native: manager.native);
             }
             return manager;
         }
@@ -53,7 +49,7 @@ namespace MoreSailwindSails.Controls
                     group = new WinchGroup(
                         manager: this,
                         boat: boat,
-                        reservations: reservations,
+                        allocator: allocator,
                         sheets: sheets,
                         halyards: halyards,
                         owner: owner

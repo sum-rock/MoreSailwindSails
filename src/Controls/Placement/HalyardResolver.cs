@@ -1,4 +1,4 @@
-// Allocates halyards from consumer-selected native sources and its requested mast fallback.
+// Lists halyard candidates from consumer-selected native sources and its requested mast fallback.
 using System.Collections.Generic;
 using System.Linq;
 using MoreSailwindSails.Controls.Configuration;
@@ -7,32 +7,27 @@ using MoreSailwindSails.Controls.Discovery;
 namespace MoreSailwindSails.Controls.Placement
 {
     // Uses the same source policy for selection and retention, with an independent fallback mast.
-    internal sealed class HalyardWinchPlacementResolver
+    internal sealed class HalyardResolver
     {
         private readonly NativeWinchInventory native;
-        private readonly WinchReservations ledger;
 
-        internal HalyardWinchPlacementResolver(
-            NativeWinchInventory native,
-            WinchReservations ledger
-        )
+        internal HalyardResolver(NativeWinchInventory native)
         {
             this.native = native;
-            this.ledger = ledger;
         }
 
-        internal WinchResolution Resolve(
-            object owner,
+        internal IReadOnlyList<WinchPlacementCandidate> Resolve(
             Mast forward,
             Mast requested,
-            WinchCandidate current,
+            out bool supportsActive,
             NativeControlSourcePolicy sourcePolicy = NativeControlSourcePolicy.MatchingStays,
             Mast fittedMast = null
         )
         {
             var candidates = new List<WinchPlacementCandidate>();
             // Donor stays may be unfitted; Candidate checks the actual mounting support.
-            if (native.ActiveSupport(mast: requested))
+            supportsActive = native.ActiveSupport(mast: requested);
+            if (supportsActive)
                 foreach (
                     var source in native.ControlSources(
                         forward: forward,
@@ -58,19 +53,13 @@ namespace MoreSailwindSails.Controls.Placement
                             candidates.Add(candidate);
                     }
                 }
-            var result = WinchPlacementPolicy.Resolve(
-                ledger: ledger,
-                owner: owner,
-                current: current,
-                native: candidates.ToArray(),
-                fallback: Fallback(requested: requested)
-            );
-            if (!native.ActiveSupport(mast: requested))
-                result.MissingSupports++;
-            return result;
+            var fallback = Fallback(requested: requested);
+            if (fallback != null)
+                candidates.Add(fallback);
+            return candidates;
         }
 
-        private HalyardFallbackDefinition Definition(Mast requested) =>
+        private HalyardFallbackSeat Definition(Mast requested) =>
             requested
                 ? native.Profile?.HalyardFallbacks.FirstOrDefault(g =>
                     g.Mast == requested.orderIndex
@@ -95,23 +84,21 @@ namespace MoreSailwindSails.Controls.Placement
         private WinchPlacementCandidate Fallback(Mast requested)
         {
             var definition = Definition(requested: requested);
-            var template = Template(requested: requested, definition: definition?.Fallback);
+            var template = Template(requested: requested, definition: definition);
             if (!template)
                 return null;
             string id = definition.FallbackId;
             var seat = new WinchSeat(
                 identity: id,
                 aliases: null,
-                position: definition.Fallback.Position,
-                rotation: definition.Fallback.Rotation(
-                    templateRotation: native.Rotation(c: template)
-                )
+                position: definition.Position,
+                rotation: definition.Rotation(templateRotation: native.Rotation(c: template))
             );
             return new WinchPlacementCandidate
             {
                 Id = id,
                 Context =
-                    $"requestedMast={requested.orderIndex}, templateRig={requested.orderIndex}, index={definition.Fallback.TemplateIndex}",
+                    $"requestedMast={requested.orderIndex}, templateRig={requested.orderIndex}, index={definition.TemplateIndex}",
                 Fallback = true,
                 Templates = new[] { template },
                 Seats = new[] { seat },

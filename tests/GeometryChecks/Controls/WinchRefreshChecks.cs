@@ -14,7 +14,7 @@ internal static class WinchRefreshChecks
         CheckShipyard();
         var updates = new WinchUpdateSchedule();
         updates.Request();
-        var ledger = new WinchReservations();
+        var ledger = new WinchAllocator();
         var owner = new object();
         var pair = new WinchCandidate
         {
@@ -47,8 +47,8 @@ internal static class WinchRefreshChecks
             passes++;
             if (updates.Rediscover)
                 retries++;
-            current = WinchPlacementPolicy
-                .Resolve(ledger: ledger, owner: owner, current: current, native: new[] { pair })
+            current = ledger
+                .Allocate(owner: owner, current: current, candidates: new[] { pair })
                 .Candidate;
             Check(current == pair, "Lost a valid pair during settlement.");
         }
@@ -61,15 +61,14 @@ internal static class WinchRefreshChecks
         );
         pair.Vacant = false;
         Check(
-            WinchPlacementPolicy
-                .Resolve(ledger: ledger, owner: owner, current: current, native: new[] { pair })
-                .Candidate == null
+            ledger.Allocate(owner: owner, current: current, candidates: new[] { pair }).Candidate
+                == null
                 && ledger.Count == 0,
             "Native reclaim did not release the whole pair."
         );
         pair.Vacant = true;
-        current = WinchPlacementPolicy
-            .Resolve(ledger: ledger, owner: owner, current: null, native: new[] { pair })
+        current = ledger
+            .Allocate(owner: owner, current: null, candidates: new[] { pair })
             .Candidate;
         Check(current == pair && ledger.Count == 2, "Freed seats did not recover.");
         long allocations = ledger.EntriesCreated;

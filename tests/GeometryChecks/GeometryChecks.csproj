@@ -123,12 +123,8 @@
       Link="Boats/Rigging/PartRequirements.cs"
     />
     <Compile
-      Include="../../src/Controls/Discovery/Inventory/NativeSheetPairing.cs"
-      Link="Controls/Discovery/Inventory/NativeSheetPairing.cs"
-    />
-    <Compile
-      Include="../../src/Controls/Placement/WinchPlacementPolicy.cs"
-      Link="Controls/Placement/WinchPlacementPolicy.cs"
+      Include="../../src/Controls/Discovery/NativeSheetPairing.cs"
+      Link="Controls/Discovery/NativeSheetPairing.cs"
     />
     <Compile
       Include="../../src/Controls/Placement/WinchSeat.cs"
@@ -159,8 +155,8 @@
       Link="FishermansFlyingSail/FishermansFlyingSailRopeGeometry.cs"
     />
     <Compile
-      Include="../../src/Controls/Placement/WinchReservations.cs"
-      Link="Controls/Placement/WinchReservations.cs"
+      Include="../../src/Controls/Placement/WinchAllocator.cs"
+      Link="Controls/Placement/WinchAllocator.cs"
     />
     <None Update="FishermansStay/WinchMeasurements.txt" CopyToOutputDirectory="PreserveNewest" />
     <None

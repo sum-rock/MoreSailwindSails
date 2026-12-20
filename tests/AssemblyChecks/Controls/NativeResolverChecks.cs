@@ -16,7 +16,7 @@ internal static class NativeResolverChecks
             | BindingFlags.Instance
             | BindingFlags.Static;
         Type Type(string name) => assembly.GetType("MoreSailwindSails.Controls." + name, true);
-        var sheetResolver = Type("Placement.SheetingWinchPlacementResolver");
+        var sheetResolver = Type("Placement.SheetResolver");
 
         Check(
             sheetResolver
@@ -119,13 +119,7 @@ internal static class NativeResolverChecks
                     .Any(i => i.Code == System.Reflection.Emit.OpCodes.Newobj),
             "Occupancy must scan live controls and cached aliases without LINQ or captured predicates."
         );
-        foreach (
-            string resolver in new[]
-            {
-                "SheetingWinchPlacementResolver",
-                "HalyardWinchPlacementResolver",
-            }
-        )
+        foreach (string resolver in new[] { "SheetResolver", "HalyardResolver" })
         {
             var method = Type("Placement." + resolver).GetMethod("Resolve", flags);
             Check(
@@ -165,7 +159,7 @@ internal static class NativeResolverChecks
             "Empty manager cannot skip inventory work."
         );
         var group = Type("Runtime.WinchGroup");
-        var halyard = Type("Placement.HalyardWinchPlacementResolver").GetMethod("Resolve", flags);
+        var halyard = Type("Placement.HalyardResolver").GetMethod("Resolve", flags);
         Check(
             Instructions(halyard).Any(i => i.Operand is FieldInfo f && f.Name == "reefWinch"),
             "Halyard array not inspected."
@@ -176,18 +170,13 @@ internal static class NativeResolverChecks
                 && !CalledMethods(halyard).Any(m => m.Name == "SheetCategory"),
             "Halyard bypasses stay dependencies or requested active support."
         );
-        var halyardFallback = Type("Placement.HalyardWinchPlacementResolver")
-            .GetMethod("Fallback", flags);
+        var halyardFallback = Type("Placement.HalyardResolver").GetMethod("Fallback", flags);
         Check(
             CalledMethods(halyard).Any(m => m.Name == "Fallback")
-                && CalledMethods(halyard)
-                    .Any(m => m.Name == "Resolve" && m.DeclaringType.Name == "WinchPlacementPolicy")
                 && CalledMethods(halyardFallback).Any(m => m.Name == "ActiveSupport")
                 && CalledMethods(halyardFallback).Any(m => m.Name == "Template")
                 && CalledMethods(halyardFallback).Any(m => m.Name == "get_FallbackId")
-                && CalledMethods(
-                        Type("Placement.HalyardWinchPlacementResolver").GetMethod("Template", flags)
-                    )
+                && CalledMethods(Type("Placement.HalyardResolver").GetMethod("Template", flags))
                     .Any(m => m.Name == "TemplateUsable"),
             "Manual halyard fallback bypasses allocation, active support, template validity or retained pose checks."
         );
@@ -230,8 +219,8 @@ internal static class NativeResolverChecks
             var type in new[]
             {
                 native,
-                Type("Placement.SheetingWinchPlacementResolver"),
-                Type("Placement.HalyardWinchPlacementResolver"),
+                Type("Placement.SheetResolver"),
+                Type("Placement.HalyardResolver"),
             }
         )
         foreach (var method in type.GetMethods(flags).Where(m => m.DeclaringType == type))
@@ -246,13 +235,12 @@ internal static class NativeResolverChecks
                     ),
                 "Resolver mutates native controls or generates seats: " + method.Name
             );
-        var sheets = Type("Placement.SheetingWinchPlacementResolver").GetMethod("Resolve", flags);
+        var sheets = Type("Placement.SheetResolver").GetMethod("Resolve", flags);
         Check(
-            CalledMethods(sheets)
-                .Any(m => m.DeclaringType.Name == "WinchPlacementPolicy" && m.Name == "Resolve"),
-            "Sheet resolver bypasses atomic allocation policy."
+            CalledMethods(sheets).Any(m => m.Name == "ControlSources"),
+            "Sheet resolver must discover native candidates."
         );
-        var sheetType = Type("Placement.SheetingWinchPlacementResolver");
+        var sheetType = Type("Placement.SheetResolver");
         var boundaryBody = Instructions(group.GetMethod("SheetBoundary", flags)).ToArray();
         Check(
             boundaryBody.Any(i => i.Operand is FieldInfo f && f.Name == "ForwardBase")

@@ -80,7 +80,7 @@ internal static class StayDependencyChecks
             ) && visits.Values.All(count => count == 1),
             "Both targets must share one cycle-safe traversal."
         );
-        var pairLedger = new WinchReservations();
+        var pairLedger = new WinchAllocator();
         var wrongPair = new WinchCandidate
         {
             Id = "14",
@@ -115,15 +115,14 @@ internal static class StayDependencyChecks
         var pairOwner = new object();
         pairLedger.TryAcquireSeats(owner: pairOwner, seats: wrongPair.Seats);
         Check(
-            WinchPlacementPolicy
-                .Resolve(
-                    ledger: pairLedger,
+            pairLedger
+                .Allocate(
                     owner: pairOwner,
                     current: wrongPair,
-                    native: new[] { wrongPair }
+                    candidates: new[] { wrongPair }
                         .Where(candidate => Matches(candidate.Id, "fore", "aft"))
-                        .ToArray(),
-                    fallback: authored
+                        .Append(authored)
+                        .ToArray()
                 )
                 .Candidate == authored
                 && !pairLedger.HoldsSeats(owner: pairOwner, seats: wrongPair.Seats),
@@ -131,18 +130,16 @@ internal static class StayDependencyChecks
         );
         SheetFallbackSeat Side(float x, float z) =>
             new SheetFallbackSeat(contact: new Vector3(x, 2, z), normal: Vector3.up);
-        SheetFallbackDefinition Pair(string name, float z, float otherZ) =>
-            new SheetFallbackDefinition(
+        SheetFallbackPair Pair(string name, float z, float otherZ) =>
+            new SheetFallbackPair(
                 name: name,
-                fallback: new SheetFallbackPair(
-                    templateMast: 5,
-                    templateRole: WinchRole.Left,
-                    templateIndex: 0,
-                    sourceNormal: Vector3.up,
-                    offset: 0.044704f,
-                    port: Side(-2, z),
-                    starboard: Side(3, otherZ)
-                )
+                templateMast: 5,
+                templateRole: WinchRole.Left,
+                templateIndex: 0,
+                sourceNormal: Vector3.up,
+                offset: 0.044704f,
+                port: Side(-2, z),
+                starboard: Side(3, otherZ)
             );
         var far = Pair("far", -8, -9);
         var first = Pair("first", -3, -4);
@@ -173,32 +170,30 @@ internal static class StayDependencyChecks
                 forward,
                 crossing,
                 first,
-                new SheetFallbackDefinition(name: "empty", fallback: null),
-                new SheetFallbackDefinition(
+                null,
+                new SheetFallbackPair(
                     name: "incomplete",
-                    fallback: new SheetFallbackPair(
-                        templateMast: 5,
-                        templateRole: WinchRole.Left,
-                        templateIndex: 0,
-                        sourceNormal: Vector3.up,
-                        offset: 0.044704f,
-                        port: Side(x: -2, z: -3),
-                        starboard: null
-                    )
+                    templateMast: 5,
+                    templateRole: WinchRole.Left,
+                    templateIndex: 0,
+                    sourceNormal: Vector3.up,
+                    offset: 0.044704f,
+                    port: Side(x: -2, z: -3),
+                    starboard: null
                 ),
                 Pair(name: "nonfinite", z: float.NaN, otherZ: -4),
             }
         );
         foreach (
-            var (mastZ, expected) in new (float, SheetFallbackDefinition[])[]
+            var (mastZ, expected) in new (float, SheetFallbackPair[])[]
             {
-                (-10f, Array.Empty<SheetFallbackDefinition>()),
+                (-10f, Array.Empty<SheetFallbackPair>()),
                 (-8f, new[] { far }),
                 (-3.001f, new[] { far }),
                 (-3f, new[] { first, far }),
                 (0f, new[] { first, far }),
                 (1f, new[] { forward, crossing, first, far }),
-                (float.NaN, Array.Empty<SheetFallbackDefinition>()),
+                (float.NaN, Array.Empty<SheetFallbackPair>()),
             }
         )
             Check(
@@ -207,21 +202,21 @@ internal static class StayDependencyChecks
                     .SequenceEqual(expected),
                 "Unexpected fallback order or incomplete pair at boundary " + mastZ
             );
-        foreach (var item in fallbacks)
+        foreach (var item in fallbacks.Where(item => item != null))
             Check(
                 item.FallbackName == item.Name + "Fallback"
                     && ReferenceEquals(item.FallbackName, item.FallbackName),
                 "Sheet fallback identifiers must preserve their value and reuse the stored string."
             );
-        var ledger = new WinchReservations();
-        WinchCandidate Candidate(SheetFallbackDefinition pair) =>
+        var ledger = new WinchAllocator();
+        WinchCandidate Candidate(SheetFallbackPair pair) =>
             new WinchCandidate
             {
                 Id = pair.Name,
                 Fallback = true,
                 Supported = true,
                 Vacant = true,
-                Seats = new[] { pair.Fallback.Port, pair.Fallback.Starboard }
+                Seats = new[] { pair.Port, pair.Starboard }
                     .Select(
                         (seat, i) =>
                             new WinchSeat(
@@ -240,12 +235,7 @@ internal static class StayDependencyChecks
             "Initial pair claim failed."
         );
         var secondOwner = new object();
-        var resolved = WinchPlacementPolicy.Resolve(
-            ledger: ledger,
-            owner: secondOwner,
-            current: null,
-            native: ordered
-        );
+        var resolved = ledger.Allocate(owner: secondOwner, current: null, candidates: ordered);
         Check(
             resolved.Candidate == ordered[1],
             "A claimed fallback must allow the next authored pair aft."
@@ -267,17 +257,15 @@ internal static class StayDependencyChecks
         );
         ordered[1].Vacant = false;
         Check(
-            WinchPlacementPolicy
-                .Resolve(ledger: ledger, owner: secondOwner, current: ordered[1], native: ordered)
-                .Candidate == null
+            ledger.Allocate(owner: secondOwner, current: ordered[1], candidates: ordered).Candidate
+                == null
                 && ledger.Count == 2,
             "Native reclaim must release both fallback claims without consuming another owner's pair."
         );
         ledger.Release(owner: firstOwner);
         Check(
-            WinchPlacementPolicy
-                .Resolve(ledger: ledger, owner: secondOwner, current: null, native: ordered)
-                .Candidate == ordered[0],
+            ledger.Allocate(owner: secondOwner, current: null, candidates: ordered).Candidate
+                == ordered[0],
             "Released fallback did not recover after exhaustion."
         );
         Console.WriteLine(

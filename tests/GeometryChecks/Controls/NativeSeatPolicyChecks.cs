@@ -24,7 +24,7 @@ internal static class NativeSeatPolicyChecks
             .Indices(left, right, o => o != null, _ => unmatched++)
             .ToArray();
         Check(
-            indices.Length == 1 && indices[0][0] == 0 && indices[0][1] == 0 && unmatched == 2,
+            indices.Length == 1 && indices[0] == 0 && unmatched == 2,
             "Unequal/null arrays synthesized a pair or missed diagnostics."
         );
         Check(
@@ -32,7 +32,7 @@ internal static class NativeSeatPolicyChecks
             "Missing right array produced a partial pair."
         );
         GlorianaHalyardChecks.Run();
-        var ledger = new WinchReservations();
+        var ledger = new WinchAllocator();
         var owner = new object();
         WinchCandidate Pair(string id, float x, bool fallback = false) =>
             new WinchCandidate
@@ -73,15 +73,10 @@ internal static class NativeSeatPolicyChecks
                 )
                 .ToArray();
             var representatives = new[] { inactive, active };
-            var localLedger = new WinchReservations();
+            var localLedger = new WinchAllocator();
             Check(
-                WinchPlacementPolicy
-                    .Resolve(
-                        ledger: localLedger,
-                        owner: owner,
-                        current: null,
-                        native: representatives
-                    )
+                localLedger
+                    .Allocate(owner: owner, current: null, candidates: representatives)
                     .Candidate == active,
                 "Supported equivalent was not selected."
             );
@@ -91,26 +86,16 @@ internal static class NativeSeatPolicyChecks
             );
             inactive.Supported = true;
             Check(
-                WinchPlacementPolicy
-                    .Resolve(
-                        ledger: localLedger,
-                        owner: owner,
-                        current: active,
-                        native: representatives
-                    )
+                localLedger
+                    .Allocate(owner: owner, current: active, candidates: representatives)
                     .Candidate == active,
                 "An earlier coincident donor displaced a valid selection."
             );
             inactive.Vacant = false;
             active.Vacant = false; // live occupancy includes every alias, even inactive references
             Check(
-                WinchPlacementPolicy
-                    .Resolve(
-                        ledger: localLedger,
-                        owner: owner,
-                        current: active,
-                        native: representatives
-                    )
+                localLedger
+                    .Allocate(owner: owner, current: active, candidates: representatives)
                     .Candidate == null
                     && localLedger.Count == 0,
                 "Occupied alias allowed borrowing or retained a claim."
@@ -121,7 +106,7 @@ internal static class NativeSeatPolicyChecks
         var fallback = Pair("fallback", 20, true);
         var native = new[] { a, b };
         WinchResolution Resolve(WinchCandidate current = null) =>
-            WinchPlacementPolicy.Resolve(ledger, owner, current, native, fallback);
+            ledger.Allocate(owner, current, new[] { a, b, fallback });
         Check(Resolve().Candidate == a, "Native order ignored.");
         Check(a.Seats[1].Position.y == 0.3f, "Asymmetry lost.");
         a.Vacant = false;
@@ -139,13 +124,12 @@ internal static class NativeSeatPolicyChecks
         fallback.Supported = false;
         Check(Resolve(fallback).Candidate == a, "Absent support retained a claim.");
         Check(
-            WinchPlacementPolicy.Resolve(ledger, owner, a, native).Candidate == a,
+            ledger.Allocate(owner, a, native).Candidate == a,
             "Missing fallback blocked native success."
         );
         a.Vacant = false;
         Check(
-            WinchPlacementPolicy.Resolve(ledger, owner, a, native).Candidate == null
-                && ledger.Count == 0,
+            ledger.Allocate(owner, a, native).Candidate == null && ledger.Count == 0,
             "Missing fallback left controls reserved."
         );
         for (int i = 0; i < 3; i++)
@@ -156,27 +140,24 @@ internal static class NativeSeatPolicyChecks
         var moved = Pair("b", 30);
         Check(!moved.SamePlacement(b), "Boat-relative source movement ignored.");
         Check(
-            WinchPlacementPolicy.Resolve(ledger, owner, b, new[] { moved }).Candidate == moved,
+            ledger.Allocate(owner, b, new[] { moved }).Candidate == moved,
             "Moved native pair not reacquired."
         );
         var other = new object();
         Check(
-            WinchPlacementPolicy.Resolve(ledger, other, null, new[] { moved }).Reserved == 1,
+            ledger.Allocate(other, null, new[] { moved }).Reserved == 1,
             "Custom reservation failure not classified."
         );
         // Fallbacks trust authored geometry, even near an existing native reservation.
         var nearbyFallback = Pair("nearbyFallback", 30.01f, true);
         var fallbackOwner = new object();
         Check(
-            WinchPlacementPolicy
-                .Resolve(ledger, fallbackOwner, null, new[] { moved }, nearbyFallback)
-                .Candidate == nearbyFallback,
+            ledger.Allocate(fallbackOwner, null, new[] { moved, nearbyFallback }).Candidate
+                == nearbyFallback,
             "Native reservation proximity blocked an authored fallback."
         );
         Check(
-            WinchPlacementPolicy
-                .Resolve(ledger, new object(), null, Array.Empty<WinchCandidate>(), nearbyFallback)
-                .FallbackBlocked == 1,
+            ledger.Allocate(new object(), null, new[] { nearbyFallback }).FallbackBlocked == 1,
             "Another sail reused the same fallback seats."
         );
         var invalidSeat = new SheetFallbackSeat(
@@ -185,6 +166,7 @@ internal static class NativeSeatPolicyChecks
         );
         Check(
             new SheetFallbackPair(
+                name: "Test",
                 templateMast: 5,
                 templateRole: WinchRole.Left,
                 templateIndex: 0,
@@ -199,6 +181,7 @@ internal static class NativeSeatPolicyChecks
         Check(
             origin.Valid
                 && new SheetFallbackPair(
+                    name: "Test",
                     templateMast: 5,
                     templateRole: WinchRole.Left,
                     templateIndex: 0,

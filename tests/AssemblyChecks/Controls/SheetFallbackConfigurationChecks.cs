@@ -24,10 +24,7 @@ internal static class SheetFallbackConfigurationChecks
         var configConstructor = configType
             .GetConstructors()
             .Single(c => c.GetParameters().Length == 3);
-        var resolver = assembly.GetType(
-            "MoreSailwindSails.Controls.Placement.SheetingWinchPlacementResolver",
-            true
-        );
+        var resolver = assembly.GetType("MoreSailwindSails.Controls.Placement.SheetResolver", true);
         var constructor = resolver.GetConstructors(flags).Single();
         var snapshot = resolver.GetField("forceSheetFallbacks", flags);
         Check(snapshot.IsInitOnly, "Resolver must retain an immutable startup snapshot.");
@@ -52,7 +49,7 @@ internal static class SheetFallbackConfigurationChecks
                     (bool)setting.GetValue(null) == expected,
                     "Incorrect sheet fallback default or explicit value."
                 );
-                var instance = constructor.Invoke(new object[] { null, null, expected });
+                var instance = constructor.Invoke(new object[] { null, expected });
                 configType.GetMethod("Save").Invoke(config, null);
                 Check(
                     File.ReadAllText(path)

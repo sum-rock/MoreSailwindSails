@@ -20,13 +20,12 @@ internal static class NativeSeatProfileChecks
         {
             foreach (var fallback in boat.SheetFallbacks)
                 Check(
-                    fallback.Fallback != null && fallback.Fallback.InvalidSide == null,
+                    fallback != null && fallback.InvalidSide == null,
                     "Invalid authored fallback pair."
                 );
             foreach (var fallback in boat.HalyardFallbacks)
                 Check(
-                    boat.Ancestry.Base(section: fallback.Mast) == fallback.Mast
-                        && fallback.Fallback.Valid,
+                    boat.Ancestry.Base(section: fallback.Mast) == fallback.Mast && fallback.Valid,
                     "Halyard fallback must belong to a physical base mast."
                 );
         }
@@ -39,18 +38,18 @@ internal static class NativeSeatProfileChecks
                 .All.Where(b => b.Controls != null)
                 .SelectMany(boat => boat.Controls.SheetFallbacks)
         )
-        foreach (var seat in new[] { pair.Fallback.Port, pair.Fallback.Starboard })
+        foreach (var seat in new[] { pair.Port, pair.Starboard })
         {
-            var displacement = seat.Position(offset: pair.Fallback.Offset) - seat.Contact;
+            var displacement = seat.Position(offset: pair.Offset) - seat.Contact;
             Check(
-                Math.Abs(displacement.magnitude - pair.Fallback.Offset) < 0.000001f
+                Math.Abs(displacement.magnitude - pair.Offset) < 0.000001f
                     && Vector3.Dot(displacement.normalized, seat.Normal.normalized) > 0.99999f,
                 "Every sheet fallback must use the configured donor mounting depth along its surface normal."
             );
         }
-        var shroud = ShroudControls
-            .Definition.SheetFallbacks.Single(pair => pair.Name == "Foremast")
-            .Fallback;
+        var shroud = ShroudControls.Definition.SheetFallbacks.Single(pair =>
+            pair.Name == "Foremast"
+        );
         Check(
             (
                 shroud.Port.Position(offset: shroud.Offset)
@@ -70,36 +69,13 @@ internal static class NativeSeatProfileChecks
         Vector3 Reflect(Vector3 value) => new Vector3(-value.x, value.y, value.z);
         foreach (
             var pair in BrigControls
-                .Definition.SheetFallbacks.Select(definition => definition.Fallback)
-                .Concat(caelanor.SheetFallbacks.Select(definition => definition.Fallback))
-                .Concat(
-                    SanbuqControls.Definition.SheetFallbacks.Select(definition =>
-                        definition.Fallback
-                    )
-                )
-                .Concat(
-                    ShroudControls.Definition.SheetFallbacks.Select(definition =>
-                        definition.Fallback
-                    )
-                )
-                .Concat(
-                    LargeDhowControls.Definition.SheetFallbacks.Select(definition =>
-                        definition.Fallback
-                    )
-                )
-                .Concat(
-                    GlorianaControls.Definition.SheetFallbacks.Select(definition =>
-                        definition.Fallback
-                    )
-                )
-                .Concat(
-                    ChronianControls.Definition.SheetFallbacks.Select(definition =>
-                        definition.Fallback
-                    )
-                )
-                .Concat(
-                    ShBaControls.Definition.SheetFallbacks.Select(definition => definition.Fallback)
-                )
+                .Definition.SheetFallbacks.Concat(caelanor.SheetFallbacks)
+                .Concat(SanbuqControls.Definition.SheetFallbacks)
+                .Concat(ShroudControls.Definition.SheetFallbacks)
+                .Concat(LargeDhowControls.Definition.SheetFallbacks)
+                .Concat(GlorianaControls.Definition.SheetFallbacks)
+                .Concat(ChronianControls.Definition.SheetFallbacks)
+                .Concat(ShBaControls.Definition.SheetFallbacks)
         )
             Check(
                 (pair.Port.Contact - Reflect(pair.Starboard.Contact)).magnitude < 0.000001f
@@ -134,8 +110,7 @@ internal static class NativeSeatProfileChecks
                 && shba.SheetFallbacks.Select(pair => pair.Name)
                     .SequenceEqual(new[] { "Forward", "Midships", "Aft" })
                 && shba.SheetFallbacks.All(pair =>
-                    pair.Fallback.Port.Supports.Count == 0
-                    && pair.Fallback.Starboard.Supports.Count == 0
+                    pair.Port.Supports.Count == 0 && pair.Starboard.Supports.Count == 0
                 ),
             "Sh'ba captures define three hull-mounted sheet pairs and three cleat halyard fallbacks."
         );
@@ -158,7 +133,7 @@ internal static class NativeSeatProfileChecks
         for (int i = 0; i < captures.Length; i++)
             Check(
                 (
-                    shba.SheetFallbacks[i].Fallback.Port.Contact
+                    shba.SheetFallbacks[i].Port.Contact
                     - (captures[i].Item1 + Reflect(captures[i].Item2)) * 0.5f
                 ).magnitude < 0.000001f,
                 "Sh'ba sheet pairs must average the six accepted captures."
@@ -180,7 +155,7 @@ internal static class NativeSeatProfileChecks
         };
         foreach (var (mast, index, portPivot) in shbaCoils)
         {
-            var seat = shba.HalyardFallbacks.Single(group => group.Mast == mast).Fallback;
+            var seat = shba.HalyardFallbacks.Single(group => group.Mast == mast);
             Check(
                 seat.TemplateIndex == index
                     && (seat.Position - portPivot - new Vector3(1.5905841f, 0f, 0f)).magnitude
@@ -197,10 +172,8 @@ internal static class NativeSeatProfileChecks
         var reef = caelanor.HalyardFallbacks.Single();
         Check(
             reef.Mast == 5
-                && reef.Fallback.TemplateIndex == 0
-                && Math.Abs(
-                    (reef.Fallback.Position - reef.Fallback.Contact).magnitude - 0.07854738f
-                ) < 0.000001f
+                && reef.TemplateIndex == 0
+                && Math.Abs((reef.Position - reef.Contact).magnitude - 0.07854738f) < 0.000001f
                 && SheetFallbackOrder
                     .FromBoundary(fallbacks: caelanor.SheetFallbacks, aftBoundaryZ: -2.306270f)
                     .Count() == 2,

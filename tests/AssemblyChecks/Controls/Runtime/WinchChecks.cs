@@ -30,7 +30,7 @@ internal static class WinchChecks
             "MoreSailwindSails.Controls.Runtime.WinchGroup",
             throwOnError: true
         );
-        var prepare = owned.GetMethod("Prepare", all);
+        var prepare = clone.GetMethod("Create", all);
         var calls = CalledMethods(prepare).ToArray();
         Check(
             calls.Any(m => m.Name == "ResetClonedOutline")
@@ -192,21 +192,17 @@ internal static class WinchChecks
             .GetMethods(all)
             .Single(m => m.Name == "Allocate" && m.GetParameters().Length == 1);
         var refreshCalls = CalledMethods(refresh).ToArray();
-        foreach (
-            string resolver in new[]
-            {
-                "SheetingWinchPlacementResolver",
-                "HalyardWinchPlacementResolver",
-            }
-        )
+        foreach (string resolver in new[] { "SheetResolver", "HalyardResolver" })
             Check(
                 refreshCalls.Any(m => m.DeclaringType.Name == resolver && m.Name == "Resolve"),
                 "Coordinator bypasses " + resolver
             );
+        CheckOrderedCalls(refresh, "Resolve", "Allocate", "Apply");
+        CheckOrderedCalls(owned.GetMethod("Prepare", all), "Create");
         CheckOrderedCalls(group.GetMethod("Apply", all), "Prepare", "Adopt", "Position", "Show");
         Check(
             CalledMethods(group.GetMethod("Release", all))
-                .Any(m => m.Name == "Release" && m.DeclaringType.Name == "WinchReservations"),
+                .Any(m => m.Name == "Release" && m.DeclaringType.Name == "WinchAllocator"),
             "Pair cleanup bypasses shared ledger."
         );
         foreach (string family in new[] { "FishermansFlyingSail", "FishermansStaysail" })
