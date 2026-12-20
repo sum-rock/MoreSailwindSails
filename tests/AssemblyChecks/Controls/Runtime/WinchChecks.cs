@@ -95,6 +95,52 @@ internal static class WinchChecks
         }
         var tick = manager.GetMethod("LateUpdate", all);
         var cleanupCalls = CalledMethods(tick).ToArray();
+        CheckOrderedCalls(tick, "GetCurrentBoat", "Begin", "Prepare");
+        Check(
+            cleanupCalls.Last().Name == "set_enabled" && cleanupCalls[^2].Name == "get_Pending",
+            "A settled allocator must disable its Unity callback."
+        );
+        CheckOrderedCalls(manager.GetMethod("Wake", all), "Request", "set_enabled");
+        foreach (
+            var method in new[]
+            {
+                "RequestUpdate",
+                "Register",
+                "Unregister",
+                "Create",
+                "Configure",
+                "InvalidateInventory",
+            }
+        )
+            Check(
+                CalledMethods(manager.GetMethod(method, all)).Any(m => m.Name == "Wake"),
+                method + " must wake the boat's allocator."
+            );
+        var entry = assembly.GetType("MoreSailwindSails.Controls.Patches.WinchShipyardPatch", true);
+        CheckOrderedCalls(entry.GetMethod("Postfix", all), "GetComponent", "RequestUpdate");
+        var fitted = assembly.GetType("MoreSailwindSails.Controls.FittedStayControls", true);
+        Check(
+            CalledMethods(fitted.GetMethod("TryGetControlRequest", all))
+                .Any(m => m.Name == "CreateControls")
+                && !CalledMethods(fitted.GetMethod("CreateControls", all))
+                    .Any(m => m.Name is "Invoke" or "Register"),
+            "Missing stay templates must use the boat's bounded retry schedule."
+        );
+        var invalidation = assembly.GetType(
+            "MoreSailwindSails.Controls.Patches.WinchInventoryInvalidationPatch",
+            true
+        );
+        var targets =
+            (IEnumerable<MethodBase>)
+                invalidation.GetMethod("TargetMethods", all).Invoke(null, null);
+        Check(
+            targets.Any(m =>
+                m.DeclaringType.Name == "SaveableBoatCustomization" && m.Name == "LoadData"
+            )
+                && CalledMethods(invalidation.GetMethod("Postfix", all))
+                    .Any(m => m.Name == "InvalidateInventory"),
+            "Save loading, order cancellation and discharge must refresh the restored boat."
+        );
         Check(
             cleanupCalls.Any(m => m.DeclaringType == owned && m.Name == "Dispose")
                 && cleanupCalls.Any(m => m.DeclaringType == owned && m.Name == "Retire"),
@@ -239,6 +285,13 @@ internal static class WinchChecks
             true
         );
         var usable = native.GetMethod("Usable", all);
+        CheckOrderedCalls(native.GetMethod("Refresh", all), "RefreshSeats", "Discovered");
+        CheckOrderedCalls(
+            native.GetMethod("RefreshSeats", all),
+            "get_Count",
+            "Any",
+            "RebuildSeats"
+        );
         var show = usable.GetParameters()[0].ParameterType.GetMethod("ShowWinch", all);
         foreach (string component in new[] { "Renderer", "Collider" })
             Check(

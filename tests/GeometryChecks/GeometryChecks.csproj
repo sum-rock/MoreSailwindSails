@@ -111,6 +111,10 @@
     />
 
     <Compile
+      Include="../../src/Controls/Runtime/WinchUpdateSchedule.cs"
+      Link="Controls/Runtime/WinchUpdateSchedule.cs"
+    />
+    <Compile
       Include="../../src/Controls/Discovery/Inventory/WinchDiscoverySchedule.cs"
       Link="Controls/Discovery/Inventory/WinchDiscoverySchedule.cs"
     />

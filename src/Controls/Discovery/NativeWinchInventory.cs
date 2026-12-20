@@ -52,9 +52,16 @@ namespace MoreSailwindSails.Controls.Discovery
                 Refresh();
             if (liveFrame == Time.frameCount)
                 return;
+            RefreshSeats();
+        }
+
+        // Rediscovery can change bindings without changing any seat or alias.
+        private void RefreshSeats()
+        {
             liveFrame = Time.frameCount;
             if (
-                Controls.Any(c =>
+                seatsById.Count != Controls.Length
+                || Controls.Any(c =>
                     !c
                     || !seatsById.TryGetValue(c.GetInstanceID(), out var seat)
                     || !seat.MatchesPose(position: Position(c), rotation: Rotation(c))
@@ -105,8 +112,7 @@ namespace MoreSailwindSails.Controls.Discovery
                 int id in wheelFrames.Keys.Where(id => !controlsById.ContainsKey(id)).ToArray()
             )
                 wheelFrames.Remove(id);
-            RebuildSeats();
-            liveFrame = Time.frameCount;
+            RefreshSeats();
             discovery.Discovered(now: Time.unscaledTime);
         }
 

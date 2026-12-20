@@ -2,16 +2,19 @@ using System;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Controls.Discovery;
 using MoreSailwindSails.Controls.Placement;
+using MoreSailwindSails.Controls.Runtime;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.Controls;
 
-// Executes the production discovery schedule and retention policy with fixed data;
-// counts represent a model of the old coordinator, not Unity profiling.
+// Models startup, shipyard editing and dormant sailing with the production schedules.
 internal static class WinchRefreshChecks
 {
     internal static void Run()
     {
+        CheckShipyard();
+        var updates = new WinchUpdateSchedule();
+        updates.Request();
         var discovery = new WinchDiscoverySchedule();
         var ledger = new WinchReservations();
         var owner = new object();
@@ -37,12 +40,16 @@ internal static class WinchRefreshChecks
             },
         };
         WinchCandidate current = null;
-        int searches = 0,
+        int passes = 0,
+            searches = 0,
             scans = 0;
         const int frames = 600;
         for (int frame = 0; frame < frames; frame++)
         {
             float now = frame / 60f;
+            if (!updates.Begin(now: now, editing: false))
+                continue;
+            passes++;
             if (discovery.Due(now: now))
             {
                 scans += 2;
@@ -64,13 +71,18 @@ internal static class WinchRefreshChecks
             }
         }
         Check(
-            scans == 20 && searches == 1 && ledger.EntriesCreated == 2,
-            "Settled placement rediscovered, searched or recreated claims every frame."
+            !updates.Pending
+                && passes == 4
+                && scans == 6
+                && searches == 1
+                && ledger.EntriesCreated == 2,
+            "Startup must settle after two frames and two delayed discovery passes."
         );
         Console.WriteLine(
-            $"PASS (model, {frames} frames/60 Hz, one pair): hierarchy-scan requests {frames * 2}->{scans}, candidate builds {frames}->{searches}, reservation entries {frames * 2}->{ledger.EntriesCreated}. Not Unity frame-time measurements."
+            $"PASS winch lifecycle model ({frames} frames): {passes} placement passes, {scans} hierarchy scans, {searches} candidate search."
         );
-        Check(!discovery.Due(now: 9.99f), "Periodic discovery ran too soon.");
+        updates.Request();
+        Check(updates.Begin(now: 9.99f, editing: false), "A dormant boat ignored a change.");
         discovery.Invalidate();
         Check(discovery.Due(now: 9.99f), "Lifecycle change waits for periodic discovery.");
         discovery.Discovered(now: 9.99f);
@@ -117,6 +129,34 @@ internal static class WinchRefreshChecks
                 valid: true
             ),
             "Released owner retained unclaimed controls."
+        );
+    }
+
+    private static void CheckShipyard()
+    {
+        var updates = new WinchUpdateSchedule();
+        updates.Request();
+        for (int frame = 0; frame < 300; frame++)
+            Check(
+                updates.Begin(now: frame / 60f, editing: true) && updates.Pending,
+                "Shipyard previews went dormant."
+            );
+        Check(updates.Begin(now: 5f, editing: false), "Missing exit pass.");
+        Check(updates.Begin(now: 5.1f, editing: false), "Missing deferred cleanup.");
+        Check(!updates.Begin(now: 6f, editing: false), "Delayed retry ran early.");
+        Check(updates.Begin(now: 6.2f, editing: false), "Missing delayed discovery.");
+        Check(
+            updates.Begin(now: 7.3f, editing: false) && !updates.Pending,
+            "An exhausted boat must stop retrying even without a free seat."
+        );
+        Check(!updates.Begin(now: 500f, editing: false), "Time alone woke a settled boat.");
+        updates.Request();
+        Check(updates.Begin(now: 501f, editing: false), "Reconfiguration did not wake the boat.");
+        updates.Request();
+        Check(
+            updates.Begin(now: 501.1f, editing: false)
+                && updates.Begin(now: 501.2f, editing: false),
+            "A second change during settlement did not restart the schedule."
         );
     }
 
