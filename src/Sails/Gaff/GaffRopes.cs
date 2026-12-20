@@ -1,0 +1,143 @@
+// Draws the sheet, halyard and sliding luff ties with the native rope materials.
+using MoreSailwindSails.Visuals;
+using UnityEngine;
+
+namespace MoreSailwindSails.Sails.Gaff
+{
+    internal sealed class GaffRopes
+    {
+        private readonly GaffRig rig;
+        private readonly SailConnections connections;
+        private readonly RoutedRope sheet;
+        private readonly RoutedRope halyard;
+        private readonly RoutedRope[] ties = new RoutedRope[3];
+
+        internal GaffRopes(GaffRig rig, SailConnections connections)
+        {
+            this.rig = rig;
+            this.connections = connections;
+            var reefRope = connections.reefController.GetComponent<RopeEffect>();
+            sheet = Create(
+                parent: rig.transform,
+                name: "Gaff sheet",
+                source: connections.angleControllerMid.GetComponent<RopeEffect>(),
+                count: 3
+            );
+            halyard = Create(
+                parent: rig.transform,
+                name: "Gaff halyard",
+                source: reefRope,
+                count: 4
+            );
+            for (int i = 0; i < ties.Length; i++)
+                ties[i] = Create(
+                    parent: rig.transform,
+                    name: "Gaff luff tie " + i,
+                    source: reefRope,
+                    count: 19
+                );
+        }
+
+        private static RoutedRope Create(
+            Transform parent,
+            string name,
+            RopeEffect source,
+            int count
+        )
+        {
+            var root = new GameObject(name: name);
+            root.transform.SetParent(parent: parent, worldPositionStays: false);
+            var line = root.AddComponent<LineRenderer>();
+            var original = source.GetComponent<LineRenderer>();
+            line.sharedMaterials = original.sharedMaterials;
+            line.startColor = original.startColor;
+            line.endColor = original.endColor;
+            line.startWidth = line.endWidth = source.ropeWidth;
+            line.textureMode = LineTextureMode.Tile;
+            line.useWorldSpace = true;
+            line.numCornerVertices = line.numCapVertices = 2;
+            line.shadowCastingMode = original.shadowCastingMode;
+            line.receiveShadows = original.receiveShadows;
+            line.positionCount = count;
+            return RoutedRope.Attach(line: line);
+        }
+
+        internal void Draw()
+        {
+            var geometry = rig.ClothGeometry;
+            bool drawSheet = geometry != null && Bound(controller: connections.angleControllerMid);
+            if (drawSheet)
+            {
+                var start = connections.angleControllerMid.transform.position;
+                var end = rig.SheetLineAttachment.position;
+                sheet.SetPosition(index: 0, position: start);
+                sheet.SetPosition(
+                    index: 1,
+                    position: Guide(node: connections.midRopeAttachment, start: start, end: end)
+                );
+                sheet.SetPosition(index: 2, position: end);
+            }
+            sheet.SetVisible(visible: drawSheet);
+
+            bool drawHalyard = geometry != null && Bound(controller: connections.reefController);
+            if (drawHalyard)
+            {
+                var start = connections.reefController.transform.position;
+                var route = rig.HalyardRoute.position;
+                halyard.SetPosition(index: 0, position: start);
+                halyard.SetPosition(
+                    index: 1,
+                    position: Guide(node: connections.mastReefAttachment, start: start, end: route)
+                );
+                halyard.SetPosition(index: 2, position: route);
+                halyard.SetPosition(index: 3, position: rig.HalyardTie.position);
+            }
+            halyard.SetVisible(visible: drawHalyard);
+            if (geometry == null)
+                return;
+            for (int i = 0; i < ties.Length; i++)
+            {
+                if (rig.IsStruck)
+                {
+                    ties[i].SetVisible(visible: false);
+                    continue;
+                }
+                var corner =
+                    i == 0 ? geometry.Throat
+                    : i == 1 ? geometry.MiddleLuffTie
+                    : geometry.Tack;
+                float radius = Mathf.Max(a: 0.01f, b: -corner.z);
+                ties[i].SetPosition(index: 0, position: rig.Frame.TransformPoint(position: corner));
+                // Circumscribe the mast so straight rope segments do not cut through its surface.
+                float ringRadius = radius / Mathf.Cos(f: Mathf.PI / 16);
+                for (int segment = 0; segment <= 16; segment++)
+                {
+                    float angle = segment * Mathf.PI / 8;
+                    var point = new Vector3(
+                        x: Mathf.Sin(f: angle) * ringRadius,
+                        y: corner.y,
+                        z: -Mathf.Cos(f: angle) * ringRadius
+                    );
+                    ties[i]
+                        .SetPosition(
+                            index: segment + 1,
+                            position: rig.Frame.TransformPoint(position: point)
+                        );
+                }
+                ties[i]
+                    .SetPosition(index: 18, position: rig.Frame.TransformPoint(position: corner));
+                ties[i].SetVisible(visible: true);
+            }
+        }
+
+        // The mast moves each native controller out of the sail when binding its winch.
+        private bool Bound(RopeController controller) =>
+            rig.Mast
+            && controller
+            && controller.gameObject.activeInHierarchy
+            && !controller.transform.IsChildOf(parent: rig.transform);
+
+        private static Vector3 Guide(Transform node, Vector3 start, Vector3 end) =>
+            node ? node.position : Vector3.Lerp(a: start, b: end, t: 0.5f);
+    }
+}
