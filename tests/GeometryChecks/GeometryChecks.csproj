@@ -115,10 +115,6 @@
       Link="Controls/Runtime/WinchUpdateSchedule.cs"
     />
     <Compile
-      Include="../../src/Controls/Discovery/Inventory/WinchDiscoverySchedule.cs"
-      Link="Controls/Discovery/Inventory/WinchDiscoverySchedule.cs"
-    />
-    <Compile
       Include="../../src/Controls/Placement/SheetFallbackOrder.cs"
       Link="Controls/Placement/SheetFallbackOrder.cs"
     />

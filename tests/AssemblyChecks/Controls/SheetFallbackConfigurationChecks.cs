@@ -73,24 +73,6 @@ internal static class SheetFallbackConfigurationChecks
                         && (bool)snapshot.GetValue(instance) == expected,
                     "Reloading live configuration must not change the startup snapshot."
                 );
-                if (expected)
-                {
-                    var candidateType = assembly.GetType(
-                        "MoreSailwindSails.Controls.Placement.WinchPlacementCandidate",
-                        true
-                    );
-                    var candidate = Activator.CreateInstance(candidateType, nonPublic: true);
-                    Check(
-                        !(bool)
-                            resolver
-                                .GetMethod("ValidateCurrent", flags)
-                                .Invoke(
-                                    instance,
-                                    new object[] { null, null, candidate, 0f, Type.Missing, null }
-                                ),
-                        "Forced mode must reject native retention before inspecting native support data."
-                    );
-                }
             }
         }
         finally
@@ -133,7 +115,7 @@ internal static class SheetFallbackConfigurationChecks
                 "Resolver must not read live configuration."
             );
         Console.WriteLine(
-            "PASS: sheet fallback startup default/overrides, reload isolation, immutable resolver snapshot and native-retention rejection."
+            "PASS: sheet fallback startup default/overrides, reload isolation, immutable resolver snapshot and native search gating."
         );
     }
 

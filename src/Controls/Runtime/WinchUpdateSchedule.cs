@@ -7,6 +7,7 @@ namespace MoreSailwindSails.Controls.Runtime
         private int retries;
         private float retryAfter;
 
+        internal bool Rediscover { get; private set; }
         internal bool Pending => frames > 0 || retries > 0;
 
         internal void Request()
@@ -18,18 +19,17 @@ namespace MoreSailwindSails.Controls.Runtime
 
         internal bool Begin(float now, bool editing)
         {
-            if (editing)
-            {
-                Request();
-                return true;
-            }
+            // Edits request immediate passes through the same hooks as loading.
+            // Only check for silent changes once per second while the yard is idle.
+            Rediscover = frames == 0;
             if (frames > 0)
                 frames--;
             else
             {
                 if (retries == 0 || now < retryAfter)
                     return false;
-                retries--;
+                if (!editing)
+                    retries--;
             }
             // Give delayed parts two discovery passes, even if no seat is available.
             retryAfter = now + 1f;

@@ -59,16 +59,7 @@ namespace MoreSailwindSails.Controls.Placement
                 )
                     return false;
             }
-            if (
-                entries.Count(e => ReferenceEquals(e.Owner, owner)) == seats.Length
-                && seats.All(s =>
-                    entries.Any(e =>
-                        ReferenceEquals(e.Owner, owner)
-                        && e.Seat.SamePose(s)
-                        && e.Seat.Aliases.SequenceEqual(s.Aliases)
-                    )
-                )
-            )
+            if (HoldsSeats(owner: owner, seats: seats))
                 return true;
             Release(owner);
             foreach (var seat in seats)

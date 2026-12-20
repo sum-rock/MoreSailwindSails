@@ -72,19 +72,7 @@ internal static class NativeSeatPolicyChecks
                         )
                 )
                 .ToArray();
-            var representatives = new List<WinchCandidate>();
-            WinchPlacementPolicy.AddSupportedRepresentative(
-                candidates: representatives,
-                candidate: inactive
-            );
-            WinchPlacementPolicy.AddSupportedRepresentative(
-                candidates: representatives,
-                candidate: active
-            );
-            Check(
-                representatives.Count == 1 && representatives[0] == active,
-                "Inactive coincident representative hid active controls."
-            );
+            var representatives = new[] { inactive, active };
             var localLedger = new WinchReservations();
             Check(
                 WinchPlacementPolicy
@@ -92,7 +80,7 @@ internal static class NativeSeatPolicyChecks
                         ledger: localLedger,
                         owner: owner,
                         current: null,
-                        native: representatives.ToArray()
+                        native: representatives
                     )
                     .Candidate == active,
                 "Supported equivalent was not selected."
@@ -101,6 +89,19 @@ internal static class NativeSeatPolicyChecks
                 !localLedger.TryAcquireSeats(owner: new object(), seats: inactive.Seats),
                 "Coincident references allowed duplicate reservations."
             );
+            inactive.Supported = true;
+            Check(
+                WinchPlacementPolicy
+                    .Resolve(
+                        ledger: localLedger,
+                        owner: owner,
+                        current: active,
+                        native: representatives
+                    )
+                    .Candidate == active,
+                "An earlier coincident donor displaced a valid selection."
+            );
+            inactive.Vacant = false;
             active.Vacant = false; // live occupancy includes every alias, even inactive references
             Check(
                 WinchPlacementPolicy
@@ -108,7 +109,7 @@ internal static class NativeSeatPolicyChecks
                         ledger: localLedger,
                         owner: owner,
                         current: active,
-                        native: representatives.ToArray()
+                        native: representatives
                     )
                     .Candidate == null
                     && localLedger.Count == 0,
@@ -119,8 +120,8 @@ internal static class NativeSeatPolicyChecks
         var b = Pair("b", 10);
         var fallback = Pair("fallback", 20, true);
         var native = new[] { a, b };
-        WinchResolution Resolve(WinchCandidate current = null, string missing = null) =>
-            WinchPlacementPolicy.Resolve(ledger, owner, current, native, fallback, missing);
+        WinchResolution Resolve(WinchCandidate current = null) =>
+            WinchPlacementPolicy.Resolve(ledger, owner, current, native, fallback);
         Check(Resolve().Candidate == a, "Native order ignored.");
         Check(a.Seats[1].Position.y == 0.3f, "Asymmetry lost.");
         a.Vacant = false;
@@ -137,23 +138,13 @@ internal static class NativeSeatPolicyChecks
         );
         fallback.Supported = false;
         Check(Resolve(fallback).Candidate == a, "Absent support retained a claim.");
-        var missing = WinchPlacementPolicy.Resolve(
-            ledger,
-            owner,
-            a,
-            native,
-            null,
-            "port/starboard"
-        );
         Check(
-            missing.Candidate == a && missing.MissingFallbackSide == null,
+            WinchPlacementPolicy.Resolve(ledger, owner, a, native).Candidate == a,
             "Missing fallback blocked native success."
         );
         a.Vacant = false;
-        missing = WinchPlacementPolicy.Resolve(ledger, owner, a, native, null, "starboard");
         Check(
-            missing.Candidate == null
-                && missing.MissingFallbackSide == "starboard"
+            WinchPlacementPolicy.Resolve(ledger, owner, a, native).Candidate == null
                 && ledger.Count == 0,
             "Missing fallback left controls reserved."
         );

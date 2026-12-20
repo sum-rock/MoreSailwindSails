@@ -8,22 +8,18 @@ namespace MoreSailwindSails.Controls.Runtime
 {
     internal sealed class OwnedWinch : IDisposable
     {
-        private readonly WinchControls manager;
         private readonly BoatRefs boat;
-        internal readonly WinchGroup Group;
+        private readonly WinchGroup Group;
         internal readonly WinchRole Role;
         private readonly Transform parent;
         private readonly string label;
         private WinchClone clone;
         private bool disposed;
-        internal GameObject Owner => Group.Owner;
         internal GPButtonRopeWinch Source => clone.Source;
         internal GPButtonRopeWinch Winch => clone.Winch;
-        internal bool Wanted =>
-            !disposed && Owner && Owner.activeInHierarchy && Winch && Winch.rope;
+        internal bool Wanted => !disposed && Winch && Winch.rope;
 
         internal OwnedWinch(
-            WinchControls manager,
             BoatRefs boat,
             WinchGroup group,
             Transform parent,
@@ -32,7 +28,6 @@ namespace MoreSailwindSails.Controls.Runtime
             string label
         )
         {
-            this.manager = manager;
             this.boat = boat;
             Group = group;
             Role = role;
@@ -120,7 +115,6 @@ namespace MoreSailwindSails.Controls.Runtime
             // mounts must not deactivate controllers during exhaustion or support loss.
             if (clone.Mount && !clone.Mount.gameObject.activeInHierarchy)
                 clone.Detach(boat: boat);
-            Group.Dirty();
         }
 
         internal void Position(WinchSeat seat)
@@ -173,7 +167,6 @@ namespace MoreSailwindSails.Controls.Runtime
             disposed = true;
             Group.Remove(control: this);
             clone.Destroy();
-            manager.Remove(control: this);
         }
     }
 

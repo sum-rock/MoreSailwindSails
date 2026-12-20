@@ -21,49 +21,6 @@ namespace MoreSailwindSails.Controls.Placement
             this.ledger = ledger;
         }
 
-        internal bool ValidateCurrent(
-            Mast forward,
-            Mast requested,
-            WinchPlacementCandidate current,
-            NativeControlSourcePolicy sourcePolicy = NativeControlSourcePolicy.MatchingStays,
-            Mast fittedMast = null
-        )
-        {
-            if (current == null || !native.ActiveSupport(mast: requested))
-                return false;
-            if (current.Fallback)
-            {
-                var definition = Definition(requested: requested);
-                var template = Template(requested: requested, definition: definition?.Fallback);
-                return template
-                    && current.Id == definition.FallbackId
-                    && current.Templates.Length == 1
-                    && current.Templates[0] == template
-                    && current.Seats.Length == 1
-                    && native.Available(seat: current.Seats[0])
-                    && current
-                        .Seats[0]
-                        .MatchesPose(
-                            position: definition.Fallback.Position,
-                            rotation: definition.Fallback.Rotation(
-                                templateRotation: native.Rotation(c: template)
-                            )
-                        );
-            }
-            return native.IsControlSource(
-                    source: current.SourceMast,
-                    forward: forward,
-                    requested: requested,
-                    policy: sourcePolicy,
-                    fittedMast: fittedMast
-                )
-                && current.SourceMast.reefWinch != null
-                && current.SourceIndex >= 0
-                && current.SourceIndex < current.SourceMast.reefWinch.Length
-                && current.SourceMast.reefWinch[current.SourceIndex] == current.Templates[0]
-                && native.Current(candidate: current);
-        }
-
         internal WinchResolution Resolve(
             object owner,
             Mast forward,
@@ -98,14 +55,7 @@ namespace MoreSailwindSails.Controls.Placement
                             templates: control
                         );
                         if (candidate != null)
-                        {
-                            candidate.SourceMast = source;
-                            candidate.SourceIndex = i;
-                        }
-                        WinchPlacementPolicy.AddSupportedRepresentative(
-                            candidates: candidates,
-                            candidate: candidate
-                        );
+                            candidates.Add(candidate);
                     }
                 }
             var result = WinchPlacementPolicy.Resolve(

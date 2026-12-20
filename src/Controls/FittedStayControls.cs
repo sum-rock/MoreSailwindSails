@@ -19,7 +19,6 @@ namespace MoreSailwindSails.Controls
         private IFittedSheetSpan span;
         private readonly WinchRole[] roles = { WinchRole.Left, WinchRole.Right, WinchRole.Reef };
         private readonly bool[] created = new bool[3];
-        private float retryAfter;
 
         internal static void Attach(Sail sail, BoatRefs boat, Mast mount, Mast fore, Mast aft)
         {
@@ -50,11 +49,6 @@ namespace MoreSailwindSails.Controls
 
         private void CreateControls()
         {
-            // Only retry missing templates during an allocator pass. A settled
-            // boat with no suitable donor must not schedule its own discovery.
-            if (Time.unscaledTime < retryAfter)
-                return;
-            retryAfter = Time.unscaledTime + 1f;
             try
             {
                 for (int i = 0; i < roles.Length; i++)
@@ -117,7 +111,6 @@ namespace MoreSailwindSails.Controls
 
         private void Release()
         {
-            retryAfter = 0f;
             System.Array.Clear(created, 0, created.Length);
             warned = false;
             if (boat)

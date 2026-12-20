@@ -1,6 +1,5 @@
 using System;
 using MoreSailwindSails.Controls;
-using MoreSailwindSails.Controls.Discovery;
 using MoreSailwindSails.Controls.Placement;
 using MoreSailwindSails.Controls.Runtime;
 using UnityEngine;
@@ -15,7 +14,6 @@ internal static class WinchRefreshChecks
         CheckShipyard();
         var updates = new WinchUpdateSchedule();
         updates.Request();
-        var discovery = new WinchDiscoverySchedule();
         var ledger = new WinchReservations();
         var owner = new object();
         var pair = new WinchCandidate
@@ -41,60 +39,25 @@ internal static class WinchRefreshChecks
         };
         WinchCandidate current = null;
         int passes = 0,
-            searches = 0,
-            scans = 0;
-        const int frames = 600;
-        for (int frame = 0; frame < frames; frame++)
+            retries = 0;
+        for (int frame = 0; frame < 600; frame++)
         {
-            float now = frame / 60f;
-            if (!updates.Begin(now: now, editing: false))
+            if (!updates.Begin(now: frame / 60f, editing: false))
                 continue;
             passes++;
-            if (discovery.Due(now: now))
-            {
-                scans += 2;
-                discovery.Discovered(now: now);
-            }
-            if (
-                !WinchPlacementPolicy.TryRetain(
-                    ledger: ledger,
-                    owner: owner,
-                    current: current,
-                    valid: true
-                )
-            )
-            {
-                searches++;
-                current = WinchPlacementPolicy
-                    .Resolve(ledger: ledger, owner: owner, current: current, native: new[] { pair })
-                    .Candidate;
-            }
+            if (updates.Rediscover)
+                retries++;
+            current = WinchPlacementPolicy
+                .Resolve(ledger: ledger, owner: owner, current: current, native: new[] { pair })
+                .Candidate;
+            Check(current == pair, "Lost a valid pair during settlement.");
         }
         Check(
-            !updates.Pending
-                && passes == 4
-                && scans == 6
-                && searches == 1
-                && ledger.EntriesCreated == 2,
-            "Startup must settle after two frames and two delayed discovery passes."
+            !updates.Pending && passes == 4 && retries == 2 && ledger.EntriesCreated == 2,
+            "Startup must settle without recreating unchanged claims."
         );
         Console.WriteLine(
-            $"PASS winch lifecycle model ({frames} frames): {passes} placement passes, {scans} hierarchy scans, {searches} candidate search."
-        );
-        updates.Request();
-        Check(updates.Begin(now: 9.99f, editing: false), "A dormant boat ignored a change.");
-        discovery.Invalidate();
-        Check(discovery.Due(now: 9.99f), "Lifecycle change waits for periodic discovery.");
-        discovery.Discovered(now: 9.99f);
-        Check(discovery.Due(now: 11f), "Incomplete startup inventory cannot recover periodically.");
-        Check(
-            !WinchPlacementPolicy.TryRetain(
-                ledger: ledger,
-                owner: owner,
-                current: current,
-                valid: false
-            ),
-            "Reclaim, changed arrays/pose or lost support retained an invalid placement."
+            "PASS: four allocation passes in 600 simulated sailing frames, two delayed snapshots, no reservation churn."
         );
         pair.Vacant = false;
         Check(
@@ -122,12 +85,7 @@ internal static class WinchRefreshChecks
         );
         ledger.Release(owner: owner);
         Check(
-            !WinchPlacementPolicy.TryRetain(
-                ledger: ledger,
-                owner: owner,
-                current: current,
-                valid: true
-            ),
+            !ledger.HoldsSeats(owner: owner, seats: pair.Seats),
             "Released owner retained unclaimed controls."
         );
     }
@@ -136,11 +94,17 @@ internal static class WinchRefreshChecks
     {
         var updates = new WinchUpdateSchedule();
         updates.Request();
+        int passes = 0;
         for (int frame = 0; frame < 300; frame++)
-            Check(
-                updates.Begin(now: frame / 60f, editing: true) && updates.Pending,
-                "Shipyard previews went dormant."
-            );
+        {
+            if (updates.Begin(now: frame / 60f, editing: true))
+                passes++;
+            Check(updates.Pending, "Shipyard went dormant.");
+        }
+        Check(passes == 6, "Idle previews need only the initial frames and one sweep per second.");
+        updates.Request();
+        Check(updates.Begin(now: 4.99f, editing: true), "Shipyard edit was delayed.");
+        updates.Request(); // LoadData restores the boat on discharge.
         Check(updates.Begin(now: 5f, editing: false), "Missing exit pass.");
         Check(updates.Begin(now: 5.1f, editing: false), "Missing deferred cleanup.");
         Check(!updates.Begin(now: 6f, editing: false), "Delayed retry ran early.");

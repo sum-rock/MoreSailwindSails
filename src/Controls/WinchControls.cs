@@ -14,10 +14,8 @@ namespace MoreSailwindSails.Controls
     {
         private readonly WinchReservations reservations = new WinchReservations();
         private readonly WinchUpdateSchedule updates = new WinchUpdateSchedule();
-        private readonly List<OwnedWinch> controls = new List<OwnedWinch>();
         private readonly List<WinchGroup> groups = new List<WinchGroup>();
-        private readonly List<OwnedWinch> controlSnapshot = new List<OwnedWinch>();
-        private readonly List<WinchGroup> groupSnapshot = new List<WinchGroup>();
+        private bool inventoryDirty = true;
         private BoatRefs boat;
         private NativeWinchInventory native;
         private SheetingWinchPlacementResolver sheets;
@@ -94,7 +92,7 @@ namespace MoreSailwindSails.Controls
                 return;
             group.Suspend();
             group.Consumer = null;
-            foreach (var control in manager.controls.Where(c => c.Group == group).ToArray())
+            foreach (var control in group.Controls)
                 control.Retire();
             manager.groups.Remove(group);
             manager.Wake();
@@ -110,7 +108,7 @@ namespace MoreSailwindSails.Controls
         )
         {
             var manager = For(boat: boat);
-            manager.native.Prepare();
+            manager.PrepareInventory();
             halyard = manager.native.PhysicalMast(section: halyard);
             var forwardBase = manager.native.PhysicalMast(section: forward);
             var group = manager.Group(owner: owner);
@@ -122,7 +120,6 @@ namespace MoreSailwindSails.Controls
             )
             {
                 group.Suspend();
-                group.ResetSheetSpan();
                 manager.Wake();
             }
             group.Forward = forward;
@@ -148,7 +145,7 @@ namespace MoreSailwindSails.Controls
             if (!source && allowBoatTemplate)
             {
                 // Bootstrap the visual independently of the eventual seat and fallback policy.
-                manager.native.Prepare();
+                manager.PrepareInventory();
                 source = manager
                     .native.Masts.SelectMany(mast =>
                         NativeWinchInventory.Sources(mast: mast, role: role)
@@ -162,28 +159,28 @@ namespace MoreSailwindSails.Controls
                 throw new InvalidOperationException(
                     $"Winch bootstrap template unavailable: {label}."
                 );
+            var group = manager.Group(owner: owner);
             var control = new OwnedWinch(
-                manager: manager,
                 boat: boat,
-                group: manager.Group(owner: owner),
+                group: group,
                 parent: parent,
                 source: source,
                 role: role,
                 label: label
             );
-            manager.controls.Add(control);
             manager.Wake();
-            control.Group.Set(control: control);
-            control.Group.Publish();
+            group.Set(role: role, control: control);
+            group.Publish();
             return control;
         }
 
-        // Copy before callbacks can mutate the source; retain capacity between frames.
-        private static List<T> Snapshot<T>(List<T> source, List<T> buffer)
+        // Bootstrap may need a donor before the next allocation pass.
+        private void PrepareInventory()
         {
-            buffer.Clear();
-            buffer.AddRange(collection: source);
-            return buffer;
+            if (!inventoryDirty)
+                return;
+            native.Refresh();
+            inventoryDirty = false;
         }
 
         internal static void RequestUpdate(BoatRefs boat)
@@ -212,36 +209,23 @@ namespace MoreSailwindSails.Controls
             bool editing = yard && yard.GetCurrentBoat() == boat.gameObject;
             if (!updates.Begin(now: Time.unscaledTime, editing: editing))
                 return;
-            try
-            {
-                foreach (var control in Snapshot(source: controls, buffer: controlSnapshot))
-                    if (!control.Owner)
-                        control.Dispose();
-                    else if (!control.Winch)
-                        control.Retire();
-                if (groups.Count == 0)
-                    return;
-                native.Prepare();
-                foreach (var group in Snapshot(source: groups, buffer: groupSnapshot))
-                {
-                    if (!editing)
-                        group.Dirty();
-                    group.UpdateRequest();
-                }
-                // Release inactive owners before anyone competes for their seats.
-                foreach (var group in Snapshot(source: groups, buffer: groupSnapshot))
-                    group.ReleaseUnused();
-                foreach (var group in Snapshot(source: groups, buffer: groupSnapshot))
-                    group.Refresh();
-            }
-            finally
-            {
-                controlSnapshot.Clear();
-                groupSnapshot.Clear();
-                // A callback during the last pass may have requested more work.
-                if (!updates.Pending)
-                    enabled = false;
-            }
+            if (updates.Rediscover)
+                inventoryDirty = true;
+            // A callback can retire a group or register a new one for the next pass.
+            var snapshot = groups.ToArray();
+            foreach (var group in snapshot)
+                group.CleanUp();
+
+            PrepareInventory();
+            foreach (var group in snapshot)
+                group.UpdateRequest();
+            foreach (var group in snapshot)
+                group.ReleaseUnused();
+            foreach (var group in snapshot)
+                group.Allocate();
+
+            if (!updates.Pending)
+                enabled = false;
         }
 
         internal static void InvalidateInventory(Component component)
@@ -250,20 +234,20 @@ namespace MoreSailwindSails.Controls
             var manager = boat ? boat.GetComponent<WinchControls>() : null;
             if (!manager)
                 return;
-            manager.native?.Invalidate();
+            manager.inventoryDirty = true;
             manager.Wake();
-            foreach (var control in manager.controls)
-                if (control.Group.NativeMount == component)
-                    control.NativeBindingComplete();
+            foreach (var group in manager.groups)
+                if (group.NativeMount == component)
+                    foreach (var control in group.Controls)
+                        control.NativeBindingComplete();
         }
-
-        internal void Remove(OwnedWinch control) => controls.Remove(control);
 
         internal void Remove(WinchGroup group) => groups.Remove(group);
 
         private void OnDestroy()
         {
-            foreach (var control in controls.ToArray())
+            foreach (var group in groups.ToArray())
+            foreach (var control in group.Controls)
                 control.Dispose();
         }
     }

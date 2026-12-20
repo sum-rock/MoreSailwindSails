@@ -1,55 +1,22 @@
 // Selects supported placements while preserving valid claims and atomic sheet pairs.
-using System;
-using System.Collections.Generic;
 using System.Linq;
 
 namespace MoreSailwindSails.Controls.Placement
 {
     internal static class WinchPlacementPolicy
     {
-        // Deduplicate whole placements only after considering their live support.
-        // Seat aliases remain intact, so an occupied equivalent still blocks use.
-        internal static void AddSupportedRepresentative<T>(List<T> candidates, T candidate)
-            where T : WinchCandidate
-        {
-            if (candidate == null)
-                return;
-            var coincident = candidates.FirstOrDefault(c =>
-                c.Seats.Length == candidate.Seats.Length
-                && c.Seats.Select(
-                        (seat, i) =>
-                            (seat.Position - candidate.Seats[i].Position).sqrMagnitude <= 0.000001f
-                    )
-                    .All(same => same)
-            );
-            if (coincident != null)
-            {
-                if (coincident.Supported || !candidate.Supported)
-                    return;
-                candidates.Remove(coincident);
-            }
-            candidates.Add(candidate);
-        }
-
-        internal static bool TryRetain(
-            WinchReservations ledger,
-            object owner,
-            WinchCandidate current,
-            bool valid
-        ) => current != null && valid && ledger.HoldsSeats(owner: owner, seats: current.Seats);
-
         internal static WinchResolution Resolve(
             WinchReservations ledger,
             object owner,
             WinchCandidate current,
             WinchCandidate[] native,
-            WinchCandidate fallback = null,
-            string missingFallbackSide = null
+            WinchCandidate fallback = null
         )
         {
             var result = new WinchResolution();
             var candidates =
                 fallback == null ? native : native.Concat(new[] { fallback }).ToArray();
+            // Keep coincident donors distinct until selection. Their aliases still conflict.
             var stable = candidates.FirstOrDefault(c => c.SamePlacement(current));
             if (stable != null && stable.Supported && stable.Vacant)
             {
@@ -84,7 +51,6 @@ namespace MoreSailwindSails.Controls.Placement
                         result.Reserved++;
                 }
             }
-            result.MissingFallbackSide = missingFallbackSide;
             return result;
         }
     }
@@ -97,6 +63,5 @@ namespace MoreSailwindSails.Controls.Placement
             Reserved,
             MissingSupports,
             FallbackBlocked;
-        internal string MissingFallbackSide;
     }
 }

@@ -32,89 +32,6 @@ namespace MoreSailwindSails.Controls.Placement
                 aftBoundaryZ: aftBoundaryZ
             );
 
-        internal bool ValidateCurrent(
-            Mast forward,
-            Mast requested,
-            WinchPlacementCandidate current,
-            float aftBoundaryZ,
-            NativeControlSourcePolicy sourcePolicy = NativeControlSourcePolicy.MatchingStays,
-            Mast fittedMast = null
-        )
-        {
-            if (
-                current == null
-                || (forceSheetFallbacks && !current.Fallback)
-                || !native.ActiveSupport(mast: forward)
-                || !native.ActiveSupport(mast: requested)
-            )
-                return false;
-            if (current.Fallback)
-            {
-                var category = SheetFallbackOrder.FindCurrent(
-                    fallbacks: native.Profile?.SheetFallbacks
-                        ?? Array.Empty<SheetFallbackDefinition>(),
-                    id: current.Id,
-                    aftBoundaryZ: aftBoundaryZ
-                );
-                return category != null
-                    && current.Templates?.Length == 2
-                    && current.Seats?.Length == 2
-                    && ValidFallbackSide(
-                        pair: category.Fallback,
-                        definition: category.Fallback.Port,
-                        current: current,
-                        index: 0
-                    )
-                    && ValidFallbackSide(
-                        pair: category.Fallback,
-                        definition: category.Fallback.Starboard,
-                        current: current,
-                        index: 1
-                    );
-            }
-            var mast = current.SourceMast;
-            int index = current.SourceIndex;
-            return mast
-                && native.IsControlSource(
-                    source: mast,
-                    forward: forward,
-                    requested: requested,
-                    policy: sourcePolicy,
-                    fittedMast: fittedMast
-                )
-                && mast.leftAngleWinch != null
-                && mast.rightAngleWinch != null
-                && index >= 0
-                && index < mast.leftAngleWinch.Length
-                && index < mast.rightAngleWinch.Length
-                && mast.leftAngleWinch[index] == current.Templates[0]
-                && mast.rightAngleWinch[index] == current.Templates[1]
-                && native.Current(candidate: current);
-        }
-
-        private bool ValidFallbackSide(
-            SheetFallbackPair pair,
-            SheetFallbackSeat definition,
-            WinchPlacementCandidate current,
-            int index
-        )
-        {
-            var template = Template(pair: pair);
-            return template
-                && current.Templates[index] == template
-                && definition.Supports.All(id => native.ActiveSupport(mast: native.Mast(id: id)))
-                && native.Available(seat: current.Seats[index])
-                && current
-                    .Seats[index]
-                    .MatchesPose(
-                        position: definition.Position(offset: pair.Offset),
-                        rotation: definition.Rotation(
-                            sourceNormal: pair.SourceNormal,
-                            templateRotation: native.Rotation(c: template)
-                        )
-                    );
-        }
-
         internal WinchResolution Resolve(
             object owner,
             Mast forward,
@@ -161,14 +78,8 @@ namespace MoreSailwindSails.Controls.Placement
                                 context: $"requestedMast={requested.orderIndex}, sourceRig={mast.orderIndex}, index={indices[0]}",
                                 templates: new[] { left[indices[0]], right[indices[1]] }
                             );
-                            if (candidate == null)
-                                continue;
-                            candidate.SourceMast = mast;
-                            candidate.SourceIndex = indices[0];
-                            WinchPlacementPolicy.AddSupportedRepresentative(
-                                candidates: pairs,
-                                candidate: candidate
-                            );
+                            if (candidate != null)
+                                pairs.Add(candidate);
                         }
                     }
                 }

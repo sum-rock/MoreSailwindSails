@@ -26,21 +26,6 @@ namespace MoreSailwindSails.Controls.Placement
                     System.Math.Max(item.Fallback.Port.Contact.z, item.Fallback.Starboard.Contact.z)
                 );
 
-        internal static SheetFallbackDefinition FindCurrent(
-            IReadOnlyList<SheetFallbackDefinition> fallbacks,
-            string id,
-            float aftBoundaryZ
-        )
-        {
-            for (int i = 0; i < fallbacks.Count; i++)
-            {
-                var item = fallbacks[i];
-                if (item.FallbackName == id)
-                    return Eligible(item: item, aftBoundaryZ: aftBoundaryZ) ? item : null;
-            }
-            return null;
-        }
-
         private static bool Eligible(SheetFallbackDefinition item, float aftBoundaryZ) =>
             item.Fallback != null
             && item.Fallback.InvalidSide == null

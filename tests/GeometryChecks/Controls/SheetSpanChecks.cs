@@ -89,16 +89,23 @@ internal static class SheetSpanChecks
             .Candidate;
         Check(selected == free, "An occupied eligible pair must allow the next pair aft.");
         bool Retain(float fittedSpan) =>
-            WinchPlacementPolicy.TryRetain(
-                ledger: ledger,
-                owner: owner,
-                current: selected,
-                valid: SheetFallbackOrder.FindCurrent(
-                    fallbacks: pairs,
-                    id: selected.Id,
-                    aftBoundaryZ: SheetFallbackOrder.Boundary(mastZ: 3, fittedSpan: fittedSpan)
-                ) != null
-            );
+            WinchPlacementPolicy
+                .Resolve(
+                    ledger: ledger,
+                    owner: owner,
+                    current: selected,
+                    native: SheetFallbackOrder
+                        .FromBoundary(
+                            fallbacks: pairs,
+                            aftBoundaryZ: SheetFallbackOrder.Boundary(
+                                mastZ: 3,
+                                fittedSpan: fittedSpan
+                            )
+                        )
+                        .Select(pair => Candidate(pair: pair, vacant: true))
+                        .ToArray()
+                )
+                .Candidate?.Id == selected.Id;
         Check(
             Retain(fittedSpan: 2),
             "Shrinking keeps a valid pair instead of moving to the newly eligible near pair."
