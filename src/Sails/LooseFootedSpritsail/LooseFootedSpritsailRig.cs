@@ -1,5 +1,7 @@
 // Fits the sail in a neutral mast frame while allowing the native hinge to drive sailing motion.
 using MoreSailwindSails.Controls;
+using MoreSailwindSails.Sails.Utils.Flutter;
+using MoreSailwindSails.Utils;
 using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
 
@@ -12,7 +14,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         internal Sail Sail;
 
         [SerializeField]
-        internal Audio.SailFlutterAudio FlutterAudio;
+        internal SailFlutterAudio FlutterAudio;
 
         [SerializeField]
         internal Transform ScaleRoot;
@@ -510,7 +512,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 var direction =
                     Frame.localRotation
                     * new Vector3(x: Mathf.Cos(f: angle), y: 0, z: Mathf.Sin(f: angle));
-                var ray = Utils.WinchCaptureGeometry.TransformRay(
+                var ray = WinchCaptureGeometry.TransformRay(
                     transform: toWalk,
                     ray: new Ray(origin: center + direction * radius * 2, direction: -direction),
                     out float distanceScale

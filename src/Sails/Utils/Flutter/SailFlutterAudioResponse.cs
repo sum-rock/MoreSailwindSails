@@ -1,7 +1,7 @@
 // Maps strong visual flutter and deployed cloth to a bounded audio volume.
 using System;
 
-namespace MoreSailwindSails.Sails.Audio
+namespace MoreSailwindSails.Sails.Utils.Flutter
 {
     internal static class SailFlutterAudioResponse
     {

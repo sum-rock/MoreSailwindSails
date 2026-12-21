@@ -1,6 +1,7 @@
 using System;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Sails.FishermansStaysail;
+using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
 
@@ -40,7 +41,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
         private SkinnedMeshRenderer nativeRenderer;
 
         [SerializeField]
-        private Audio.SailFlutterAudio flutterAudio;
+        private SailFlutterAudio flutterAudio;
         private FishermansStaysailFlutter flutter;
         private float flutterStrength;
         private Mesh instanceMesh;
@@ -109,7 +110,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             var rig = sail.gameObject.AddComponent<FishermansFlyingSailRig>();
             rig.Sail = sail;
             rig.nativeRenderer = renderer;
-            rig.flutterAudio = Audio.SailFlutterAudio.Configure(sail: sail);
+            rig.flutterAudio = SailFlutterAudio.Configure(sail: sail);
             rig.Corners = data.Corners;
             var originalHinge = sail.GetComponent<HingeJoint>();
             rig.OriginalHingeAxis = originalHinge.axis;
@@ -498,21 +499,22 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
 
         private Vector4 FlutterWaves()
         {
-            bool sailing =
-                GameState.playing
-                && !GameState.currentShipyard
-                && !GameState.currentlyLoading
-                && !GameState.shipyardUpdatingOrder
-                && !(Sail.damage && Sail.damage.sunk);
+            bool sailing = SailFlutter.CanAnimate(
+                sailing: GameState.playing && !GameState.currentShipyard,
+                preview: false,
+                loading: GameState.currentlyLoading,
+                updatingOrder: GameState.shipyardUpdatingOrder,
+                sunk: Sail.damage && Sail.damage.sunk
+            );
             flutterStrength = sailing
-                ? FishermansStaysailFlutter.SmoothStrength(
+                ? SailFlutter.SmoothStrength(
                     current: flutterStrength,
-                    target: FishermansStaysailFlutter.Strength(
+                    target: SailFlutter.Strength(
                         capturedWind: Sail.GetCapturedWindFraction(),
                         windSpeed: Sail.apparentWind.magnitude,
                         shadow: Sail.GetCurrentShadowMult()
                     ),
-                    seconds: Time.deltaTime
+                    deltaTime: Time.deltaTime
                 )
                 : 0;
             float deployment = FishermansStaysailFlutter.Deployment(unroll: Sail.currentUnroll);
@@ -521,7 +523,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 deployment: deployment,
                 supported: sailing
             );
-            return FishermansStaysailFlutter.Waves(
+            return SailFlutter.Waves(
                 time: Time.time,
                 phase: (GetInstanceID() & 0xffff) * 0.01f,
                 strength: flutterStrength * deployment

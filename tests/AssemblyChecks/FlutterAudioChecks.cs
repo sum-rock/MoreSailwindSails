@@ -15,11 +15,28 @@ internal static class FlutterAudioChecks
     {
         Type SailType(string name) =>
             assembly.GetType(name: "MoreSailwindSails.Sails." + name, throwOnError: true);
-        var audio = SailType(name: "Audio.SailFlutterAudio");
+        var audio = SailType(name: "Utils.Flutter.SailFlutterAudio");
         var staysail = SailType(name: "FishermansStaysail.FishermansStaysailRig");
         var spritsail = SailType(name: "LooseFootedSpritsail.LooseFootedSpritsailRig");
         var cloth = SailType(name: "LooseFootedSpritsail.LooseFootedSpritsailCloth");
         var prefab = SailType(name: "LooseFootedSpritsail.LooseFootedSpritsailPrefab");
+        var flutter = SailType(name: "Utils.Flutter.SailFlutter");
+        foreach (
+            var (rig, method) in new[]
+            {
+                (staysail, "UpdateFlutter"),
+                (SailType(name: "FishermansFlyingSail.FishermansFlyingSailRig"), "FlutterWaves"),
+                (cloth, "Render"),
+                (SailType(name: "Gaff.GaffCloth"), "Render"),
+            }
+        )
+        {
+            foreach (string target in new[] { "CanAnimate", "Strength", "SmoothStrength", "Waves" })
+                Check(
+                    condition: Calls(type: rig, method: method, target: target, owner: flutter),
+                    message: $"{rig.Name} must use shared flutter {target}."
+                );
+        }
         foreach (
             var pair in new[]
             {

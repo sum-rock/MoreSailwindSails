@@ -1,4 +1,5 @@
 // Fits the sail in a neutral mast frame while allowing the native hinge to drive sailing motion.
+using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
 
@@ -11,7 +12,7 @@ namespace MoreSailwindSails.Sails.Gaff
         internal Sail Sail;
 
         [SerializeField]
-        internal Audio.SailFlutterAudio FlutterAudio;
+        internal SailFlutterAudio FlutterAudio;
 
         [SerializeField]
         internal Transform ScaleRoot;

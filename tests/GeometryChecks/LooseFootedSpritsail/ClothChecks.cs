@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
+using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.LooseFootedSpritsail;
@@ -112,18 +113,10 @@ internal static class ClothChecks
                 "Full brail lost its visible folds."
             );
         }
-        float smoothed = LooseFootedSpritsailClothGeometry.SmoothLoad(
-            current: 1,
-            target: -1,
-            deltaTime: 0.016f
-        );
+        float smoothed = SailFlutter.SmoothStrength(current: 1, target: -1, deltaTime: 0.016f);
         Check(smoothed > 0 && smoothed < 1, "Billow snaps when tacking.");
         for (int i = 0; i < 300; i++)
-            smoothed = LooseFootedSpritsailClothGeometry.SmoothLoad(
-                current: smoothed,
-                target: -1,
-                deltaTime: 0.016f
-            );
+            smoothed = SailFlutter.SmoothStrength(current: smoothed, target: -1, deltaTime: 0.016f);
         Check(smoothed < -0.99f, "Billow does not settle after tacking.");
         Console.WriteLine(
             "PASS: spritsail authored cloth across independent sizes and deployments; rigid sprit, authored poses, reversibility and spar-only clearance across all three cuts."

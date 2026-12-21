@@ -2,9 +2,9 @@
 using System;
 using UnityEngine;
 
-namespace MoreSailwindSails.Sails.LooseFootedSpritsail
+namespace MoreSailwindSails.Sails.Utils.Flutter
 {
-    internal static class LooseFootedSpritsailFlutter
+    internal static class SailFlutter
     {
         internal static bool CanAnimate(
             bool sailing,
@@ -25,18 +25,19 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
         internal static float SmoothStrength(float current, float target, float deltaTime)
         {
-            float next = LooseFootedSpritsailClothGeometry.SmoothLoad(
-                current: current,
-                target: target,
-                deltaTime: deltaTime
-            );
+            // Cap elapsed time so a long frame cannot snap the cloth into place.
+            float blend = 1 - (float)Math.Exp(-3 * Math.Max(0, Math.Min(0.1f, deltaTime)));
+            float next = current + (target - current) * blend;
             // Reach exact rest so inactive flutter does not keep uploading the mesh.
             return deltaTime > 0 && Math.Abs(next - target) < 0.0001f ? target : next;
         }
 
-        internal static Vector4 Weights(float u, float v, float footLength)
+        internal static Vector4 PanelWeights(float u, float v, float width) =>
+            Weights(u: u, v: v, width: width, mask: 4 * u * (1 - u) * (1 - v));
+
+        internal static Vector4 Weights(float u, float v, float width, float mask)
         {
-            float amplitude = Math.Min(footLength * 0.04f, 0.35f) * 4 * u * (1 - u) * (1 - v);
+            float amplitude = Math.Min(width * 0.04f, 0.35f) * mask;
             double first = 2 * Math.PI * (1.25 * u + 0.35 * v);
             double second = 2 * Math.PI * (2 * u - 0.65 * v);
             // sin(time - space) lets the vertex loop use multiply/add only.
@@ -60,16 +61,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             );
         }
 
-        // Positive local X airflow comes from port; WindLoad uses the -X normal.
-        // Its existing deadband supplies zero near head-to-wind: retain the last tack.
-        internal static float FoldSide(float current, float pressure, float deltaTime)
-        {
-            float target =
-                pressure < 0 ? -1
-                : pressure > 0 ? 1
-                : current;
-            return SmoothStrength(current: current, target: target, deltaTime: deltaTime);
-        }
+        internal static float Displacement(Vector4 weights, Vector4 waves) =>
+            weights.x * waves.x + weights.y * waves.y + weights.z * waves.z + weights.w * waves.w;
 
         private static float Clamp01(float value) => Math.Max(0, Math.Min(1, value));
 

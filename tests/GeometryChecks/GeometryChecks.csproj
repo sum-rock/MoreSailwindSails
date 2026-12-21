@@ -7,7 +7,12 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile
-      Include="../../src/Sails/Gaff/MkA/*BakedAsset.g.cs;../../src/Sails/Gaff/GaffAssetData.cs;../../src/Sails/Gaff/GaffFittingGeometry.cs;../../src/Sails/Gaff/GaffSailingGeometry.cs;../../src/Sails/Gaff/GaffClothGeometry.cs;../../src/Sails/Gaff/GaffTransform.cs;../../src/Sails/Gaff/GaffFlutter.cs"
+      Include="../../src/Sails/Utils/Flutter/*.cs"
+      Exclude="../../src/Sails/Utils/Flutter/SailFlutterAudio.cs"
+      Link="Sails/Utils/Flutter/%(Filename)%(Extension)"
+    />
+    <Compile
+      Include="../../src/Sails/Gaff/MkA/*BakedAsset.g.cs;../../src/Sails/Gaff/GaffAssetData.cs;../../src/Sails/Gaff/GaffFittingGeometry.cs;../../src/Sails/Gaff/GaffSailingGeometry.cs;../../src/Sails/Gaff/GaffClothGeometry.cs;../../src/Sails/Gaff/GaffTransform.cs"
       Link="Gaff/%(Filename)%(Extension)"
     />
     <Compile
@@ -20,10 +25,6 @@
     />
     <Compile Include="../../benchmark/Core/*.cs" Link="Benchmark/%(Filename)%(Extension)" />
     <Compile
-      Include="../../src/Sails/Audio/SailFlutterAudioResponse.cs"
-      Link="Audio/SailFlutterAudioResponse.cs"
-    />
-    <Compile
       Include="../../src/Sails/FishermansStaysail/FishermansStaysailFlutter.cs"
       Link="FishermansStaysail/FishermansStaysailFlutter.cs"
     />
@@ -32,7 +33,7 @@
       Link="FishermansStaysail/FishermansStaysailAnimation.cs"
     />
     <Compile
-      Include="../../src/Sails/LooseFootedSpritsail/LooseFootedSpritsailSailingGeometry.cs;../../src/Sails/LooseFootedSpritsail/LooseFootedSpritsailClothGeometry.cs;../../src/Sails/LooseFootedSpritsail/LooseFootedSpritsailFlutter.cs"
+      Include="../../src/Sails/LooseFootedSpritsail/LooseFootedSpritsailSailingGeometry.cs;../../src/Sails/LooseFootedSpritsail/LooseFootedSpritsailClothGeometry.cs"
       Link="LooseFootedSpritsail/%(Filename)%(Extension)"
     />
     <Compile

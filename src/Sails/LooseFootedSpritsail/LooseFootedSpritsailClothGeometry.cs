@@ -1,5 +1,6 @@
 // Poses fitted cloth and its rigid sprit from authored deployment poses with attachment correction.
 using System;
+using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
@@ -75,15 +76,25 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     x: u,
                     y: Mathf.Clamp01(value: (vertex.y - bottom) / (top - bottom))
                 );
-                flutterWeights[i] = LooseFootedSpritsailFlutter.Weights(
+                if (data.HasTopsail && i >= data.TopsailVertexStart)
+                    continue;
+                flutterWeights[i] = SailFlutter.PanelWeights(
                     u: u,
                     v: coordinates[i].y,
-                    footLength: footLength
+                    width: footLength
                 );
             }
             Pose(deployment: 1);
             if (data.HasTopsail)
             {
+                // Mk.D's third topsail vertex is the junction of the mast and spar edges.
+                TopsailFlutter.SetWeights(
+                    vertices: data.Sail.Vertices,
+                    rest: rest.Sail,
+                    start: data.TopsailVertexStart,
+                    weights: flutterWeights,
+                    sparJunction: data.Spar.Vertices == null ? -1 : data.TopsailVertexStart + 2
+                );
                 deployedArea = ProjectedArea();
                 AreaFraction = 1;
             }
@@ -96,12 +107,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             // Mirror only authored depth relative to the attachment surface. Hardware,
             // physical geometry and visual flutter stay unchanged.
             point.x += authoredDepth[index] * (foldSide - 1);
-            var weights = flutterWeights[index];
-            point.x +=
-                weights.x * flutter.x
-                + weights.y * flutter.y
-                + weights.z * flutter.z
-                + weights.w * flutter.w;
+            point.x += SailFlutter.Displacement(weights: flutterWeights[index], waves: flutter);
             return point;
         }
 
@@ -210,19 +216,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     t: blend
                 )
             );
-
-        internal static float WindLoad(Vector3 wind, Vector3 normal)
-        {
-            float pressure = Vector3.Dot(lhs: wind, rhs: normal);
-            return Math.Abs(pressure) < 0.6f ? 0 : Math.Max(-1, Math.Min(1, pressure / 8));
-        }
-
-        // Exponential easing has a 1/3-second time constant. Cap the time step at 0.1 s
-        // so a long frame cannot abruptly flip the billow when the wind changes sides.
-        internal static float SmoothLoad(float current, float target, float deltaTime) =>
-            current
-            + (target - current)
-                * (1 - (float)Math.Exp(-3 * Math.Max(0, Math.Min(0.1f, deltaTime))));
 
         // Premultiply the fitted pose by a rotation around its mounting pivot. This
         // changes the spar's angle without changing its fitted length or thickness.
