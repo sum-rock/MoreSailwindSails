@@ -1,5 +1,6 @@
 // Interpolates the fitted gaff and cloth through the authored reefing poses.
 using System;
+using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Gaff
@@ -54,15 +55,23 @@ namespace MoreSailwindSails.Sails.Gaff
                     x: u,
                     y: Mathf.Clamp01(value: (vertex.y - bottom) / (top - bottom))
                 );
-                flutterWeights[i] = GaffFlutter.Weights(
+                if (data.HasTopsail && i >= data.TopsailVertexStart)
+                    continue;
+                flutterWeights[i] = SailFlutter.PanelWeights(
                     u: u,
                     v: coordinates[i].y,
-                    footLength: footLength
+                    width: footLength
                 );
             }
             Pose(deployment: 1);
             if (data.HasTopsail)
             {
+                TopsailFlutter.SetWeights(
+                    vertices: data.Sail.Vertices,
+                    rest: rest,
+                    start: data.TopsailVertexStart,
+                    weights: flutterWeights
+                );
                 deployedArea = ProjectedArea();
                 AreaFraction = 1;
             }
@@ -75,12 +84,7 @@ namespace MoreSailwindSails.Sails.Gaff
             // Mirror only authored depth relative to the attachment surface. Hardware,
             // physical geometry and visual flutter stay unchanged.
             point.x += authoredDepth[index] * (foldSide - 1);
-            var weights = flutterWeights[index];
-            point.x +=
-                weights.x * flutter.x
-                + weights.y * flutter.y
-                + weights.z * flutter.z
-                + weights.w * flutter.w;
+            point.x += SailFlutter.Displacement(weights: flutterWeights[index], waves: flutter);
             return point;
         }
 
@@ -184,18 +188,5 @@ namespace MoreSailwindSails.Sails.Gaff
                     t: blend
                 )
             );
-
-        internal static float WindLoad(Vector3 wind, Vector3 normal)
-        {
-            float pressure = Vector3.Dot(lhs: wind, rhs: normal);
-            return Math.Abs(pressure) < 0.6f ? 0 : Math.Max(-1, Math.Min(1, pressure / 8));
-        }
-
-        // Exponential easing has a 1/3-second time constant. Cap the time step at 0.1 s
-        // so a long frame cannot abruptly flip the billow when the wind changes sides.
-        internal static float SmoothLoad(float current, float target, float deltaTime) =>
-            current
-            + (target - current)
-                * (1 - (float)Math.Exp(-3 * Math.Max(0, Math.Min(0.1f, deltaTime))));
     }
 }

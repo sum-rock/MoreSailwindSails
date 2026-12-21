@@ -2,7 +2,7 @@
 using System;
 using UnityEngine;
 
-namespace MoreSailwindSails.Sails.Audio
+namespace MoreSailwindSails.Sails.Utils.Flutter
 {
     internal sealed class SailFlutterAudio : MonoBehaviour
     {

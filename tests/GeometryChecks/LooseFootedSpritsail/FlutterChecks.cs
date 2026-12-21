@@ -1,6 +1,7 @@
 // Checks wind-driven visual movement while preserving the physical sail and attachments.
 using System;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
+using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.LooseFootedSpritsail;
@@ -9,11 +10,14 @@ internal static class FlutterChecks
 {
     internal static void Run()
     {
+        CheckTopsail(data: LooseFootedSpritsailMkCBakedAsset.Create(), hasSpar: false);
+        CheckTopsail(data: LooseFootedSpritsailMkDBakedAsset.Create(), hasSpar: true);
+        Console.WriteLine("PASS: Mk.C and Mk.D topsails flutter with fixed mast and spar edges.");
         foreach (bool sailing in new[] { false, true })
         foreach (bool preview in new[] { false, true })
         {
             Check(
-                LooseFootedSpritsailFlutter.CanAnimate(
+                SailFlutter.CanAnimate(
                     sailing: sailing,
                     preview: preview,
                     loading: false,
@@ -24,7 +28,7 @@ internal static class FlutterChecks
             );
             for (int guard = 0; guard < 3; guard++)
                 Check(
-                    !LooseFootedSpritsailFlutter.CanAnimate(
+                    !SailFlutter.CanAnimate(
                         sailing: sailing,
                         preview: preview,
                         loading: guard == 0,
@@ -36,24 +40,14 @@ internal static class FlutterChecks
         }
         foreach (float speed in new[] { -16f, -8f, -4f, -0.5f, 0f, 0.5f, 4f, 8f, 16f })
         {
-            float load = LooseFootedSpritsailClothGeometry.WindLoad(
-                wind: Vector3.right * speed,
-                normal: Vector3.right
-            );
+            float load = SailBillow.WindLoad(wind: Vector3.right * speed, normal: Vector3.right);
             Near(actual: load, expected: Math.Abs(speed) < 0.6f ? 0 : Math.Clamp(speed / 8, -1, 1));
             Near(
-                actual: LooseFootedSpritsailClothGeometry.WindLoad(
-                    wind: Vector3.forward * speed,
-                    normal: Vector3.right
-                ),
+                actual: SailBillow.WindLoad(wind: Vector3.forward * speed, normal: Vector3.right),
                 expected: 0
             );
             Near(
-                actual: LooseFootedSpritsailClothGeometry.SmoothLoad(
-                    current: 0.25f,
-                    target: load,
-                    deltaTime: 0
-                ),
+                actual: SailFlutter.SmoothStrength(current: 0.25f, target: load, deltaTime: 0),
                 expected: 0.25f
             );
         }
@@ -72,26 +66,14 @@ internal static class FlutterChecks
         Near(actual: Strength(capture: -1, speed: -2), expected: 0);
         Near(actual: Strength(capture: -1, speed: 8, shadow: 2), expected: 1);
 
-        float smooth = LooseFootedSpritsailFlutter.SmoothStrength(
-            current: 0,
-            target: 1,
-            deltaTime: 1f / 60
-        );
+        float smooth = SailFlutter.SmoothStrength(current: 0, target: 1, deltaTime: 1f / 60);
         Check(smooth > 0 && smooth < 0.1f, "Luffing onset must ease in.");
         Near(
-            actual: LooseFootedSpritsailFlutter.SmoothStrength(
-                current: smooth,
-                target: 0,
-                deltaTime: 0
-            ),
+            actual: SailFlutter.SmoothStrength(current: smooth, target: 0, deltaTime: 0),
             expected: smooth
         );
         for (int i = 0; i < 300; i++)
-            smooth = LooseFootedSpritsailFlutter.SmoothStrength(
-                current: smooth,
-                target: 0,
-                deltaTime: 1f / 60
-            );
+            smooth = SailFlutter.SmoothStrength(current: smooth, target: 0, deltaTime: 1f / 60);
         Check(smooth == 0, "Settled flutter must reach exact zero to stop mesh uploads.");
         Near(actual: Ramp(fps: 30), expected: Ramp(fps: 120));
 
@@ -116,21 +98,9 @@ internal static class FlutterChecks
             {
                 cloth.Pose(deployment: deployment);
                 var saved = (Vector3[])cloth.Vertices.Clone();
-                var wave = LooseFootedSpritsailFlutter.Waves(
-                    time: 0.37,
-                    phase: 1,
-                    strength: deployment
-                );
-                var later = LooseFootedSpritsailFlutter.Waves(
-                    time: 0.71,
-                    phase: 1,
-                    strength: deployment
-                );
-                var other = LooseFootedSpritsailFlutter.Waves(
-                    time: 0.37,
-                    phase: 2,
-                    strength: deployment
-                );
+                var wave = SailFlutter.Waves(time: 0.37, phase: 1, strength: deployment);
+                var later = SailFlutter.Waves(time: 0.71, phase: 1, strength: deployment);
+                var other = SailFlutter.Waves(time: 0.37, phase: 2, strength: deployment);
                 bool moves = false,
                     differs = false;
                 for (int i = 0; i < saved.Length; i++)
@@ -182,6 +152,50 @@ internal static class FlutterChecks
         Console.WriteLine(
             "PASS: spritsail flutter gating, smoothing, pause, phase, size bounds and visual-only attachments across sizes, deployments and tacks."
         );
+    }
+
+    private static void CheckTopsail(LooseFootedSpritsailAssetData data, bool hasSpar)
+    {
+        var rest = LooseFootedSpritsailFittingGeometry.Pose(
+            data: data,
+            baseScale: 0.5f,
+            height: 1.2f,
+            width: 0.8f,
+            mastRadius: 0.3f
+        );
+        var cloth = new LooseFootedSpritsailClothGeometry(data: data, rest: rest);
+        var waves = SailFlutter.Waves(time: 0.25, phase: 0, strength: 1);
+        foreach (float deployment in new[] { 1f, 0.9f })
+        {
+            cloth.Pose(deployment: deployment);
+            var saved = (Vector3[])cloth.Vertices.Clone();
+            float main = 0;
+            float upper = 0;
+            for (int i = 0; i < saved.Length; i++)
+            {
+                var visual = cloth.VisualVertex(index: i, flutter: waves);
+                float motion = Math.Abs(visual.x - saved[i].x);
+                Check(
+                    float.IsFinite(motion) && (cloth.Vertices[i] - saved[i]).sqrMagnitude == 0,
+                    "Flutter corrupted the physical pose."
+                );
+                int local = i - data.TopsailVertexStart;
+                if (local < 0)
+                    main = Math.Max(main, motion);
+                else
+                {
+                    // Mk.D vertices 17–29 follow the mast and 30–35 follow the short spar.
+                    bool pinned = hasSpar
+                        ? local < 4 || (local >= 17 && local <= 35)
+                        : local < 3 || data.Sail.Vertices[i].z == 0;
+                    if (pinned)
+                        Check(motion < 1e-5f, $"Flutter detached topsail vertex {local}.");
+                    if (data.Sail.Vertices[i].y > data.Sail.Vertices[data.Peak].y)
+                        upper = Math.Max(upper, motion);
+                }
+            }
+            Check(main > 0.01f && upper > 0.01f, "Both spritsail panels must flutter.");
+        }
     }
 
     private static void CheckMirroredFolds()
@@ -245,13 +259,10 @@ internal static class FlutterChecks
         }
         Check(mirrored, "Port tack never mirrored the authored folds.");
         float side = 1;
-        float portPressure = LooseFootedSpritsailClothGeometry.WindLoad(
-            wind: Vector3.right * 8,
-            normal: -Vector3.right
-        );
+        float portPressure = SailBillow.WindLoad(wind: Vector3.right * 8, normal: -Vector3.right);
         for (int frame = 0; frame < 400; frame++)
         {
-            float next = LooseFootedSpritsailFlutter.FoldSide(
+            float next = SailBillow.FoldSide(
                 current: side,
                 pressure: portPressure,
                 deltaTime: 1f / 60
@@ -260,20 +271,10 @@ internal static class FlutterChecks
             side = next;
         }
         Check(side == -1, "Port airflow must select the mirrored pose.");
-        Near(
-            actual: LooseFootedSpritsailFlutter.FoldSide(current: side, pressure: 0, deltaTime: 1),
-            expected: side
-        );
-        Near(
-            actual: LooseFootedSpritsailFlutter.FoldSide(current: side, pressure: 1, deltaTime: 0),
-            expected: side
-        );
+        Near(actual: SailBillow.FoldSide(current: side, pressure: 0, deltaTime: 1), expected: side);
+        Near(actual: SailBillow.FoldSide(current: side, pressure: 1, deltaTime: 0), expected: side);
         for (int frame = 0; frame < 400; frame++)
-            side = LooseFootedSpritsailFlutter.FoldSide(
-                current: side,
-                pressure: 1,
-                deltaTime: 1f / 60
-            );
+            side = SailBillow.FoldSide(current: side, pressure: 1, deltaTime: 1f / 60);
         Check(side == 1, "Starboard tack must recover the authored pose.");
         Console.WriteLine(
             "PASS: port fold mirroring, fixed attachments, physical isolation, smooth tack reversal and calm/pause retention."
@@ -281,21 +282,13 @@ internal static class FlutterChecks
     }
 
     private static float Strength(float capture, float speed, float shadow = 1) =>
-        LooseFootedSpritsailFlutter.Strength(
-            capturedWind: capture,
-            windSpeed: speed,
-            shadow: shadow
-        );
+        SailFlutter.Strength(capturedWind: capture, windSpeed: speed, shadow: shadow);
 
     private static float Ramp(int fps)
     {
         float value = 0;
         for (int i = 0; i < fps; i++)
-            value = LooseFootedSpritsailFlutter.SmoothStrength(
-                current: value,
-                target: 1,
-                deltaTime: 1f / fps
-            );
+            value = SailFlutter.SmoothStrength(current: value, target: 1, deltaTime: 1f / fps);
         return value;
     }
 

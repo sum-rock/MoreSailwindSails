@@ -1,6 +1,6 @@
 // Checks audible flutter onset, reef attenuation and invalid wind/deployment inputs.
 using System;
-using MoreSailwindSails.Sails.Audio;
+using MoreSailwindSails.Sails.Utils.Flutter;
 
 namespace MoreSailwindSails.Tests.GeometryChecks;
 

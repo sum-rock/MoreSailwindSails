@@ -1,5 +1,6 @@
 // Prepares the physical pose separately from the once-per-frame visual cloth upload.
 using HarmonyLib;
+using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
 
@@ -130,7 +131,7 @@ namespace MoreSailwindSails.Sails.Gaff
                     return;
                 }
                 bool preview = GameState.currentShipyard && rig.Mast && rig.Boat;
-                bool active = GaffFlutter.CanAnimate(
+                bool active = SailFlutter.CanAnimate(
                     sailing: rig.SailingReady && GameState.playing,
                     preview: preview,
                     loading: GameState.currentlyLoading,
@@ -140,20 +141,20 @@ namespace MoreSailwindSails.Sails.Gaff
                 if (active)
                 {
                     float shadow = rig.Sail.GetCurrentShadowMult();
-                    float pressure = GaffClothGeometry.WindLoad(
+                    float pressure = SailBillow.WindLoad(
                         wind: apparentWind,
                         normal: -rig.Frame.TransformVector(vector: Vector3.right).normalized
                     );
                     if (pressure != 0)
                         foldTarget = pressure < 0 ? -1 : 1;
-                    foldSide = GaffFlutter.FoldSide(
+                    foldSide = SailBillow.FoldSide(
                         current: foldSide,
                         pressure: foldTarget,
                         deltaTime: Time.deltaTime
                     );
                     // Preview physics clears the native wind caches. Read the native angle
                     // from the fitted sensor and visual wind without calculating propulsion.
-                    float target = GaffFlutter.Strength(
+                    float target = SailFlutter.Strength(
                         capturedWind: preview
                             ? windAngle(rig.Sail, apparentWind) / 90 * shadow
                             : rig.Sail.GetCapturedWindFraction(),
@@ -162,7 +163,7 @@ namespace MoreSailwindSails.Sails.Gaff
                             : rig.Sail.apparentWind.magnitude,
                         shadow: shadow
                     );
-                    flutterStrength = GaffFlutter.SmoothStrength(
+                    flutterStrength = SailFlutter.SmoothStrength(
                         current: flutterStrength,
                         target: target,
                         deltaTime: Time.deltaTime
@@ -176,7 +177,7 @@ namespace MoreSailwindSails.Sails.Gaff
                     deployment: lastSet,
                     supported: rig.SailingReady
                 );
-                var flutter = GaffFlutter.Waves(
+                var flutter = SailFlutter.Waves(
                     time: flutterTime,
                     phase: phase,
                     strength: flutterStrength * lastSet

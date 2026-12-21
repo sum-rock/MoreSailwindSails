@@ -2,6 +2,7 @@
 using System;
 using MoreSailwindSails.Sails.Gaff;
 using MoreSailwindSails.Sails.Gaff.MkA;
+using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.Gaff;
@@ -51,6 +52,7 @@ internal static class TopsailGaffChecks
         );
         var fit = GaffFittingGeometry.Pose(data: data, height: 1.2f, width: 0.8f, mastRadius: 0.3f);
         var cloth = new GaffClothGeometry(data: data, rest: fit);
+        CheckFlutter(data: data, cloth: cloth);
         cloth.Pose(deployment: 0.801f);
         if (!cloth.TopsailVisible)
             throw new Exception("Gaff topsail struck early.");
@@ -103,6 +105,35 @@ internal static class TopsailGaffChecks
         Console.WriteLine(
             "PASS: Mk.A gaff staged reefing, lower sensor, struck assembly and topmast fitting."
         );
+    }
+
+    private static void CheckFlutter(GaffAssetData data, GaffClothGeometry cloth)
+    {
+        var waves = SailFlutter.Waves(time: 0.25, phase: 0, strength: 1);
+        foreach (float deployment in new[] { 1f, 0.9f })
+        {
+            cloth.Pose(deployment: deployment);
+            float main = 0;
+            float upper = 0;
+            for (int i = 0; i < cloth.Vertices.Length; i++)
+            {
+                var point = cloth.Vertices[i];
+                var visual = cloth.VisualVertex(index: i, flutter: waves);
+                float motion = Math.Abs(visual.x - point.x);
+                if (i < data.TopsailVertexStart)
+                    main = Math.Max(main, motion);
+                else if (data.Sail.Vertices[i].y > data.Sail.Vertices[data.Peak].y)
+                    upper = Math.Max(upper, motion);
+                if (
+                    i >= data.TopsailVertexStart
+                    && i < data.TopsailVertexStart + 3
+                    && motion > 1e-5f
+                )
+                    throw new Exception("Flutter moved a Mk.A topsail corner.");
+            }
+            if (main < 0.01f || upper < 0.01f)
+                throw new Exception("The same flutter wave must move both gaff panels.");
+        }
     }
 
     private static void CheckInitialSize(GaffAssetData data, float rise)
