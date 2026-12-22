@@ -52,6 +52,7 @@ internal static class Program
         PluginMetadataChecks.Run(assembly: assembly);
         Visuals.RoutedRopeChecks.Run(assembly: assembly);
         HarmonySignatureChecks.Run(assembly);
+        Gaff.RegistrationChecks.Run(assembly: assembly);
         LooseFootedSpritsail.IntegrationChecks.Run(assembly: assembly);
         LooseFootedSpritsail.CollisionIntegrationChecks.Run(assembly: assembly);
         Utils.ProfileIntegrationChecks.Run(assembly: assembly);

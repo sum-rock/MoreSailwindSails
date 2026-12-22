@@ -45,6 +45,21 @@ namespace MoreSailwindSails.Sails.Gaff
         internal Transform Boom;
 
         [SerializeField]
+        internal Transform RingtailRoot;
+
+        [SerializeField]
+        internal Transform RingtailBoom;
+
+        [SerializeField]
+        internal Transform RingtailLashings;
+
+        [SerializeField]
+        internal Transform RingtailClub;
+
+        [SerializeField]
+        internal Transform RingtailClubTies;
+
+        [SerializeField]
         internal int StruckClothMaterialIndex;
         internal bool IsStruck => Sail.currentUnroll <= 0.001f;
 
@@ -104,9 +119,8 @@ namespace MoreSailwindSails.Sails.Gaff
         private float lastInstallHeight;
         private Vector3 neutralPosition;
         private Matrix4x4 neutralWorld;
-        private GaffWindCenter windCenter;
-        private GaffWindCenter mainWindCenter;
-        private bool? mainWindCenterActive;
+        private Matrix4x4 sailFrame;
+        private int sensorVertexCount;
         private bool fitted;
         private int fittedFrame;
 
@@ -119,10 +133,10 @@ namespace MoreSailwindSails.Sails.Gaff
             body = GetComponent<Rigidbody>();
             hinge = GetComponent<HingeJoint>();
             var connections = Sail.GetComponent<SailConnections>();
+            Data = GaffPrefab.GetAsset(prefabIndex: Sail.prefabIndex);
             ropes = new GaffRopes(rig: this, connections: connections);
             checker = connections.colChecker;
             clothRenderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
-            Data = GaffPrefab.GetAsset(prefabIndex: Sail.prefabIndex);
             clothMotion = new GaffCloth(rig: this, renderer: clothRenderer);
         }
 
@@ -213,19 +227,20 @@ namespace MoreSailwindSails.Sails.Gaff
                 )
                 : 1;
 
-        // One sensor inherits resizing and hinge motion from its parents. Only refitting or
-        // crossing the existing topsail visibility boundary changes its local pose.
+        // Each visible panel range has a fixed sensor pose. Refit only on a
+        // change of sail plan or when fitting invalidates the previous range.
         private void UpdateWindCenter()
         {
-            if (!fitted)
+            if (!fitted || sensorVertexCount == ClothGeometry.VisibleVertexCount)
                 return;
-            bool main = Data.HasTopsail && !clothMotion.Geometry.TopsailVisible;
-            if (mainWindCenterActive == main)
-                return;
-            var center = main ? mainWindCenter : windCenter;
+            var center = GaffSailingGeometry.FitWindCenter(
+                authored: ClothGeometry.WindCenter,
+                sail: sailFrame,
+                resizeScale: lastScale
+            );
             Sail.windcenter.localPosition = center.Position;
             Sail.windcenter.localRotation = center.Rotation;
-            mainWindCenterActive = main;
+            sensorVertexCount = ClothGeometry.VisibleVertexCount;
         }
 
         private void UpdateBodyMotion()
@@ -402,22 +417,32 @@ namespace MoreSailwindSails.Sails.Gaff
                 jaws: StruckGaffJaws,
                 reach: Data.StruckGaffJaws.RestTransform.m23 - Data.StruckGaffSpar.RestTransform.m23
             );
-            var sailFrame = Matrix4x4.TRS(pos: center, q: rotation, s: Vector3.one) * pose;
-            windCenter = GaffSailingGeometry.FitWindCenter(
-                authored: Data.WindCenter,
-                sail: sailFrame,
-                resizeScale: referenceScale
+            sailFrame = Matrix4x4.TRS(pos: center, q: rotation, s: Vector3.one) * pose;
+            sensorVertexCount = 0;
+            // Mast taper and jaw seating can move the two supports independently.
+            // Measure their offsets in assembly space before sampling the ringtail.
+            var boomOffsetFromRest = Vector3.zero;
+            var gaffOffsetFromRest = Vector3.zero;
+            if (Data.HasRingtail)
+            {
+                boomOffsetFromRest =
+                    Boom.localPosition - (Vector3)Data.Boom.RestTransform.GetColumn(3);
+                RingtailLashings.localPosition = Boom.localPosition;
+                PositionGaff(spar: Data.GaffSpar.RestTransform);
+                var anchor = Data.ReefPoses[0].Ringtail.Value.HalyardStart;
+                var localAnchor = Data.GaffSpar.RestTransform.inverse.MultiplyPoint3x4(
+                    point: anchor
+                );
+                gaffOffsetFromRest =
+                    RelativeMatrix(node: GaffSpar, parent: AssemblyRoot)
+                        .MultiplyPoint3x4(point: localAnchor) - anchor;
+            }
+            clothMotion.Fit(
+                rest: pose,
+                boomOffset: boomOffsetFromRest,
+                gaffOffset: gaffOffsetFromRest
             );
-            mainWindCenter = Data.WindCenterMain.HasValue
-                ? GaffSailingGeometry.FitWindCenter(
-                    authored: Data.WindCenterMain.Value,
-                    sail: sailFrame,
-                    resizeScale: referenceScale
-                )
-                : windCenter;
-            mainWindCenterActive = null;
-            clothMotion.Fit(rest: pose);
-            RefreshCollision(pose: pose);
+            RefreshCollision(pose: pose, boomOffset: boomOffsetFromRest);
             Sail.sailArea = BaseArea * height * width;
             lastScale = referenceScale;
             dirty = false;
@@ -442,6 +467,26 @@ namespace MoreSailwindSails.Sails.Gaff
                 mastScale: mastScale,
                 baseScale: MastScale
             );
+        }
+
+        internal void PositionRingtail(GaffRingtailPose? pose)
+        {
+            if (!RingtailRoot)
+                return;
+            RingtailRoot.gameObject.SetActive(value: pose.HasValue);
+            if (!pose.HasValue)
+                return;
+            var sample = pose.Value;
+            RingtailClubTies.gameObject.SetActive(value: sample.ClubTiesVisible);
+            SetLocalPose(node: RingtailClub, matrix: sample.ClubTransform);
+            SetLocalPose(node: RingtailBoom, matrix: sample.BoomTransform);
+        }
+
+        internal static void SetLocalPose(Transform node, Matrix4x4 matrix)
+        {
+            node.localPosition = matrix.GetColumn(3);
+            node.localRotation = matrix.rotation;
+            node.localScale = matrix.lossyScale;
         }
 
         internal void PositionGaff(Matrix4x4 spar)
@@ -608,7 +653,7 @@ namespace MoreSailwindSails.Sails.Gaff
             return current == parent ? matrix : parent.worldToLocalMatrix * node.localToWorldMatrix;
         }
 
-        private void RefreshCollision(Matrix4x4 pose)
+        private void RefreshCollision(Matrix4x4 pose, Vector3 boomOffset)
         {
             // Only the fitted boom obstructs other installations.
             var bounds = GaffFittingGeometry.BoomBounds(
@@ -617,6 +662,19 @@ namespace MoreSailwindSails.Sails.Gaff
                 position: Boom.localPosition,
                 localScale: Boom.localScale
             );
+            if (Data.HasRingtail)
+            {
+                // Reserve the full extension even while the preview is reefed.
+                var extension = Data.RingtailBoom;
+                bounds.Encapsulate(
+                    bounds: GaffFittingGeometry.BoomBounds(
+                        boom: extension,
+                        assembly: pose,
+                        position: (Vector3)extension.RestTransform.GetColumn(3) + boomOffset,
+                        localScale: extension.RestTransform.lossyScale
+                    )
+                );
+            }
             var box = CollisionBox;
             box.enabled = true;
             box.transform.localPosition = Frame.localPosition + Frame.localRotation * bounds.center;

@@ -10,14 +10,17 @@ namespace MoreSailwindSails.Sails.Utils.Flutter
             Matrix4x4 rest,
             int start,
             Vector4[] weights,
-            int sparJunction = -1
+            int sparJunction = -1,
+            int end = -1
         )
         {
+            if (end < 0)
+                end = vertices.Length;
             Vector3 Fitted(int index) => rest.MultiplyPoint3x4(point: vertices[index]);
             var lower = Fitted(index: start);
             var aft = lower;
             var head = lower;
-            for (int i = start + 1; i < vertices.Length; i++)
+            for (int i = start + 1; i < end; i++)
             {
                 var point = Fitted(index: i);
                 if (point.y < lower.y)
@@ -33,7 +36,7 @@ namespace MoreSailwindSails.Sails.Utils.Flutter
                 return;
 
             var junction = sparJunction < 0 ? head : Fitted(index: sparJunction);
-            for (int i = start; i < vertices.Length; i++)
+            for (int i = start; i < end; i++)
             {
                 var point = Fitted(index: i);
                 // Follow the luff up the mast and then along the spar, if present.

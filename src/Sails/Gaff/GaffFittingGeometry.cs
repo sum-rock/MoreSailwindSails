@@ -59,7 +59,8 @@ namespace MoreSailwindSails.Sails.Gaff
                 return 0;
             float throat = Corner(data: data, index: data.Throat).y;
             float top = throat;
-            for (int i = data.TopsailVertexStart; i < data.Sail.Vertices.Length; i++)
+            int end = data.HasRingtail ? data.RingtailVertexStart : data.Sail.Vertices.Length;
+            for (int i = data.TopsailVertexStart; i < end; i++)
                 top = Math.Max(top, Corner(data: data, index: i).y);
             return (top - throat) * scale;
         }

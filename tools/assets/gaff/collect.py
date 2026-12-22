@@ -28,6 +28,12 @@ def part(names, origin, cloth=False):
                     vertices.append(tuple(p))
                     normals.append(tuple((normal @ v.normal).normalized()))
                     uv.append((-p.z / 50, p.y / 50))
+                if name == "RingtailSail":
+                    # Panel coordinates keep the raised head and both foot corners pinned during flutter.
+                    for loop in mesh.loops:
+                        uv[start + loop.vertex_index] = tuple(
+                            mesh.uv_layers.active.data[loop.index].uv
+                        )
             mesh.calc_loop_triangles()
             indices = {}
             for tri in mesh.loop_triangles:
