@@ -1,7 +1,8 @@
-// Exercises fitted gaff reefing against the baked Mk.A poses.
+// Exercises fitted gaff reefing against the baked gaff poses.
 using System;
 using MoreSailwindSails.Sails.Gaff;
 using MoreSailwindSails.Sails.Gaff.MkA;
+using MoreSailwindSails.Sails.Gaff.MkB;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
@@ -11,6 +12,7 @@ internal static class TopsailGaffChecks
 {
     internal static void Run()
     {
+        CheckRingtail(data: TopsailGaffMkBBakedAsset.Create());
         // A literal constructor per mesh vertex makes the startup factory expensive to JIT.
         Func<GaffAssetData> create = TopsailGaffMkABakedAsset.Create;
         int ilBytes = create.Method.GetMethodBody().GetILAsByteArray().Length;
@@ -105,6 +107,60 @@ internal static class TopsailGaffChecks
         Console.WriteLine(
             "PASS: Mk.A gaff staged reefing, lower sensor, struck assembly and topmast fitting."
         );
+    }
+
+    private static void CheckRingtail(GaffAssetData data)
+    {
+        CheckWoodAtlas(part: data.RingtailClub);
+        CheckWoodAtlas(part: data.RingtailBoom);
+        var triangles = data.Sail.SubmeshTriangles[0];
+        if (
+            !data.HasRingtail
+            || data.RingtailVertexStart <= data.TopsailVertexStart
+            || data.RingtailTriangleStart <= data.TopsailTriangleStart
+            || data.RingtailTriangleStart >= triangles.Length
+            || data.RingtailBoomLashings.Vertices.Length == 0
+            || data.RingtailClubTies.Vertices.Length == 0
+        )
+            throw new Exception("Missing Mk.B ringtail cloth or rigging.");
+        for (int i = 0; i < triangles.Length; i++)
+            if ((i >= data.RingtailTriangleStart) != (triangles[i] >= data.RingtailVertexStart))
+                throw new Exception("Mk.B ringtail triangles cross the cloth boundary.");
+
+        if (data.RingtailStrikeFraction != 0.2f || data.TopsailStrikeFraction != 0.45f)
+            throw new Exception("Unexpected Mk.B reefing stages.");
+        var poses = data.ReefPoses;
+        var fractions = data.ReefFractions;
+        for (int i = 0; i < poses.Length; i++)
+        {
+            if (
+                poses[i].Vertices.Length != data.Sail.Vertices.Length
+                || poses[i].Ringtail.HasValue != (fractions[i] <= 0.2f)
+                || (i > 0 && fractions[i] <= fractions[i - 1])
+            )
+                throw new Exception("Invalid Mk.B pose or ringtail timing.");
+        }
+        foreach (float end in new[] { 0.2f, data.TopsailStrikeFraction })
+        {
+            int index = Array.IndexOf(array: fractions, value: end);
+            if (index < 0 || Math.Abs(fractions[index + 1] - end - 0.05f) > 1e-6f)
+                throw new Exception("Missing Mk.B reefing hold.");
+            for (int i = 0; i < data.Sail.Vertices.Length; i++)
+                if ((poses[index].Vertices[i] - poses[index + 1].Vertices[i]).sqrMagnitude > 1e-10f)
+                    throw new Exception("Mk.B cloth moved during a hold.");
+        }
+        var set = poses[0].Ringtail.Value;
+        var down = poses[Array.IndexOf(array: fractions, value: 0.2f)].Ringtail.Value;
+        if (
+            !set.ClubTiesVisible
+            || down.ClubTiesVisible
+            || down.ClubTransform.m13 >= set.ClubTransform.m13
+            || down.BoomTransform.m23 <= set.BoomTransform.m23
+            || down.ClewTieStart.z <= set.ClewTieStart.z
+            || down.HalyardEnd.y >= set.HalyardEnd.y
+        )
+            throw new Exception("Mk.B rigging failed to come in with the ringtail.");
+        Console.WriteLine("PASS: Mk.B ringtail mesh, moving rigging and staged reefing holds.");
     }
 
     private static void CheckFlutter(GaffAssetData data, GaffClothGeometry cloth)

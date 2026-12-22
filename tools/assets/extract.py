@@ -13,7 +13,7 @@ def collect(*, asset, cut):
     module = importlib.import_module(f"tools.assets.{asset}.collect")
     return (
         module.collect_cut(cut=cut)
-        if asset in ("staysail", "loose_foot_spritsail")
+        if asset in ("staysail", "loose_foot_spritsail", "gaff")
         else module.collect()
     )
 
