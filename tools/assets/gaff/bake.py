@@ -1,7 +1,7 @@
 """Render the gaff with the common mast-mounted mesh format."""
 
 from pathlib import Path
-from tools.assets.gaff.authoring import reef_samples, strike_frames
+from tools.assets.gaff.authoring import reef_samples, strike_frames, wind_centers
 from tools.assets.rendering import render
 
 ATTACHMENTS = (
@@ -66,7 +66,7 @@ def bake(*, data, cut):
         gaff_jaw_reach=number(data["GaffJawReach"]),
         attachments={name: vector(data[name]) for name in ATTACHMENTS},
         corners={name: data[name] for name in CORNERS},
-        windcenters={name: data[name] for name in ("WindCenter", "WindCenterMain")},
+        windcenters={name: data[name] for name in wind_centers(cut=cut)},
         topsail=data,
         vector=vector,
         components=components,

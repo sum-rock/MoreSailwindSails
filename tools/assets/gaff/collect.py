@@ -2,7 +2,12 @@
 
 import bpy
 from mathutils import Matrix
-from tools.assets.gaff.authoring import RINGTAIL_FRAMES, reef_samples, strike_frames
+from tools.assets.gaff.authoring import (
+    RINGTAIL_FRAMES,
+    reef_samples,
+    strike_frames,
+    wind_centers,
+)
 
 CONVERSION = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 
@@ -157,7 +162,7 @@ def collect_cut(*, cut):
             @ data[name]["RestTransform"]
         )
     data["GaffJawReach"] = (gaff.translation - gaff_rest.translation).length
-    for name in ("WindCenter", "WindCenterMain"):
+    for name in wind_centers(cut=cut):
         m = objects[name].matrix_world
         q = (
             CONVERSION.to_3x3()

@@ -12,6 +12,11 @@ namespace MoreSailwindSails.Sails.Gaff.MkB
             {
                 WindCenter = new GaffWindCenter
                 {
+                    Position = new Vector3(0.0831940174f, 19.4519749f, -14.2362604f),
+                    Rotation = new Quaternion(-0.5f, 0.5f, 0.5f, 0.5f),
+                },
+                WindCenterMainTop = new GaffWindCenter
+                {
                     Position = new Vector3(-0.0564466789f, 19.7817154f, -9.25703239f),
                     Rotation = new Quaternion(-0.5f, 0.5f, 0.5f, 0.5f),
                 },

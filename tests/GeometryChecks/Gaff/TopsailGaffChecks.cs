@@ -109,8 +109,41 @@ internal static class TopsailGaffChecks
         );
     }
 
+    // Each marker should match the area centroid of the panels still set.
+    private static void CheckWindCenters(GaffAssetData data)
+    {
+        var vertices = data.Sail.Vertices;
+        var triangles = data.Sail.SubmeshTriangles[0];
+        var moment = Vector3.zero;
+        float area = 0;
+        for (int i = 0; i < triangles.Length; i += 3)
+        {
+            var a = vertices[triangles[i]];
+            var b = vertices[triangles[i + 1]];
+            var c = vertices[triangles[i + 2]];
+            float weight = Vector3.Cross(lhs: b - a, rhs: c - a).magnitude / 2;
+            moment += (a + b + c) * (weight / 3);
+            area += weight;
+            GaffWindCenter center;
+            if (i + 3 == data.TopsailTriangleStart)
+                center = data.WindCenterMain.Value;
+            else if (i + 3 == data.RingtailTriangleStart)
+                center = data.WindCenterMainTop.Value;
+            else if (i + 3 == triangles.Length)
+                center = data.WindCenter;
+            else
+                continue;
+            if ((center.Position - moment / area).magnitude > 0.002f)
+                throw new Exception(
+                    $"Mk.B wind center does not match cloth through index {i + 2}."
+                );
+        }
+        Console.WriteLine("PASS: Mk.B wind centers match all three sail plans.");
+    }
+
     private static void CheckRingtail(GaffAssetData data)
     {
+        CheckWindCenters(data: data);
         CheckWoodAtlas(part: data.RingtailClub);
         CheckWoodAtlas(part: data.RingtailBoom);
         var triangles = data.Sail.SubmeshTriangles[0];

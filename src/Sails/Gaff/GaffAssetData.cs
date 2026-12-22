@@ -5,8 +5,10 @@ namespace MoreSailwindSails.Sails.Gaff
 {
     internal sealed class GaffAssetData
     {
-        // Fixed sensor poses in Sail-local metres, Y-up; main-only exists on topsail cuts.
+        // Full sail plan, then the remaining panels after each auxiliary strike.
+        // Positions are in Sail-local metres, Y-up.
         internal GaffWindCenter WindCenter;
+        internal GaffWindCenter? WindCenterMainTop;
         internal GaffWindCenter? WindCenterMain;
 
         // Rest-local cloth poses; null fractions retain the original evenly spaced timing.

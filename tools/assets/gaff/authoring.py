@@ -5,6 +5,12 @@ from tools.settings import ROOT
 CUTS = ("A", "B")
 
 
+def wind_centers(*, cut):
+    if cut == "B":
+        return ("WindCenter", "WindCenterMainTop", "WindCenterMain")
+    return ("WindCenter", "WindCenterMain")
+
+
 def asset_path(*, cut):
     return ROOT / f"assets/gaff/mss_topsail_gaff-mk{cut}.blend"
 
