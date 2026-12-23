@@ -102,11 +102,13 @@ namespace MoreSailwindSails.Sails.Gaff
         )
         {
             float height = requestedHeight;
-            for (int attempt = 0; attempt < 4; attempt++)
+            // Lowering the throat can increase the rise again on every pass.
+            // Allow a smooth taper to converge, but bound work on stepped masts.
+            for (int attempt = 0; attempt < 8; attempt++)
             {
                 float maximum = Math.Min(mastHeight, supportHeight - rise);
                 float next = Math.Min(maximum, Math.Max(luff, height));
-                if (attempt > 0 && Math.Abs(next - height) < 0.0001f)
+                if (attempt > 0 && next == height)
                     break;
                 height = next;
                 (luff, rise) = place(height);

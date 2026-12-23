@@ -86,6 +86,35 @@ internal static class GaffChecks
         Check(requested: 9, support: 14, expected: 8, fits: true);
         Check(requested: 8, support: 13.2f, expected: 13.2f - rise * newScale, fits: true);
         Check(requested: 8, support: 8, expected: 8 - rise * newScale, fits: false);
+
+        // On a continuous taper, every downward adjustment increases topsail rise.
+        float seated = float.NaN;
+        float fitted = Scale(radius: 0.27f);
+        GaffFittingGeometry.PlacePreview(
+            requestedHeight: 9,
+            mastHeight: 9,
+            supportHeight: 13.5f,
+            luff: luff * fitted,
+            rise: rise * fitted,
+            place: height =>
+            {
+                seated = height;
+                fitted = Scale(radius: 0.327f + 0.007f * (9 - height));
+                return (luff * fitted, rise * fitted);
+            }
+        );
+        if (
+            !GaffFittingGeometry.FitsMast(
+                luff: luff * fitted,
+                rise: rise * fitted,
+                installHeight: seated,
+                mastHeight: 9,
+                supportHeight: 13.5f
+            )
+        )
+            throw new Exception(
+                $"Tapered mast preview exceeds support by {seated + rise * fitted - 13.5f} m."
+            );
         Console.WriteLine("PASS: gaff placement rechecks both limits after taper changes the fit.");
     }
 
