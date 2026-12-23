@@ -1,15 +1,15 @@
-// Registers the topsail gaff with the shared mast-mounted sail builder.
+// Registers the ringtail-equipped topsail gaff with the shared mast-mounted sail builder.
 using UnityEngine;
 
-namespace MoreSailwindSails.Sails.Gaff.MkC_T
+namespace MoreSailwindSails.Sails.Gaff.MkDR
 {
-    internal static class GaffMkC_T
+    internal static class GaffMkDR
     {
-        internal const int PrefabIndex = 412;
+        internal const int PrefabIndex = 415;
         internal static readonly GaffDefinition Definition = new GaffDefinition(
             prefabIndex: PrefabIndex,
-            displayName: "Gaff Mk.C-T",
-            createAsset: GaffMkC_TBakedAsset.Create
+            displayName: "Topsail Gaff Mk.DR",
+            createAsset: GaffMkDRBakedAsset.Create
         );
         private static GameObject prefab;
 

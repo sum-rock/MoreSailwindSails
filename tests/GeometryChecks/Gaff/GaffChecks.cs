@@ -1,14 +1,14 @@
 // Exercises fitted gaff reefing against the baked gaff poses.
 using System;
 using MoreSailwindSails.Sails.Gaff;
-using MoreSailwindSails.Sails.Gaff.MkA_T;
-using MoreSailwindSails.Sails.Gaff.MkA_TR;
-using MoreSailwindSails.Sails.Gaff.MkB_T;
-using MoreSailwindSails.Sails.Gaff.MkB_TR;
-using MoreSailwindSails.Sails.Gaff.MkC_T;
-using MoreSailwindSails.Sails.Gaff.MkC_TR;
-using MoreSailwindSails.Sails.Gaff.MkD_T;
-using MoreSailwindSails.Sails.Gaff.MkD_TR;
+using MoreSailwindSails.Sails.Gaff.MkA;
+using MoreSailwindSails.Sails.Gaff.MkAR;
+using MoreSailwindSails.Sails.Gaff.MkB;
+using MoreSailwindSails.Sails.Gaff.MkBR;
+using MoreSailwindSails.Sails.Gaff.MkC;
+using MoreSailwindSails.Sails.Gaff.MkCR;
+using MoreSailwindSails.Sails.Gaff.MkD;
+using MoreSailwindSails.Sails.Gaff.MkDR;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
@@ -19,25 +19,25 @@ internal static class GaffChecks
     internal static void Run()
     {
         CheckPreviewPlacement();
-        Console.WriteLine("Checking Mk.A-T and Mk.A-TR gaffs");
-        CheckTopsail(create: GaffMkA_TBakedAsset.Create);
-        CheckRingtail(data: GaffMkA_TRBakedAsset.Create());
-        Console.WriteLine("Checking Mk.B-T and Mk.B-TR gaffs");
-        CheckTopsail(create: GaffMkB_TBakedAsset.Create);
-        CheckRingtail(data: GaffMkB_TRBakedAsset.Create());
-        Console.WriteLine("Checking Mk.C-T and Mk.C-TR gaffs");
-        CheckTopsail(create: GaffMkC_TBakedAsset.Create);
-        CheckRingtail(data: GaffMkC_TRBakedAsset.Create());
-        Console.WriteLine("Checking Mk.D-T and Mk.D-TR gaffs");
-        CheckTopsail(create: GaffMkD_TBakedAsset.Create);
-        CheckRingtail(data: GaffMkD_TRBakedAsset.Create());
+        Console.WriteLine("Checking Mk.A and Mk.AR gaffs");
+        CheckTopsail(create: GaffMkABakedAsset.Create);
+        CheckRingtail(data: GaffMkARBakedAsset.Create());
+        Console.WriteLine("Checking Mk.B and Mk.BR gaffs");
+        CheckTopsail(create: GaffMkBBakedAsset.Create);
+        CheckRingtail(data: GaffMkBRBakedAsset.Create());
+        Console.WriteLine("Checking Mk.C and Mk.CR gaffs");
+        CheckTopsail(create: GaffMkCBakedAsset.Create);
+        CheckRingtail(data: GaffMkCRBakedAsset.Create());
+        Console.WriteLine("Checking Mk.D and Mk.DR gaffs");
+        CheckTopsail(create: GaffMkDBakedAsset.Create);
+        CheckRingtail(data: GaffMkDRBakedAsset.Create());
     }
 
     private static void CheckPreviewPlacement()
     {
-        // A 47% Mk.D-TR moving down onto a thicker section can outgrow
+        // A 47% Mk.DR moving down onto a thicker section can outgrow
         // its old lower limit even with plenty of room above the topsail.
-        var data = GaffMkD_TRBakedAsset.Create();
+        var data = GaffMkDRBakedAsset.Create();
         float luff =
             GaffFittingGeometry.Corner(data: data, index: data.Throat).y
             - GaffFittingGeometry.Corner(data: data, index: data.Tack).y;

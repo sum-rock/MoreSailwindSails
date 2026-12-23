@@ -2,15 +2,15 @@
 
 from tools.settings import ROOT
 
-CUTS = ("A-T", "A-TR", "B-T", "B-TR", "C-T", "C-TR", "D-T", "D-TR")
+CUTS = ("A", "AR", "B", "BR", "C", "CR", "D", "DR")
 
 
 def has_ringtail(*, cut):
-    return cut.endswith("-TR")
+    return cut.endswith("R")
 
 
 def source_mark(*, cut):
-    return "Mk" + cut.replace("-", "_")
+    return "Mk" + cut
 
 
 def wind_centers(*, cut):

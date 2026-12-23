@@ -102,9 +102,9 @@ def test_generator_separates_diagnostics_and_retains_partial_output(
         ["assets", "bake", "staysail", "--cut", "D"],
         ["assets", "generate", "stay"],
         ["generate-fallback-halyards", "shroud"],
-        ["assets", "bake", "gaff", "--cut", "A"],
-        ["assets", "bake", "gaff", "--cut", "B"],
-        ["assets", "bake", "gaff", "--cut", "C"],
+        ["assets", "bake", "gaff", "--cut", "E"],
+        ["assets", "bake", "gaff", "--cut", "R"],
+        ["assets", "bake", "gaff", "--cut", "AA"],
         ["generate-fallback-halyards", "brig", "--clearance", "-1"],
     ],
 )
@@ -181,15 +181,15 @@ def test_spritsail_default_and_explicit_cut(monkeypatch, tmp_path, options):
 @pytest.mark.parametrize(
     "args,cut,mark",
     [
-        ([], "A-T", "MkA_T"),
-        (["--cut", "a-t"], "A-T", "MkA_T"),
-        (["--cut", "a-tr"], "A-TR", "MkA_TR"),
-        (["--cut", "b-t"], "B-T", "MkB_T"),
-        (["--cut", "b-tr"], "B-TR", "MkB_TR"),
-        (["--cut", "c-t"], "C-T", "MkC_T"),
-        (["--cut", "c-tr"], "C-TR", "MkC_TR"),
-        (["--cut", "d-t"], "D-T", "MkD_T"),
-        (["--cut", "d-tr"], "D-TR", "MkD_TR"),
+        ([], "A", "MkA"),
+        (["--cut", "a"], "A", "MkA"),
+        (["--cut", "ar"], "AR", "MkAR"),
+        (["--cut", "b"], "B", "MkB"),
+        (["--cut", "br"], "BR", "MkBR"),
+        (["--cut", "c"], "C", "MkC"),
+        (["--cut", "cr"], "CR", "MkCR"),
+        (["--cut", "d"], "D", "MkD"),
+        (["--cut", "dr"], "DR", "MkDR"),
     ],
 )
 def test_gaff_cut_routes_to_distinct_assets(monkeypatch, args, cut, mark):
@@ -226,10 +226,7 @@ def test_asset_generation_is_removed():
 
 CASES = (
     [("flying_sail", "A"), ("stay", "A")]
-    + [
-        ("gaff", c)
-        for c in ("A-T", "A-TR", "B-T", "B-TR", "C-T", "C-TR", "D-T", "D-TR")
-    ]
+    + [("gaff", c) for c in ("A", "AR", "B", "BR", "C", "CR", "D", "DR")]
     + [("staysail", c) for c in "ABC"]
     + [("loose_foot_spritsail", c) for c in "ABCD"]
 )

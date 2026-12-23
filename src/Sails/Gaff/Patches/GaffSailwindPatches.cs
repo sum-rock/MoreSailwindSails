@@ -2,14 +2,14 @@
 using HarmonyLib;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
-using MoreSailwindSails.Sails.Gaff.MkA_T;
-using MoreSailwindSails.Sails.Gaff.MkA_TR;
-using MoreSailwindSails.Sails.Gaff.MkB_T;
-using MoreSailwindSails.Sails.Gaff.MkB_TR;
-using MoreSailwindSails.Sails.Gaff.MkC_T;
-using MoreSailwindSails.Sails.Gaff.MkC_TR;
-using MoreSailwindSails.Sails.Gaff.MkD_T;
-using MoreSailwindSails.Sails.Gaff.MkD_TR;
+using MoreSailwindSails.Sails.Gaff.MkA;
+using MoreSailwindSails.Sails.Gaff.MkAR;
+using MoreSailwindSails.Sails.Gaff.MkB;
+using MoreSailwindSails.Sails.Gaff.MkBR;
+using MoreSailwindSails.Sails.Gaff.MkC;
+using MoreSailwindSails.Sails.Gaff.MkCR;
+using MoreSailwindSails.Sails.Gaff.MkD;
+using MoreSailwindSails.Sails.Gaff.MkDR;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Gaff.Patches
@@ -22,14 +22,14 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         [HarmonyBefore("NatoriusG.AllSailsAllShipyards")]
         private static void Postfix(PrefabsDirectory __instance)
         {
-            GaffMkA_T.Register(directory: __instance);
-            GaffMkA_TR.Register(directory: __instance);
-            GaffMkB_T.Register(directory: __instance);
-            GaffMkB_TR.Register(directory: __instance);
-            GaffMkC_T.Register(directory: __instance);
-            GaffMkC_TR.Register(directory: __instance);
-            GaffMkD_T.Register(directory: __instance);
-            GaffMkD_TR.Register(directory: __instance);
+            GaffMkA.Register(directory: __instance);
+            GaffMkAR.Register(directory: __instance);
+            GaffMkB.Register(directory: __instance);
+            GaffMkBR.Register(directory: __instance);
+            GaffMkC.Register(directory: __instance);
+            GaffMkCR.Register(directory: __instance);
+            GaffMkD.Register(directory: __instance);
+            GaffMkDR.Register(directory: __instance);
         }
     }
 
@@ -40,14 +40,14 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         [HarmonyPriority(Priority.Last)]
         private static void Postfix(Shipyard __instance)
         {
-            GaffMkA_T.AddToShipyard(shipyard: __instance);
-            GaffMkA_TR.AddToShipyard(shipyard: __instance);
-            GaffMkB_T.AddToShipyard(shipyard: __instance);
-            GaffMkB_TR.AddToShipyard(shipyard: __instance);
-            GaffMkC_T.AddToShipyard(shipyard: __instance);
-            GaffMkC_TR.AddToShipyard(shipyard: __instance);
-            GaffMkD_T.AddToShipyard(shipyard: __instance);
-            GaffMkD_TR.AddToShipyard(shipyard: __instance);
+            GaffMkA.AddToShipyard(shipyard: __instance);
+            GaffMkAR.AddToShipyard(shipyard: __instance);
+            GaffMkB.AddToShipyard(shipyard: __instance);
+            GaffMkBR.AddToShipyard(shipyard: __instance);
+            GaffMkC.AddToShipyard(shipyard: __instance);
+            GaffMkCR.AddToShipyard(shipyard: __instance);
+            GaffMkD.AddToShipyard(shipyard: __instance);
+            GaffMkDR.AddToShipyard(shipyard: __instance);
         }
     }
 
@@ -57,14 +57,14 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         [HarmonyPrefix]
         private static void Prefix(Shipyard __instance)
         {
-            GaffMkA_T.AddToShipyard(shipyard: __instance);
-            GaffMkA_TR.AddToShipyard(shipyard: __instance);
-            GaffMkB_T.AddToShipyard(shipyard: __instance);
-            GaffMkB_TR.AddToShipyard(shipyard: __instance);
-            GaffMkC_T.AddToShipyard(shipyard: __instance);
-            GaffMkC_TR.AddToShipyard(shipyard: __instance);
-            GaffMkD_T.AddToShipyard(shipyard: __instance);
-            GaffMkD_TR.AddToShipyard(shipyard: __instance);
+            GaffMkA.AddToShipyard(shipyard: __instance);
+            GaffMkAR.AddToShipyard(shipyard: __instance);
+            GaffMkB.AddToShipyard(shipyard: __instance);
+            GaffMkBR.AddToShipyard(shipyard: __instance);
+            GaffMkC.AddToShipyard(shipyard: __instance);
+            GaffMkCR.AddToShipyard(shipyard: __instance);
+            GaffMkD.AddToShipyard(shipyard: __instance);
+            GaffMkDR.AddToShipyard(shipyard: __instance);
         }
     }
 
