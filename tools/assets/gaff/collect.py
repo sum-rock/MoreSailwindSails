@@ -223,8 +223,8 @@ def collect_cut(*, cut):
         scene.frame_set(frame)
         graph = bpy.context.evaluated_depsgraph_get()
         for name in cloth:
-            # Keep the last visible sample in the fixed Mk.A-TR vertex buffer.
-            # Mk.A-T retains its original hidden topsail samples after the hold.
+            # Ringtail variants keep the last visible sample for each stowed sail.
+            # Topsail-only variants still sample the hidden topsail after the hold.
             if ringtail and name in strikes:
                 if objects[name].hide_viewport != (frame > strikes[name]):
                     raise ValueError(f"Unexpected {name} visibility at frame {frame}")

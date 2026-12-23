@@ -2,7 +2,7 @@
 
 from tools.settings import ROOT
 
-CUTS = ("A-T", "A-TR")
+CUTS = ("A-T", "A-TR", "B-T", "B-TR")
 
 
 def has_ringtail(*, cut):

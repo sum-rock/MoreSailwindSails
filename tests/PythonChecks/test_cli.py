@@ -184,6 +184,8 @@ def test_spritsail_default_and_explicit_cut(monkeypatch, tmp_path, options):
         ([], "A-T", "MkA_T"),
         (["--cut", "a-t"], "A-T", "MkA_T"),
         (["--cut", "a-tr"], "A-TR", "MkA_TR"),
+        (["--cut", "b-t"], "B-T", "MkB_T"),
+        (["--cut", "b-tr"], "B-TR", "MkB_TR"),
     ],
 )
 def test_gaff_cut_routes_to_distinct_assets(monkeypatch, args, cut, mark):
@@ -220,7 +222,7 @@ def test_asset_generation_is_removed():
 
 CASES = (
     [("flying_sail", "A"), ("stay", "A")]
-    + [("gaff", c) for c in ("A-T", "A-TR")]
+    + [("gaff", c) for c in ("A-T", "A-TR", "B-T", "B-TR")]
     + [("staysail", c) for c in "ABC"]
     + [("loose_foot_spritsail", c) for c in "ABCD"]
 )
