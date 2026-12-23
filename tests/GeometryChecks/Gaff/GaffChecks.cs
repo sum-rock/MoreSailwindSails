@@ -18,6 +18,7 @@ internal static class GaffChecks
 {
     internal static void Run()
     {
+        CheckPreviewPlacement();
         Console.WriteLine("Checking Mk.A-T and Mk.A-TR gaffs");
         CheckTopsail(create: GaffMkA_TBakedAsset.Create);
         CheckRingtail(data: GaffMkA_TRBakedAsset.Create());
@@ -30,6 +31,62 @@ internal static class GaffChecks
         Console.WriteLine("Checking Mk.D-T and Mk.D-TR gaffs");
         CheckTopsail(create: GaffMkD_TBakedAsset.Create);
         CheckRingtail(data: GaffMkD_TRBakedAsset.Create());
+    }
+
+    private static void CheckPreviewPlacement()
+    {
+        // A 47% Mk.D-TR moving down onto a thicker section can outgrow
+        // its old lower limit even with plenty of room above the topsail.
+        var data = GaffMkD_TRBakedAsset.Create();
+        float luff =
+            GaffFittingGeometry.Corner(data: data, index: data.Throat).y
+            - GaffFittingGeometry.Corner(data: data, index: data.Tack).y;
+        float rise = GaffFittingGeometry.TopsailRise(data: data, scale: 1);
+        float Scale(float radius) =>
+            0.47f * GaffFittingGeometry.NominalScale * radius / data.ReferenceMastRadius;
+        float oldScale = Scale(radius: 0.32f);
+        float newScale = Scale(radius: 0.34f);
+
+        void Check(float requested, float support, float expected, bool fits)
+        {
+            int moves = 0;
+            float placed = float.NaN;
+            GaffFittingGeometry.PlacePreview(
+                requestedHeight: requested,
+                mastHeight: 8,
+                supportHeight: support,
+                luff: luff * oldScale,
+                rise: rise * oldScale,
+                place: height =>
+                {
+                    placed = height;
+                    moves++;
+                    return (luff * newScale, rise * newScale);
+                }
+            );
+            if (
+                moves < 1
+                || moves > 2
+                || Math.Abs(placed - expected) > 0.0001f
+                || GaffFittingGeometry.FitsMast(
+                    luff: luff * newScale,
+                    rise: rise * newScale,
+                    installHeight: placed,
+                    mastHeight: 8,
+                    supportHeight: support
+                ) != fits
+            )
+                throw new Exception(
+                    $"Unexpected gaff placement at {placed} with support {support}."
+                );
+        }
+
+        Check(requested: 0, support: 14, expected: luff * newScale, fits: true);
+        Check(requested: 7.8f, support: 14, expected: 7.8f, fits: true);
+        Check(requested: 9, support: 14, expected: 8, fits: true);
+        Check(requested: 8, support: 13.2f, expected: 13.2f - rise * newScale, fits: true);
+        Check(requested: 8, support: 8, expected: 8 - rise * newScale, fits: false);
+        Console.WriteLine("PASS: gaff placement rechecks both limits after taper changes the fit.");
     }
 
     private static void CheckTopsail(Func<GaffAssetData> create)

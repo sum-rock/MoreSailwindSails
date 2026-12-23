@@ -90,6 +90,39 @@ namespace MoreSailwindSails.Sails.Gaff
             return Math.Min(mastHeight, luff + 0.75f * spare);
         }
 
+        // Moving the boom along a taper changes both dimensions. Recheck the
+        // seated sail without applying the player's movement a second time.
+        internal static void PlacePreview(
+            float requestedHeight,
+            float mastHeight,
+            float supportHeight,
+            float luff,
+            float rise,
+            Func<float, (float luff, float rise)> place
+        )
+        {
+            float height = requestedHeight;
+            for (int attempt = 0; attempt < 4; attempt++)
+            {
+                float maximum = Math.Min(mastHeight, supportHeight - rise);
+                float next = Math.Min(maximum, Math.Max(luff, height));
+                if (attempt > 0 && Math.Abs(next - height) < 0.0001f)
+                    break;
+                height = next;
+                (luff, rise) = place(height);
+                if (
+                    FitsMast(
+                        luff: luff,
+                        rise: rise,
+                        installHeight: height,
+                        mastHeight: mastHeight,
+                        supportHeight: supportHeight
+                    )
+                )
+                    break;
+            }
+        }
+
         internal static bool FitsMast(
             float luff,
             float rise,

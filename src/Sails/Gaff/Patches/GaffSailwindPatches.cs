@@ -110,8 +110,11 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
                 );
                 if (attempt > 0 && Mathf.Abs(top - sail.GetCurrentInstallHeight()) < 0.001f)
                     break;
-                sail.ChangeInstallHeight(changeValue: top - sail.GetCurrentInstallHeight());
-                sail.UpdateInstallPosition();
+                rig.PlacePreview(
+                    requestedHeight: top,
+                    mastHeight: mast.mastHeight,
+                    supportHeight: support
+                );
             }
             mast.UpdateControllerAttachments();
             __instance.RecheckAllSailsCols();
@@ -318,18 +321,11 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
                 return true;
             if (sail.IsInstalled())
                 return false;
-            float maximum = Mathf.Min(
-                a: mast.mastHeight,
-                b: GaffMastSupport.Height(mast: mast) - rig.TopsailRise
+            rig.PlacePreview(
+                requestedHeight: sail.GetCurrentInstallHeight() + distance,
+                mastHeight: mast.mastHeight,
+                supportHeight: GaffMastSupport.Height(mast: mast)
             );
-            float minimum = Mathf.Min(a: sail.GetScaledHeight(), b: maximum);
-            float next = Mathf.Clamp(
-                value: sail.GetCurrentInstallHeight() + distance,
-                min: minimum,
-                max: maximum
-            );
-            sail.ChangeInstallHeight(changeValue: next - sail.GetCurrentInstallHeight());
-            sail.UpdateInstallPosition();
             mast.UpdateSailOrder();
             mast.UpdateControllerAttachments();
             ShipyardUI.instance.UpdateMastSailsList();
