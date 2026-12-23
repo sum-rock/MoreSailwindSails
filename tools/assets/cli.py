@@ -55,7 +55,7 @@ def asset_command(*, asset: str):
                 }[asset],
                 case_sensitive=False,
             ),
-            default="A",
+            default=GAFF_CUTS[0] if asset == "gaff" else "A",
             show_default=True,
         )(command)
     command = click.option(

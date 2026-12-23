@@ -2,21 +2,30 @@
 
 from tools.settings import ROOT
 
-CUTS = ("A", "B")
+CUTS = ("A-T", "A-TR")
+
+
+def has_ringtail(*, cut):
+    return cut.endswith("-TR")
+
+
+def source_mark(*, cut):
+    return "Mk" + cut.replace("-", "_")
 
 
 def wind_centers(*, cut):
-    if cut == "B":
+    if has_ringtail(cut=cut):
         return ("WindCenter", "WindCenterMainTop", "WindCenterMain")
     return ("WindCenter", "WindCenterMain")
 
 
 def asset_path(*, cut):
-    return ROOT / f"assets/gaff/mss_topsail_gaff-mk{cut}.blend"
+    return ROOT / f"assets/gaff/mss_gaff-mk{cut}.blend"
 
 
 def source_path(*, cut):
-    return ROOT / f"src/Sails/Gaff/Mk{cut}/TopsailGaffMk{cut}BakedAsset.g.cs"
+    mark = source_mark(cut=cut)
+    return ROOT / f"src/Sails/Gaff/{mark}/Gaff{mark}BakedAsset.g.cs"
 
 
 # The ringtail uses the club and boom keyframes. Each auxiliary sail takes
@@ -25,15 +34,15 @@ RINGTAIL_FRAMES = (40, 50, 60, 72, 84, 94, 100)
 
 
 def strike_frames(*, cut):
-    if cut == "B":
+    if has_ringtail(cut=cut):
         return {"RingtailSail": RINGTAIL_FRAMES[-1], "TopSail": 200}
     return {"TopSail": 100}
 
 
 def reef_samples(*, cut):
     topsail_end = strike_frames(cut=cut)["TopSail"]
-    start = 0.25 if cut == "B" else 0
-    if cut == "B":
+    start = 0.25 if has_ringtail(cut=cut) else 0
+    if has_ringtail(cut=cut):
         for frame in RINGTAIL_FRAMES:
             yield frame, (frame - 40) / 300
     for step in range(4):

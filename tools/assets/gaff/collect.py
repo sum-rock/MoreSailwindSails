@@ -4,6 +4,7 @@ import bpy
 from mathutils import Matrix
 from tools.assets.gaff.authoring import (
     RINGTAIL_FRAMES,
+    has_ringtail,
     reef_samples,
     strike_frames,
     wind_centers,
@@ -92,12 +93,13 @@ def spar_part(spar, *, exclude):
 
 
 def collect_cut(*, cut):
+    ringtail = has_ringtail(cut=cut)
     scene = bpy.context.scene
     objects = bpy.data.objects
     scene.frame_set(0)
     origin = Matrix.Identity(4)
     cloth = ["MainSail", "TopSail"]
-    if cut == "B":
+    if ringtail:
         cloth.append("RingtailSail")
     sail = part(cloth, origin, True)
     gaff_rest = objects["Gaff"].matrix_world.copy()
@@ -187,7 +189,7 @@ def collect_cut(*, cut):
         data[name] = (
             CONVERSION @ parent.inverted() @ objects[marker].matrix_world.translation
         )
-    if cut == "B":
+    if ringtail:
         club = objects["RingtailClub"]
         extension = objects["RingtailBoom"]
         ties = [o.name for o in scene.objects if o.name.startswith("RingtailClubTie")]
@@ -221,9 +223,9 @@ def collect_cut(*, cut):
         scene.frame_set(frame)
         graph = bpy.context.evaluated_depsgraph_get()
         for name in cloth:
-            # Keep the last visible sample in the fixed Mk.B vertex buffer.
-            # Mk.A retains its original hidden topsail samples after the hold.
-            if cut == "B" and name in strikes:
+            # Keep the last visible sample in the fixed Mk.A-TR vertex buffer.
+            # Mk.A-T retains its original hidden topsail samples after the hold.
+            if ringtail and name in strikes:
                 if objects[name].hide_viewport != (frame > strikes[name]):
                     raise ValueError(f"Unexpected {name} visibility at frame {frame}")
                 if frame > strikes[name]:
@@ -247,14 +249,14 @@ def collect_cut(*, cut):
         # their settled pose so the hold is exactly stationary.
         if frame in holds:
             previous = data["ReefPoses"][-1]
-            if cut == "A":
+            if not ringtail:
                 start = data["TopsailVertexStart"]
                 points[start:] = previous["points"][start:]
             previous["points"] = points
         pose = dict(
             points=points, spar=CONVERSION @ objects["Gaff"].matrix_world @ CONVERSION
         )
-        if cut == "B" and frame in RINGTAIL_FRAMES:
+        if ringtail and frame in RINGTAIL_FRAMES:
             pose.update(
                 ClubTransform=CONVERSION @ club.matrix_world @ CONVERSION,
                 BoomTransform=CONVERSION @ extension.matrix_world @ CONVERSION,

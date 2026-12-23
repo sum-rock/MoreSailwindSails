@@ -1,7 +1,13 @@
 """Render the gaff with the common mast-mounted mesh format."""
 
 from pathlib import Path
-from tools.assets.gaff.authoring import reef_samples, strike_frames, wind_centers
+from tools.assets.gaff.authoring import (
+    has_ringtail,
+    reef_samples,
+    source_mark,
+    strike_frames,
+    wind_centers,
+)
 from tools.assets.rendering import render
 
 ATTACHMENTS = (
@@ -36,7 +42,7 @@ def bake(*, data, cut):
         raise ValueError("Gaff reef samples do not match authored timing")
     ringtail_parts = (
         ("RingtailBoom", "RingtailClub", "RingtailBoomLashings", "RingtailClubTies")
-        if cut == "B"
+        if has_ringtail(cut=cut)
         else ()
     )
     return render(
@@ -46,6 +52,8 @@ def bake(*, data, cut):
             name: samples[frame] for name, frame in strike_frames(cut=cut).items()
         },
         cut=cut,
+        mark=source_mark(cut=cut),
+        ringtail=bool(ringtail_parts),
         matrix=matrix,
         parts={
             name: data[name]

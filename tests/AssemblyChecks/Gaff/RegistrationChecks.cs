@@ -12,9 +12,9 @@ internal static class RegistrationChecks
     {
         const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
         Type Gaff(string name) => assembly.GetType("MoreSailwindSails.Sails.Gaff." + name, true);
-        foreach (var (mark, index) in new[] { ("MkA", 408), ("MkB", 409) })
+        foreach (var (mark, index) in new[] { ("MkA_T", 408), ("MkA_TR", 409) })
         {
-            var type = Gaff(mark + ".TopsailGaff" + mark);
+            var type = Gaff(mark + ".Gaff" + mark);
             if ((int)type.GetField("PrefabIndex", flags).GetRawConstantValue() != index)
                 throw new Exception($"Changed {mark} gaff save identity.");
             foreach (

@@ -2,8 +2,8 @@
 using HarmonyLib;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
-using MoreSailwindSails.Sails.Gaff.MkA;
-using MoreSailwindSails.Sails.Gaff.MkB;
+using MoreSailwindSails.Sails.Gaff.MkA_T;
+using MoreSailwindSails.Sails.Gaff.MkA_TR;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Gaff.Patches
@@ -16,8 +16,8 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         [HarmonyBefore("NatoriusG.AllSailsAllShipyards")]
         private static void Postfix(PrefabsDirectory __instance)
         {
-            TopsailGaffMkA.Register(directory: __instance);
-            TopsailGaffMkB.Register(directory: __instance);
+            GaffMkA_T.Register(directory: __instance);
+            GaffMkA_TR.Register(directory: __instance);
         }
     }
 
@@ -28,8 +28,8 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         [HarmonyPriority(Priority.Last)]
         private static void Postfix(Shipyard __instance)
         {
-            TopsailGaffMkA.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkB.AddToShipyard(shipyard: __instance);
+            GaffMkA_T.AddToShipyard(shipyard: __instance);
+            GaffMkA_TR.AddToShipyard(shipyard: __instance);
         }
     }
 
@@ -39,8 +39,8 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         [HarmonyPrefix]
         private static void Prefix(Shipyard __instance)
         {
-            TopsailGaffMkA.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkB.AddToShipyard(shipyard: __instance);
+            GaffMkA_T.AddToShipyard(shipyard: __instance);
+            GaffMkA_TR.AddToShipyard(shipyard: __instance);
         }
     }
 

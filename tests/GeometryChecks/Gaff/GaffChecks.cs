@@ -1,25 +1,25 @@
 // Exercises fitted gaff reefing against the baked gaff poses.
 using System;
 using MoreSailwindSails.Sails.Gaff;
-using MoreSailwindSails.Sails.Gaff.MkA;
-using MoreSailwindSails.Sails.Gaff.MkB;
+using MoreSailwindSails.Sails.Gaff.MkA_T;
+using MoreSailwindSails.Sails.Gaff.MkA_TR;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.Gaff;
 
-internal static class TopsailGaffChecks
+internal static class GaffChecks
 {
     internal static void Run()
     {
-        CheckRingtail(data: TopsailGaffMkBBakedAsset.Create());
+        CheckRingtail(data: GaffMkA_TRBakedAsset.Create());
         // A literal constructor per mesh vertex makes the startup factory expensive to JIT.
-        Func<GaffAssetData> create = TopsailGaffMkABakedAsset.Create;
+        Func<GaffAssetData> create = GaffMkA_TBakedAsset.Create;
         int ilBytes = create.Method.GetMethodBody().GetILAsByteArray().Length;
         if (ilBytes > 16384)
             throw new Exception($"Gaff startup factory grew to {ilBytes:N0} bytes of IL.");
         Console.WriteLine($"PASS: gaff startup factory is {ilBytes:N0} bytes of IL.");
-        var data = TopsailGaffMkABakedAsset.Create();
+        var data = GaffMkA_TBakedAsset.Create();
         foreach (
             var part in new[]
             {
@@ -105,7 +105,7 @@ internal static class TopsailGaffChecks
         )
             throw new Exception("Connected topmast must support the gaff topsail.");
         Console.WriteLine(
-            "PASS: Mk.A gaff staged reefing, lower sensor, struck assembly and topmast fitting."
+            "PASS: Mk.A-T gaff staged reefing, lower sensor, struck assembly and topmast fitting."
         );
     }
 
@@ -135,10 +135,10 @@ internal static class TopsailGaffChecks
                 continue;
             if ((center.Position - moment / area).magnitude > 0.002f)
                 throw new Exception(
-                    $"Mk.B wind center does not match cloth through index {i + 2}."
+                    $"Mk.A-TR wind center does not match cloth through index {i + 2}."
                 );
         }
-        Console.WriteLine("PASS: Mk.B wind centers match all three sail plans.");
+        Console.WriteLine("PASS: Mk.A-TR wind centers match all three sail plans.");
     }
 
     private static void CheckRingtailPlayback(GaffAssetData data)
@@ -205,7 +205,7 @@ internal static class TopsailGaffChecks
             var points = (Vector3[])cloth.Vertices.Clone();
             float area = cloth.AreaFraction;
             if (area <= 0 || area >= previousArea)
-                throw new Exception("Reefing did not reduce Mk.B area.");
+                throw new Exception("Reefing did not reduce Mk.A-TR area.");
             previousArea = area;
             foreach (float offset in new[] { .025f, .05f })
             {
@@ -239,12 +239,12 @@ internal static class TopsailGaffChecks
                 || !GaffFittingGeometry.Finite(value: cloth.AreaFraction)
                 || (set >= .5f && Math.Abs(cloth.Peak.y - fullPeak) > .0001f)
             )
-                throw new Exception($"Incorrect Mk.B sail plan at {set} deployment.");
+                throw new Exception($"Incorrect Mk.A-TR sail plan at {set} deployment.");
         }
         if (!cloth.Ringtail.Value.ClubTiesVisible || cloth.AreaFraction != 1)
             throw new Exception("Reopening failed to restore the full ringtail.");
         Console.WriteLine(
-            "PASS: Mk.B reefing, deployment, flutter, rigging, wind centers and area."
+            "PASS: Mk.A-TR reefing, deployment, flutter, rigging, wind centers and area."
         );
     }
 
@@ -263,13 +263,13 @@ internal static class TopsailGaffChecks
             || data.RingtailBoomLashings.Vertices.Length == 0
             || data.RingtailClubTies.Vertices.Length == 0
         )
-            throw new Exception("Missing Mk.B ringtail cloth or rigging.");
+            throw new Exception("Missing Mk.A-TR ringtail cloth or rigging.");
         for (int i = 0; i < triangles.Length; i++)
             if ((i >= data.RingtailTriangleStart) != (triangles[i] >= data.RingtailVertexStart))
-                throw new Exception("Mk.B ringtail triangles cross the cloth boundary.");
+                throw new Exception("Mk.A-TR ringtail triangles cross the cloth boundary.");
 
         if (data.RingtailStrikeFraction != 0.2f || data.TopsailStrikeFraction != 0.45f)
-            throw new Exception("Unexpected Mk.B reefing stages.");
+            throw new Exception("Unexpected Mk.A-TR reefing stages.");
         var poses = data.ReefPoses;
         var fractions = data.ReefFractions;
         for (int i = 0; i < poses.Length; i++)
@@ -279,16 +279,16 @@ internal static class TopsailGaffChecks
                 || poses[i].Ringtail.HasValue != (fractions[i] <= 0.2f)
                 || (i > 0 && fractions[i] <= fractions[i - 1])
             )
-                throw new Exception("Invalid Mk.B pose or ringtail timing.");
+                throw new Exception("Invalid Mk.A-TR pose or ringtail timing.");
         }
         foreach (float end in new[] { 0.2f, data.TopsailStrikeFraction })
         {
             int index = Array.IndexOf(array: fractions, value: end);
             if (index < 0 || Math.Abs(fractions[index + 1] - end - 0.05f) > 1e-6f)
-                throw new Exception("Missing Mk.B reefing hold.");
+                throw new Exception("Missing Mk.A-TR reefing hold.");
             for (int i = 0; i < data.Sail.Vertices.Length; i++)
                 if ((poses[index].Vertices[i] - poses[index + 1].Vertices[i]).sqrMagnitude > 1e-10f)
-                    throw new Exception("Mk.B cloth moved during a hold.");
+                    throw new Exception("Mk.A-TR cloth moved during a hold.");
         }
         var set = poses[0].Ringtail.Value;
         var down = poses[Array.IndexOf(array: fractions, value: 0.2f)].Ringtail.Value;
@@ -300,8 +300,8 @@ internal static class TopsailGaffChecks
             || down.ClewTieStart.z <= set.ClewTieStart.z
             || down.HalyardEnd.y >= set.HalyardEnd.y
         )
-            throw new Exception("Mk.B rigging failed to come in with the ringtail.");
-        Console.WriteLine("PASS: Mk.B ringtail mesh, moving rigging and staged reefing holds.");
+            throw new Exception("Mk.A-TR rigging failed to come in with the ringtail.");
+        Console.WriteLine("PASS: Mk.A-TR ringtail mesh, moving rigging and staged reefing holds.");
     }
 
     private static void CheckFlutter(GaffAssetData data, GaffClothGeometry cloth)
@@ -326,7 +326,7 @@ internal static class TopsailGaffChecks
                     && i < data.TopsailVertexStart + 3
                     && motion > 1e-5f
                 )
-                    throw new Exception("Flutter moved a Mk.A topsail corner.");
+                    throw new Exception("Flutter moved a Mk.A-T topsail corner.");
             }
             if (main < 0.01f || upper < 0.01f)
                 throw new Exception("The same flutter wave must move both gaff panels.");
@@ -583,7 +583,7 @@ internal static class TopsailGaffChecks
         // Check the visible outside of the wrap, including the bridge ahead of the mast.
         float halfWidth = (jaws.BoundsMax.x - jaws.BoundsMin.x) * pose.m00 / 2;
         if (halfWidth < 1.2f * radius || halfWidth > 1.35f * radius)
-            throw new Exception("Mk.A boom jaws lost their authored width relative to the mast.");
+            throw new Exception("Mk.A-T boom jaws lost their authored width relative to the mast.");
         foreach (var triangles in jaws.SubmeshTriangles)
             for (int i = 0; i < triangles.Length; i += 3)
             for (int edge = 0; edge < 3; edge++)
