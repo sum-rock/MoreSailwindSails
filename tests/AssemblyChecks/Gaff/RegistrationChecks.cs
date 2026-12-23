@@ -19,6 +19,10 @@ internal static class RegistrationChecks
                 ("MkA_TR", 409),
                 ("MkB_T", 410),
                 ("MkB_TR", 411),
+                ("MkC_T", 412),
+                ("MkC_TR", 413),
+                ("MkD_T", 414),
+                ("MkD_TR", 415),
             }
         )
         {

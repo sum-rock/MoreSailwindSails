@@ -6,6 +6,10 @@ using MoreSailwindSails.Sails.Gaff.MkA_T;
 using MoreSailwindSails.Sails.Gaff.MkA_TR;
 using MoreSailwindSails.Sails.Gaff.MkB_T;
 using MoreSailwindSails.Sails.Gaff.MkB_TR;
+using MoreSailwindSails.Sails.Gaff.MkC_T;
+using MoreSailwindSails.Sails.Gaff.MkC_TR;
+using MoreSailwindSails.Sails.Gaff.MkD_T;
+using MoreSailwindSails.Sails.Gaff.MkD_TR;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Gaff.Patches
@@ -22,6 +26,10 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
             GaffMkA_TR.Register(directory: __instance);
             GaffMkB_T.Register(directory: __instance);
             GaffMkB_TR.Register(directory: __instance);
+            GaffMkC_T.Register(directory: __instance);
+            GaffMkC_TR.Register(directory: __instance);
+            GaffMkD_T.Register(directory: __instance);
+            GaffMkD_TR.Register(directory: __instance);
         }
     }
 
@@ -36,6 +44,10 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
             GaffMkA_TR.AddToShipyard(shipyard: __instance);
             GaffMkB_T.AddToShipyard(shipyard: __instance);
             GaffMkB_TR.AddToShipyard(shipyard: __instance);
+            GaffMkC_T.AddToShipyard(shipyard: __instance);
+            GaffMkC_TR.AddToShipyard(shipyard: __instance);
+            GaffMkD_T.AddToShipyard(shipyard: __instance);
+            GaffMkD_TR.AddToShipyard(shipyard: __instance);
         }
     }
 
@@ -49,6 +61,10 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
             GaffMkA_TR.AddToShipyard(shipyard: __instance);
             GaffMkB_T.AddToShipyard(shipyard: __instance);
             GaffMkB_TR.AddToShipyard(shipyard: __instance);
+            GaffMkC_T.AddToShipyard(shipyard: __instance);
+            GaffMkC_TR.AddToShipyard(shipyard: __instance);
+            GaffMkD_T.AddToShipyard(shipyard: __instance);
+            GaffMkD_TR.AddToShipyard(shipyard: __instance);
         }
     }
 

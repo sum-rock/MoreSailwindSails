@@ -5,6 +5,10 @@ using MoreSailwindSails.Sails.Gaff.MkA_T;
 using MoreSailwindSails.Sails.Gaff.MkA_TR;
 using MoreSailwindSails.Sails.Gaff.MkB_T;
 using MoreSailwindSails.Sails.Gaff.MkB_TR;
+using MoreSailwindSails.Sails.Gaff.MkC_T;
+using MoreSailwindSails.Sails.Gaff.MkC_TR;
+using MoreSailwindSails.Sails.Gaff.MkD_T;
+using MoreSailwindSails.Sails.Gaff.MkD_TR;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
@@ -20,6 +24,12 @@ internal static class GaffChecks
         Console.WriteLine("Checking Mk.B-T and Mk.B-TR gaffs");
         CheckTopsail(create: GaffMkB_TBakedAsset.Create);
         CheckRingtail(data: GaffMkB_TRBakedAsset.Create());
+        Console.WriteLine("Checking Mk.C-T and Mk.C-TR gaffs");
+        CheckTopsail(create: GaffMkC_TBakedAsset.Create);
+        CheckRingtail(data: GaffMkC_TRBakedAsset.Create());
+        Console.WriteLine("Checking Mk.D-T and Mk.D-TR gaffs");
+        CheckTopsail(create: GaffMkD_TBakedAsset.Create);
+        CheckRingtail(data: GaffMkD_TRBakedAsset.Create());
     }
 
     private static void CheckTopsail(Func<GaffAssetData> create)
