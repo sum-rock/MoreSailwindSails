@@ -1,6 +1,42 @@
-"""Source and destination for the topsail gaff."""
+"""Cut choices, paths and reef timing for authored topsail gaffs."""
 
 from tools.settings import ROOT
 
-ASSET_PATH = ROOT / "assets/gaff/mss_topsail_gaff-mkA.blend"
-SOURCE_PATH = ROOT / "src/Sails/Gaff/MkA/TopsailGaffMkABakedAsset.g.cs"
+CUTS = ("A", "B")
+
+
+def wind_centers(*, cut):
+    if cut == "B":
+        return ("WindCenter", "WindCenterMainTop", "WindCenterMain")
+    return ("WindCenter", "WindCenterMain")
+
+
+def asset_path(*, cut):
+    return ROOT / f"assets/gaff/mss_topsail_gaff-mk{cut}.blend"
+
+
+def source_path(*, cut):
+    return ROOT / f"src/Sails/Gaff/Mk{cut}/TopsailGaffMk{cut}BakedAsset.g.cs"
+
+
+# The ringtail uses the club and boom keyframes. Each auxiliary sail takes
+# 20% of reef travel followed by a 5% hold. The mainsail uses the remainder.
+RINGTAIL_FRAMES = (40, 50, 60, 72, 84, 94, 100)
+
+
+def strike_frames(*, cut):
+    if cut == "B":
+        return {"RingtailSail": RINGTAIL_FRAMES[-1], "TopSail": 200}
+    return {"TopSail": 100}
+
+
+def reef_samples(*, cut):
+    topsail_end = strike_frames(cut=cut)["TopSail"]
+    start = 0.25 if cut == "B" else 0
+    if cut == "B":
+        for frame in RINGTAIL_FRAMES:
+            yield frame, (frame - 40) / 300
+    for step in range(4):
+        yield topsail_end - 60 + step * 20, start + step / 15
+    for step in range(6):
+        yield topsail_end + 40 + step * 20, start + 0.25 + (0.75 - start) * step / 5

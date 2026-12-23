@@ -17,9 +17,9 @@ def paths(*, asset, cut):
     if asset not in ASSETS:
         raise ValueError(f"Unknown asset: {asset}")
     module = importlib.import_module(f"tools.assets.{asset}.authoring")
-    if asset == "staysail":
+    if asset in ("staysail", "gaff"):
         if cut not in module.CUTS:
-            raise ValueError(f"Unsupported staysail cut: {cut}")
+            raise ValueError(f"Unsupported {asset} cut: {cut}")
         return module.asset_path(cut=cut), module.source_path(cut=cut)
     if asset == "loose_foot_spritsail":
         definition = module.get_cut(cut)

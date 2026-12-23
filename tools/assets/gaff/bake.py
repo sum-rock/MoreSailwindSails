@@ -1,6 +1,7 @@
 """Render the gaff with the common mast-mounted mesh format."""
 
 from pathlib import Path
+from tools.assets.gaff.authoring import reef_samples, strike_frames, wind_centers
 from tools.assets.rendering import render
 
 ATTACHMENTS = (
@@ -24,19 +25,28 @@ def vector(values, kind="Vector3"):
     return f"new {kind}({components(values)})"
 
 
+def matrix(transform):
+    return ", ".join(vector(column, "Vector4") for column in transform)
+
+
 def bake(*, data, cut):
-    poses = [
-        dict(
-            points=points,
-            spar=", ".join(vector(column, "Vector4") for column in transform),
-        )
-        for points, transform in data["ReefPoses"]
-    ]
-    # Hold the topsail-struck pose for five percentage points before lowering the gaff.
-    poses.insert(4, poses[3])
+    samples = dict(reef_samples(cut=cut))
+    fractions = list(samples.values())
+    if len(data["ReefPoses"]) != len(fractions):
+        raise ValueError("Gaff reef samples do not match authored timing")
+    ringtail_parts = (
+        ("RingtailBoom", "RingtailClub", "RingtailBoomLashings", "RingtailClubTies")
+        if cut == "B"
+        else ()
+    )
     return render(
         template=Path(__file__).with_name("gaff.cs.jinja"),
-        reef_fractions=(0, 1 / 15, 2 / 15, 0.2, 0.25, 0.4, 0.55, 0.7, 0.85, 1),
+        reef_fractions=fractions,
+        strikes={
+            name: samples[frame] for name, frame in strike_frames(cut=cut).items()
+        },
+        cut=cut,
+        matrix=matrix,
         parts={
             name: data[name]
             for name in (
@@ -48,14 +58,15 @@ def bake(*, data, cut):
                 "BoomJaws",
                 "GaffJaws",
                 "StruckGaffJaws",
+                *ringtail_parts,
             )
         },
-        poses=poses,
+        poses=data["ReefPoses"],
         radius=number(data["ReferenceMastRadius"]),
         gaff_jaw_reach=number(data["GaffJawReach"]),
         attachments={name: vector(data[name]) for name in ATTACHMENTS},
         corners={name: data[name] for name in CORNERS},
-        windcenters={name: data[name] for name in ("WindCenter", "WindCenterMain")},
+        windcenters={name: data[name] for name in wind_centers(cut=cut)},
         topsail=data,
         vector=vector,
         components=components,

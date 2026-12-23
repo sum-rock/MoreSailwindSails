@@ -1,11 +1,15 @@
-"""Sample the two cloth simulations and the travelling gaff in one forward pass."""
+"""Sample the cloth simulations and moving spars in one forward pass."""
 
 import bpy
 from mathutils import Matrix
+from tools.assets.gaff.authoring import (
+    RINGTAIL_FRAMES,
+    reef_samples,
+    strike_frames,
+    wind_centers,
+)
 
 CONVERSION = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
-
-FRAMES = (40, 60, 80, 100, 160, 180, 200, 220, 240)
 
 
 def part(names, origin, cloth=False):
@@ -24,6 +28,12 @@ def part(names, origin, cloth=False):
                     vertices.append(tuple(p))
                     normals.append(tuple((normal @ v.normal).normalized()))
                     uv.append((-p.z / 50, p.y / 50))
+                if name == "RingtailSail":
+                    # Panel coordinates keep the raised head and both foot corners pinned during flutter.
+                    for loop in mesh.loops:
+                        uv[start + loop.vertex_index] = tuple(
+                            mesh.uv_layers.active.data[loop.index].uv
+                        )
             mesh.calc_loop_triangles()
             indices = {}
             for tri in mesh.loop_triangles:
@@ -71,12 +81,24 @@ def part(names, origin, cloth=False):
     )
 
 
-def collect():
+def spar_part(spar, *, exclude):
+    names = [spar.name]
+    names.extend(
+        child.name
+        for child in spar.children
+        if child.type in ("MESH", "CURVE") and child.name not in exclude
+    )
+    return part(names, spar.matrix_world)
+
+
+def collect_cut(*, cut):
     scene = bpy.context.scene
     objects = bpy.data.objects
     scene.frame_set(0)
     origin = Matrix.Identity(4)
-    cloth = ("MainSail", "TopSail")
+    cloth = ["MainSail", "TopSail"]
+    if cut == "B":
+        cloth.append("RingtailSail")
     sail = part(cloth, origin, True)
     gaff_rest = objects["Gaff"].matrix_world.copy()
     struck_origin = Matrix.Translation(
@@ -146,7 +168,7 @@ def collect():
             @ data[name]["RestTransform"]
         )
     data["GaffJawReach"] = (gaff.translation - gaff_rest.translation).length
-    for name in ("WindCenter", "WindCenterMain"):
+    for name in wind_centers(cut=cut):
         m = objects[name].matrix_world
         q = (
             CONVERSION.to_3x3()
@@ -165,31 +187,91 @@ def collect():
         data[name] = (
             CONVERSION @ parent.inverted() @ objects[marker].matrix_world.translation
         )
+    if cut == "B":
+        club = objects["RingtailClub"]
+        extension = objects["RingtailBoom"]
+        ties = [o.name for o in scene.objects if o.name.startswith("RingtailClubTie")]
+        data.update(
+            RingtailVertexStart=sum(len(objects[n].data.vertices) for n in cloth[:2]),
+            RingtailTriangleStart=sum(
+                len(objects[n].data.loop_triangles) * 3 for n in cloth[:2]
+            ),
+            RingtailBoom=spar_part(extension, exclude={"RingtailClewTie"}),
+            RingtailClub=spar_part(club, exclude=ties),
+            RingtailClubTies=part(ties, club.matrix_world),
+            RingtailBoomLashings=part(
+                [
+                    o.name
+                    for o in scene.objects
+                    if o.name.startswith("RingtailBoomLashing")
+                ],
+                boom_rest,
+            ),
+        )
+        # Read the two hooked curves as centre lines in this unsaved worker.
+        for name in ("RingtailHalyard", "RingtailClewTie"):
+            objects[name].data.bevel_depth = 0
+
+    frames = dict(reef_samples(cut=cut))
+    strikes = strike_frames(cut=cut)
+    holds = {end + 40 for end in strikes.values()}
     data["ReefPoses"] = []
-    for frame in range(1, 241):
+    samples = {}
+    for frame in range(1, max(frames) + 1):
         scene.frame_set(frame)
         graph = bpy.context.evaluated_depsgraph_get()
-        points = []
         for name in cloth:
+            # Keep the last visible sample in the fixed Mk.B vertex buffer.
+            # Mk.A retains its original hidden topsail samples after the hold.
+            if cut == "B" and name in strikes:
+                if objects[name].hide_viewport != (frame > strikes[name]):
+                    raise ValueError(f"Unexpected {name} visibility at frame {frame}")
+                if frame > strikes[name]:
+                    continue
             obj = objects[name].evaluated_get(graph)
             mesh = obj.to_mesh()
             try:
-                if frame in FRAMES or frame == 140:
-                    points.extend(
+                if frame in frames:
+                    samples[name] = [
                         tuple(CONVERSION @ obj.matrix_world @ v.co)
                         for v in mesh.vertices
-                    )
+                    ]
             finally:
                 obj.to_mesh_clear()
-        if frame == 140:
-            data["ReefPoses"][-1][0][: data["TopsailVertexStart"]] = points[
-                : data["TopsailVertexStart"]
-            ]
-        if frame in FRAMES:
-            data["ReefPoses"].append(
-                (
-                    points,
-                    CONVERSION @ objects["Gaff"].matrix_world @ CONVERSION,
-                )
+        if frame not in frames:
+            continue
+        points = [point for name in cloth for point in samples[name]]
+        if len(points) != len(sail["Vertices"]):
+            raise ValueError(f"Cloth topology changed at frame {frame}")
+        # End each auxiliary strike with the remaining sails already in
+        # their settled pose so the hold is exactly stationary.
+        if frame in holds:
+            previous = data["ReefPoses"][-1]
+            if cut == "A":
+                start = data["TopsailVertexStart"]
+                points[start:] = previous["points"][start:]
+            previous["points"] = points
+        pose = dict(
+            points=points, spar=CONVERSION @ objects["Gaff"].matrix_world @ CONVERSION
+        )
+        if cut == "B" and frame in RINGTAIL_FRAMES:
+            pose.update(
+                ClubTransform=CONVERSION @ club.matrix_world @ CONVERSION,
+                BoomTransform=CONVERSION @ extension.matrix_world @ CONVERSION,
+                ClubTiesVisible=not objects[ties[0]].hide_viewport,
+                Halyard=line_points("RingtailHalyard", graph),
+                ClewTie=line_points("RingtailClewTie", graph),
             )
+        data["ReefPoses"].append(pose)
     return data
+
+
+def line_points(name, graph):
+    obj = bpy.data.objects[name].evaluated_get(graph)
+    mesh = obj.to_mesh()
+    try:
+        if len(mesh.vertices) != 2:
+            raise ValueError(f"{name} needs two endpoints")
+        return [CONVERSION @ obj.matrix_world @ v.co for v in mesh.vertices]
+    finally:
+        obj.to_mesh_clear()

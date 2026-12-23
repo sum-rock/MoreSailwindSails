@@ -3,6 +3,7 @@ using HarmonyLib;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.Gaff.MkA;
+using MoreSailwindSails.Sails.Gaff.MkB;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Gaff.Patches
@@ -16,6 +17,7 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         private static void Postfix(PrefabsDirectory __instance)
         {
             TopsailGaffMkA.Register(directory: __instance);
+            TopsailGaffMkB.Register(directory: __instance);
         }
     }
 
@@ -27,6 +29,7 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         private static void Postfix(Shipyard __instance)
         {
             TopsailGaffMkA.AddToShipyard(shipyard: __instance);
+            TopsailGaffMkB.AddToShipyard(shipyard: __instance);
         }
     }
 
@@ -37,6 +40,7 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         private static void Prefix(Shipyard __instance)
         {
             TopsailGaffMkA.AddToShipyard(shipyard: __instance);
+            TopsailGaffMkB.AddToShipyard(shipyard: __instance);
         }
     }
 

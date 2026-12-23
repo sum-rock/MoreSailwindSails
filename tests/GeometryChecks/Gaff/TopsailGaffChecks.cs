@@ -1,7 +1,8 @@
-// Exercises fitted gaff reefing against the baked Mk.A poses.
+// Exercises fitted gaff reefing against the baked gaff poses.
 using System;
 using MoreSailwindSails.Sails.Gaff;
 using MoreSailwindSails.Sails.Gaff.MkA;
+using MoreSailwindSails.Sails.Gaff.MkB;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
@@ -11,6 +12,7 @@ internal static class TopsailGaffChecks
 {
     internal static void Run()
     {
+        CheckRingtail(data: TopsailGaffMkBBakedAsset.Create());
         // A literal constructor per mesh vertex makes the startup factory expensive to JIT.
         Func<GaffAssetData> create = TopsailGaffMkABakedAsset.Create;
         int ilBytes = create.Method.GetMethodBody().GetILAsByteArray().Length;
@@ -105,6 +107,201 @@ internal static class TopsailGaffChecks
         Console.WriteLine(
             "PASS: Mk.A gaff staged reefing, lower sensor, struck assembly and topmast fitting."
         );
+    }
+
+    // Each marker should match the area centroid of the panels still set.
+    private static void CheckWindCenters(GaffAssetData data)
+    {
+        var vertices = data.Sail.Vertices;
+        var triangles = data.Sail.SubmeshTriangles[0];
+        var moment = Vector3.zero;
+        float area = 0;
+        for (int i = 0; i < triangles.Length; i += 3)
+        {
+            var a = vertices[triangles[i]];
+            var b = vertices[triangles[i + 1]];
+            var c = vertices[triangles[i + 2]];
+            float weight = Vector3.Cross(lhs: b - a, rhs: c - a).magnitude / 2;
+            moment += (a + b + c) * (weight / 3);
+            area += weight;
+            GaffWindCenter center;
+            if (i + 3 == data.TopsailTriangleStart)
+                center = data.WindCenterMain.Value;
+            else if (i + 3 == data.RingtailTriangleStart)
+                center = data.WindCenterMainTop.Value;
+            else if (i + 3 == triangles.Length)
+                center = data.WindCenter;
+            else
+                continue;
+            if ((center.Position - moment / area).magnitude > 0.002f)
+                throw new Exception(
+                    $"Mk.B wind center does not match cloth through index {i + 2}."
+                );
+        }
+        Console.WriteLine("PASS: Mk.B wind centers match all three sail plans.");
+    }
+
+    private static void CheckRingtailPlayback(GaffAssetData data)
+    {
+        var fit = GaffFittingGeometry.Pose(data: data, height: 1.2f, width: .85f, mastRadius: .16f);
+        var cloth = new GaffClothGeometry(data: data, rest: fit);
+        var waves = SailFlutter.Waves(time: 0.25, phase: 0, strength: 1);
+        float fullPeak = cloth.Peak.y;
+        float motion = 0;
+        for (int i = data.RingtailVertexStart; i < cloth.Vertices.Length; i++)
+        {
+            var uv = data.Sail.UV[i];
+            var point = cloth.VisualVertex(index: i, flutter: waves, foldSide: -1);
+            float delta = (point - cloth.Vertices[i]).magnitude;
+            if ((uv.y == 1 || (uv.y == 0 && (uv.x == 0 || uv.x == 1))) && delta > .001f)
+                throw new Exception("Ringtail flutter or fold reversal broke an attachment.");
+            motion = Math.Max(
+                motion,
+                Math.Abs(cloth.VisualVertex(index: i, flutter: waves).x - cloth.Vertices[i].x)
+            );
+        }
+        if (motion < .001f)
+            throw new Exception("No ringtail flutter.");
+        var raised = cloth.Ringtail.Value;
+        var boomOffset = new Vector3(x: 0, y: 0, z: -.15f);
+        var gaffOffset = new Vector3(x: 0, y: -.3f, z: .4f);
+        var adjusted = new GaffClothGeometry(
+            data: data,
+            rest: fit,
+            boomOffset: boomOffset,
+            gaffOffset: gaffOffset
+        );
+        var rig = adjusted.Ringtail.Value;
+        if (
+            (rig.HalyardStart - raised.HalyardStart - gaffOffset).magnitude > .0001f
+            || (rig.ClewTieEnd - raised.ClewTieEnd - boomOffset).magnitude > .0001f
+        )
+            throw new Exception("Ringtail lines lost their fitted spar offsets.");
+        for (int i = data.RingtailVertexStart; i < cloth.Vertices.Length; i++)
+        {
+            var shift = Vector3.Lerp(a: boomOffset, b: gaffOffset, t: data.Sail.UV[i].y);
+            if (
+                (
+                    adjusted.Vertices[i] - cloth.Vertices[i] - fit.MultiplyVector(vector: shift)
+                ).magnitude > .0001f
+            )
+                throw new Exception("Ringtail cloth lost its fitted spar offsets.");
+        }
+        cloth.Pose(deployment: .85f);
+        var lowering = cloth.Ringtail.Value;
+        if (
+            lowering.ClubTiesVisible
+            || lowering.ClubTransform.m13 >= raised.ClubTransform.m13
+            || lowering.BoomTransform.m23 <= raised.BoomTransform.m23
+            || lowering.HalyardEnd.y >= raised.HalyardEnd.y
+            || lowering.ClewTieStart.z <= raised.ClewTieStart.z
+        )
+            throw new Exception("Ringtail rigging did not follow the lowering cloth.");
+
+        float previousArea = 1;
+        foreach (float set in new[] { .8f, .55f })
+        {
+            cloth.Pose(deployment: set);
+            var points = (Vector3[])cloth.Vertices.Clone();
+            float area = cloth.AreaFraction;
+            if (area <= 0 || area >= previousArea)
+                throw new Exception("Reefing did not reduce Mk.B area.");
+            previousArea = area;
+            foreach (float offset in new[] { .025f, .05f })
+            {
+                cloth.Pose(deployment: set - offset);
+                if (Math.Abs(cloth.AreaFraction - area) > 1e-5f)
+                    throw new Exception("Area changed during a hold.");
+                for (int i = 0; i < cloth.VisibleVertexCount; i++)
+                    if ((points[i] - cloth.Vertices[i]).sqrMagnitude > 1e-9f)
+                        throw new Exception("Visible panels moved during a hold.");
+            }
+        }
+        for (int i = 0; i <= 1000; i++)
+        {
+            float set = i / 1000f;
+            cloth.Pose(deployment: set);
+            bool ringtail = set > .8f;
+            bool top = set > .55f;
+            var center =
+                ringtail ? data.WindCenter
+                : top ? data.WindCenterMainTop.Value
+                : data.WindCenterMain.Value;
+            int count =
+                ringtail ? data.Sail.SubmeshTriangles[0].Length
+                : top ? data.RingtailTriangleStart
+                : data.TopsailTriangleStart;
+            if (
+                cloth.Ringtail.HasValue != ringtail
+                || cloth.TopsailVisible != top
+                || cloth.VisibleTriangleCount != count
+                || (cloth.WindCenter.Position - center.Position).sqrMagnitude > 1e-10f
+                || !GaffFittingGeometry.Finite(value: cloth.AreaFraction)
+                || (set >= .5f && Math.Abs(cloth.Peak.y - fullPeak) > .0001f)
+            )
+                throw new Exception($"Incorrect Mk.B sail plan at {set} deployment.");
+        }
+        if (!cloth.Ringtail.Value.ClubTiesVisible || cloth.AreaFraction != 1)
+            throw new Exception("Reopening failed to restore the full ringtail.");
+        Console.WriteLine(
+            "PASS: Mk.B reefing, deployment, flutter, rigging, wind centers and area."
+        );
+    }
+
+    private static void CheckRingtail(GaffAssetData data)
+    {
+        CheckWindCenters(data: data);
+        CheckRingtailPlayback(data: data);
+        CheckWoodAtlas(part: data.RingtailClub);
+        CheckWoodAtlas(part: data.RingtailBoom);
+        var triangles = data.Sail.SubmeshTriangles[0];
+        if (
+            !data.HasRingtail
+            || data.RingtailVertexStart <= data.TopsailVertexStart
+            || data.RingtailTriangleStart <= data.TopsailTriangleStart
+            || data.RingtailTriangleStart >= triangles.Length
+            || data.RingtailBoomLashings.Vertices.Length == 0
+            || data.RingtailClubTies.Vertices.Length == 0
+        )
+            throw new Exception("Missing Mk.B ringtail cloth or rigging.");
+        for (int i = 0; i < triangles.Length; i++)
+            if ((i >= data.RingtailTriangleStart) != (triangles[i] >= data.RingtailVertexStart))
+                throw new Exception("Mk.B ringtail triangles cross the cloth boundary.");
+
+        if (data.RingtailStrikeFraction != 0.2f || data.TopsailStrikeFraction != 0.45f)
+            throw new Exception("Unexpected Mk.B reefing stages.");
+        var poses = data.ReefPoses;
+        var fractions = data.ReefFractions;
+        for (int i = 0; i < poses.Length; i++)
+        {
+            if (
+                poses[i].Vertices.Length != data.Sail.Vertices.Length
+                || poses[i].Ringtail.HasValue != (fractions[i] <= 0.2f)
+                || (i > 0 && fractions[i] <= fractions[i - 1])
+            )
+                throw new Exception("Invalid Mk.B pose or ringtail timing.");
+        }
+        foreach (float end in new[] { 0.2f, data.TopsailStrikeFraction })
+        {
+            int index = Array.IndexOf(array: fractions, value: end);
+            if (index < 0 || Math.Abs(fractions[index + 1] - end - 0.05f) > 1e-6f)
+                throw new Exception("Missing Mk.B reefing hold.");
+            for (int i = 0; i < data.Sail.Vertices.Length; i++)
+                if ((poses[index].Vertices[i] - poses[index + 1].Vertices[i]).sqrMagnitude > 1e-10f)
+                    throw new Exception("Mk.B cloth moved during a hold.");
+        }
+        var set = poses[0].Ringtail.Value;
+        var down = poses[Array.IndexOf(array: fractions, value: 0.2f)].Ringtail.Value;
+        if (
+            !set.ClubTiesVisible
+            || down.ClubTiesVisible
+            || down.ClubTransform.m13 >= set.ClubTransform.m13
+            || down.BoomTransform.m23 <= set.BoomTransform.m23
+            || down.ClewTieStart.z <= set.ClewTieStart.z
+            || down.HalyardEnd.y >= set.HalyardEnd.y
+        )
+            throw new Exception("Mk.B rigging failed to come in with the ringtail.");
+        Console.WriteLine("PASS: Mk.B ringtail mesh, moving rigging and staged reefing holds.");
     }
 
     private static void CheckFlutter(GaffAssetData data, GaffClothGeometry cloth)

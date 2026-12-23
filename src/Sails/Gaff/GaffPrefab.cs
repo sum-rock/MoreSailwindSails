@@ -133,6 +133,10 @@ namespace MoreSailwindSails.Sails.Gaff
                 sail.cloth = renderer.gameObject.AddComponent<Cloth>();
                 sail.cloth.enabled = false;
                 sail.cloth.coefficients = new ClothSkinningCoefficient[clothMesh.vertexCount];
+                var black = assets.Own(material: new Material(clothMaterial));
+                black.name = "Gaff black ties";
+                black.color = Color.black;
+                black.mainTexture = Texture2D.whiteTexture;
                 rig.Boom = Hardware(name: "Boom", part: data.Boom, parent: rig.AssemblyRoot);
                 rig.GaffSpar = Hardware(
                     name: "Gaff",
@@ -157,14 +161,47 @@ namespace MoreSailwindSails.Sails.Gaff
                 Transform Hardware(string name, GaffMeshPart part, Transform parent)
                 {
                     var node = NewNode(name: name, parent: parent);
-                    AddHardware(assets: assets, node: node, data: part, wood: wood, metal: metal);
+                    AddHardware(
+                        assets: assets,
+                        node: node,
+                        data: part,
+                        wood: wood,
+                        metal: metal,
+                        black: black
+                    );
                     return node;
                 }
 
-                var black = assets.Own(material: new Material(clothMaterial));
-                black.name = "Gaff black ties";
-                black.color = Color.black;
-                black.mainTexture = Texture2D.whiteTexture;
+                if (data.HasRingtail)
+                {
+                    var root = NewNode(name: "Ringtail", parent: rig.AssemblyRoot);
+                    rig.RingtailRoot = root;
+                    rig.RingtailBoom = Hardware(
+                        name: "Ringtail boom",
+                        part: data.RingtailBoom,
+                        parent: root
+                    );
+                    rig.RingtailClub = Hardware(
+                        name: "Ringtail club",
+                        part: data.RingtailClub,
+                        parent: root
+                    );
+                    rig.RingtailClubTies = Hardware(
+                        name: "Ringtail club ties",
+                        part: data.RingtailClubTies,
+                        parent: rig.RingtailClub
+                    );
+                    rig.RingtailLashings = Hardware(
+                        name: "Ringtail boom lashings",
+                        part: data.RingtailBoomLashings,
+                        parent: root
+                    );
+                    GaffRig.SetLocalPose(
+                        node: rig.RingtailLashings,
+                        matrix: data.RingtailBoomLashings.RestTransform
+                    );
+                    root.gameObject.SetActive(value: false);
+                }
                 struck.gameObject.AddComponent<MeshFilter>().sharedMesh = CreateMesh(
                     assets: assets,
                     name: "Struck sail",
@@ -290,7 +327,8 @@ namespace MoreSailwindSails.Sails.Gaff
             Transform node,
             GaffMeshPart data,
             Material wood,
-            Material metal
+            Material metal,
+            Material black
         )
         {
             if (data.Vertices == null)
@@ -301,7 +339,11 @@ namespace MoreSailwindSails.Sails.Gaff
                 data: data
             );
             node.gameObject.AddComponent<MeshRenderer>().sharedMaterials = data
-                .Materials.Select(m => m == GaffMaterial.Metal ? metal : wood)
+                .Materials.Select(m =>
+                    m == GaffMaterial.Metal ? metal
+                    : m == GaffMaterial.Black ? black
+                    : wood
+                )
                 .ToArray();
         }
 

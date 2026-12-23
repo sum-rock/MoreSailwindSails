@@ -5,8 +5,10 @@ namespace MoreSailwindSails.Sails.Gaff
 {
     internal sealed class GaffAssetData
     {
-        // Fixed sensor poses in Sail-local metres, Y-up; main-only exists on topsail cuts.
+        // Full sail plan, then the remaining panels after each auxiliary strike.
+        // Positions are in Sail-local metres, Y-up.
         internal GaffWindCenter WindCenter;
+        internal GaffWindCenter? WindCenterMainTop;
         internal GaffWindCenter? WindCenterMain;
 
         // Rest-local cloth poses; null fractions retain the original evenly spaced timing.
@@ -16,6 +18,18 @@ namespace MoreSailwindSails.Sails.Gaff
         internal int TopsailVertexStart;
         internal int TopsailTriangleStart;
         internal bool HasTopsail => TopsailVertexStart > 0;
+        internal float TopsailStrikeFraction = 0.2f;
+
+        // Ringtail cloth follows the topsail. Lashings stay on the main boom,
+        // while the club ties release before the club starts to descend.
+        internal float RingtailStrikeFraction;
+        internal int RingtailVertexStart;
+        internal int RingtailTriangleStart;
+        internal bool HasRingtail => RingtailVertexStart > 0;
+        internal GaffMeshPart RingtailBoom;
+        internal GaffMeshPart RingtailClub;
+        internal GaffMeshPart RingtailBoomLashings;
+        internal GaffMeshPart RingtailClubTies;
         internal GaffReefPose[] ReefPoses;
         internal GaffMeshPart Sail;
         internal GaffMeshPart Struck;
@@ -53,6 +67,20 @@ namespace MoreSailwindSails.Sails.Gaff
     {
         internal Vector3[] Vertices;
         internal Matrix4x4 GaffSparTransform;
+
+        // Present through the last visible ringtail sample, absent during the hold.
+        internal GaffRingtailPose? Ringtail;
+    }
+
+    internal struct GaffRingtailPose
+    {
+        internal Matrix4x4 ClubTransform;
+        internal Matrix4x4 BoomTransform;
+        internal bool ClubTiesVisible;
+        internal Vector3 HalyardStart;
+        internal Vector3 HalyardEnd;
+        internal Vector3 ClewTieStart;
+        internal Vector3 ClewTieEnd;
     }
 
     internal struct GaffMeshPart

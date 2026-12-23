@@ -9,6 +9,8 @@ namespace MoreSailwindSails.Sails.Gaff
     {
         private readonly GaffAssetData data;
         private readonly Matrix4x4 rest;
+        private readonly Vector3 boomOffset;
+        private readonly Vector3 gaffOffset;
         private readonly Vector2[] coordinates;
         private readonly Vector4[] flutterWeights;
         private readonly float[] authoredDepth;
@@ -19,6 +21,19 @@ namespace MoreSailwindSails.Sails.Gaff
         private readonly float footLength;
         internal readonly Vector3[] Vertices;
         internal bool TopsailVisible { get; private set; }
+        internal GaffRingtailPose? Ringtail { get; private set; }
+        internal int VisibleTriangleCount =>
+            !TopsailVisible && data.HasTopsail ? data.TopsailTriangleStart
+            : data.HasRingtail && !Ringtail.HasValue ? data.RingtailTriangleStart
+            : data.Sail.SubmeshTriangles[0].Length;
+        internal int VisibleVertexCount =>
+            !TopsailVisible && data.HasTopsail ? data.TopsailVertexStart
+            : data.HasRingtail && !Ringtail.HasValue ? data.RingtailVertexStart
+            : Vertices.Length;
+        internal GaffWindCenter WindCenter =>
+            !TopsailVisible ? data.WindCenterMain ?? data.WindCenter
+            : Ringtail.HasValue ? data.WindCenter
+            : data.WindCenterMainTop ?? data.WindCenter;
         internal float AreaFraction { get; private set; } = 1;
         private float deployedArea;
         internal Vector3 Throat => Vertices[data.Throat];
@@ -27,10 +42,17 @@ namespace MoreSailwindSails.Sails.Gaff
         internal Vector3 Clew => Vertices[data.Clew];
         internal Vector3 MiddleLuffTie => Vector3.Lerp(a: Throat, b: Tack, t: 0.5f);
 
-        internal GaffClothGeometry(GaffAssetData data, Matrix4x4 rest)
+        internal GaffClothGeometry(
+            GaffAssetData data,
+            Matrix4x4 rest,
+            Vector3 boomOffset = default,
+            Vector3 gaffOffset = default
+        )
         {
             this.data = data;
             this.rest = rest;
+            this.boomOffset = boomOffset;
+            this.gaffOffset = gaffOffset;
             Vertices = new Vector3[data.Sail.Vertices.Length];
             coordinates = new Vector2[Vertices.Length];
             flutterWeights = new Vector4[Vertices.Length];
@@ -47,6 +69,19 @@ namespace MoreSailwindSails.Sails.Gaff
             // top and bottom accounts for the trapezoid's sloping head.
             for (int i = 0; i < Vertices.Length; i++)
             {
+                if (data.HasRingtail && i >= data.RingtailVertexStart)
+                {
+                    // The ringtail's authored UVs run from tack to clew and foot to club.
+                    var uv = data.Sail.UV[i];
+                    coordinates[i] = uv;
+                    flutterWeights[i] = SailFlutter.PanelWeights(
+                        u: uv.x,
+                        v: uv.y,
+                        width: (data.RingtailBoom.BoundsMax.z - data.RingtailBoom.BoundsMin.z)
+                            * rest.m22
+                    );
+                    continue;
+                }
                 var vertex = rest.MultiplyPoint3x4(point: data.Sail.Vertices[i]);
                 float u = Mathf.Clamp01(value: (vertex.z - tack.z) / (clew.z - tack.z));
                 float bottom = tack.y + (clew.y - tack.y) * u;
@@ -70,7 +105,8 @@ namespace MoreSailwindSails.Sails.Gaff
                     vertices: data.Sail.Vertices,
                     rest: rest,
                     start: data.TopsailVertexStart,
-                    weights: flutterWeights
+                    weights: flutterWeights,
+                    end: data.HasRingtail ? data.RingtailVertexStart : Vertices.Length
                 );
                 deployedArea = ProjectedArea();
                 AreaFraction = 1;
@@ -91,8 +127,32 @@ namespace MoreSailwindSails.Sails.Gaff
         internal void Pose(float deployment)
         {
             float set = Mathf.Clamp01(value: deployment);
-            TopsailVisible = data.HasTopsail && set > 0.8f;
+            TopsailVisible = data.HasTopsail && set > 1 - data.TopsailStrikeFraction;
             Samples(deployment: set, out int left, out int right, out float blend);
+            Ringtail = null;
+            Vector3 clubOffset = Vector3.zero;
+            if (data.HasRingtail && set > 1 - data.RingtailStrikeFraction)
+            {
+                var sample = SampleRingtail(left: left, right: right, blend: blend);
+                // As the club comes down, transition from the gaff seat to the boom seat.
+                float lift = Mathf.Clamp01(
+                    value: sample.ClubTransform.m13 / data.RingtailClub.RestTransform.m13
+                );
+                clubOffset = Vector3.Lerp(a: boomOffset, b: gaffOffset, t: lift);
+                sample.ClubTransform.SetColumn(
+                    3,
+                    sample.ClubTransform.GetColumn(3) + (Vector4)clubOffset
+                );
+                sample.BoomTransform.SetColumn(
+                    3,
+                    sample.BoomTransform.GetColumn(3) + (Vector4)boomOffset
+                );
+                sample.HalyardStart += gaffOffset;
+                sample.HalyardEnd += clubOffset;
+                sample.ClewTieStart += boomOffset;
+                sample.ClewTieEnd += boomOffset;
+                Ringtail = sample;
+            }
             var posedPeak = Sample(index: data.Peak, left: left, right: right, blend: blend);
             var sampledTack = Sample(index: data.Tack, left: left, right: right, blend: blend);
             var sampledThroat = Sample(index: data.Throat, left: left, right: right, blend: blend);
@@ -109,6 +169,16 @@ namespace MoreSailwindSails.Sails.Gaff
                         t: u
                     )
                     .x;
+                if (data.HasRingtail && i >= data.RingtailVertexStart && Ringtail.HasValue)
+                {
+                    point += rest.MultiplyVector(
+                        vector: Vector3.Lerp(a: boomOffset, b: clubOffset, t: v)
+                    );
+                    var rig = Ringtail.Value;
+                    attachmentDepth =
+                        rest.m00
+                        * Mathf.Lerp(a: rig.BoomTransform.m03, b: rig.ClubTransform.m03, t: v);
+                }
                 authoredDepth[i] = point.x - attachmentDepth;
                 Vertices[i] = point;
             }
@@ -122,12 +192,12 @@ namespace MoreSailwindSails.Sails.Gaff
                     0;
         }
 
-        // Project both cloth pieces onto the rig plane so folds do not add sail area.
+        // Project visible panels onto the rig plane so folds do not add sail area.
         private float ProjectedArea()
         {
             float area = 0;
             var triangles = data.Sail.SubmeshTriangles[0];
-            int count = TopsailVisible ? triangles.Length : data.TopsailTriangleStart;
+            int count = VisibleTriangleCount;
             for (int i = 0; i < count; i += 3)
             {
                 var a = Vertices[triangles[i]];
@@ -142,8 +212,39 @@ namespace MoreSailwindSails.Sails.Gaff
         internal Matrix4x4 GaffSparPose(float deployment)
         {
             Samples(deployment: deployment, out int left, out int right, out float blend);
-            var a = data.ReefPoses[left].GaffSparTransform;
-            var b = data.ReefPoses[right].GaffSparTransform;
+            return InterpolateSpar(
+                a: data.ReefPoses[left].GaffSparTransform,
+                b: data.ReefPoses[right].GaffSparTransform,
+                blend: blend
+            );
+        }
+
+        private GaffRingtailPose SampleRingtail(int left, int right, float blend)
+        {
+            var a = data.ReefPoses[left].Ringtail.Value;
+            var b = data.ReefPoses[right].Ringtail ?? a;
+            return new GaffRingtailPose
+            {
+                ClubTransform = InterpolateSpar(
+                    a: a.ClubTransform,
+                    b: b.ClubTransform,
+                    blend: blend
+                ),
+                BoomTransform = InterpolateSpar(
+                    a: a.BoomTransform,
+                    b: b.BoomTransform,
+                    blend: blend
+                ),
+                ClubTiesVisible = blend <= 0 ? a.ClubTiesVisible : b.ClubTiesVisible,
+                HalyardStart = Vector3.Lerp(a: a.HalyardStart, b: b.HalyardStart, t: blend),
+                HalyardEnd = Vector3.Lerp(a: a.HalyardEnd, b: b.HalyardEnd, t: blend),
+                ClewTieStart = Vector3.Lerp(a: a.ClewTieStart, b: b.ClewTieStart, t: blend),
+                ClewTieEnd = Vector3.Lerp(a: a.ClewTieEnd, b: b.ClewTieEnd, t: blend),
+            };
+        }
+
+        private static Matrix4x4 InterpolateSpar(Matrix4x4 a, Matrix4x4 b, float blend)
+        {
             return GaffTransform.TRS(
                 pos: Vector3.Lerp(a: a.GetColumn(3), b: b.GetColumn(3), t: blend),
                 q: GaffTransform.InterpolateRotation(

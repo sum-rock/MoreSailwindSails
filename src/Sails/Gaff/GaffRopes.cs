@@ -10,6 +10,8 @@ namespace MoreSailwindSails.Sails.Gaff
         private readonly SailConnections connections;
         private readonly RoutedRope sheet;
         private readonly RoutedRope halyard;
+        private readonly RoutedRope ringtailHalyard;
+        private readonly RoutedRope ringtailClewTie;
         private readonly RoutedRope[] ties = new RoutedRope[3];
 
         internal GaffRopes(GaffRig rig, SailConnections connections)
@@ -29,6 +31,21 @@ namespace MoreSailwindSails.Sails.Gaff
                 source: reefRope,
                 count: 4
             );
+            if (rig.Data.HasRingtail)
+            {
+                ringtailHalyard = Create(
+                    parent: rig.transform,
+                    name: "Ringtail halyard",
+                    source: reefRope,
+                    count: 2
+                );
+                ringtailClewTie = Create(
+                    parent: rig.transform,
+                    name: "Ringtail clew tie",
+                    source: reefRope,
+                    count: 2
+                );
+            }
             for (int i = 0; i < ties.Length; i++)
                 ties[i] = Create(
                     parent: rig.transform,
@@ -93,6 +110,18 @@ namespace MoreSailwindSails.Sails.Gaff
                 halyard.SetPosition(index: 3, position: rig.HalyardTie.position);
             }
             halyard.SetVisible(visible: drawHalyard);
+            if (ringtailHalyard)
+            {
+                var sample = geometry?.Ringtail;
+                if (sample.HasValue)
+                {
+                    var pose = sample.Value;
+                    DrawLine(line: ringtailHalyard, start: pose.HalyardStart, end: pose.HalyardEnd);
+                    DrawLine(line: ringtailClewTie, start: pose.ClewTieStart, end: pose.ClewTieEnd);
+                }
+                ringtailHalyard.SetVisible(visible: sample.HasValue);
+                ringtailClewTie.SetVisible(visible: sample.HasValue);
+            }
             if (geometry == null)
                 return;
             for (int i = 0; i < ties.Length; i++)
@@ -128,6 +157,12 @@ namespace MoreSailwindSails.Sails.Gaff
                     .SetPosition(index: 18, position: rig.Frame.TransformPoint(position: corner));
                 ties[i].SetVisible(visible: true);
             }
+        }
+
+        private void DrawLine(RoutedRope line, Vector3 start, Vector3 end)
+        {
+            line.SetPosition(index: 0, position: rig.AssemblyRoot.TransformPoint(position: start));
+            line.SetPosition(index: 1, position: rig.AssemblyRoot.TransformPoint(position: end));
         }
 
         // The mast moves each native controller out of the sail when binding its winch.

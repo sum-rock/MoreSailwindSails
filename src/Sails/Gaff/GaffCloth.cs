@@ -17,7 +17,8 @@ namespace MoreSailwindSails.Sails.Gaff
         private readonly Mesh mesh;
         private readonly Vector3[] localVertices;
         private readonly int[] mainTriangles;
-        private bool topsailVisible = true;
+        private readonly int[] mainTopTriangles;
+        private int[] visibleTriangles;
         private Matrix4x4 inverseRestCloth;
         private int windFrame = -1;
         private int renderFrame = -1;
@@ -42,22 +43,30 @@ namespace MoreSailwindSails.Sails.Gaff
             mesh.MarkDynamic();
             renderer.sharedMesh = mesh;
             localVertices = new Vector3[mesh.vertexCount];
+            visibleTriangles = rig.Data.Sail.SubmeshTriangles[0];
             if (rig.Data.HasTopsail)
+                mainTriangles = Prefix(length: rig.Data.TopsailTriangleStart);
+            if (rig.Data.HasRingtail)
+                mainTopTriangles = Prefix(length: rig.Data.RingtailTriangleStart);
+
+            int[] Prefix(int length)
             {
-                mainTriangles = new int[rig.Data.TopsailTriangleStart];
-                System.Array.Copy(
-                    rig.Data.Sail.SubmeshTriangles[0],
-                    mainTriangles,
-                    mainTriangles.Length
-                );
+                var indices = new int[length];
+                System.Array.Copy(visibleTriangles, indices, length);
+                return indices;
             }
             phase = (rig.GetInstanceID() & 1023) * (2 * Mathf.PI / 1024);
         }
 
-        internal void Fit(Matrix4x4 rest)
+        internal void Fit(Matrix4x4 rest, Vector3 boomOffset, Vector3 gaffOffset)
         {
             inverseRestCloth = rest.inverse;
-            Geometry = new GaffClothGeometry(data: rig.Data, rest: rest);
+            Geometry = new GaffClothGeometry(
+                data: rig.Data,
+                rest: rest,
+                boomOffset: boomOffset,
+                gaffOffset: gaffOffset
+            );
             lastSet = -1;
         }
 
@@ -82,6 +91,7 @@ namespace MoreSailwindSails.Sails.Gaff
                 if (struck)
                 {
                     Geometry.Pose(deployment: 0);
+                    rig.PositionRingtail(pose: null);
                     rig.HalyardRoute.position = rig.StruckGaffSpar.TransformPoint(
                         position: rig.Data.StruckHalyardRoute
                     );
@@ -100,6 +110,7 @@ namespace MoreSailwindSails.Sails.Gaff
                     return;
                 lastSet = set;
                 Geometry.Pose(deployment: set);
+                rig.PositionRingtail(pose: Geometry.Ringtail);
                 rig.PositionGaff(spar: Geometry.GaffSparPose(deployment: set));
                 rig.HalyardRoute.position = rig.GaffSpar.TransformPoint(
                     position: rig.Data.HalyardRoute
@@ -197,7 +208,7 @@ namespace MoreSailwindSails.Sails.Gaff
                 var frameToRenderer =
                     renderer.transform.worldToLocalMatrix * rig.Frame.localToWorldMatrix;
                 var bounds = new Bounds();
-                for (int i = 0; i < localVertices.Length; i++)
+                for (int i = 0; i < Geometry.VisibleVertexCount; i++)
                 {
                     var point = Geometry.VisualVertex(
                         index: i,
@@ -211,15 +222,13 @@ namespace MoreSailwindSails.Sails.Gaff
                     else
                         bounds.Encapsulate(point: renderedPoint);
                 }
-                if (mainTriangles != null && topsailVisible != Geometry.TopsailVisible)
+                if (visibleTriangles.Length != Geometry.VisibleTriangleCount)
                 {
-                    topsailVisible = Geometry.TopsailVisible;
-                    mesh.SetTriangles(
-                        triangles: topsailVisible
-                            ? rig.Data.Sail.SubmeshTriangles[0]
-                            : mainTriangles,
-                        submesh: 0
-                    );
+                    visibleTriangles =
+                        !Geometry.TopsailVisible ? mainTriangles
+                        : Geometry.Ringtail.HasValue ? rig.Data.Sail.SubmeshTriangles[0]
+                        : mainTopTriangles ?? rig.Data.Sail.SubmeshTriangles[0];
+                    mesh.SetTriangles(triangles: visibleTriangles, submesh: 0);
                 }
                 mesh.vertices = localVertices;
                 mesh.RecalculateNormals();
