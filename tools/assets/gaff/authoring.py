@@ -30,13 +30,14 @@ def source_path(*, cut):
 
 # The ringtail uses the club and boom keyframes. Each auxiliary sail takes
 # 20% of reef travel followed by a 5% hold. The mainsail uses the remainder.
-RINGTAIL_FRAMES = (40, 50, 60, 72, 84, 94, 100)
+BILLOW_FRAME = 60
+RINGTAIL_FRAMES = tuple(BILLOW_FRAME + offset for offset in (0, 10, 20, 32, 44, 54, 60))
 
 
 def strike_frames(*, cut):
     if has_ringtail(cut=cut):
-        return {"RingtailSail": RINGTAIL_FRAMES[-1], "TopSail": 200}
-    return {"TopSail": 100}
+        return {"RingtailSail": RINGTAIL_FRAMES[-1], "TopSail": BILLOW_FRAME + 160}
+    return {"TopSail": BILLOW_FRAME + 60}
 
 
 def reef_samples(*, cut):
@@ -44,7 +45,7 @@ def reef_samples(*, cut):
     start = 0.25 if has_ringtail(cut=cut) else 0
     if has_ringtail(cut=cut):
         for frame in RINGTAIL_FRAMES:
-            yield frame, (frame - 40) / 300
+            yield frame, (frame - BILLOW_FRAME) / 300
     for step in range(4):
         yield topsail_end - 60 + step * 20, start + step / 15
     for step in range(6):
