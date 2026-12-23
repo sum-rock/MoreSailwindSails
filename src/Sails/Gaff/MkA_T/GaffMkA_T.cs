@@ -8,7 +8,7 @@ namespace MoreSailwindSails.Sails.Gaff.MkA_T
         internal const int PrefabIndex = 408;
         internal static readonly GaffDefinition Definition = new GaffDefinition(
             prefabIndex: PrefabIndex,
-            displayName: "MSS Gaff Mk.A-T",
+            displayName: "Gaff Mk.A-T",
             createAsset: GaffMkA_TBakedAsset.Create
         );
         private static GameObject prefab;
