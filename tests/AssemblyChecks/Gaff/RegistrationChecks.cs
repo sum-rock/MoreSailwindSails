@@ -1,4 +1,4 @@
-// Verifies both saved identities reach the prefab directory and shipyard hooks.
+// Verifies each gaff's save identity, baked mesh and shipyard registration.
 using System;
 using System.Linq;
 using System.Reflection;
@@ -12,11 +12,22 @@ internal static class RegistrationChecks
     {
         const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
         Type Gaff(string name) => assembly.GetType("MoreSailwindSails.Sails.Gaff." + name, true);
-        foreach (var (mark, index) in new[] { ("MkA_T", 408), ("MkA_TR", 409) })
+        foreach (
+            var (mark, index) in new[]
+            {
+                ("MkA_T", 408),
+                ("MkA_TR", 409),
+                ("MkB_T", 410),
+                ("MkB_TR", 411),
+            }
+        )
         {
             var type = Gaff(mark + ".Gaff" + mark);
             if ((int)type.GetField("PrefabIndex", flags).GetRawConstantValue() != index)
                 throw new Exception($"Changed {mark} gaff save identity.");
+            var factory = Gaff(mark + ".Gaff" + mark + "BakedAsset").GetMethod("Create", flags);
+            if (!CalledMethods(type.TypeInitializer).Contains(factory))
+                throw new Exception($"Wrong baked asset for {mark} gaff.");
             foreach (
                 var (patch, hook, method) in new[]
                 {
@@ -31,6 +42,8 @@ internal static class RegistrationChecks
                     throw new Exception($"Missing {mark} gaff in {patch}.");
             }
         }
-        Console.WriteLine("PASS: gaff prefab indices and both shipyard registration paths.");
+        Console.WriteLine(
+            "PASS: gaff prefab indices, baked assets and both shipyard registration paths."
+        );
     }
 }

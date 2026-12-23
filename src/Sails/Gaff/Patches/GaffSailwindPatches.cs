@@ -4,6 +4,8 @@ using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.Gaff.MkA_T;
 using MoreSailwindSails.Sails.Gaff.MkA_TR;
+using MoreSailwindSails.Sails.Gaff.MkB_T;
+using MoreSailwindSails.Sails.Gaff.MkB_TR;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Gaff.Patches
@@ -18,6 +20,8 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         {
             GaffMkA_T.Register(directory: __instance);
             GaffMkA_TR.Register(directory: __instance);
+            GaffMkB_T.Register(directory: __instance);
+            GaffMkB_TR.Register(directory: __instance);
         }
     }
 
@@ -30,6 +34,8 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         {
             GaffMkA_T.AddToShipyard(shipyard: __instance);
             GaffMkA_TR.AddToShipyard(shipyard: __instance);
+            GaffMkB_T.AddToShipyard(shipyard: __instance);
+            GaffMkB_TR.AddToShipyard(shipyard: __instance);
         }
     }
 
@@ -41,6 +47,8 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         {
             GaffMkA_T.AddToShipyard(shipyard: __instance);
             GaffMkA_TR.AddToShipyard(shipyard: __instance);
+            GaffMkB_T.AddToShipyard(shipyard: __instance);
+            GaffMkB_TR.AddToShipyard(shipyard: __instance);
         }
     }
 
