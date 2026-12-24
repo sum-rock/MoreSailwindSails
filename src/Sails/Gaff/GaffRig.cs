@@ -683,6 +683,23 @@ namespace MoreSailwindSails.Sails.Gaff
             box.size = bounds.size;
         }
 
+        internal void PlacePreview(float requestedHeight, float mastHeight, float supportHeight)
+        {
+            GaffFittingGeometry.PlacePreview(
+                requestedHeight: requestedHeight,
+                mastHeight: mastHeight,
+                supportHeight: supportHeight,
+                luff: Sail.GetScaledHeight(),
+                rise: TopsailRise,
+                place: height =>
+                {
+                    Sail.ChangeInstallHeight(changeValue: height - Sail.GetCurrentInstallHeight());
+                    Sail.UpdateInstallPosition();
+                    return (Sail.GetScaledHeight(), TopsailRise);
+                }
+            );
+        }
+
         internal void ChangeScale(float height, float width)
         {
             var old = ScaleRoot.localScale;

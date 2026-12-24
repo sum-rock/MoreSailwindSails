@@ -4,6 +4,7 @@ import bpy
 from mathutils import Matrix
 from tools.assets.gaff.authoring import (
     RINGTAIL_FRAMES,
+    has_ringtail,
     reef_samples,
     strike_frames,
     wind_centers,
@@ -92,13 +93,20 @@ def spar_part(spar, *, exclude):
 
 
 def collect_cut(*, cut):
+    ringtail = has_ringtail(cut=cut)
     scene = bpy.context.scene
     objects = bpy.data.objects
     scene.frame_set(0)
     origin = Matrix.Identity(4)
     cloth = ["MainSail", "TopSail"]
-    if cut == "B":
+    if ringtail:
         cloth.append("RingtailSail")
+    for name in cloth:
+        panel = objects[name]
+        if panel.data.shape_keys or any(
+            m.type == "CLOTH" and m.settings.use_dynamic_mesh for m in panel.modifiers
+        ):
+            raise ValueError(f"{name}: gather fixed-size cloth with hooked empties")
     sail = part(cloth, origin, True)
     gaff_rest = objects["Gaff"].matrix_world.copy()
     struck_origin = Matrix.Translation(
@@ -187,7 +195,7 @@ def collect_cut(*, cut):
         data[name] = (
             CONVERSION @ parent.inverted() @ objects[marker].matrix_world.translation
         )
-    if cut == "B":
+    if ringtail:
         club = objects["RingtailClub"]
         extension = objects["RingtailBoom"]
         ties = [o.name for o in scene.objects if o.name.startswith("RingtailClubTie")]
@@ -211,6 +219,16 @@ def collect_cut(*, cut):
         # Read the two hooked curves as centre lines in this unsaved worker.
         for name in ("RingtailHalyard", "RingtailClewTie"):
             objects[name].data.bevel_depth = 0
+        if "RingtailForwardHalyard" in objects:
+            objects["RingtailForwardHalyard"].data.bevel_depth = 0
+            start, end = line_points(
+                "RingtailForwardHalyard", bpy.context.evaluated_depsgraph_get()
+            )
+            # Both hooks stay fixed in their respective spar's local space.
+            data["ForwardHalyard"] = (
+                data["GaffSpar"]["RestTransform"].inverted() @ start,
+                data["RingtailClub"]["RestTransform"].inverted() @ end,
+            )
 
     frames = dict(reef_samples(cut=cut))
     strikes = strike_frames(cut=cut)
@@ -221,9 +239,9 @@ def collect_cut(*, cut):
         scene.frame_set(frame)
         graph = bpy.context.evaluated_depsgraph_get()
         for name in cloth:
-            # Keep the last visible sample in the fixed Mk.B vertex buffer.
-            # Mk.A retains its original hidden topsail samples after the hold.
-            if cut == "B" and name in strikes:
+            # Ringtail variants keep the last visible sample for each stowed sail.
+            # Topsail-only variants still sample the hidden topsail after the hold.
+            if ringtail and name in strikes:
                 if objects[name].hide_viewport != (frame > strikes[name]):
                     raise ValueError(f"Unexpected {name} visibility at frame {frame}")
                 if frame > strikes[name]:
@@ -247,14 +265,14 @@ def collect_cut(*, cut):
         # their settled pose so the hold is exactly stationary.
         if frame in holds:
             previous = data["ReefPoses"][-1]
-            if cut == "A":
+            if not ringtail:
                 start = data["TopsailVertexStart"]
                 points[start:] = previous["points"][start:]
             previous["points"] = points
         pose = dict(
             points=points, spar=CONVERSION @ objects["Gaff"].matrix_world @ CONVERSION
         )
-        if cut == "B" and frame in RINGTAIL_FRAMES:
+        if ringtail and frame in RINGTAIL_FRAMES:
             pose.update(
                 ClubTransform=CONVERSION @ club.matrix_world @ CONVERSION,
                 BoomTransform=CONVERSION @ extension.matrix_world @ CONVERSION,

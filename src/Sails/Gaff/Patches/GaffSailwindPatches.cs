@@ -3,7 +3,13 @@ using HarmonyLib;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.Gaff.MkA;
+using MoreSailwindSails.Sails.Gaff.MkAR;
 using MoreSailwindSails.Sails.Gaff.MkB;
+using MoreSailwindSails.Sails.Gaff.MkBR;
+using MoreSailwindSails.Sails.Gaff.MkC;
+using MoreSailwindSails.Sails.Gaff.MkCR;
+using MoreSailwindSails.Sails.Gaff.MkD;
+using MoreSailwindSails.Sails.Gaff.MkDR;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Gaff.Patches
@@ -16,8 +22,14 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         [HarmonyBefore("NatoriusG.AllSailsAllShipyards")]
         private static void Postfix(PrefabsDirectory __instance)
         {
-            TopsailGaffMkA.Register(directory: __instance);
-            TopsailGaffMkB.Register(directory: __instance);
+            GaffMkA.Register(directory: __instance);
+            GaffMkAR.Register(directory: __instance);
+            GaffMkB.Register(directory: __instance);
+            GaffMkBR.Register(directory: __instance);
+            GaffMkC.Register(directory: __instance);
+            GaffMkCR.Register(directory: __instance);
+            GaffMkD.Register(directory: __instance);
+            GaffMkDR.Register(directory: __instance);
         }
     }
 
@@ -28,8 +40,14 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         [HarmonyPriority(Priority.Last)]
         private static void Postfix(Shipyard __instance)
         {
-            TopsailGaffMkA.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkB.AddToShipyard(shipyard: __instance);
+            GaffMkA.AddToShipyard(shipyard: __instance);
+            GaffMkAR.AddToShipyard(shipyard: __instance);
+            GaffMkB.AddToShipyard(shipyard: __instance);
+            GaffMkBR.AddToShipyard(shipyard: __instance);
+            GaffMkC.AddToShipyard(shipyard: __instance);
+            GaffMkCR.AddToShipyard(shipyard: __instance);
+            GaffMkD.AddToShipyard(shipyard: __instance);
+            GaffMkDR.AddToShipyard(shipyard: __instance);
         }
     }
 
@@ -39,8 +57,14 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
         [HarmonyPrefix]
         private static void Prefix(Shipyard __instance)
         {
-            TopsailGaffMkA.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkB.AddToShipyard(shipyard: __instance);
+            GaffMkA.AddToShipyard(shipyard: __instance);
+            GaffMkAR.AddToShipyard(shipyard: __instance);
+            GaffMkB.AddToShipyard(shipyard: __instance);
+            GaffMkBR.AddToShipyard(shipyard: __instance);
+            GaffMkC.AddToShipyard(shipyard: __instance);
+            GaffMkCR.AddToShipyard(shipyard: __instance);
+            GaffMkD.AddToShipyard(shipyard: __instance);
+            GaffMkDR.AddToShipyard(shipyard: __instance);
         }
     }
 
@@ -86,8 +110,11 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
                 );
                 if (attempt > 0 && Mathf.Abs(top - sail.GetCurrentInstallHeight()) < 0.001f)
                     break;
-                sail.ChangeInstallHeight(changeValue: top - sail.GetCurrentInstallHeight());
-                sail.UpdateInstallPosition();
+                rig.PlacePreview(
+                    requestedHeight: top,
+                    mastHeight: mast.mastHeight,
+                    supportHeight: support
+                );
             }
             mast.UpdateControllerAttachments();
             __instance.RecheckAllSailsCols();
@@ -294,18 +321,11 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
                 return true;
             if (sail.IsInstalled())
                 return false;
-            float maximum = Mathf.Min(
-                a: mast.mastHeight,
-                b: GaffMastSupport.Height(mast: mast) - rig.TopsailRise
+            rig.PlacePreview(
+                requestedHeight: sail.GetCurrentInstallHeight() + distance,
+                mastHeight: mast.mastHeight,
+                supportHeight: GaffMastSupport.Height(mast: mast)
             );
-            float minimum = Mathf.Min(a: sail.GetScaledHeight(), b: maximum);
-            float next = Mathf.Clamp(
-                value: sail.GetCurrentInstallHeight() + distance,
-                min: minimum,
-                max: maximum
-            );
-            sail.ChangeInstallHeight(changeValue: next - sail.GetCurrentInstallHeight());
-            sail.UpdateInstallPosition();
             mast.UpdateSailOrder();
             mast.UpdateControllerAttachments();
             ShipyardUI.instance.UpdateMastSailsList();

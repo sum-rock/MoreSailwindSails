@@ -102,7 +102,9 @@ def test_generator_separates_diagnostics_and_retains_partial_output(
         ["assets", "bake", "staysail", "--cut", "D"],
         ["assets", "generate", "stay"],
         ["generate-fallback-halyards", "shroud"],
-        ["assets", "bake", "gaff", "--cut", "C"],
+        ["assets", "bake", "gaff", "--cut", "E"],
+        ["assets", "bake", "gaff", "--cut", "R"],
+        ["assets", "bake", "gaff", "--cut", "AA"],
         ["generate-fallback-halyards", "brig", "--clearance", "-1"],
     ],
 )
@@ -176,17 +178,30 @@ def test_spritsail_default_and_explicit_cut(monkeypatch, tmp_path, options):
     ]
 
 
-@pytest.mark.parametrize("args,cut", [([], "A"), (["--cut", "b"], "B")])
-def test_gaff_cut_routes_to_distinct_assets(monkeypatch, args, cut):
+@pytest.mark.parametrize(
+    "args,cut,mark",
+    [
+        ([], "A", "MkA"),
+        (["--cut", "a"], "A", "MkA"),
+        (["--cut", "ar"], "AR", "MkAR"),
+        (["--cut", "b"], "B", "MkB"),
+        (["--cut", "br"], "BR", "MkBR"),
+        (["--cut", "c"], "C", "MkC"),
+        (["--cut", "cr"], "CR", "MkCR"),
+        (["--cut", "d"], "D", "MkD"),
+        (["--cut", "dr"], "DR", "MkDR"),
+    ],
+)
+def test_gaff_cut_routes_to_distinct_assets(monkeypatch, args, cut, mark):
     calls = []
     monkeypatch.setattr(runner, "run", lambda **kw: calls.append(kw))
     result = CliRunner().invoke(main, ["assets", "bake", "gaff", *args, "--check"])
     assert result.exit_code == 0, result.output
     assert calls[0]["cut"] == cut and calls[0]["check"]
     source, output = runner.paths(asset="gaff", cut=cut)
-    assert source.name == f"mss_topsail_gaff-mk{cut}.blend"
-    assert output.parent.name == f"Mk{cut}"
-    assert output.name == f"TopsailGaffMk{cut}BakedAsset.g.cs"
+    assert source.name == f"mss_gaff-mk{cut}.blend"
+    assert output.parent.name == mark
+    assert output.name == f"Gaff{mark}BakedAsset.g.cs"
 
 
 def test_spritsail_rejects_unauthored_cuts():
@@ -211,7 +226,7 @@ def test_asset_generation_is_removed():
 
 CASES = (
     [("flying_sail", "A"), ("stay", "A")]
-    + [("gaff", c) for c in "AB"]
+    + [("gaff", c) for c in ("A", "AR", "B", "BR", "C", "CR", "D", "DR")]
     + [("staysail", c) for c in "ABC"]
     + [("loose_foot_spritsail", c) for c in "ABCD"]
 )

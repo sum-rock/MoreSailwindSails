@@ -2,40 +2,51 @@
 
 from tools.settings import ROOT
 
-CUTS = ("A", "B")
+CUTS = ("A", "AR", "B", "BR", "C", "CR", "D", "DR")
+
+
+def has_ringtail(*, cut):
+    return cut.endswith("R")
+
+
+def source_mark(*, cut):
+    return "Mk" + cut
 
 
 def wind_centers(*, cut):
-    if cut == "B":
+    if has_ringtail(cut=cut):
         return ("WindCenter", "WindCenterMainTop", "WindCenterMain")
     return ("WindCenter", "WindCenterMain")
 
 
 def asset_path(*, cut):
-    return ROOT / f"assets/gaff/mss_topsail_gaff-mk{cut}.blend"
+    return ROOT / f"assets/gaff/mss_gaff-mk{cut}.blend"
 
 
 def source_path(*, cut):
-    return ROOT / f"src/Sails/Gaff/Mk{cut}/TopsailGaffMk{cut}BakedAsset.g.cs"
+    mark = source_mark(cut=cut)
+    return ROOT / f"src/Sails/Gaff/{mark}/Gaff{mark}BakedAsset.g.cs"
 
 
-# The ringtail uses the club and boom keyframes. Each auxiliary sail takes
-# 20% of reef travel followed by a 5% hold. The mainsail uses the remainder.
-RINGTAIL_FRAMES = (40, 50, 60, 72, 84, 94, 100)
+# Sample each frame as the ringtail gathers. Interpolating only between spar
+# keys cuts across the moving folds and makes the cloth shrink in playback.
+BILLOW_FRAME = 60
+RINGTAIL_FRAMES = range(BILLOW_FRAME, BILLOW_FRAME + 61)
 
 
 def strike_frames(*, cut):
-    if cut == "B":
-        return {"RingtailSail": RINGTAIL_FRAMES[-1], "TopSail": 200}
-    return {"TopSail": 100}
+    if has_ringtail(cut=cut):
+        return {"RingtailSail": RINGTAIL_FRAMES[-1], "TopSail": BILLOW_FRAME + 160}
+    return {"TopSail": BILLOW_FRAME + 60}
 
 
 def reef_samples(*, cut):
+    # Each auxiliary sail takes 20% of reef travel followed by a 5% hold.
     topsail_end = strike_frames(cut=cut)["TopSail"]
-    start = 0.25 if cut == "B" else 0
-    if cut == "B":
+    start = 0.25 if has_ringtail(cut=cut) else 0
+    if has_ringtail(cut=cut):
         for frame in RINGTAIL_FRAMES:
-            yield frame, (frame - 40) / 300
+            yield frame, (frame - BILLOW_FRAME) / 300
     for step in range(4):
         yield topsail_end - 60 + step * 20, start + step / 15
     for step in range(6):
