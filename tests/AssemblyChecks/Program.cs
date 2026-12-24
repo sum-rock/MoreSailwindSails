@@ -72,7 +72,7 @@ internal static class Program
         Utils.WinchDiagnosticChecks.Run(assembly);
         FishermansStaysail.RegistrationChecks.Run(assembly);
         FishermansStaysail.WindCenterChecks.Run(assembly);
-        FishermansStaysail.LuffCompatibilityChecks.Run(assembly);
+        Fitting.LuffCompatibilityChecks.Run(assembly);
         FishermansStaysail.MkA.PatchChecks.Run(assembly);
         FishermansStaysail.MkB.PatchChecks.Run(assembly);
         FishermansStaysail.MkC.PatchChecks.Run(assembly);

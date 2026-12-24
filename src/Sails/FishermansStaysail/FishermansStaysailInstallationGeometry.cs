@@ -1,4 +1,4 @@
-// Defines staysail fitting limits, collision strips and shared-luff mast compatibility.
+// Defines staysail fitting limits and collision strips.
 using System;
 using UnityEngine;
 
@@ -8,23 +8,6 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
     {
         internal const float HeadClearance = 0.15f;
         internal const float AftClearance = 0.15f;
-
-        // Project both luffs onto one physical mast axis, including raked/topmast sections.
-        // Touching endpoints count as overlap, matching the native fitting rule.
-        internal static bool LuffsOverlap(
-            Vector3 firstHead,
-            Vector3 firstFoot,
-            Vector3 secondHead,
-            Vector3 secondFoot,
-            Vector3 axis
-        )
-        {
-            float firstBottom = Vector3.Dot(lhs: firstFoot - firstHead, rhs: axis);
-            float secondTop = Vector3.Dot(lhs: secondHead - firstHead, rhs: axis);
-            float secondBottom = Vector3.Dot(lhs: secondFoot - firstHead, rhs: axis);
-            return Math.Max(Math.Min(0, firstBottom), Math.Min(secondTop, secondBottom))
-                <= Math.Min(Math.Max(0, firstBottom), Math.Max(secondTop, secondBottom));
-        }
 
         internal static float HeadSlope(Vector3 stay, Vector3 mastAxis)
         {
