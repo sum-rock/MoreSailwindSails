@@ -37,7 +37,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--asset",
-        choices=("flying_sail", "staysail", "stay", "loose_foot_spritsail", "gaff"),
+        choices=(
+            "flying_sail",
+            "staysail",
+            "stay",
+            "loose_foot_spritsail",
+            "gaff",
+            "gaff_struck",
+        ),
         required=True,
     )
     parser.add_argument("--cut")

@@ -1,5 +1,6 @@
 // Holds independent authored mesh parts and attachment metadata for any gaff cut.
 using UnityEngine;
+using Struck = MoreSailwindSails.Sails.Gaff.Bakes.GaffStruckBakedAsset;
 
 namespace MoreSailwindSails.Sails.Gaff
 {
@@ -35,14 +36,32 @@ namespace MoreSailwindSails.Sails.Gaff
         internal (Vector3 Gaff, Vector3 Club)? ForwardHalyard;
         internal GaffReefPose[] ReefPoses;
         internal GaffMeshPart Sail;
-        internal GaffMeshPart Struck;
-        internal Vector3 StruckHalyardRoute;
-        internal GaffMeshPart StruckGaffSpar;
+        internal float GaffLength;
+        internal float BoomLength;
+
+        // Keep clearance at both spar ends, even when the boom is shorter than the gaff.
+        internal float StruckLength => Mathf.Min(GaffLength - 0.37f, BoomLength - 1.39f);
+        internal float StruckShaftScale => GaffLength / Struck.GaffLength;
+        internal Vector3 StruckTipOffset => Vector3.forward * (Struck.GaffLength - GaffLength);
+        internal Vector3 StruckHalyardRoute => Struck.HalyardRoute + StruckTipOffset;
+
+        // The roll runs along -Z. Compensate for scaling about the assembly origin
+        // so its mast-side edge stays fixed.
+        internal float StruckScale
+        {
+            get
+            {
+                var roll = Struck.Roll;
+                return StruckLength / (roll.BoundsMax.z - roll.BoundsMin.z);
+            }
+        }
+
+        internal float StruckOffset => Struck.Roll.BoundsMax.z * (1 - StruckScale);
+
         internal GaffMeshPart GaffSpar;
         internal GaffMeshPart Boom;
         internal GaffMeshPart BoomJaws;
         internal GaffMeshPart GaffJaws;
-        internal GaffMeshPart StruckGaffJaws;
 
         // Authored mast section in the boom assembly frame.
         internal float ReferenceMastRadius;

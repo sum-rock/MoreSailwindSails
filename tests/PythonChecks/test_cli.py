@@ -200,8 +200,22 @@ def test_gaff_cut_routes_to_distinct_assets(monkeypatch, args, cut, mark):
     assert calls[0]["cut"] == cut and calls[0]["check"]
     source, output = runner.paths(asset="gaff", cut=cut)
     assert source.name == f"mss_gaff-mk{cut}.blend"
-    assert output.parent.name == mark
+    assert output.parent.name == "Bakes"
     assert output.name == f"Gaff{mark}BakedAsset.g.cs"
+
+
+def test_struck_gaff_bakes_independently(monkeypatch):
+    calls = []
+    monkeypatch.setattr(runner, "run", lambda **kw: calls.append(kw))
+    cli = CliRunner()
+    result = cli.invoke(main, ["assets", "bake", "gaff_struck", "--check"])
+    assert result.exit_code == 0, result.output
+    assert calls[0]["asset"] == "gaff_struck" and calls[0]["check"]
+    source, output = runner.paths(asset="gaff_struck", cut="A")
+    assert source.name == "mss_gaff-struck.blend"
+    assert output.parent.name == "Bakes"
+    assert output.name == "GaffStruckBakedAsset.g.cs"
+    assert cli.invoke(main, ["bake", "gaff_struck", "--cut", "B"]).exit_code == 2
 
 
 def test_spritsail_rejects_unauthored_cuts():
@@ -225,7 +239,7 @@ def test_asset_generation_is_removed():
 
 
 CASES = (
-    [("flying_sail", "A"), ("stay", "A")]
+    [("flying_sail", "A"), ("stay", "A"), ("gaff_struck", "A")]
     + [("gaff", c) for c in ("A", "AR", "B", "BR", "C", "CR", "D", "DR")]
     + [("staysail", c) for c in "ABC"]
     + [("loose_foot_spritsail", c) for c in "ABCD"]

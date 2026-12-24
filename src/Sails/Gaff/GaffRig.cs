@@ -2,6 +2,7 @@
 using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
+using Struck = MoreSailwindSails.Sails.Gaff.Bakes.GaffStruckBakedAsset;
 
 namespace MoreSailwindSails.Sails.Gaff
 {
@@ -383,7 +384,7 @@ namespace MoreSailwindSails.Sails.Gaff
             float throat = GaffFittingGeometry.Corner(data: Data, index: Data.Throat).y;
             float verticalScale = GaffFittingGeometry.NominalScale * height;
             float boomOffset = (Data.BoomJaws.RestTransform.m13 - throat) * verticalScale;
-            float gaffOffset = (Data.StruckGaffJaws.RestTransform.m13 - throat) * verticalScale;
+            float gaffOffset = (Struck.Jaws.RestTransform.m13 - throat) * verticalScale;
             MeasureJawSeats(
                 boomOffset: boomOffset,
                 gaffOffset: gaffOffset,
@@ -413,9 +414,9 @@ namespace MoreSailwindSails.Sails.Gaff
             );
             FitSpar(
                 node: StruckGaffSpar,
-                spar: Data.StruckGaffSpar.RestTransform,
+                spar: Struck.Shaft.RestTransform,
                 jaws: StruckGaffJaws,
-                reach: Data.StruckGaffJaws.RestTransform.m23 - Data.StruckGaffSpar.RestTransform.m23
+                reach: Struck.Jaws.RestTransform.m23 - Struck.Shaft.RestTransform.m23
             );
             sailFrame = Matrix4x4.TRS(pos: center, q: rotation, s: Vector3.one) * pose;
             sensorVertexCount = 0;

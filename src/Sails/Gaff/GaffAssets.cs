@@ -6,12 +6,33 @@ namespace MoreSailwindSails.Sails.Gaff
 {
     internal sealed class GaffAssets : MonoBehaviour
     {
-        private readonly List<Mesh> meshes = new List<Mesh>();
+        // Each baked part has a distinct vertex array. Shared parts retain that
+        // array across cuts, while each deforming cloth has its own vertices.
+        private readonly Dictionary<Vector3[], Mesh> meshes = new Dictionary<Vector3[], Mesh>();
         private readonly List<Material> materials = new List<Material>();
 
-        internal Mesh Own(Mesh mesh)
+        internal Mesh GetMesh(string name, GaffMeshPart data)
         {
-            meshes.Add(item: mesh);
+            if (meshes.TryGetValue(key: data.Vertices, value: out var existing))
+                return existing;
+            var mesh = new Mesh { name = name };
+            try
+            {
+                mesh.vertices = data.Vertices;
+                mesh.normals = data.Normals;
+                mesh.uv = data.UV;
+                mesh.subMeshCount = data.SubmeshTriangles.Length;
+                for (int i = 0; i < data.SubmeshTriangles.Length; i++)
+                    mesh.SetTriangles(triangles: data.SubmeshTriangles[i], submesh: i);
+                mesh.RecalculateTangents();
+                mesh.RecalculateBounds();
+                meshes.Add(key: data.Vertices, value: mesh);
+            }
+            catch
+            {
+                Destroy(obj: mesh);
+                throw;
+            }
             return mesh;
         }
 
@@ -25,7 +46,7 @@ namespace MoreSailwindSails.Sails.Gaff
 
         internal void Release()
         {
-            foreach (var mesh in meshes)
+            foreach (var mesh in meshes.Values)
                 if (mesh)
                     Destroy(obj: mesh);
             foreach (var material in materials)

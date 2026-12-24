@@ -1,14 +1,7 @@
 // Exercises fitted gaff reefing against the baked gaff poses.
 using System;
 using MoreSailwindSails.Sails.Gaff;
-using MoreSailwindSails.Sails.Gaff.MkA;
-using MoreSailwindSails.Sails.Gaff.MkAR;
-using MoreSailwindSails.Sails.Gaff.MkB;
-using MoreSailwindSails.Sails.Gaff.MkBR;
-using MoreSailwindSails.Sails.Gaff.MkC;
-using MoreSailwindSails.Sails.Gaff.MkCR;
-using MoreSailwindSails.Sails.Gaff.MkD;
-using MoreSailwindSails.Sails.Gaff.MkDR;
+using MoreSailwindSails.Sails.Gaff.Bakes;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
@@ -20,17 +13,130 @@ internal static class GaffChecks
     {
         CheckPreviewPlacement();
         Console.WriteLine("Checking Mk.A and Mk.AR gaffs");
-        CheckTopsail(create: GaffMkABakedAsset.Create);
-        CheckRingtail(data: GaffMkARBakedAsset.Create(), suspended: true);
+        CheckPair(
+            create: GaffMkABakedAsset.Create,
+            ringtail: GaffMkARBakedAsset.Create(),
+            suspended: true,
+            gaffLength: 22f,
+            length: 21.63f,
+            exposedEnd: 2.58f,
+            tieZ: -20.871727f,
+            normalZ: -0.34891921f
+        );
         Console.WriteLine("Checking Mk.B and Mk.BR gaffs");
-        CheckTopsail(create: GaffMkBBakedAsset.Create);
-        CheckRingtail(data: GaffMkBRBakedAsset.Create(), suspended: true);
+        CheckPair(
+            create: GaffMkBBakedAsset.Create,
+            ringtail: GaffMkBRBakedAsset.Create(),
+            suspended: true,
+            gaffLength: 24f,
+            length: 16.61f,
+            exposedEnd: 0.6f,
+            tieZ: -16.21106f,
+            normalZ: -0.43626973f
+        );
         Console.WriteLine("Checking Mk.C and Mk.CR gaffs");
-        CheckTopsail(create: GaffMkCBakedAsset.Create);
-        CheckRingtail(data: GaffMkCRBakedAsset.Create(), suspended: false);
+        CheckPair(
+            create: GaffMkCBakedAsset.Create,
+            ringtail: GaffMkCRBakedAsset.Create(),
+            suspended: false,
+            gaffLength: 14.4f,
+            length: 14.03f,
+            exposedEnd: 4.38f,
+            tieZ: -13.815735f,
+            normalZ: -0.49782044f
+        );
         Console.WriteLine("Checking Mk.D and Mk.DR gaffs");
-        CheckTopsail(create: GaffMkDBakedAsset.Create);
-        CheckRingtail(data: GaffMkDRBakedAsset.Create(), suspended: false);
+        CheckPair(
+            create: GaffMkDBakedAsset.Create,
+            ringtail: GaffMkDRBakedAsset.Create(),
+            suspended: false,
+            gaffLength: 15f,
+            length: 14.63f,
+            exposedEnd: 14.58f,
+            tieZ: -14.372786f,
+            normalZ: -0.48222888f
+        );
+    }
+
+    private static void CheckPair(
+        Func<GaffAssetData> create,
+        GaffAssetData ringtail,
+        bool suspended,
+        float gaffLength,
+        float length,
+        float exposedEnd,
+        float tieZ,
+        float normalZ
+    )
+    {
+        // A literal constructor per mesh vertex makes the startup factory expensive to JIT.
+        int ilBytes = create.Method.GetMethodBody().GetILAsByteArray().Length;
+        if (ilBytes > 16384)
+            throw new Exception($"Gaff startup factory grew to {ilBytes:N0} bytes of IL.");
+        Console.WriteLine($"PASS: gaff startup factory is {ilBytes:N0} bytes of IL.");
+        var standard = create();
+        foreach (var cut in new[] { standard, ringtail })
+        {
+            CheckStruckHardware(data: cut, length: gaffLength);
+            CheckRoll(
+                data: cut,
+                length: length,
+                exposedEnd: exposedEnd,
+                tieZ: tieZ,
+                normalZ: normalZ
+            );
+        }
+        CheckTopsail(data: standard);
+        CheckRingtail(data: ringtail, suspended: suspended);
+    }
+
+    private static void CheckStruckHardware(GaffAssetData data, float length)
+    {
+        var shaft = GaffStruckBakedAsset.Shaft;
+        var heel = GaffStruckBakedAsset.Heel;
+        var tip = GaffStruckBakedAsset.Tip;
+        var offset = data.StruckTipOffset;
+        var route = new Vector3(x: 0, y: -0.036398f, z: -length - 0.206146f);
+        if (
+            Math.Abs(shaft.BoundsMin.z * data.StruckShaftScale + length) > 1e-5f
+            || Math.Abs(shaft.BoundsMax.z * data.StruckShaftScale) > 1e-5f
+            || Math.Abs(heel.BoundsMax.z - 0.274708f) > 5e-6f
+            || Math.Abs(tip.BoundsMin.z + offset.z + length + 0.258259f) > 5e-6f
+            || Math.Abs(tip.BoundsMax.z + offset.z + length - 0.402702f) > 5e-6f
+            || (data.StruckHalyardRoute - route).magnitude > 5e-6f
+        )
+            throw new Exception(
+                "Struck gaff shaft, caps or halyard route moved away from their seats."
+            );
+    }
+
+    // Reference measurements from the original Blender cuts, in assembly space.
+    private static void CheckRoll(
+        GaffAssetData data,
+        float length,
+        float exposedEnd,
+        float tieZ,
+        float normalZ
+    )
+    {
+        var roll = GaffStruckBakedAsset.Roll;
+        float Z(float z) => data.StruckOffset + z * data.StruckScale;
+        var boom = data.Boom;
+        var bottom = boom.RestTransform.MultiplyPoint3x4(boom.BoundsMin);
+        int tie = roll.SubmeshTriangles[Array.IndexOf(roll.Materials, GaffMaterial.Black)][0];
+        var normal = roll.Normals[tie];
+        normal.z /= data.StruckScale;
+        if (
+            Math.Abs(Z(roll.BoundsMax.z) + 0.79f) > 5e-6f
+            || Math.Abs(data.StruckLength - length) > 5e-6f
+            || Math.Abs(Z(roll.BoundsMin.z) - bottom.z - exposedEnd) > 5e-6f
+            || Math.Abs(roll.BoundsMin.y - bottom.y - 0.01633114f) > 5e-6f
+            || Math.Abs(Z(roll.Vertices[tie].z) - tieZ) > 5e-6f
+            || Math.Abs(normal.normalized.z - normalZ) > 1e-6f
+        )
+            throw new Exception(
+                "Struck gaff roll, tie or exposed boom differs from its authored cut."
+            );
     }
 
     private static void CheckPreviewPlacement()
@@ -118,23 +224,17 @@ internal static class GaffChecks
         Console.WriteLine("PASS: gaff placement rechecks both limits after taper changes the fit.");
     }
 
-    private static void CheckTopsail(Func<GaffAssetData> create)
+    private static void CheckTopsail(GaffAssetData data)
     {
-        // A literal constructor per mesh vertex makes the startup factory expensive to JIT.
-        int ilBytes = create.Method.GetMethodBody().GetILAsByteArray().Length;
-        if (ilBytes > 16384)
-            throw new Exception($"Gaff startup factory grew to {ilBytes:N0} bytes of IL.");
-        Console.WriteLine($"PASS: gaff startup factory is {ilBytes:N0} bytes of IL.");
-        var data = create();
         foreach (
             var part in new[]
             {
                 data.Boom,
                 data.GaffSpar,
-                data.StruckGaffSpar,
+                GaffStruckBakedAsset.Shaft,
                 data.BoomJaws,
                 data.GaffJaws,
-                data.StruckGaffJaws,
+                GaffStruckBakedAsset.Jaws,
             }
         )
             CheckWoodAtlas(part: part);
@@ -187,11 +287,7 @@ internal static class GaffChecks
         if (cloth.Peak.y >= peak || cloth.GaffSparPose(deployment: 0.74f).m13 >= spar)
             throw new Exception("Mainsail reefing should resume immediately after the pause.");
         cloth.Pose(deployment: 0);
-        if (
-            cloth.Peak.y >= peak
-            || cloth.GaffSparPose(deployment: 0).m13 >= spar
-            || data.Struck.Vertices.Length == 0
-        )
+        if (cloth.Peak.y >= peak || cloth.GaffSparPose(deployment: 0).m13 >= spar)
             throw new Exception(
                 "Expected the mainsail and gaff to lower into the struck assembly."
             );
@@ -580,7 +676,7 @@ internal static class GaffChecks
         if ((GaffTransform.Scale(matrix: fit) - resize * baseScale).magnitude > 1e-5f)
             throw new Exception("100% cloth must match the previous 50% mast fit.");
         float mastScale = radius / data.ReferenceMastRadius;
-        foreach (var part in new[] { data.Boom, data.GaffSpar, data.StruckGaffSpar })
+        foreach (var part in new[] { data.Boom, data.GaffSpar, GaffStruckBakedAsset.Shaft })
         {
             var spar = part.RestTransform;
             var local = GaffFittingGeometry.SparScale(
@@ -679,9 +775,9 @@ internal static class GaffChecks
         var upperScale = GaffFittingGeometry.JawScale(data: data, radius: gaffRadius);
         float gaffScale = gaffRadius / data.ReferenceMastRadius;
         CheckRigidScale(
-            jaws: data.StruckGaffJaws,
+            jaws: GaffStruckBakedAsset.Jaws,
             pose: GaffTransform.TRS(
-                pos: Vector3.up * (fit.m13 + data.StruckGaffJaws.RestTransform.m13 * fit.m11),
+                pos: Vector3.up * (fit.m13 + GaffStruckBakedAsset.Jaws.RestTransform.m13 * fit.m11),
                 q: Quaternion.identity,
                 s: upperScale
             ),
