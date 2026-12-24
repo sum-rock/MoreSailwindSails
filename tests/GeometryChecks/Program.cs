@@ -45,6 +45,7 @@ internal static class Program
         FishermansStaysail.FlutterChecks.Run();
         FishermansStaysail.MkC.CutChecks.Run();
         FishermansStaysail.SupportChecks.Run();
+        Fitting.MastLuffChecks.Run();
         FishermansStaysail.CollisionChecks.Run();
         FishermansStaysail.FixedHeadChecks.Run();
         FishermansStaysail.TravelChecks.Run();

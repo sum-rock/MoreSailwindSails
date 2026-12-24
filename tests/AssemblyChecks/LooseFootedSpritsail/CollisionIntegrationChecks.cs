@@ -2,7 +2,6 @@
 using System;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
 using HarmonyLib;
 using static MoreSailwindSails.Tests.AssemblyChecks.Shared.IlReader;
 
@@ -67,92 +66,6 @@ internal static class CollisionIntegrationChecks
                 "Creation, movement and validation must reserve topsail height: " + patchName
             );
         }
-        var overlap = Find(name: "Patches.SpritsailOverlapPatch");
-        var contact = Find(name: "Patches.SpritsailSquareCollisionPatch");
-        var pair = overlap.GetMethod(name: "SharesSquareMast", bindingAttr: All);
-        var overlapPatch = overlap.GetMethod(name: "Postfix", bindingAttr: All);
-        var contactPatch = contact.GetMethod(name: "Prefix", bindingAttr: All);
-        foreach (var patch in new[] { overlapPatch, contactPatch })
-            Require(
-                CalledMethods(method: patch).Contains(pair),
-                "Height and trigger exceptions must use the same shared-mast rule."
-            );
-
-        var pairCalls = CalledMethods(method: pair).OfType<MethodInfo>().ToArray();
-        Require(
-            pairCalls.Any(m =>
-                m.IsGenericMethod
-                && m.GetGenericArguments().Single() == Find(name: "LooseFootedSpritsailRig")
-            )
-                && pairCalls.Any(m =>
-                    m.IsGenericMethod
-                    && m.GetGenericArguments().Single().Name == "FishermansFlyingSailRig"
-                )
-                && pairCalls.Any(m =>
-                    m.DeclaringType?.Namespace == "MoreSailwindSails.Boats.Rigging"
-                    && m.Name == "AreConnected"
-                ),
-            "Exempt square pairs on the spritsail mount or the flying sail's physical mast."
-        );
-        var contactInstructions = Instructions(method: contactPatch).ToArray();
-        foreach (string tag in new[] { "SailColChecker", "SailColCheckerSub" })
-            Require(
-                contactInstructions.Any(i => i.Operand as string == tag),
-                "Missing root/child sail-contact classification: " + tag
-            );
-        Require(
-            CalledMethods(method: contactPatch).Any(m => m.Name == "GetComponentInParent"),
-            "Child colliders must resolve their owning checker."
-        );
-        Require(
-            !contactInstructions.Any(i => i.Code == OpCodes.Stfld),
-            "The pair exemption must not reset obstruction counters or travel limits."
-        );
-
-        var target = overlap.GetCustomAttribute<HarmonyPatch>().info;
-        var nativeOverlap = target.declaringType.GetMethod(
-            name: target.methodName,
-            bindingAttr: All
-        );
-        Require(
-            CalledMethods(method: nativeOverlap).Any(m => m.Name == "IsOverlapping"),
-            "Installed native overlap algorithm changed; review the spritsail exception."
-        );
-        var nativeInterval = target.declaringType.GetMethod(
-            name: "IsOverlapping",
-            bindingAttr: All
-        );
-        foreach (string method in new[] { "Max", "Min" })
-            Require(
-                CalledMethods(method: nativeInterval).Any(m => m.Name == method)
-                    && CalledMethods(method: overlapPatch).Any(m => m.Name == method),
-                "Remaining sail pairs must retain native inclusive height-overlap checking."
-            );
-        foreach (string method in new[] { "GetCurrentInstallHeight", "GetScaledHeight" })
-            Require(
-                CalledMethods(method: overlapPatch).Count(m => m.Name == method) == 2,
-                "Remaining overlap checks must account for both sails' fitted extents."
-            );
-
-        var contactTarget = contact.GetCustomAttribute<HarmonyPatch>().info;
-        var nativeContact = contactTarget.declaringType.GetMethod(
-            name: contactTarget.methodName,
-            bindingAttr: All
-        );
-        foreach (
-            string field in new[]
-            {
-                "currentAngle",
-                "colAngleMin",
-                "colAngleMax",
-                "collisionsWithOther",
-            }
-        )
-            Require(
-                Instructions(method: nativeContact)
-                    .Any(i => i.Operand is FieldInfo f && f.Name == field),
-                "Installed native rotation/obstruction handling changed: " + field
-            );
         var sweep = Find(name: "Patches.SpritsailCollisionPatch")
             .GetMethod(name: "Prefix", bindingAttr: All);
         Require(
@@ -181,9 +94,7 @@ internal static class CollisionIntegrationChecks
                 ),
             "The sprit collider must apply its fitted orientation."
         );
-        Console.WriteLine(
-            "PASS (structural): spritsail same-mast square exceptions, child contacts, fitted overlap and native obstruction/travel contracts."
-        );
+        Console.WriteLine("PASS (structural): spritsail height and collision sweep contracts.");
     }
 
     private static void Require(bool condition, string message)

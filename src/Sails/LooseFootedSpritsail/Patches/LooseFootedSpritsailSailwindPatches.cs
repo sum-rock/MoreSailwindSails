@@ -1,7 +1,5 @@
 // Integrates spritsail fitting, paired sheets and native sailing physics with Sailwind.
 using HarmonyLib;
-using MoreSailwindSails.Boats.Rigging;
-using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkA;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkB;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkC;
@@ -177,103 +175,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
                 ___initialRot = Quaternion.identity;
             }
             return false;
-        }
-    }
-
-    // Applies the native gaff/square height exception without changing the menu category.
-    [HarmonyPatch(typeof(ShipyardSailInstaller), "CheckSailOverlap")]
-    internal static class SpritsailOverlapPatch
-    {
-        [HarmonyPostfix]
-        private static void Postfix(Mast mast, Sail sailToCheck, ref bool __result)
-        {
-            if (!__result)
-                return;
-            bool hasSharedSquare = false;
-            foreach (var item in mast.sails)
-                if (item && SharesSquareMast(first: sailToCheck, second: item.GetComponent<Sail>()))
-                    hasSharedSquare = true;
-            if (!hasSharedSquare)
-                return;
-
-            // Recheck every remaining pair: a permitted square must not hide
-            // an overlapping second spritsail or another incompatible sail.
-            foreach (var item in mast.sails)
-            {
-                var other = item.GetComponent<Sail>();
-                if (other == sailToCheck || SharesSquareMast(first: sailToCheck, second: other))
-                    continue;
-                if (
-                    (
-                        sailToCheck.category == SailCategory.gaff
-                        && other.category == SailCategory.square
-                    )
-                    || (
-                        sailToCheck.category == SailCategory.square
-                        && other.category == SailCategory.gaff
-                    )
-                )
-                    continue;
-                float top = sailToCheck.GetCurrentInstallHeight();
-                float otherTop = other.GetCurrentInstallHeight();
-                if (
-                    Mathf.Max(
-                        a: top - sailToCheck.GetScaledHeight(),
-                        b: otherTop - other.GetScaledHeight()
-                    ) <= Mathf.Min(a: top, b: otherTop)
-                )
-                    return;
-            }
-            __result = false;
-        }
-
-        internal static bool SharesSquareMast(Sail first, Sail second)
-        {
-            if (!first || !second || first == second)
-                return false;
-            var square = first.category == SailCategory.square ? first : second;
-            var other = square == first ? second : first;
-            if (
-                square.category != SailCategory.square
-                || !square.transform.parent
-                || !other.transform.parent
-            )
-                return false;
-            var squareMast = square.transform.parent.GetComponent<Mast>();
-            var otherMast = other.transform.parent.GetComponent<Mast>();
-            if (!squareMast || !otherMast)
-                return false;
-            if (other.GetComponent<FishermansFlyingSailRig>())
-            {
-                if (squareMast == otherMast)
-                    return true;
-                var fitted = new FittedMasts(boat: squareMast.GetComponentInParent<BoatRefs>());
-                return fitted.Hierarchy.AreConnected(first: squareMast, second: otherMast);
-            }
-            return squareMast == otherMast && other.GetComponent<LooseFootedSpritsailRig>();
-        }
-    }
-
-    // The shared-mast exception must apply to both checkers, including child contacts.
-    [HarmonyPatch(typeof(ShipyardSailColChecker), "OnTriggerEnter")]
-    internal static class SpritsailSquareCollisionPatch
-    {
-        private static readonly AccessTools.FieldRef<ShipyardSailColChecker, Sail> CheckerSail =
-            AccessTools.FieldRefAccess<ShipyardSailColChecker, Sail>(fieldName: "sail");
-
-        [HarmonyPrefix]
-        private static bool Prefix(Sail ___sail, Collider other)
-        {
-            if (!___sail || !other)
-                return true;
-            if (!other.CompareTag("SailColChecker") && !other.CompareTag("SailColCheckerSub"))
-                return true;
-            var checker = other.GetComponentInParent<ShipyardSailColChecker>();
-            return !checker
-                || !SpritsailOverlapPatch.SharesSquareMast(
-                    first: ___sail,
-                    second: CheckerSail(checker)
-                );
         }
     }
 

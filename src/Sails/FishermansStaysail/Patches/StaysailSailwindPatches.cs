@@ -65,69 +65,6 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
         }
     }
 
-    // Exempts the shared luff mast on the square sail's side of native sail contact checks.
-    [HarmonyPatch(typeof(ShipyardSailColChecker), "OnTriggerEnter")]
-    internal static class FishermansStaysailSquareCollisionPatch
-    {
-        private static readonly AccessTools.FieldRef<ShipyardSailColChecker, Sail> CheckerSail =
-            AccessTools.FieldRefAccess<ShipyardSailColChecker, Sail>(fieldName: "sail");
-
-        [HarmonyPrefix]
-        private static bool Prefix(Sail ___sail, Collider other)
-        {
-            // Native staysails already ignore sail contacts. Square sails do not,
-            // so their checker can block adding a staysail at the same luff mast.
-            if (!___sail || ___sail.category != SailCategory.square || !other)
-                return true;
-            if (!other.CompareTag("SailColChecker") && !other.CompareTag("SailColCheckerSub"))
-                return true;
-            var checker = other.GetComponentInParent<ShipyardSailColChecker>();
-            var staysail = checker ? CheckerSail(checker) : null;
-            if (!staysail || !staysail.GetComponent<FishermansStaysailRig>())
-                return true;
-
-            var stayMount = staysail.transform.parent
-                ? staysail.transform.parent.GetComponent<Mast>()
-                : null;
-            var squareMast = ___sail.transform.parent
-                ? ___sail.transform.parent.GetComponent<Mast>()
-                : null;
-            if (
-                !squareMast
-                || !InterMastStay.TryResolve(mount: stayMount, pair: out var pair)
-                || squareMast.GetComponentInParent<BoatRefs>() != pair.Boat
-            )
-                return true;
-
-            return !pair.SharesLuffMast(squareMast);
-        }
-    }
-
-    // Spars may pass through staysail cloth when their luffs are separated on the same mast.
-    [HarmonyPatch(typeof(ShipyardSailColChecker), "OnTriggerEnter")]
-    internal static class FishermansStaysailLuffCollisionPatch
-    {
-        private static readonly AccessTools.FieldRef<ShipyardSailColChecker, Sail> CheckerSail =
-            AccessTools.FieldRefAccess<ShipyardSailColChecker, Sail>(fieldName: "sail");
-
-        [HarmonyPrefix]
-        private static bool Prefix(Sail ___sail, Collider other)
-        {
-            if (!___sail || !other)
-                return true;
-            if (!other.CompareTag("SailColChecker") && !other.CompareTag("SailColCheckerSub"))
-                return true;
-            var checker = other.GetComponentInParent<ShipyardSailColChecker>();
-            return !checker
-                || !FishermansStaysailLuffCompatibility.TryOverlap(
-                    first: ___sail,
-                    second: CheckerSail(checker),
-                    overlap: out bool overlap
-                )
-                || overlap;
-        }
-    }
-
     // Checks custom support geometry for the native mast-height fitting test.
     [HarmonyPatch(typeof(ShipyardSailInstaller), "MastNotTallEnough")]
     internal static class FishermansStaysailFitPatch
@@ -215,23 +152,6 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
             error = true;
             __result = reason;
             return false;
-        }
-    }
-
-    // Validate across stay/physical-mast lists even when no collision triggers touch.
-    [HarmonyPatch(typeof(ShipyardSailInstaller), "GetInstallError")]
-    internal static class FishermansStaysailLuffOverlapPatch
-    {
-        [HarmonyPostfix]
-        private static void Postfix(Sail sail, Mast mast, ref bool error, ref string __result)
-        {
-            if (
-                !string.IsNullOrEmpty(__result)
-                || !FishermansStaysailLuffCompatibility.HasOverlap(sail: sail, mast: mast)
-            )
-                return;
-            error = true;
-            __result = "(SAILS OVERLAP)";
         }
     }
 
