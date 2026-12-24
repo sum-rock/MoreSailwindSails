@@ -21,16 +21,16 @@ internal static class GaffChecks
         CheckPreviewPlacement();
         Console.WriteLine("Checking Mk.A and Mk.AR gaffs");
         CheckTopsail(create: GaffMkABakedAsset.Create);
-        CheckRingtail(data: GaffMkARBakedAsset.Create());
+        CheckRingtail(data: GaffMkARBakedAsset.Create(), suspended: true);
         Console.WriteLine("Checking Mk.B and Mk.BR gaffs");
         CheckTopsail(create: GaffMkBBakedAsset.Create);
-        CheckRingtail(data: GaffMkBRBakedAsset.Create());
+        CheckRingtail(data: GaffMkBRBakedAsset.Create(), suspended: true);
         Console.WriteLine("Checking Mk.C and Mk.CR gaffs");
         CheckTopsail(create: GaffMkCBakedAsset.Create);
-        CheckRingtail(data: GaffMkCRBakedAsset.Create());
+        CheckRingtail(data: GaffMkCRBakedAsset.Create(), suspended: false);
         Console.WriteLine("Checking Mk.D and Mk.DR gaffs");
         CheckTopsail(create: GaffMkDBakedAsset.Create);
-        CheckRingtail(data: GaffMkDRBakedAsset.Create());
+        CheckRingtail(data: GaffMkDRBakedAsset.Create(), suspended: false);
     }
 
     private static void CheckPreviewPlacement()
@@ -382,7 +382,7 @@ internal static class GaffChecks
         }
     }
 
-    private static void CheckRingtail(GaffAssetData data)
+    private static void CheckRingtail(GaffAssetData data, bool suspended)
     {
         CheckWindCenters(data: data);
         CheckGatheredCloth(data: data);
@@ -426,6 +426,25 @@ internal static class GaffChecks
                     throw new Exception("Cloth moved during a hold.");
         }
         var set = poses[0].Ringtail.Value;
+        if (data.ForwardHalyard.HasValue != suspended)
+            throw new Exception("Only suspended ringtail yards need a forward halyard.");
+        if (data.ForwardHalyard is { } anchors)
+        {
+            var start = poses[0].GaffSparTransform.MultiplyPoint3x4(point: anchors.Gaff);
+            var end = set.ClubTransform.MultiplyPoint3x4(point: anchors.Club);
+            var middle = set.ClubTransform.MultiplyPoint3x4(
+                point: (data.RingtailClub.BoundsMin + data.RingtailClub.BoundsMax) / 2
+            );
+            if (
+                start.y >= set.HalyardStart.y
+                || start.y <= end.y
+                || end.z <= middle.z
+                || set.HalyardEnd.z >= middle.z
+            )
+                throw new Exception(
+                    "Suspended yard lifts must straddle its midpoint and lead upward."
+                );
+        }
         var down = poses[Array.IndexOf(array: fractions, value: 0.2f)].Ringtail.Value;
         if (
             !set.ClubTiesVisible

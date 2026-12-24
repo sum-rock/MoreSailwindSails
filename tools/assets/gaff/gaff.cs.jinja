@@ -25,6 +25,12 @@ namespace MoreSailwindSails.Sails.Gaff.{{ mark }}
                 RingtailTriangleStart = {{ topsail.RingtailTriangleStart }},
                 RingtailStrikeFraction = {{ number(strikes.RingtailSail) }},
                 TopsailStrikeFraction = {{ number(strikes.TopSail) }},
+                {% if topsail.ForwardHalyard is defined %}
+                ForwardHalyard = (
+                    Gaff: {{ vector(topsail.ForwardHalyard[0]) }},
+                    Club: {{ vector(topsail.ForwardHalyard[1]) }}
+                ),
+                {% endif %}
             {% endif %}
                 ReefPoses = new GaffReefPose[]
                 {

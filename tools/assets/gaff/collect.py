@@ -219,6 +219,16 @@ def collect_cut(*, cut):
         # Read the two hooked curves as centre lines in this unsaved worker.
         for name in ("RingtailHalyard", "RingtailClewTie"):
             objects[name].data.bevel_depth = 0
+        if "RingtailForwardHalyard" in objects:
+            objects["RingtailForwardHalyard"].data.bevel_depth = 0
+            start, end = line_points(
+                "RingtailForwardHalyard", bpy.context.evaluated_depsgraph_get()
+            )
+            # Both hooks stay fixed in their respective spar's local space.
+            data["ForwardHalyard"] = (
+                data["GaffSpar"]["RestTransform"].inverted() @ start,
+                data["RingtailClub"]["RestTransform"].inverted() @ end,
+            )
 
     frames = dict(reef_samples(cut=cut))
     strikes = strike_frames(cut=cut)

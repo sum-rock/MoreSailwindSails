@@ -11,6 +11,7 @@ namespace MoreSailwindSails.Sails.Gaff
         private readonly RoutedRope sheet;
         private readonly RoutedRope halyard;
         private readonly RoutedRope ringtailHalyard;
+        private readonly RoutedRope forwardHalyard;
         private readonly RoutedRope ringtailClewTie;
         private readonly RoutedRope[] ties = new RoutedRope[3];
 
@@ -39,6 +40,13 @@ namespace MoreSailwindSails.Sails.Gaff
                     source: reefRope,
                     count: 2
                 );
+                if (rig.Data.ForwardHalyard.HasValue)
+                    forwardHalyard = Create(
+                        parent: rig.transform,
+                        name: "Ringtail forward halyard",
+                        source: reefRope,
+                        count: 2
+                    );
                 ringtailClewTie = Create(
                     parent: rig.transform,
                     name: "Ringtail clew tie",
@@ -117,9 +125,23 @@ namespace MoreSailwindSails.Sails.Gaff
                 {
                     var pose = sample.Value;
                     DrawLine(line: ringtailHalyard, start: pose.HalyardStart, end: pose.HalyardEnd);
+                    if (forwardHalyard)
+                    {
+                        var anchors = rig.Data.ForwardHalyard.Value;
+                        forwardHalyard.SetPosition(
+                            index: 0,
+                            position: rig.GaffSpar.TransformPoint(position: anchors.Gaff)
+                        );
+                        forwardHalyard.SetPosition(
+                            index: 1,
+                            position: rig.RingtailClub.TransformPoint(position: anchors.Club)
+                        );
+                    }
                     DrawLine(line: ringtailClewTie, start: pose.ClewTieStart, end: pose.ClewTieEnd);
                 }
                 ringtailHalyard.SetVisible(visible: sample.HasValue);
+                if (forwardHalyard)
+                    forwardHalyard.SetVisible(visible: sample.HasValue);
                 ringtailClewTie.SetVisible(visible: sample.HasValue);
             }
             if (geometry == null)

@@ -30,6 +30,9 @@ namespace MoreSailwindSails.Sails.Gaff
         internal GaffMeshPart RingtailClub;
         internal GaffMeshPart RingtailBoomLashings;
         internal GaffMeshPart RingtailClubTies;
+
+        // Local attachment points for the second lift on suspended ringtail yards.
+        internal (Vector3 Gaff, Vector3 Club)? ForwardHalyard;
         internal GaffReefPose[] ReefPoses;
         internal GaffMeshPart Sail;
         internal GaffMeshPart Struck;
