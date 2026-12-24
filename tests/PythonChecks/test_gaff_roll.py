@@ -1,4 +1,4 @@
-"""Check the standalone struck bake against measurements from the original Mk.A."""
+"""Check the standalone struck bake against the reduced Blender geometry."""
 
 import shutil
 
@@ -17,19 +17,19 @@ def test_shared_gaff_roll():
     roll = data["Roll"]
     assert roll["Materials"] == ["Cloth", "Black"]
     cloth, ties = roll["SubmeshTriangles"]
-    assert (len(cloth) // 3, len(ties) // 3) == (19072, 33864)
+    assert (len(cloth) // 3, len(ties) // 3) == (9536, 12720)
     # Separate the six bands along the boom, independent of mesh vertex order.
     z = np.unique(np.asarray(roll["Vertices"])[ties, 2])
     bands = np.split(z, np.flatnonzero(np.diff(z) > 0.5) + 1)
     np.testing.assert_allclose(
         [(band[0], band[-1]) for band in bands],
         [
-            (-20.963886, -20.570038),
-            (-17.374329, -16.956741),
-            (-13.095897, -12.685848),
-            (-9.207695, -8.822884),
-            (-4.843504, -4.453670),
-            (-2.339939, -1.957562),
+            (-20.965542, -20.570114),
+            (-17.370630, -16.956818),
+            (-13.094880, -12.685925),
+            (-9.206710, -8.822959),
+            (-4.839940, -4.451965),
+            (-2.339992, -1.957639),
         ],
         rtol=0,
         atol=5e-6,

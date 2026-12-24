@@ -20,8 +20,8 @@ internal static class GaffChecks
             gaffLength: 22f,
             length: 21.63f,
             exposedEnd: 2.58f,
-            tieZ: -20.871727f,
-            normalZ: -0.34891921f
+            tieZ: -20.871633f,
+            normalZ: -0.34890239f
         );
         Console.WriteLine("Checking Mk.B and Mk.BR gaffs");
         CheckPair(
@@ -31,8 +31,8 @@ internal static class GaffChecks
             gaffLength: 24f,
             length: 16.61f,
             exposedEnd: 0.6f,
-            tieZ: -16.21106f,
-            normalZ: -0.43626973f
+            tieZ: -16.210986f,
+            normalZ: -0.43625031f
         );
         Console.WriteLine("Checking Mk.C and Mk.CR gaffs");
         CheckPair(
@@ -42,8 +42,8 @@ internal static class GaffChecks
             gaffLength: 14.4f,
             length: 14.03f,
             exposedEnd: 4.38f,
-            tieZ: -13.815735f,
-            normalZ: -0.49782044f
+            tieZ: -13.815673f,
+            normalZ: -0.49779987f
         );
         Console.WriteLine("Checking Mk.D and Mk.DR gaffs");
         CheckPair(
@@ -53,8 +53,8 @@ internal static class GaffChecks
             gaffLength: 15f,
             length: 14.63f,
             exposedEnd: 14.58f,
-            tieZ: -14.372786f,
-            normalZ: -0.48222888f
+            tieZ: -14.372723f,
+            normalZ: -0.48220856f
         );
     }
 
@@ -110,7 +110,7 @@ internal static class GaffChecks
             );
     }
 
-    // Reference measurements from the original Blender cuts, in assembly space.
+    // Original spar clearances and the reduced Blender roll in assembly space.
     private static void CheckRoll(
         GaffAssetData data,
         float length,
@@ -130,7 +130,7 @@ internal static class GaffChecks
             Math.Abs(Z(roll.BoundsMax.z) + 0.79f) > 5e-6f
             || Math.Abs(data.StruckLength - length) > 5e-6f
             || Math.Abs(Z(roll.BoundsMin.z) - bottom.z - exposedEnd) > 5e-6f
-            || Math.Abs(roll.BoundsMin.y - bottom.y - 0.01633114f) > 5e-6f
+            || Math.Abs(roll.BoundsMin.y - bottom.y - 0.01712972f) > 5e-6f
             || Math.Abs(Z(roll.Vertices[tie].z) - tieZ) > 5e-6f
             || Math.Abs(normal.normalized.z - normalZ) > 1e-6f
         )
