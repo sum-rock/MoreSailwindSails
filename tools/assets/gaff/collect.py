@@ -101,6 +101,12 @@ def collect_cut(*, cut):
     cloth = ["MainSail", "TopSail"]
     if ringtail:
         cloth.append("RingtailSail")
+    for name in cloth:
+        panel = objects[name]
+        if panel.data.shape_keys or any(
+            m.type == "CLOTH" and m.settings.use_dynamic_mesh for m in panel.modifiers
+        ):
+            raise ValueError(f"{name}: gather fixed-size cloth with hooked empties")
     sail = part(cloth, origin, True)
     gaff_rest = objects["Gaff"].matrix_world.copy()
     struck_origin = Matrix.Translation(

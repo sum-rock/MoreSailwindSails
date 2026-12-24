@@ -28,10 +28,10 @@ def source_path(*, cut):
     return ROOT / f"src/Sails/Gaff/{mark}/Gaff{mark}BakedAsset.g.cs"
 
 
-# The ringtail uses the club and boom keyframes. Each auxiliary sail takes
-# 20% of reef travel followed by a 5% hold. The mainsail uses the remainder.
+# Sample each frame as the ringtail gathers. Interpolating only between spar
+# keys cuts across the moving folds and makes the cloth shrink in playback.
 BILLOW_FRAME = 60
-RINGTAIL_FRAMES = tuple(BILLOW_FRAME + offset for offset in (0, 10, 20, 32, 44, 54, 60))
+RINGTAIL_FRAMES = range(BILLOW_FRAME, BILLOW_FRAME + 61)
 
 
 def strike_frames(*, cut):
@@ -41,6 +41,7 @@ def strike_frames(*, cut):
 
 
 def reef_samples(*, cut):
+    # Each auxiliary sail takes 20% of reef travel followed by a 5% hold.
     topsail_end = strike_frames(cut=cut)["TopSail"]
     start = 0.25 if has_ringtail(cut=cut) else 0
     if has_ringtail(cut=cut):

@@ -350,9 +350,42 @@ internal static class GaffChecks
         Console.WriteLine("PASS: reefing, deployment, flutter, rigging, wind centers and area.");
     }
 
+    private static void CheckGatheredCloth(GaffAssetData data)
+    {
+        // Measure the fabric itself. Its projected area should fall as it folds.
+        float Surface(Vector3[] vertices)
+        {
+            var triangles = data.Sail.SubmeshTriangles[0];
+            float area = 0;
+            for (int i = data.RingtailTriangleStart; i < triangles.Length; i += 3)
+            {
+                var a = vertices[triangles[i]];
+                var b = vertices[triangles[i + 1]];
+                var c = vertices[triangles[i + 2]];
+                area += Vector3.Cross(lhs: b - a, rhs: c - a).magnitude / 2;
+            }
+            return area;
+        }
+
+        float restArea = Surface(vertices: data.Sail.Vertices);
+        var cloth = new GaffClothGeometry(data: data, rest: Matrix4x4.identity);
+        // Include the interpolation between poses, allowing a little solver stretch.
+        for (int i = 0; i < 240; i++)
+        {
+            float reef = data.RingtailStrikeFraction * i / 240;
+            cloth.Pose(deployment: 1 - reef);
+            float ratio = Surface(vertices: cloth.Vertices) / restArea;
+            if (!GaffFittingGeometry.Finite(value: ratio) || Math.Abs(ratio - 1) > .03f)
+                throw new Exception(
+                    $"Ringtail fabric area changed to {ratio:P1} at {reef:P1} reef."
+                );
+        }
+    }
+
     private static void CheckRingtail(GaffAssetData data)
     {
         CheckWindCenters(data: data);
+        CheckGatheredCloth(data: data);
         CheckRingtailPlayback(data: data);
         CheckWoodAtlas(part: data.RingtailClub);
         CheckWoodAtlas(part: data.RingtailBoom);
