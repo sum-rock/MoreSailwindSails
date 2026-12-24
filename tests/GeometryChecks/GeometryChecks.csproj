@@ -13,7 +13,7 @@
       Link="Sails/Utils/Flutter/%(Filename)%(Extension)"
     />
     <Compile
-      Include="../../src/Sails/Gaff/Mk*/*BakedAsset.g.cs;../../src/Sails/Gaff/GaffAssetData.cs;../../src/Sails/Gaff/GaffFittingGeometry.cs;../../src/Sails/Gaff/GaffSailingGeometry.cs;../../src/Sails/Gaff/GaffClothGeometry.cs;../../src/Sails/Gaff/GaffTransform.cs"
+      Include="../../src/Sails/Gaff/Bakes/*BakedAsset.g.cs;../../src/Sails/Gaff/GaffAssetData.cs;../../src/Sails/Gaff/GaffFittingGeometry.cs;../../src/Sails/Gaff/GaffSailingGeometry.cs;../../src/Sails/Gaff/GaffClothGeometry.cs;../../src/Sails/Gaff/GaffTransform.cs"
       Link="Gaff/%(Filename)%(Extension)"
     />
     <Compile

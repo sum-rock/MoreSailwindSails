@@ -2,14 +2,7 @@
 using HarmonyLib;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
-using MoreSailwindSails.Sails.Gaff.MkA;
-using MoreSailwindSails.Sails.Gaff.MkAR;
-using MoreSailwindSails.Sails.Gaff.MkB;
-using MoreSailwindSails.Sails.Gaff.MkBR;
-using MoreSailwindSails.Sails.Gaff.MkC;
-using MoreSailwindSails.Sails.Gaff.MkCR;
-using MoreSailwindSails.Sails.Gaff.MkD;
-using MoreSailwindSails.Sails.Gaff.MkDR;
+using MoreSailwindSails.Sails.Gaff.Bakes;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Gaff.Patches

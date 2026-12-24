@@ -26,13 +26,13 @@ internal static class RegistrationChecks
             }
         )
         {
-            var type = Gaff(mark + ".Gaff" + mark);
+            var type = Gaff("Bakes.Gaff" + mark);
             if ((int)type.GetField("PrefabIndex", flags).GetRawConstantValue() != index)
                 throw new Exception($"Changed {mark} gaff save identity.");
             string displayName = "Topsail Gaff Mk." + mark.Substring(2);
             if (!Instructions(type.TypeInitializer).Any(i => Equals(i.Operand, displayName)))
                 throw new Exception($"Expected shipyard name {displayName}.");
-            var factory = Gaff(mark + ".Gaff" + mark + "BakedAsset").GetMethod("Create", flags);
+            var factory = Gaff("Bakes.Gaff" + mark + "BakedAsset").GetMethod("Create", flags);
             if (!CalledMethods(type.TypeInitializer).Contains(factory))
                 throw new Exception($"Wrong baked asset for {mark} gaff.");
             foreach (

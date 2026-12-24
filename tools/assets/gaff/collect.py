@@ -109,18 +109,14 @@ def collect_cut(*, cut):
             raise ValueError(f"{name}: gather fixed-size cloth with hooked empties")
     sail = part(cloth, origin, True)
     gaff_rest = objects["Gaff"].matrix_world.copy()
-    struck_origin = Matrix.Translation(
-        objects["StruckMast"].matrix_world.translation
-        - objects["Mast"].matrix_world.translation
-    )
     # Jaw origins sit on the mast axis. Both states share the same boom jaws.
     boom_rest = objects["Boom"].matrix_world.copy()
-    struck_rest = objects["StruckGaff"].matrix_world.copy()
     boom = objects["BoomJaws"].matrix_world.copy()
     gaff = objects["GaffJaws"].matrix_world.copy()
-    struck_gaff = objects["StruckGaffJaws"].matrix_world.copy()
     data = dict(
         Sail=sail,
+        GaffLength=objects["Gaff"].dimensions.y,
+        BoomLength=objects["Boom"].dimensions.y,
         ReferenceMastRadius=objects["Mast"].dimensions.x / 2,
         Boom=part(
             [
@@ -140,26 +136,8 @@ def collect_cut(*, cut):
             ],
             gaff_rest,
         ),
-        StruckGaffSpar=part(
-            [
-                o.name
-                for o in scene.objects
-                if (o.name.startswith("StruckGaff") and o.name != "StruckGaffJaws")
-                or o.name == "StruckHalyardRout"
-            ],
-            struck_rest,
-        ),
-        Struck=part(
-            [
-                o.name
-                for o in scene.objects
-                if o.name.startswith("StruckSail") and o.type in {"MESH", "CURVE"}
-            ],
-            struck_origin,
-        ),
         BoomJaws=part(("BoomJaws",), boom),
         GaffJaws=part(("GaffJaws",), gaff),
-        StruckGaffJaws=part(("StruckGaffJaws",), struck_gaff),
         TopsailVertexStart=len(objects["MainSail"].data.vertices),
         TopsailTriangleStart=len(objects["MainSail"].data.polygons) * 6,
         Tack=0,
@@ -167,14 +145,6 @@ def collect_cut(*, cut):
         Clew=2,
         Peak=3,
     )
-    data["Struck"]["RestTransform"] = origin
-    for name in ("StruckGaffSpar", "StruckGaffJaws"):
-        data[name]["RestTransform"] = (
-            CONVERSION
-            @ struck_origin.inverted()
-            @ CONVERSION
-            @ data[name]["RestTransform"]
-        )
     data["GaffJawReach"] = (gaff.translation - gaff_rest.translation).length
     for name in wind_centers(cut=cut):
         m = objects[name].matrix_world
@@ -190,7 +160,6 @@ def collect_cut(*, cut):
         ("SheetLineAttachment", boom_rest, "SheetingLineAttachment"),
         ("HalyardTie", boom_rest, "HalyardTie"),
         ("HalyardRoute", gaff_rest, "HalyardRout"),
-        ("StruckHalyardRoute", struck_rest, "StruckHalyardRout"),
     ):
         data[name] = (
             CONVERSION @ parent.inverted() @ objects[marker].matrix_world.translation

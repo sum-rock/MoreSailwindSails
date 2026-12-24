@@ -14,7 +14,6 @@ ATTACHMENTS = (
     "HalyardRoute",
     "HalyardTie",
     "SheetLineAttachment",
-    "StruckHalyardRoute",
 )
 CORNERS = ("Tack", "Throat", "Peak", "Clew")
 
@@ -52,6 +51,9 @@ def bake(*, data, cut):
             name: samples[frame] for name, frame in strike_frames(cut=cut).items()
         },
         cut=cut,
+        struck=False,
+        gaff_length=number(data["GaffLength"]),
+        boom_length=number(data["BoomLength"]),
         mark=source_mark(cut=cut),
         ringtail=bool(ringtail_parts),
         matrix=matrix,
@@ -61,11 +63,8 @@ def bake(*, data, cut):
                 "Sail",
                 "Boom",
                 "GaffSpar",
-                "Struck",
-                "StruckGaffSpar",
                 "BoomJaws",
                 "GaffJaws",
-                "StruckGaffJaws",
                 *ringtail_parts,
             )
         },

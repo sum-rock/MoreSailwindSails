@@ -5,6 +5,7 @@ using System.Linq;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using Struck = MoreSailwindSails.Sails.Gaff.Bakes.GaffStruckBakedAsset;
 
 namespace MoreSailwindSails.Sails.Gaff
 {
@@ -115,7 +116,7 @@ namespace MoreSailwindSails.Sails.Gaff
                 rig.TemplateMaterial = clothMaterial;
                 rig.Frame = NewNode(name: "Mast fitting frame", parent: sail.transform);
                 rig.AssemblyRoot = NewNode(name: "Fitted sail and spars", parent: rig.Frame);
-                var clothMesh = CreateMesh(assets: assets, name: "Gaff cloth", data: data.Sail);
+                var clothMesh = assets.GetMesh(name: "Gaff cloth", data: data.Sail);
                 var weights = new BoneWeight[clothMesh.vertexCount];
                 for (int i = 0; i < weights.Length; i++)
                     weights[i] = new BoneWeight { boneIndex0 = 0, weight0 = 1 };
@@ -143,26 +144,53 @@ namespace MoreSailwindSails.Sails.Gaff
                     part: data.GaffSpar,
                     parent: rig.AssemblyRoot
                 );
-                rig.StruckGaffSpar = Hardware(
-                    name: "Struck gaff",
-                    part: data.StruckGaffSpar,
-                    parent: rig.AssemblyRoot
+                // Directory ownership keeps the common meshes alive across individual
+                // cut registration failures and prefab teardown.
+                var shared = directory.GetComponent<GaffAssets>();
+                if (!shared)
+                    shared = directory.gameObject.AddComponent<GaffAssets>();
+                rig.StruckGaffSpar = NewNode(name: "Struck gaff", parent: rig.AssemblyRoot);
+                var shaft = Hardware(
+                    name: "Shaft",
+                    part: Struck.Shaft,
+                    parent: rig.StruckGaffSpar,
+                    owner: shared
                 );
+                shaft.localScale = new Vector3(x: 1, y: 1, z: data.StruckShaftScale);
+                Hardware(
+                    name: "Heel cap",
+                    part: Struck.Heel,
+                    parent: rig.StruckGaffSpar,
+                    owner: shared
+                );
+                var tip = Hardware(
+                    name: "Tip cap and halyard",
+                    part: Struck.Tip,
+                    parent: rig.StruckGaffSpar,
+                    owner: shared
+                );
+                tip.localPosition = data.StruckTipOffset;
                 var struck = NewNode(name: "Struck sail", parent: rig.AssemblyRoot);
                 // Jaws follow the mast diameter independently of shipyard resizing.
                 rig.BoomJaws = Hardware(name: "Boom jaws", part: data.BoomJaws, parent: rig.Frame);
                 rig.GaffJaws = Hardware(name: "Gaff jaws", part: data.GaffJaws, parent: rig.Frame);
                 rig.StruckGaffJaws = Hardware(
                     name: "Struck gaff jaws",
-                    part: data.StruckGaffJaws,
-                    parent: rig.Frame
+                    part: Struck.Jaws,
+                    parent: rig.Frame,
+                    owner: shared
                 );
 
-                Transform Hardware(string name, GaffMeshPart part, Transform parent)
+                Transform Hardware(
+                    string name,
+                    GaffMeshPart part,
+                    Transform parent,
+                    GaffAssets owner = null
+                )
                 {
                     var node = NewNode(name: name, parent: parent);
                     AddHardware(
-                        assets: assets,
+                        assets: owner ?? assets,
                         node: node,
                         data: part,
                         wood: wood,
@@ -202,14 +230,16 @@ namespace MoreSailwindSails.Sails.Gaff
                     );
                     root.gameObject.SetActive(value: false);
                 }
-                struck.gameObject.AddComponent<MeshFilter>().sharedMesh = CreateMesh(
-                    assets: assets,
+                var roll = Struck.Roll;
+                struck.localScale = new Vector3(x: 1, y: 1, z: data.StruckScale);
+                struck.localPosition = Vector3.forward * data.StruckOffset;
+                struck.gameObject.AddComponent<MeshFilter>().sharedMesh = shared.GetMesh(
                     name: "Struck sail",
-                    data: data.Struck
+                    data: roll
                 );
                 rig.StruckRenderer = struck.gameObject.AddComponent<MeshRenderer>();
-                rig.StruckRenderer.sharedMaterials = data
-                    .Struck.Materials.Select(m =>
+                rig.StruckRenderer.sharedMaterials = roll
+                    .Materials.Select(m =>
                         m == GaffMaterial.Cloth ? clothMaterial
                         : m == GaffMaterial.Metal ? metal
                         : m == GaffMaterial.Black ? black
@@ -217,7 +247,7 @@ namespace MoreSailwindSails.Sails.Gaff
                     )
                     .ToArray();
                 rig.StruckClothMaterialIndex = Array.IndexOf(
-                    array: data.Struck.Materials,
+                    array: roll.Materials,
                     value: GaffMaterial.Cloth
                 );
                 rig.StruckRenderer.enabled = false;
@@ -308,20 +338,6 @@ namespace MoreSailwindSails.Sails.Gaff
             return node;
         }
 
-        private static Mesh CreateMesh(GaffAssets assets, string name, GaffMeshPart data)
-        {
-            var mesh = assets.Own(mesh: new Mesh { name = name });
-            mesh.vertices = data.Vertices;
-            mesh.normals = data.Normals;
-            mesh.uv = data.UV;
-            mesh.subMeshCount = data.SubmeshTriangles.Length;
-            for (int i = 0; i < data.SubmeshTriangles.Length; i++)
-                mesh.SetTriangles(triangles: data.SubmeshTriangles[i], submesh: i);
-            mesh.RecalculateTangents();
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
         private static void AddHardware(
             GaffAssets assets,
             Transform node,
@@ -333,8 +349,7 @@ namespace MoreSailwindSails.Sails.Gaff
         {
             if (data.Vertices == null)
                 return;
-            node.gameObject.AddComponent<MeshFilter>().sharedMesh = CreateMesh(
-                assets: assets,
+            node.gameObject.AddComponent<MeshFilter>().sharedMesh = assets.GetMesh(
                 name: node.name,
                 data: data
             );

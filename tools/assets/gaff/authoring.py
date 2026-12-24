@@ -25,7 +25,7 @@ def asset_path(*, cut):
 
 def source_path(*, cut):
     mark = source_mark(cut=cut)
-    return ROOT / f"src/Sails/Gaff/{mark}/Gaff{mark}BakedAsset.g.cs"
+    return ROOT / f"src/Sails/Gaff/Bakes/Gaff{mark}BakedAsset.g.cs"
 
 
 # Sample each frame as the ringtail gathers. Interpolating only between spar
