@@ -2,6 +2,7 @@
 using System;
 using MoreSailwindSails.Sails.Gaff;
 using MoreSailwindSails.Sails.Gaff.Bakes;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
@@ -153,7 +154,7 @@ internal static class GaffChecks
             };
             foreach (float requested in new[] { 0f, 20f, 40f })
             {
-                float height = GaffFittingGeometry.PreviewHeight(
+                float height = MastFittingGeometry.PreviewHeight(
                     requestedHeight: requested,
                     minimumHeight: 15,
                     mastHeight: 40,
@@ -163,7 +164,7 @@ internal static class GaffChecks
                 if (height != Math.Max(15, Math.Min(35, requested)))
                     throw new Exception("Gaff travel must respect the boom and topsail limits.");
                 float Sample(float offset) =>
-                    GaffFittingGeometry.MastRadius(
+                    MastFittingGeometry.MastRadius(
                         vertices: vertices,
                         triangles: new[] { 0, 1, 2 },
                         matrix: Matrix4x4.identity,
@@ -274,8 +275,8 @@ internal static class GaffChecks
         if (
             !(
                 rise > 0
-                && GaffFittingGeometry.FitsMast(
-                    luff: 20,
+                && MastFittingGeometry.FitsMast(
+                    minimumHeight: 20,
                     rise: rise,
                     installHeight: 20,
                     mastHeight: 20,
@@ -414,7 +415,7 @@ internal static class GaffChecks
                 || cloth.TopsailVisible != top
                 || cloth.VisibleTriangleCount != count
                 || (cloth.WindCenter.Position - center.Position).sqrMagnitude > 1e-10f
-                || !GaffFittingGeometry.Finite(value: cloth.AreaFraction)
+                || !MastFittingGeometry.Finite(value: cloth.AreaFraction)
                 || (set >= .5f && Math.Abs(cloth.Peak.y - fullPeak) > .0001f)
             )
                 throw new Exception($"Incorrect sail plan at {set} deployment.");
@@ -449,7 +450,7 @@ internal static class GaffChecks
             float reef = data.RingtailStrikeFraction * i / 240;
             cloth.Pose(deployment: 1 - reef);
             float ratio = Surface(vertices: cloth.Vertices) / restArea;
-            if (!GaffFittingGeometry.Finite(value: ratio) || Math.Abs(ratio - 1) > .03f)
+            if (!MastFittingGeometry.Finite(value: ratio) || Math.Abs(ratio - 1) > .03f)
                 throw new Exception(
                     $"Ringtail fabric area changed to {ratio:P1} at {reef:P1} reef."
                 );
@@ -567,9 +568,18 @@ internal static class GaffChecks
         float area = GaffFittingGeometry.BaseArea(data: data, scale: scale);
         float rise = GaffFittingGeometry.TopsailRise(data: data, scale: scale);
         float minimum = GaffFittingGeometry.MinimumHeight(data: data, verticalScale: scale);
+        float jawDrop =
+            (
+                GaffFittingGeometry.Corner(data: data, index: data.Tack).y
+                - data.BoomJaws.RestTransform.m13
+            ) * scale;
+        if (jawDrop <= 0 || Math.Abs(minimum - (8.8f + jawDrop)) > 1e-5f)
+            throw new Exception(
+                "The boom jaw must determine the lower placement limit on every gaff cut."
+            );
         foreach (float support in new[] { 25f, 40f })
         {
-            float top = GaffFittingGeometry.PreviewHeight(
+            float top = MastFittingGeometry.PreviewHeight(
                 requestedHeight: 25,
                 minimumHeight: minimum,
                 mastHeight: 25,
@@ -673,10 +683,10 @@ internal static class GaffChecks
         {
             foreach (float angle in new[] { 15f, 45f, 85f })
             {
-                var left = GaffSailingGeometry
+                var left = MastFittingGeometry
                     .PivotRotation(center: Vector3.zero, axis: Vector3.up, degrees: angle)
                     .MultiplyPoint3x4(point: point);
-                var right = GaffSailingGeometry
+                var right = MastFittingGeometry
                     .PivotRotation(center: Vector3.zero, axis: Vector3.up, degrees: -angle)
                     .MultiplyPoint3x4(point: point);
                 if (Math.Abs(left.x + right.x) > 1e-4f || Math.Abs(left.z - right.z) > 1e-4f)

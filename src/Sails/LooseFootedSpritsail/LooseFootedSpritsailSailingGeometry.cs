@@ -1,5 +1,4 @@
-// Computes mast-centered travel and authored sensor fitting without Unity scene objects.
-using System;
+// Computes authored sensor fitting without Unity scene objects.
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
@@ -12,23 +11,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         // The fitted frame's mirrored X axis reverses the bad tack when flipped.
         internal static float TackPowerMultiplier(Vector3 wind, Vector3 spritSide) =>
             Vector3.Dot(lhs: wind, rhs: spritSide) > 0 ? 0.90f : 1f;
-
-        internal static Matrix4x4 PivotRotation(Vector3 center, Vector3 axis, float degrees)
-        {
-            float halfAngle = degrees * (float)Math.PI / 360;
-            var imaginary = axis.normalized * (float)Math.Sin(halfAngle);
-            var rotation = new Quaternion(
-                x: imaginary.x,
-                y: imaginary.y,
-                z: imaginary.z,
-                w: (float)Math.Cos(halfAngle)
-            );
-            return LooseFootedSpritsailTransform.TRS(
-                pos: center - rotation * center,
-                q: rotation,
-                s: Vector3.one
-            );
-        }
 
         // Fit once after installation, resizing or flipping. Reflected frames retain
         // a proper sensor rotation: right follows the chord, forward follows the luff.

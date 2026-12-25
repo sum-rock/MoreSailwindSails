@@ -1,5 +1,6 @@
 // Fits the sail in a neutral mast frame while allowing the native hinge to drive sailing motion.
 using MoreSailwindSails.Controls;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Utils;
 using MoreSailwindSails.Utils.Profiling;
@@ -74,6 +75,11 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         [SerializeField]
         internal float BaseArea;
         internal LooseFootedSpritsailAssetData Data;
+        internal float MinimumHeight =>
+            LooseFootedSpritsailFittingGeometry.MinimumHeight(
+                data: Data,
+                verticalScale: BaseScale * ScaleRoot.localScale.y
+            );
         internal float TopsailRise =>
             LooseFootedSpritsailFittingGeometry.TopsailRise(
                 data: Data,
@@ -220,8 +226,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     && !GameState.shipyardUpdatingOrder
                     && !checker.checking
                     && rigging.SheetsReady
-                    && LooseFootedSpritsailFittingGeometry.Finite(value: Sail.minAngle)
-                    && LooseFootedSpritsailFittingGeometry.Finite(value: Sail.maxAngle)
+                    && MastFittingGeometry.Finite(value: Sail.minAngle)
+                    && MastFittingGeometry.Finite(value: Sail.maxAngle)
                     && Sail.minAngle < Sail.maxAngle;
                 if (!ready)
                 {
@@ -350,7 +356,9 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             var boat = Boat ? Boat.transform : mast.transform.parent;
             var aft = boat
                 ? Quaternion.Inverse(
-                    rotation: RelativeMatrix(node: mast.transform, parent: boat).rotation
+                    rotation: MastMeasurement
+                        .RelativeMatrix(node: mast.transform, parent: boat)
+                        .rotation
                 ) * Vector3.back
                 : Vector3.up;
             aft = Vector3.ProjectOnPlane(vector: aft, planeNormal: axis);
@@ -359,12 +367,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             if (aft.sqrMagnitude < 1e-6f)
                 aft = Vector3.ProjectOnPlane(vector: Vector3.right, planeNormal: axis);
             var rotation = Quaternion.LookRotation(forward: -aft.normalized, upwards: axis);
-            float height = LooseFootedSpritsailFittingGeometry.ClampScale(
-                value: ScaleRoot.localScale.y
-            );
-            float width = LooseFootedSpritsailFittingGeometry.ClampScale(
-                value: ScaleRoot.localScale.z
-            );
+            float height = MastFittingGeometry.ClampScale(value: ScaleRoot.localScale.y);
+            float width = MastFittingGeometry.ClampScale(value: ScaleRoot.localScale.z);
             if (
                 (Frame.localPosition - center).sqrMagnitude > 1e-10f
                 || Quaternion.Angle(a: Frame.localRotation, b: rotation) > 0.01f
@@ -425,7 +429,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 var collarCenter = center + axis * collarHeight;
                 float visibleRadius =
                     mastVertices != null
-                        ? LooseFootedSpritsailFittingGeometry.MastRadius(
+                        ? MastFittingGeometry.MastRadius(
                             vertices: mastVertices,
                             triangles: mastTriangles,
                             matrix: Matrix4x4.Translate(vector: -neutralPosition),
@@ -433,10 +437,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                             axis: axis
                         )
                         : MeasureWalkingSurface(center: collarCenter, radius: radius);
-                if (
-                    LooseFootedSpritsailFittingGeometry.Finite(value: visibleRadius)
-                    && visibleRadius > 0
-                )
+                if (MastFittingGeometry.Finite(value: visibleRadius) && visibleRadius > 0)
                     radius = visibleRadius;
             }
             var pose = LooseFootedSpritsailFittingGeometry.Pose(
@@ -484,7 +485,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 rotation * new Vector3(x: 0, y: 0, z: Mathf.Min(a: peak.z, b: clew.z) - throat.z);
             FittedSheetSpan = Boat
                 ? SailControlGeometry.SheetSpan(
-                    neutralWidthInBoat: RelativeMatrix(node: mast.transform, parent: Boat.transform)
+                    neutralWidthInBoat: MastMeasurement
+                        .RelativeMatrix(node: mast.transform, parent: Boat.transform)
                         .MultiplyVector(vector: widthVector)
                 )
                 : null;
@@ -535,45 +537,15 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
         private void MeasureMast(out Vector3 center, out Vector3 axis, out float radius)
         {
-            axis = Vector3.forward;
-            center = Vector3.zero;
-            radius = 0;
-            if (mastCollider)
-            {
-                var matrix =
-                    Matrix4x4.Translate(vector: -neutralPosition)
-                    * RelativeMatrix(node: mastCollider.transform, parent: mast.transform);
-                var capsule = mastCollider as CapsuleCollider;
-                var box = mastCollider as BoxCollider;
-                if (capsule)
-                {
-                    var localAxis =
-                        capsule.direction == 0 ? Vector3.right
-                        : capsule.direction == 1 ? Vector3.up
-                        : Vector3.forward;
-                    axis = matrix.MultiplyVector(vector: localAxis).normalized;
-                    var a = capsule.direction == 0 ? Vector3.up : Vector3.right;
-                    var b = capsule.direction == 2 ? Vector3.up : Vector3.forward;
-                    radius =
-                        capsule.radius
-                        * Mathf.Max(
-                            a: matrix.MultiplyVector(vector: a).magnitude,
-                            b: matrix.MultiplyVector(vector: b).magnitude
-                        );
-                    center = matrix.MultiplyPoint3x4(point: capsule.center);
-                }
-                else if (box)
-                {
-                    // Native mast transforms use local Z as their installation axis.
-                    center = matrix.MultiplyPoint3x4(point: box.center);
-                    radius =
-                        Mathf.Max(
-                            a: matrix.MultiplyVector(vector: Vector3.right * box.size.x).magnitude,
-                            b: matrix.MultiplyVector(vector: Vector3.up * box.size.y).magnitude
-                        ) / 2;
-                }
-            }
-            if (!LooseFootedSpritsailFittingGeometry.Finite(value: radius) || radius <= 0)
+            MastMeasurement.Measure(
+                mastCollider: mastCollider,
+                mast: mast.transform,
+                neutralPosition: neutralPosition,
+                center: out center,
+                axis: out axis,
+                radius: out radius
+            );
+            if (!MastFittingGeometry.Finite(value: radius) || radius <= 0)
             {
                 radius = LooseFootedSpritsailFittingGeometry.CollarRadius(data: Data) * BaseScale;
                 if (!warnedRadius)
@@ -584,10 +556,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     warnedRadius = true;
                 }
             }
-            if (Vector3.Dot(lhs: axis, rhs: Vector3.forward) < 0)
-                axis = -axis;
-            // Closest point of the collider centerline to the native installation origin.
-            center -= axis * Vector3.Dot(lhs: center, rhs: axis);
         }
 
         private static void Apply(Transform node, Matrix4x4 pose)
@@ -595,25 +563,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             node.localPosition = pose.MultiplyPoint3x4(point: Vector3.zero);
             node.localRotation = pose.rotation;
             node.localScale = pose.lossyScale;
-        }
-
-        // Compose local transforms instead of cancelling world matrices. At sea, floating
-        // point drift in that cancellation would repeatedly refit and stop a moving hinge.
-        private static Matrix4x4 RelativeMatrix(Transform node, Transform parent)
-        {
-            var matrix = Matrix4x4.identity;
-            var current = node;
-            while (current && current != parent)
-            {
-                matrix =
-                    Matrix4x4.TRS(
-                        pos: current.localPosition,
-                        q: current.localRotation,
-                        s: current.localScale
-                    ) * matrix;
-                current = current.parent;
-            }
-            return current == parent ? matrix : parent.worldToLocalMatrix * node.localToWorldMatrix;
         }
 
         private void RefreshCollision()
@@ -636,15 +585,10 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
         internal void ChangeScale(float height, float width)
         {
-            var old = ScaleRoot.localScale;
-            float y = LooseFootedSpritsailFittingGeometry.ClampScale(value: old.y + height);
-            float z = LooseFootedSpritsailFittingGeometry.ClampScale(value: old.z + width);
-            ScaleRoot.localScale = new Vector3(x: y, y: y, z: z);
+            MastSailFitting.ChangeScale(root: ScaleRoot, height: height, width: width);
             dirty = true;
             Refresh();
-            Sail.SetSailArea();
-            if (GameState.currentShipyard && ShipyardUI.instance)
-                ShipyardUI.instance.UpdateDescriptionText();
+            MastSailFitting.RefreshArea(sail: Sail);
         }
 
         internal void SyncColor()
@@ -665,29 +609,13 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         internal void PositionCollisionChecker(ShipyardSailColChecker target, float angle)
         {
             Refresh();
-            if (!mast)
-                return;
-            var root = target.transform;
-            var walk = mast.walkColMast;
-            var axis = Frame.localRotation * Vector3.up;
-            var travel = LooseFootedSpritsailSailingGeometry.PivotRotation(
-                center: Frame.localPosition,
-                axis: axis,
-                degrees: angle
+            MastSailFitting.PositionCollisionChecker(
+                root: target.transform,
+                mast: mast,
+                frame: Frame,
+                neutralPosition: neutralPosition,
+                angle: angle
             );
-            var position = neutralPosition + travel.MultiplyPoint3x4(point: Vector3.zero);
-            var rotation = travel.rotation;
-            if (walk && root.parent == walk)
-            {
-                root.position = walk.TransformPoint(position: position);
-                root.rotation = walk.rotation * rotation;
-            }
-            else
-            {
-                root.position = mast.transform.TransformPoint(position: position);
-                root.rotation = mast.transform.rotation * rotation;
-            }
-            root.localScale = Vector3.one;
         }
 
         private void OnDestroy()

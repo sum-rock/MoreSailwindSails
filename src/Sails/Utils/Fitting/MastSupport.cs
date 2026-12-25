@@ -2,9 +2,9 @@
 using MoreSailwindSails.Boats.Rigging;
 using UnityEngine;
 
-namespace MoreSailwindSails.Sails.Gaff
+namespace MoreSailwindSails.Sails.Utils.Fitting
 {
-    internal static class GaffMastSupport
+    internal static class MastSupport
     {
         internal static float Height(Mast mast)
         {
@@ -16,7 +16,7 @@ namespace MoreSailwindSails.Sails.Gaff
                 float top =
                     mast.transform.InverseTransformPoint(position: candidate.transform.position).z
                     + mast.mastHeight;
-                if (GaffFittingGeometry.Finite(value: top))
+                if (MastFittingGeometry.Finite(value: top))
                     height = Mathf.Max(a: height, b: top);
             }
             return height;

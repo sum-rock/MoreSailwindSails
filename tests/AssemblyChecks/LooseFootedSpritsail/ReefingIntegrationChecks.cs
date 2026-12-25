@@ -38,11 +38,15 @@ internal static class ReefingIntegrationChecks
                     .Any(i => i.Operand is FieldInfo f && f.Name == "currentUnroll"),
             "Uninstalled previews must honor native deployment and show the struck bundle when furled."
         );
-        var newSail = Instructions(
+        var preview = CalledMethods(
                 method: Family(name: "Patches.SpritsailNewSailPatch")
                     .GetMethod(name: "Postfix", bindingAttr: All)
             )
-            .ToArray();
+            .OfType<MethodInfo>()
+            .Single(m =>
+                m.DeclaringType.Name == "MastSailFitting" && m.Name == "InitializePreview"
+            );
+        var newSail = Instructions(method: preview).ToArray();
         int deploymentInitialization = Array.FindIndex(
             array: newSail,
             match: i =>

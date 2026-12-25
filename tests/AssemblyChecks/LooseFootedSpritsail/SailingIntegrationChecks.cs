@@ -189,7 +189,11 @@ internal static class SailingIntegrationChecks
         );
         Check(
             Calls(type: rig, method: "Refresh", called: "FitWindCenter")
-                && Calls(type: rig, method: "PositionCollisionChecker", called: "PivotRotation"),
+                && Calls(
+                    type: Find("Sails.Utils.Fitting.MastSailFitting"),
+                    method: "PositionCollisionChecker",
+                    called: "PivotRotation"
+                ),
             "Aerodynamics and collision travel must use the custom fitted geometry."
         );
 
@@ -292,8 +296,17 @@ internal static class SailingIntegrationChecks
         CheckNativeForceBindings(physics: physics);
         ReefingIntegrationChecks.Run(assembly: assembly);
         Check(
-            Calls(type: rig, method: "MeasureMast", called: "RelativeMatrix")
-                && !Calls(type: rig, method: "MeasureMast", called: "get_worldToLocalMatrix"),
+            Calls(type: rig, method: "MeasureMast", called: "Measure")
+                && Calls(
+                    type: Find("Sails.Utils.Fitting.MastMeasurement"),
+                    method: "Measure",
+                    called: "RelativeMatrix"
+                )
+                && !Calls(
+                    type: Find("Sails.Utils.Fitting.MastMeasurement"),
+                    method: "Measure",
+                    called: "get_worldToLocalMatrix"
+                ),
             "Mast fitting must not depend on cancelling moving world transforms."
         );
         Check(
