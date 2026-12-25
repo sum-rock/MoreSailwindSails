@@ -77,9 +77,9 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
             sail.currentUnroll = 1;
             sail.ChangeSailColor(newColor: 11);
             float support = GaffMastSupport.Height(mast: mast);
-            rig.Refresh();
+            sail.LoadScale(y: 1, z: 1);
             rig.PlacePreview(
-                requestedHeight: rig.MinimumHeight,
+                requestedHeight: mast.mastHeight,
                 mastHeight: mast.mastHeight,
                 supportHeight: support
             );
@@ -128,7 +128,7 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
             var rig = __instance.GetComponent<GaffRig>();
             if (!rig)
                 return true;
-            __result = rig.BaseLuff * rig.ScaleRoot.localScale.y;
+            __result = GaffFittingGeometry.BaseLuff * rig.ScaleRoot.localScale.y;
             return false;
         }
     }

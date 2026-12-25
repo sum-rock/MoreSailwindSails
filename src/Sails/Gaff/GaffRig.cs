@@ -83,24 +83,16 @@ namespace MoreSailwindSails.Sails.Gaff
         internal BoxCollider CollisionBox;
 
         [SerializeField]
-        internal float DefaultScale;
+        internal float BaseScale;
 
         [SerializeField]
-        internal float AuthoredLuff;
-
-        [SerializeField]
-        internal float AuthoredArea;
-        private float fittedRadius;
-        private float BaseScale =>
-            fittedRadius > 0 ? fittedRadius / Data.ReferenceMastRadius : DefaultScale;
+        internal float BaseArea;
 
         internal float MinimumHeight =>
             GaffFittingGeometry.MinimumHeight(
                 data: Data,
                 verticalScale: BaseScale * ScaleRoot.localScale.y
             );
-        internal float BaseLuff => AuthoredLuff * BaseScale;
-        internal float BaseArea => AuthoredArea * BaseScale * BaseScale;
         internal GaffAssetData Data;
         internal float BaseRise => GaffFittingGeometry.TopsailRise(data: Data, scale: BaseScale);
         internal float TopsailRise => BaseRise * ScaleRoot.localScale.y;
@@ -113,7 +105,8 @@ namespace MoreSailwindSails.Sails.Gaff
         private Collider mastCollider;
         private MeshFilter mastFilter;
         private Mesh mastMesh;
-        private float fittedMastHeight;
+        private Vector3[] mastVertices;
+        private int[] mastTriangles;
         private SkinnedMeshRenderer clothRenderer;
         private ShipyardSailColChecker checker;
         private GaffCloth clothMotion;
@@ -281,7 +274,6 @@ namespace MoreSailwindSails.Sails.Gaff
             if (transform.parent != lastParent)
             {
                 lastParent = transform.parent;
-                fittedRadius = 0;
                 mast = lastParent ? lastParent.GetComponent<Mast>() : null;
                 mastBody = mast ? mast.shipRigidbody : null;
                 Boat = mast ? mast.GetComponentInParent<BoatRefs>() : null;
@@ -301,11 +293,11 @@ namespace MoreSailwindSails.Sails.Gaff
             if (!mast || Data == null)
                 return;
             var mesh = mastFilter ? mastFilter.sharedMesh : null;
-            if (mesh != mastMesh || mast.mastHeight != fittedMastHeight)
+            if (mesh != mastMesh)
             {
                 mastMesh = mesh;
-                fittedMastHeight = mast.mastHeight;
-                fittedRadius = 0;
+                mastVertices = mesh && mesh.isReadable ? mesh.vertices : null;
+                mastTriangles = mesh && mesh.isReadable ? mesh.triangles : null;
                 dirty = true;
             }
             if (mast.shipRigidbody != mastBody)
@@ -385,14 +377,13 @@ namespace MoreSailwindSails.Sails.Gaff
             body.inertiaTensorRotation = Quaternion.identity;
             UpdateBodyMotion();
             fittedFrame = Time.frameCount;
-            if (fittedRadius <= 0 || Mathf.Abs(f: radius - lastRadius) >= 0.00001f)
-                fittedRadius = MeasureFootRadius(fallback: radius);
             lastRadius = radius;
+            var seats = MeasureJawSeats(verticalScale: BaseScale * height, fallback: radius);
             var pose = GaffFittingGeometry.Pose(
                 data: Data,
                 height: height,
                 width: width,
-                mastRadius: fittedRadius
+                mastRadius: Mathf.Max(a: seats.boom, b: seats.gaff)
             );
             AssemblyRoot.localPosition = pose.GetColumn(3);
             AssemblyRoot.localScale = pose.lossyScale;
@@ -401,8 +392,11 @@ namespace MoreSailwindSails.Sails.Gaff
                 Vector3.up * (pose.m13 + Data.BoomJaws.RestTransform.m13 * pose.m11);
             StruckGaffJaws.localPosition =
                 Vector3.up * (pose.m13 + Struck.Jaws.RestTransform.m13 * pose.m11);
-            var jawScale = GaffFittingGeometry.JawScale(data: Data, radius: fittedRadius);
-            BoomJaws.localScale = StruckGaffJaws.localScale = GaffJaws.localScale = jawScale;
+            BoomJaws.localScale = GaffFittingGeometry.JawScale(data: Data, radius: seats.boom);
+            StruckGaffJaws.localScale = GaffJaws.localScale = GaffFittingGeometry.JawScale(
+                data: Data,
+                radius: seats.gaff
+            );
             FitSpar(
                 node: Boom,
                 spar: Data.Boom.RestTransform,
@@ -417,7 +411,7 @@ namespace MoreSailwindSails.Sails.Gaff
             );
             sailFrame = Matrix4x4.TRS(pos: center, q: rotation, s: Vector3.one) * pose;
             sensorVertexCount = 0;
-            // Fixed jaw reach shifts the spar heels during shipyard resizing.
+            // Independent jaw sizes shift the spar heels during shipyard resizing.
             // Measure their offsets in assembly space before sampling the ringtail.
             var boomOffsetFromRest = Vector3.zero;
             var gaffOffsetFromRest = Vector3.zero;
@@ -496,49 +490,54 @@ namespace MoreSailwindSails.Sails.Gaff
         }
 
         // Reuse a single probe for unreadable meshes, including replacement masts.
-        private float MeasureFootRadius(float fallback)
+        private (float boom, float gaff) MeasureJawSeats(float verticalScale, float fallback)
         {
             if (!mastMesh)
-                return fallback;
-            // The mast origin is its head. Project the foot onto the shaft axis
-            // independently of the current sail position and shipyard percentages.
+                return (fallback, fallback);
             var axis = Frame.localRotation * Vector3.up;
-            var center = GaffFittingGeometry.MastFoot(
-                center: neutralPosition + Frame.localPosition,
-                axis: axis,
-                mastHeight: mast.mastHeight
-            );
-            float measured;
-            if (mastMesh.isReadable)
-                measured = GaffFittingGeometry.MastRadius(
-                    vertices: mastMesh.vertices,
-                    triangles: mastMesh.triangles,
-                    matrix: Matrix4x4.identity,
-                    center: center,
-                    axis: axis
-                );
-            else
+            var origin = neutralPosition + Frame.localPosition;
+            float reach = mastMesh.bounds.extents.magnitude + fallback;
+            GameObject probe = null;
+            MeshCollider surface = null;
+            try
             {
-                var probe = new GameObject(name: "Gaff mast measurement");
-                try
+                if (mastVertices == null)
                 {
-                    var surface = probe.AddComponent<MeshCollider>();
+                    probe = new GameObject(name: "Gaff mast measurement");
+                    surface = probe.AddComponent<MeshCollider>();
                     surface.sharedMesh = mastMesh;
-                    measured = SurfaceRadius(
-                        surface: surface,
-                        center: center,
-                        reach: mastMesh.bounds.extents.magnitude + fallback
-                    );
                 }
-                finally
+                return GaffFittingGeometry.JawRadii(
+                    data: Data,
+                    verticalScale: verticalScale,
+                    sample: Sample
+                );
+            }
+            finally
+            {
+                if (probe)
                 {
                     probe.SetActive(value: false);
                     Destroy(obj: probe);
                 }
             }
-            return GaffFittingGeometry.Finite(value: measured) && measured > 0
-                ? measured
-                : fallback;
+
+            float Sample(float height)
+            {
+                var center = origin + axis * height;
+                float measured = surface
+                    ? SurfaceRadius(surface: surface, center: center, reach: reach)
+                    : GaffFittingGeometry.MastRadius(
+                        vertices: mastVertices,
+                        triangles: mastTriangles,
+                        matrix: Matrix4x4.identity,
+                        center: center,
+                        axis: axis
+                    );
+                return GaffFittingGeometry.Finite(value: measured) && measured > 0
+                    ? measured
+                    : fallback;
+            }
         }
 
         private float SurfaceRadius(MeshCollider surface, Vector3 center, float reach)
@@ -599,7 +598,7 @@ namespace MoreSailwindSails.Sails.Gaff
             }
             if (!GaffFittingGeometry.Finite(value: radius) || radius <= 0)
             {
-                radius = GaffFittingGeometry.ReferenceRadius(data: Data) * DefaultScale;
+                radius = GaffFittingGeometry.ReferenceRadius(data: Data) * BaseScale;
                 if (!warnedRadius)
                 {
                     Plugin.Log.LogWarning(

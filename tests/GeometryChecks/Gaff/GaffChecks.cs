@@ -77,6 +77,7 @@ internal static class GaffChecks
         var standard = create();
         foreach (var cut in new[] { standard, ringtail })
         {
+            CheckInitialSize(data: cut);
             CheckStruckHardware(data: cut, length: gaffLength);
             CheckRoll(
                 data: cut,
@@ -161,26 +162,45 @@ internal static class GaffChecks
                 );
                 if (height != Math.Max(15, Math.Min(35, requested)))
                     throw new Exception("Gaff travel must respect the boom and topsail limits.");
-                var foot = GaffFittingGeometry.MastFoot(
-                    center: Vector3.forward * (height - 40),
-                    axis: Vector3.forward,
-                    mastHeight: 40
-                );
-                float radius = GaffFittingGeometry.MastRadius(
-                    vertices: vertices,
-                    triangles: new[] { 0, 1, 2 },
-                    matrix: Matrix4x4.identity,
-                    center: foot,
-                    axis: Vector3.forward
-                );
-                var pose = GaffFittingGeometry.Pose(
-                    data: data,
-                    height: 1,
-                    width: 1,
-                    mastRadius: radius
-                );
-                if (Math.Abs(radius - 0.2f) > 1e-6f || Math.Abs(pose.m11 - 0.2f / 0.15f) > 1e-5f)
-                    throw new Exception("Vertical travel changed the mast-foot fit.");
+                float Sample(float offset) =>
+                    GaffFittingGeometry.MastRadius(
+                        vertices: vertices,
+                        triangles: new[] { 0, 1, 2 },
+                        matrix: Matrix4x4.identity,
+                        center: Vector3.forward * (height - 40 + offset),
+                        axis: Vector3.forward
+                    );
+                foreach (float resize in new[] { 1f, 1.5f })
+                {
+                    float vertical = GaffFittingGeometry.BaseScale(data: data) * resize;
+                    var seats = GaffFittingGeometry.JawRadii(
+                        data: data,
+                        verticalScale: vertical,
+                        sample: Sample
+                    );
+                    float minimum = GaffFittingGeometry.MinimumHeight(
+                        data: data,
+                        verticalScale: vertical
+                    );
+                    float expected = 0.2f + (topRadius - 0.2f) * (height - minimum) / 40;
+                    var spar = data.ReefPoses[0].GaffSparTransform;
+                    float throat = GaffFittingGeometry.Corner(data: data, index: data.Throat).y;
+                    float pivot = GaffFittingGeometry
+                        .GaffJawPosition(
+                            heelHeight: (spar.m13 - throat) * vertical,
+                            rotation: GaffTransform.Rotation(matrix: spar),
+                            reach: data.GaffJawReach * seats.gaff / data.ReferenceMastRadius
+                        )
+                        .y;
+                    if (
+                        Math.Abs(seats.boom - expected) > 1e-5f
+                        || Math.Abs(seats.gaff - Sample(pivot)) > 1e-5f
+                        || (topRadius < 0.2f && seats.gaff >= seats.boom)
+                    )
+                        throw new Exception(
+                            "Each jaw must fit its own deployed seat after movement or resizing."
+                        );
+                }
             }
         }
     }
@@ -207,7 +227,9 @@ internal static class GaffChecks
         }
         CheckRigging(data: data, radius: 0.12f, height: 0.7f, width: 1.3f);
         CheckRigging(data: data, radius: 0.21f, height: 1.4f, width: 0.8f);
-        Console.WriteLine("PASS: cloth and spars share the mast fit before shipyard resizing.");
+        Console.WriteLine(
+            "PASS: cloth and spars share the mainsail scale before shipyard resizing."
+        );
         CheckJaws(data: data, radius: 0.1641f, width: 0.85f);
         CheckJaws(data: data, radius: 0.21f, width: 0.85f);
         CheckJaws(data: data, radius: 0.12f, width: 2f);
@@ -249,7 +271,6 @@ internal static class GaffChecks
                 "Expected the mainsail and gaff to lower into the struck assembly."
             );
         float rise = GaffFittingGeometry.TopsailRise(data: data, scale: 1);
-        CheckInitialSize(data: data, rise: rise);
         if (
             !(
                 rise > 0
@@ -540,18 +561,49 @@ internal static class GaffChecks
         }
     }
 
-    private static void CheckInitialSize(GaffAssetData data, float rise)
+    private static void CheckInitialSize(GaffAssetData data)
     {
-        float luff =
-            GaffFittingGeometry.Corner(data: data, index: data.Throat).y
-            - GaffFittingGeometry.Corner(data: data, index: data.Tack).y;
-        var junk = GaffFittingGeometry.Pose(data: data, height: 1, width: 1, mastRadius: 0.1641f);
-        if (Math.Abs((luff + rise) * junk.m11 - 26.8f) > 0.05f)
-            throw new Exception(
-                "The Junk's 100% gaff should span 26.8 m from tack to topsail tip."
+        float scale = GaffFittingGeometry.BaseScale(data: data);
+        float area = GaffFittingGeometry.BaseArea(data: data, scale: scale);
+        float rise = GaffFittingGeometry.TopsailRise(data: data, scale: scale);
+        float minimum = GaffFittingGeometry.MinimumHeight(data: data, verticalScale: scale);
+        foreach (float support in new[] { 25f, 40f })
+        {
+            float top = GaffFittingGeometry.PreviewHeight(
+                requestedHeight: 25,
+                minimumHeight: minimum,
+                mastHeight: 25,
+                supportHeight: support,
+                rise: rise
             );
-        if (Math.Abs(data.ReferenceMastRadius - 0.15f) > 1e-6f)
-            throw new Exception("Gaff reference mast must match the half-size jaw opening.");
+            if (Math.Abs(top - Math.Min(25, support - rise)) > 1e-5f)
+                throw new Exception(
+                    "New gaff previews must start at the highest supported position."
+                );
+        }
+        foreach (float radius in new[] { 0.08f, 0.1641f, 0.3f })
+        {
+            var fit = GaffFittingGeometry.Pose(data: data, height: 1, width: 1, mastRadius: radius);
+            Vector3 Point(int index) =>
+                fit.MultiplyPoint3x4(point: GaffFittingGeometry.Corner(data: data, index: index));
+            if (Math.Abs(Point(data.Throat).y - Point(data.Tack).y - 8.8f) > 1e-5f)
+                throw new Exception("Every gaff must have an 8.8 m mainsail luff at 100%.");
+            float fittedArea = 0;
+            foreach (var triangles in data.Sail.SubmeshTriangles)
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    var a = Point(triangles[i]);
+                    fittedArea +=
+                        Vector3
+                            .Cross(
+                                lhs: Point(triangles[i + 1]) - a,
+                                rhs: Point(triangles[i + 2]) - a
+                            )
+                            .magnitude / 2;
+                }
+            if (Math.Abs(fittedArea - area) > area * 1e-5f)
+                throw new Exception("Mast diameter changed the fitted sail area.");
+        }
     }
 
     private static void CheckWoodAtlas(GaffMeshPart part)
@@ -570,7 +622,7 @@ internal static class GaffChecks
 
     private static void CheckRigging(GaffAssetData data, float radius, float height, float width)
     {
-        float baseScale = radius / data.ReferenceMastRadius;
+        float baseScale = GaffFittingGeometry.BaseScale(data: data);
         var fit = GaffFittingGeometry.Pose(
             data: data,
             height: height,
@@ -579,7 +631,7 @@ internal static class GaffChecks
         );
         var resize = new Vector3(x: height, y: height, z: width);
         if ((GaffTransform.Scale(matrix: fit) - resize * baseScale).magnitude > 1e-5f)
-            throw new Exception("100% cloth must use the same scale as the jaws.");
+            throw new Exception("Cloth must follow the mainsail scale and shipyard percentages.");
         foreach (var part in new[] { data.Boom, data.GaffSpar, GaffStruckBakedAsset.Shaft })
         {
             var spar = part.RestTransform;
@@ -597,7 +649,8 @@ internal static class GaffChecks
             }
         }
         var boom = data.Boom.RestTransform;
-        float reach = (data.BoomJaws.RestTransform.m23 - boom.m23) * baseScale;
+        float reach =
+            (data.BoomJaws.RestTransform.m23 - boom.m23) * radius / data.ReferenceMastRadius;
         var position = GaffFittingGeometry.SparPosition(
             spar: boom,
             assemblyOffset: fit.m23,
@@ -675,8 +728,9 @@ internal static class GaffChecks
         float minimum = GaffFittingGeometry.MinimumHeight(data: data, verticalScale: fit.m11);
         if (Math.Abs(boomPose.m13 + minimum) > 1e-5f)
             throw new Exception("The lowest placement must seat the boom jaws at the mast foot.");
-        var upperScale = GaffFittingGeometry.JawScale(data: data, radius: radius);
-        float gaffScale = radius / data.ReferenceMastRadius;
+        float upperRadius = radius * 0.8f;
+        var upperScale = GaffFittingGeometry.JawScale(data: data, radius: upperRadius);
+        float gaffScale = upperRadius / data.ReferenceMastRadius;
         CheckRigidScale(
             jaws: GaffStruckBakedAsset.Jaws,
             pose: GaffTransform.TRS(

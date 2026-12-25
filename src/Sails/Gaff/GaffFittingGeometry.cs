@@ -8,10 +8,9 @@ namespace MoreSailwindSails.Sails.Gaff
     {
         internal const float Clearance = 0.01f;
 
-        internal static Vector3 MastFoot(Vector3 center, Vector3 axis, float mastHeight) =>
-            center + axis * Vector3.Dot(lhs: Vector3.back * mastHeight - center, rhs: axis);
+        internal const float BaseLuff = 8.8f;
 
-        // Measure the visible shaft where the boom jaws sit, including tapered mast sections.
+        // Intersect the shaft with the plane through a jaw pivot.
         internal static float MastRadius(
             Vector3[] vertices,
             int[] triangles,
@@ -38,15 +37,27 @@ namespace MoreSailwindSails.Sails.Gaff
             return radius;
         }
 
-        internal static float BaseScale(GaffAssetData data, float fullGaffHeight)
+        internal static float BaseScale(GaffAssetData data)
         {
             float luff =
                 Corner(data: data, index: data.Throat).y - Corner(data: data, index: data.Tack).y;
-            if (!Finite(luff) || luff <= 0 || !Finite(fullGaffHeight) || fullGaffHeight <= 0)
-                throw new ArgumentException(
-                    "Expected positive authored and reference luff heights."
-                );
-            return fullGaffHeight / luff;
+            if (!Finite(luff) || luff <= 0)
+                throw new ArgumentException("Expected a positive authored mainsail luff.");
+            return BaseLuff / luff;
+        }
+
+        internal static float BaseArea(GaffAssetData data, float scale)
+        {
+            float area = 0;
+            foreach (var triangles in data.Sail.SubmeshTriangles)
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    var a = data.Sail.Vertices[triangles[i]];
+                    var b = data.Sail.Vertices[triangles[i + 1]];
+                    var c = data.Sail.Vertices[triangles[i + 2]];
+                    area += Vector3.Cross(lhs: b - a, rhs: c - a).magnitude / 2;
+                }
+            return area * scale * scale;
         }
 
         internal static Vector3 Corner(GaffAssetData data, int index) =>
@@ -103,6 +114,37 @@ namespace MoreSailwindSails.Sails.Gaff
 
         internal static Vector3 JawScale(GaffAssetData data, float radius) =>
             Vector3.one * (radius / ReferenceRadius(data: data));
+
+        // Measure both seats in the deployed pose. Reefing moves the upper jaw
+        // along the shaft without changing its opening.
+        internal static (float boom, float gaff) JawRadii(
+            GaffAssetData data,
+            float verticalScale,
+            Func<float, float> sample
+        )
+        {
+            float boom = sample(-MinimumHeight(data: data, verticalScale: verticalScale));
+            var spar = data.ReefPoses[0].GaffSparTransform;
+            float heel = (spar.m13 - Corner(data: data, index: data.Throat).y) * verticalScale;
+            var rotation = GaffTransform.Rotation(matrix: spar);
+            float reachPerRadius = data.GaffJawReach / ReferenceRadius(data: data);
+            // A larger jaw reaches farther down the inclined spar. Refine only
+            // its seat on a taper, keeping work bounded on stepped shafts.
+            float gaff = boom;
+            for (int i = 0; i < 3; i++)
+            {
+                float seat = GaffJawPosition(
+                    heelHeight: heel,
+                    rotation: rotation,
+                    reach: reachPerRadius * gaff
+                ).y;
+                float measured = sample(seat);
+                if (Math.Abs(measured - gaff) < 0.0001f)
+                    return (boom, measured);
+                gaff = measured;
+            }
+            return (boom, gaff);
+        }
 
         // Keep the heel seated in the rigid jaws as the spar grows away from the mast.
         internal static Vector3 SparPosition(
@@ -168,7 +210,7 @@ namespace MoreSailwindSails.Sails.Gaff
             )
                 throw new ArgumentException("Expected positive finite gaff fitting dimensions.");
             var throat = Corner(data: data, index: data.Throat);
-            float baseScale = mastRadius / ReferenceRadius(data: data);
+            float baseScale = BaseScale(data: data);
             var clothScale = new Vector3(
                 x: baseScale * height,
                 y: baseScale * height,
