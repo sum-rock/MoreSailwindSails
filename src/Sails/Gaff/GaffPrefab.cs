@@ -51,10 +51,7 @@ namespace MoreSailwindSails.Sails.Gaff
                     .FindObjectsOfTypeAll<Material>()
                     .First(m => m.name == "metal2");
                 var data = definition.CreateAsset();
-                float scale = GaffFittingGeometry.BaseScale(
-                    data: data,
-                    fullGaffHeight: fullGaff.installHeight
-                );
+                float scale = GaffFittingGeometry.BaseScale(data: data);
                 container = new GameObject(name: definition.DisplayName + " Prefabs");
                 // Activate the asset owner before making its template container inactive.
                 // Unity only sends OnDestroy to components that have been active.
@@ -78,7 +75,7 @@ namespace MoreSailwindSails.Sails.Gaff
                 sail.obsolete = false;
                 sail.squareSail = false;
                 sail.junkType = false;
-                sail.installHeight = fullGaff.installHeight;
+                sail.installHeight = GaffFittingGeometry.BaseLuff;
                 sail.upwindEfficiency = fullGaff.upwindEfficiency;
                 sail.currentUnroll = 0;
                 var rig = clone.AddComponent<GaffRig>();
@@ -93,9 +90,8 @@ namespace MoreSailwindSails.Sails.Gaff
                     throw new InvalidOperationException(
                         "Expected a Full Gaff with a center sheet and reef controller."
                     );
-                rig.DefaultScale = scale;
-                rig.AuthoredLuff = fullGaff.installHeight / scale;
-                rig.AuthoredArea = Area(data: data);
+                rig.BaseScale = scale;
+                rig.BaseArea = GaffFittingGeometry.BaseArea(data: data, scale: scale);
                 rig.Data = data;
                 rig.ScaleRoot = sail.cloth.transform.parent;
                 rig.ScaleRoot.localPosition = Vector3.zero;
@@ -284,20 +280,6 @@ namespace MoreSailwindSails.Sails.Gaff
                 Plugin.Log.LogError($"Could not register {definition.DisplayName}: {error}");
                 return null;
             }
-        }
-
-        private static float Area(GaffAssetData data)
-        {
-            float area = 0;
-            foreach (var triangles in data.Sail.SubmeshTriangles)
-                for (int i = 0; i < triangles.Length; i += 3)
-                {
-                    var a = data.Sail.Vertices[triangles[i]];
-                    var b = data.Sail.Vertices[triangles[i + 1]];
-                    var c = data.Sail.Vertices[triangles[i + 2]];
-                    area += Vector3.Cross(lhs: b - a, rhs: c - a).magnitude / 2;
-                }
-            return area;
         }
 
         private static void StripDonor(Sail sail)

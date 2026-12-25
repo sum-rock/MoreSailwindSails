@@ -1,4 +1,5 @@
 // Draws the sheet, halyard and sliding luff ties with the native rope materials.
+using System.Collections.Generic;
 using MoreSailwindSails.Visuals;
 using UnityEngine;
 
@@ -63,12 +64,16 @@ namespace MoreSailwindSails.Sails.Gaff
                 );
         }
 
-        private static RoutedRope Create(
-            Transform parent,
-            string name,
-            RopeEffect source,
-            int count
-        )
+        private readonly List<(LineRenderer line, float width)> lines =
+            new List<(LineRenderer, float)>();
+
+        internal void Resize(float scale)
+        {
+            foreach (var (line, width) in lines)
+                line.startWidth = line.endWidth = width * scale;
+        }
+
+        private RoutedRope Create(Transform parent, string name, RopeEffect source, int count)
         {
             var root = new GameObject(name: name);
             root.transform.SetParent(parent: parent, worldPositionStays: false);
@@ -77,7 +82,7 @@ namespace MoreSailwindSails.Sails.Gaff
             line.sharedMaterials = original.sharedMaterials;
             line.startColor = original.startColor;
             line.endColor = original.endColor;
-            line.startWidth = line.endWidth = source.ropeWidth;
+            lines.Add(item: (line, source.ropeWidth));
             line.textureMode = LineTextureMode.Tile;
             line.useWorldSpace = true;
             line.numCornerVertices = line.numCapVertices = 2;

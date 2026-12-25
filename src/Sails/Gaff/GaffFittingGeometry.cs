@@ -6,12 +6,11 @@ namespace MoreSailwindSails.Sails.Gaff
 {
     internal static class GaffFittingGeometry
     {
-        // A 100% shipyard sail is half the authored size relative to the mast.
-        // The jaw openings still fit the full shaft diameter.
-        internal const float NominalScale = 0.5f;
         internal const float Clearance = 0.01f;
 
-        // Measure the visible shaft where the boom jaws sit, including tapered mast sections.
+        internal const float BaseLuff = 8.8f;
+
+        // Intersect the shaft with the plane through a jaw pivot.
         internal static float MastRadius(
             Vector3[] vertices,
             int[] triangles,
@@ -38,15 +37,27 @@ namespace MoreSailwindSails.Sails.Gaff
             return radius;
         }
 
-        internal static float BaseScale(GaffAssetData data, float fullGaffHeight)
+        internal static float BaseScale(GaffAssetData data)
         {
             float luff =
                 Corner(data: data, index: data.Throat).y - Corner(data: data, index: data.Tack).y;
-            if (!Finite(luff) || luff <= 0 || !Finite(fullGaffHeight) || fullGaffHeight <= 0)
-                throw new ArgumentException(
-                    "Expected positive authored and reference luff heights."
-                );
-            return fullGaffHeight / luff;
+            if (!Finite(luff) || luff <= 0)
+                throw new ArgumentException("Expected a positive authored mainsail luff.");
+            return BaseLuff / luff;
+        }
+
+        internal static float BaseArea(GaffAssetData data, float scale)
+        {
+            float area = 0;
+            foreach (var triangles in data.Sail.SubmeshTriangles)
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    var a = data.Sail.Vertices[triangles[i]];
+                    var b = data.Sail.Vertices[triangles[i + 1]];
+                    var c = data.Sail.Vertices[triangles[i + 2]];
+                    area += Vector3.Cross(lhs: b - a, rhs: c - a).magnitude / 2;
+                }
+            return area * scale * scale;
         }
 
         internal static Vector3 Corner(GaffAssetData data, int index) =>
@@ -65,65 +76,22 @@ namespace MoreSailwindSails.Sails.Gaff
             return (top - throat) * scale;
         }
 
-        // Reserve room to grow in the shipyard. The luff must fit on the selected
-        // mast, while the topsail can extend onto a connected section.
-        internal static float InitialScale(
-            float baseLuff,
-            float baseRise,
-            float mastHeight,
-            float supportHeight
-        )
-        {
-            float fit = Math.Min(mastHeight / baseLuff, supportHeight / (baseLuff + baseRise));
-            return fit >= 1f ? 1f : ClampScale(value: 0.75f * fit);
-        }
+        // The boom jaw pivot sits slightly below the tack.
+        internal static float MinimumHeight(GaffAssetData data, float verticalScale) =>
+            (Corner(data: data, index: data.Throat).y - data.BoomJaws.RestTransform.m13)
+            * verticalScale;
 
-        internal static float InitialHeight(
-            float luff,
-            float rise,
-            float mastHeight,
-            float supportHeight
-        )
-        {
-            // Leave a quarter of the spare height above the topsail for taper at the new seat.
-            float spare = Math.Max(0, supportHeight - luff - rise);
-            return Math.Min(mastHeight, luff + 0.75f * spare);
-        }
-
-        // Moving the boom along a taper changes both dimensions. Recheck the
-        // seated sail without applying the player's movement a second time.
-        internal static void PlacePreview(
+        internal static float PreviewHeight(
             float requestedHeight,
+            float minimumHeight,
             float mastHeight,
             float supportHeight,
-            float luff,
-            float rise,
-            Func<float, (float luff, float rise)> place
-        )
-        {
-            float height = requestedHeight;
-            // Lowering the throat can increase the rise again on every pass.
-            // Allow a smooth taper to converge, but bound work on stepped masts.
-            for (int attempt = 0; attempt < 8; attempt++)
-            {
-                float maximum = Math.Min(mastHeight, supportHeight - rise);
-                float next = Math.Min(maximum, Math.Max(luff, height));
-                if (attempt > 0 && next == height)
-                    break;
-                height = next;
-                (luff, rise) = place(height);
-                if (
-                    FitsMast(
-                        luff: luff,
-                        rise: rise,
-                        installHeight: height,
-                        mastHeight: mastHeight,
-                        supportHeight: supportHeight
-                    )
-                )
-                    break;
-            }
-        }
+            float rise
+        ) =>
+            Math.Max(
+                minimumHeight,
+                Math.Min(requestedHeight, Math.Min(mastHeight, supportHeight - rise))
+            );
 
         internal static bool FitsMast(
             float luff,
@@ -147,31 +115,36 @@ namespace MoreSailwindSails.Sails.Gaff
         internal static Vector3 JawScale(GaffAssetData data, float radius) =>
             Vector3.one * (radius / ReferenceRadius(data: data));
 
-        // The boom moves down as the cloth grows. Resolve the seat on a tapered shaft
-        // during fitting only, with bounded work for stepped or incomplete mast meshes.
-        internal static float BoomRadius(
-            float initial,
-            float fallback,
-            float heightPerRadius,
+        // Measure both seats in the deployed pose. Reefing moves the upper jaw
+        // along the shaft without changing its opening.
+        internal static (float boom, float gaff) JawRadii(
+            GaffAssetData data,
+            float verticalScale,
             Func<float, float> sample
         )
         {
-            float radius = initial;
-            for (int i = 0; i < 4; i++)
+            float boom = sample(-MinimumHeight(data: data, verticalScale: verticalScale));
+            var spar = data.ReefPoses[0].GaffSparTransform;
+            float heel = (spar.m13 - Corner(data: data, index: data.Throat).y) * verticalScale;
+            var rotation = GaffTransform.Rotation(matrix: spar);
+            float reachPerRadius = data.GaffJawReach / ReferenceRadius(data: data);
+            // A larger jaw reaches farther down the inclined spar. Refine only
+            // its seat on a taper, keeping work bounded on stepped shafts.
+            float gaff = boom;
+            for (int i = 0; i < 3; i++)
             {
-                float measured = sample(radius * heightPerRadius);
-                if (!Finite(measured) || measured <= 0)
-                    return i == 0 ? fallback : radius;
-                if (Math.Abs(measured - radius) < 0.0001f)
-                    return measured;
-                radius = measured;
+                float seat = GaffJawPosition(
+                    heelHeight: heel,
+                    rotation: rotation,
+                    reach: reachPerRadius * gaff
+                ).y;
+                float measured = sample(seat);
+                if (Math.Abs(measured - gaff) < 0.0001f)
+                    return (boom, measured);
+                gaff = measured;
             }
-            return radius;
+            return (boom, gaff);
         }
-
-        // AssemblyRoot supplies the boom fit. Only a different upper seat needs compensation.
-        internal static Vector3 SparScale(Matrix4x4 spar, float mastScale, float baseScale) =>
-            GaffTransform.Scale(matrix: spar) * (mastScale / baseScale);
 
         // Keep the heel seated in the rigid jaws as the spar grows away from the mast.
         internal static Vector3 SparPosition(
@@ -237,7 +210,7 @@ namespace MoreSailwindSails.Sails.Gaff
             )
                 throw new ArgumentException("Expected positive finite gaff fitting dimensions.");
             var throat = Corner(data: data, index: data.Throat);
-            float baseScale = NominalScale * mastRadius / ReferenceRadius(data: data);
+            float baseScale = BaseScale(data: data);
             var clothScale = new Vector3(
                 x: baseScale * height,
                 y: baseScale * height,

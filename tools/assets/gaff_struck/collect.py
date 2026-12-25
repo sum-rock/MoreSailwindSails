@@ -2,10 +2,11 @@
 
 import bpy
 from mathutils import Matrix
-from tools.assets.gaff.collect import CONVERSION, part
+from tools.assets.gaff.collect import CONVERSION, part, scale_parts, simulation_scale
 
 
 def collect():
+    scale = simulation_scale()
     scene = bpy.context.scene
     scene.frame_set(0)
     objects = scene.objects
@@ -24,7 +25,7 @@ def collect():
     heel = part(("StruckGaffCap01",), spar)
     tip = part(("StruckGaffCap02", "StruckHalyardRout"), spar)
     heel["RestTransform"] = tip["RestTransform"] = Matrix.Identity(4)
-    return dict(
+    data = dict(
         Roll=roll,
         Shaft=shaft,
         Jaws=jaw_mesh,
@@ -35,3 +36,6 @@ def collect():
         @ spar.inverted()
         @ objects["StruckHalyardRout"].matrix_world.translation,
     )
+    scale_parts(data, scale)
+    data["HalyardRoute"] *= scale
+    return data

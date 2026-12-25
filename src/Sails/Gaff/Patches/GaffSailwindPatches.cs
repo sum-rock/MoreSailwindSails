@@ -77,38 +77,12 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
             sail.currentUnroll = 1;
             sail.ChangeSailColor(newColor: 11);
             float support = GaffMastSupport.Height(mast: mast);
-            rig.Refresh();
-            // Moving the boom on a tapered mast can change the fitted size.
-            // Recheck after placement and only shrink, so a step cannot cause oscillation.
-            float scale = 1f;
-            for (int attempt = 0; attempt < 3; attempt++)
-            {
-                float next = GaffFittingGeometry.InitialScale(
-                    baseLuff: rig.BaseLuff,
-                    baseRise: rig.BaseRise,
-                    mastHeight: mast.mastHeight,
-                    supportHeight: support
-                );
-                if (attempt == 0 || next < scale - 0.0001f)
-                {
-                    scale = next;
-                    sail.LoadScale(y: scale, z: scale);
-                }
-                float luff = rig.BaseLuff * scale;
-                float top = GaffFittingGeometry.InitialHeight(
-                    luff: luff,
-                    rise: rig.TopsailRise,
-                    mastHeight: mast.mastHeight,
-                    supportHeight: support
-                );
-                if (attempt > 0 && Mathf.Abs(top - sail.GetCurrentInstallHeight()) < 0.001f)
-                    break;
-                rig.PlacePreview(
-                    requestedHeight: top,
-                    mastHeight: mast.mastHeight,
-                    supportHeight: support
-                );
-            }
+            sail.LoadScale(y: 1, z: 1);
+            rig.PlacePreview(
+                requestedHeight: mast.mastHeight,
+                mastHeight: mast.mastHeight,
+                supportHeight: support
+            );
             mast.UpdateControllerAttachments();
             __instance.RecheckAllSailsCols();
             ShipyardUI.instance.UpdateDescriptionText();
@@ -127,7 +101,7 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
             if (!rig || rig.Data == null || !rig.Data.HasTopsail)
                 return;
             __result |= !GaffFittingGeometry.FitsMast(
-                luff: sail.GetScaledHeight(),
+                luff: rig.MinimumHeight,
                 rise: rig.TopsailRise,
                 installHeight: sail.GetCurrentInstallHeight(),
                 mastHeight: mast.mastHeight,
@@ -154,7 +128,7 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
             var rig = __instance.GetComponent<GaffRig>();
             if (!rig)
                 return true;
-            __result = rig.BaseLuff * rig.ScaleRoot.localScale.y;
+            __result = GaffFittingGeometry.BaseLuff * rig.ScaleRoot.localScale.y;
             return false;
         }
     }
