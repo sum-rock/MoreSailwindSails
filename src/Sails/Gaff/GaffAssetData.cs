@@ -40,7 +40,7 @@ namespace MoreSailwindSails.Sails.Gaff
         internal float BoomLength;
 
         // Keep clearance at both spar ends, even when the boom is shorter than the gaff.
-        internal float StruckLength => Mathf.Min(GaffLength - 0.37f, BoomLength - 1.39f);
+        internal float StruckLength => Mathf.Min(GaffLength - 0.185f, BoomLength - 0.695f);
         internal float StruckShaftScale => GaffLength / Struck.GaffLength;
         internal Vector3 StruckTipOffset => Vector3.forward * (Struck.GaffLength - GaffLength);
         internal Vector3 StruckHalyardRoute => Struck.HalyardRoute + StruckTipOffset;

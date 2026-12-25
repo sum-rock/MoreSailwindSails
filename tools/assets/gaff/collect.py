@@ -13,6 +13,26 @@ from tools.assets.gaff.authoring import (
 CONVERSION = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 
 
+def simulation_scale():
+    # Run the cloth solver in its original units in this unsaved worker.
+    # Apply the assembly scale to lengths only, preserving UVs and spar axes.
+    root = bpy.data.objects["GaffAssembly"]
+    scale = root.scale.x
+    root.scale = (1, 1, 1)
+    bpy.context.view_layer.update()
+    return scale
+
+
+def scale_parts(data, scale):
+    for mesh in data.values():
+        if isinstance(mesh, dict) and "Vertices" in mesh:
+            mesh["RestTransform"].translation *= scale
+            mesh["Vertices"] = [tuple(x * scale for x in v) for v in mesh["Vertices"]]
+            for key in ("BoundsMin", "BoundsMax"):
+                mesh[key] = [x * scale for x in mesh[key]]
+    data["GaffLength"] *= scale
+
+
 def part(names, origin, cloth=False):
     vertices, normals, uv, groups = [], [], [], {}
     graph = bpy.context.evaluated_depsgraph_get()
@@ -93,6 +113,7 @@ def spar_part(spar, *, exclude):
 
 
 def collect_cut(*, cut):
+    scale = simulation_scale()
     ringtail = has_ringtail(cut=cut)
     scene = bpy.context.scene
     objects = bpy.data.objects
@@ -131,7 +152,10 @@ def collect_cut(*, cut):
             [
                 o.name
                 for o in scene.objects
-                if (o.name.startswith("Gaff") and o.name != "GaffJaws")
+                if (
+                    o.name.startswith("Gaff")
+                    and o.name not in ("GaffJaws", "GaffAssembly")
+                )
                 or o.name == "HalyardRout"
             ],
             gaff_rest,
@@ -250,6 +274,28 @@ def collect_cut(*, cut):
                 ClewTie=line_points("RingtailClewTie", graph),
             )
         data["ReefPoses"].append(pose)
+    scale_parts(data, scale)
+    for key in (
+        "BoomLength",
+        "ReferenceMastRadius",
+        "GaffJawReach",
+        "SheetLineAttachment",
+        "HalyardTie",
+        "HalyardRoute",
+    ):
+        data[key] *= scale
+    for name in wind_centers(cut=cut):
+        data[name]["Position"] *= scale
+    if "ForwardHalyard" in data:
+        data["ForwardHalyard"] = tuple(v * scale for v in data["ForwardHalyard"])
+    for pose in data["ReefPoses"]:
+        pose["points"] = [tuple(x * scale for x in v) for v in pose["points"]]
+        pose["spar"].translation *= scale
+        if "ClubTransform" in pose:
+            for key in ("ClubTransform", "BoomTransform"):
+                pose[key].translation *= scale
+            for key in ("Halyard", "ClewTie"):
+                pose[key] = [v * scale for v in pose[key]]
     return data
 
 
