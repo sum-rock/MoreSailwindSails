@@ -89,11 +89,6 @@ namespace MoreSailwindSails.Sails.Gaff
         [SerializeField]
         internal float BaseArea;
 
-        internal float MinimumHeight =>
-            GaffFittingGeometry.MinimumHeight(
-                data: Data,
-                verticalScale: BaseScale * ScaleRoot.localScale.y
-            );
         internal GaffAssetData Data;
         internal float TopsailRise =>
             GaffFittingGeometry.TopsailRise(data: Data, scale: BaseScale * ScaleRoot.localScale.y);

@@ -62,36 +62,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
             if (!rig)
                 return;
             var sail = rig.Sail;
-            var mast = __instance.GetCurrentMast();
             MastSailFitting.InitializePreview(sail: sail);
-            MastSailFitting.PlacePreview(
-                installer: __instance,
-                sail: sail,
-                mast: mast,
-                requestedHeight: mast.mastHeight,
-                minimumHeight: rig.MinimumHeight,
-                maximumHeight: MastSupport.MaximumHeight(mast: mast, rise: rig.TopsailRise),
-                newSail: true
-            );
-        }
-    }
-
-    // Preserve native errors and check the full deployed fitting.
-    [HarmonyPatch(typeof(ShipyardSailInstaller), "MastNotTallEnough")]
-    internal static class SpritsailMastHeightPatch
-    {
-        [HarmonyPostfix]
-        private static void Postfix(Mast mast, Sail sail, ref bool __result)
-        {
-            var rig = sail.GetComponent<LooseFootedSpritsailRig>();
-            if (!rig || rig.Data == null)
-                return;
-            __result |= !MastSailFitting.FitsMast(
-                sail: sail,
-                mast: mast,
-                minimumHeight: rig.MinimumHeight,
-                rise: rig.TopsailRise
-            );
+            MastSailFitting.PlaceNewSail(installer: __instance, sail: sail, rise: rig.TopsailRise);
         }
     }
 
@@ -299,32 +271,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
             );
             limits.max = Mathf.Clamp(value: limits.max, min: limits.min, max: rig.Sail.maxAngle);
             hinge.limits = limits;
-        }
-    }
-
-    [HarmonyPatch(typeof(ShipyardSailInstaller), "MoveHeldSail")]
-    internal static class SpritsailMovementPatch
-    {
-        [HarmonyPrefix]
-        private static bool Prefix(ShipyardSailInstaller __instance, float distance)
-        {
-            var sail = __instance.GetCurrentSail();
-            var rig = sail ? sail.GetComponent<LooseFootedSpritsailRig>() : null;
-            var mast = __instance.GetCurrentMast();
-            if (!rig || !mast)
-                return true;
-            if (sail.IsInstalled())
-                return false;
-            MastSailFitting.PlacePreview(
-                installer: __instance,
-                sail: sail,
-                mast: mast,
-                requestedHeight: sail.GetCurrentInstallHeight() + distance,
-                minimumHeight: rig.MinimumHeight,
-                maximumHeight: MastSupport.MaximumHeight(mast: mast, rise: rig.TopsailRise),
-                newSail: false
-            );
-            return false;
         }
     }
 }

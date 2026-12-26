@@ -1,4 +1,4 @@
-// Applies shared shipyard placement, resizing and rigid spar collision sweeps.
+// Applies shared shipyard placement, resizing and collision sweeps.
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Utils.Fitting
@@ -12,45 +12,34 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
             sail.LoadScale(y: 1, z: 1);
         }
 
-        internal static void PlacePreview(
-            ShipyardSailInstaller installer,
-            Sail sail,
-            Mast mast,
-            float requestedHeight,
-            float minimumHeight,
-            float maximumHeight,
-            bool newSail
-        )
+        internal static void PlaceNewSail(ShipyardSailInstaller installer, Sail sail, float rise)
         {
-            float height = MastFittingGeometry.PreviewHeight(
-                requestedHeight: requestedHeight,
-                minimumHeight: minimumHeight,
-                maximumHeight: maximumHeight
+            var mast = installer.GetCurrentMast();
+            float height = Mathf.Max(
+                a: sail.GetScaledHeight(),
+                b: MastSupport.MaximumHeight(mast: mast, rise: rise)
             );
             sail.ChangeInstallHeight(changeValue: height - sail.GetCurrentInstallHeight());
             sail.UpdateInstallPosition();
-            if (!newSail)
-                mast.UpdateSailOrder();
             mast.UpdateControllerAttachments();
-            if (!newSail)
-            {
-                ShipyardUI.instance.UpdateMastSailsList();
-                ShipyardUI.instance.UpdateButtonSelections();
-            }
             installer.RecheckAllSailsCols();
-            if (newSail)
-                ShipyardUI.instance.UpdateDescriptionText();
+            ShipyardUI.instance.UpdateDescriptionText();
             GameState.currentShipyard.UpdateOrder();
         }
 
-        internal static bool FitsMast(Sail sail, Mast mast, float minimumHeight, float rise) =>
-            MastFittingGeometry.FitsMast(
-                minimumHeight: minimumHeight,
-                rise: rise,
-                installHeight: sail.GetCurrentInstallHeight(),
-                mastHeight: mast.mastHeight,
-                supportHeight: MastSupport.Height(mast: mast)
-            );
+        internal static void PlacePanel(Sail sail, Mast mast)
+        {
+            sail.ChangeInstallHeight(changeValue: mast.mastHeight - sail.GetCurrentInstallHeight());
+            sail.UpdateInstallPosition();
+            sail.currentUnroll = 1f;
+        }
+
+        internal static void RefreshPanel(Mast mast)
+        {
+            mast.UpdateControllerAttachments();
+            ShipyardUI.instance.UpdateDescriptionText();
+            GameState.currentShipyard.UpdateOrder();
+        }
 
         internal static void ChangeScale(Transform root, float height, float width)
         {
@@ -75,6 +64,41 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
                 return false;
             if (checker.currentAngle <= checker.startMaxAngle)
                 angle = checker.currentAngle;
+            return true;
+        }
+
+        internal static bool PositionClothChecker(
+            Sail sail,
+            Mast mast,
+            Transform frame,
+            Vector3 pivot,
+            Vector3 pivotAxis,
+            Transform checker,
+            float angle,
+            out Quaternion neutralRotation
+        )
+        {
+            neutralRotation = Quaternion.identity;
+            var walk = mast.walkColMast;
+            if (!walk || checker.parent != walk)
+                return false;
+            var scaleRoot = sail.cloth.transform.parent;
+            if (pivotAxis.sqrMagnitude < 0.000001f || !MastFittingGeometry.Finite(value: angle))
+                return false;
+            var travel = MastFittingGeometry.PivotRotation(
+                center: pivot,
+                axis: pivotAxis,
+                degrees: angle
+            );
+            var origin = new Vector3(0, 0, sail.GetCurrentInstallHeight() - mast.mastHeight);
+            var modelOffset = frame.localPosition + frame.localRotation * scaleRoot.localPosition;
+            var position = origin + travel.MultiplyPoint3x4(point: modelOffset);
+            neutralRotation = frame.localRotation * scaleRoot.localRotation;
+            checker.SetPositionAndRotation(
+                walk.TransformPoint(position),
+                walk.rotation * travel.rotation * neutralRotation
+            );
+            checker.localScale = scaleRoot.localScale;
             return true;
         }
 

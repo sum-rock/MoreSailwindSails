@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansStaysail;
-using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail;
@@ -155,14 +154,14 @@ internal static class SupportChecks
             axis: axis
         );
         float Preview(float requested, float luff) =>
-            MastFittingGeometry.PreviewHeight(
-                requestedHeight: requested,
-                minimumHeight: FishermansStaysailInstallationGeometry.MinimumHeight(
+            Mathf.Clamp(
+                value: requested,
+                min: FishermansStaysailInstallationGeometry.MinimumHeight(
                     mountHeight: mountHeight,
                     room: room,
                     luff: luff
                 ),
-                maximumHeight: mountHeight
+                max: mountHeight
             );
         if (
             Math.Abs(room - 10) > 1e-5f

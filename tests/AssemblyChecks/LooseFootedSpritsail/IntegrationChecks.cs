@@ -142,7 +142,6 @@ internal static class IntegrationChecks
                 "SpritsailPhysicsPatch",
                 "SpritsailForceDirectionPatch",
                 "SpritsailHingeResetPatch",
-                "SpritsailMovementPatch",
             }
         )
         {

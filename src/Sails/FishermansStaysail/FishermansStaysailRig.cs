@@ -506,32 +506,17 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             Transform checker,
             float angle,
             out Quaternion neutralRotation
-        )
-        {
-            neutralRotation = Quaternion.identity;
-            var walk = lastMount.walkColMast;
-            if (!walk || checker.parent != walk)
-                return false;
-            var scaleRoot = Sail.cloth.transform.parent;
-            if (pivotAxis.sqrMagnitude < 0.000001f || !MastFittingGeometry.Finite(value: angle))
-                return false;
-            var travel = MastFittingGeometry.PivotRotation(
-                center: pivot,
-                axis: pivotAxis,
-                degrees: angle
+        ) =>
+            MastSailFitting.PositionClothChecker(
+                sail: Sail,
+                mast: lastMount,
+                frame: MastFrame,
+                pivot: pivot,
+                pivotAxis: pivotAxis,
+                checker: checker,
+                angle: angle,
+                neutralRotation: out neutralRotation
             );
-            var origin = new Vector3(0, 0, Sail.GetCurrentInstallHeight() - lastMount.mastHeight);
-            var modelOffset =
-                MastFrame.localPosition + MastFrame.localRotation * scaleRoot.localPosition;
-            var position = origin + travel.MultiplyPoint3x4(point: modelOffset);
-            neutralRotation = MastFrame.localRotation * scaleRoot.localRotation;
-            checker.SetPositionAndRotation(
-                walk.TransformPoint(position),
-                walk.rotation * travel.rotation * neutralRotation
-            );
-            checker.localScale = scaleRoot.localScale;
-            return true;
-        }
 
         // The resize hierarchy supplies scaling and live hinge rotation.
         private void UpdateWindCenter()

@@ -75,11 +75,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         [SerializeField]
         internal float BaseArea;
         internal LooseFootedSpritsailAssetData Data;
-        internal float MinimumHeight =>
-            LooseFootedSpritsailFittingGeometry.MinimumHeight(
-                data: Data,
-                verticalScale: BaseScale * ScaleRoot.localScale.y
-            );
         internal float TopsailRise =>
             LooseFootedSpritsailFittingGeometry.TopsailRise(
                 data: Data,

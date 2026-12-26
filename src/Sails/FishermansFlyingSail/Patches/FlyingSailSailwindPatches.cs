@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
@@ -40,16 +41,14 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
             var rig = ___sail ? ___sail.GetComponent<FishermansFlyingSailRig>() : null;
             if (!rig || !rig.RefreshFlyingFrame())
                 return true;
-            // The native checker first waits above the ship for contacts to
-            // clear. After that, sweep around the same mast axis as the sail.
-            if (___checkDelay <= 2)
+            if (
+                MastSailFitting.TrySweep(
+                    checker: __instance,
+                    delay: ___checkDelay,
+                    angle: out float angle
+                )
+            )
             {
-                // The final step ends the sweep. Return both position and
-                // rotation to neutral before native code publishes the result.
-                float angle =
-                    __instance.currentAngle > __instance.startMaxAngle
-                        ? 0
-                        : __instance.currentAngle;
                 if (!rig.PositionCollisionChecker(__instance.transform, angle, out var neutral))
                     return true;
                 // FixedUpdate restores initialRot after the final sweep. Preserve
@@ -302,13 +301,9 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
             sail.ChangeSailColor(FishermansFlyingSailAppearance.WhiteColorIndex);
             // Start at 100% of the smaller base mesh.
             sail.LoadScale(y: 1f, z: 1f);
-            sail.ChangeInstallHeight(mast.mastHeight - sail.GetCurrentInstallHeight());
-            sail.UpdateInstallPosition();
-            sail.currentUnroll = 1f;
+            MastSailFitting.PlacePanel(sail: sail, mast: mast);
             rig.RefreshFlyingFrame();
-            mast.UpdateControllerAttachments();
-            ShipyardUI.instance.UpdateDescriptionText();
-            GameState.currentShipyard.UpdateOrder();
+            MastSailFitting.RefreshPanel(mast: mast);
         }
     }
 

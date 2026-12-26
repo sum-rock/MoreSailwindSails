@@ -32,34 +32,25 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
             return (top - throat) * scale;
         }
 
-        internal static float MinimumHeight(
-            float throat,
-            float tack,
-            float hardware,
-            float verticalScale
-        ) => (throat - Math.Min(tack, hardware)) * verticalScale;
+        // Match the native movement margin without adding it to the available shaft length.
+        private const float MovementTolerance = 0.1f;
 
         internal static float MaximumHeight(float mastHeight, float supportHeight, float rise) =>
             Math.Min(mastHeight, supportHeight - rise);
 
-        // The lower bound wins when a direct mast fitting is too tall to install.
-        internal static float PreviewHeight(
-            float requestedHeight,
-            float minimumHeight,
+        // Resizing also comes through MoveHeldSail, with a distance of zero.
+        internal static float TopsailDistance(
+            float currentHeight,
+            float distance,
+            float luff,
             float maximumHeight
-        ) => Math.Max(minimumHeight, Math.Min(requestedHeight, maximumHeight));
-
-        internal static bool FitsMast(
-            float minimumHeight,
-            float rise,
-            float installHeight,
-            float mastHeight,
-            float supportHeight
         ) =>
-            installHeight >= minimumHeight - 0.0001f
-            && installHeight
-                <= MaximumHeight(mastHeight: mastHeight, supportHeight: supportHeight, rise: rise)
-                    + 0.0001f;
+            currentHeight + distance > maximumHeight + MovementTolerance
+                ? Math.Max(luff, maximumHeight) - currentHeight
+                : distance;
+
+        internal static bool FitsTopsail(float luff, float installHeight, float maximumHeight) =>
+            luff <= maximumHeight + 0.0001f && installHeight <= maximumHeight + MovementTolerance;
 
         internal static Matrix4x4 PivotRotation(Vector3 center, Vector3 axis, float degrees)
         {

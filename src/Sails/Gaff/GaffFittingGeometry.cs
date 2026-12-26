@@ -50,14 +50,6 @@ namespace MoreSailwindSails.Sails.Gaff
             );
         }
 
-        internal static float MinimumHeight(GaffAssetData data, float verticalScale) =>
-            MastFittingGeometry.MinimumHeight(
-                throat: Corner(data: data, index: data.Throat).y,
-                tack: Corner(data: data, index: data.Tack).y,
-                hardware: data.BoomJaws.RestTransform.m13,
-                verticalScale: verticalScale
-            );
-
         internal static float ReferenceRadius(GaffAssetData data)
         {
             float radius = data.ReferenceMastRadius;

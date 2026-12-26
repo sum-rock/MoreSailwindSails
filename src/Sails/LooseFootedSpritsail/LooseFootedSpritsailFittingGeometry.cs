@@ -38,17 +38,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             );
         }
 
-        internal static float MinimumHeight(
-            LooseFootedSpritsailAssetData data,
-            float verticalScale
-        ) =>
-            MastFittingGeometry.MinimumHeight(
-                throat: Corner(data: data, index: data.Throat).y,
-                tack: Corner(data: data, index: data.Tack).y,
-                hardware: data.SnotterAssembly.RestTransform.m13,
-                verticalScale: verticalScale
-            );
-
         internal static float CollarRadius(LooseFootedSpritsailAssetData data)
         {
             float radius = data.CollarInnerRadius;

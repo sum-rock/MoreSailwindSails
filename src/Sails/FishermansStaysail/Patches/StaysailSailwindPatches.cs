@@ -82,6 +82,12 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
     [HarmonyPatch(typeof(ShipyardSailInstaller), "MoveHeldSail")]
     internal static class FishermansStaysailMovePatch
     {
+        // Native movement would clamp the luff to the stay length instead of the forward mast.
+        private static readonly Action<ShipyardSailInstaller> ApplySailPosition =
+            AccessTools.MethodDelegate<Action<ShipyardSailInstaller>>(
+                AccessTools.Method(type: typeof(ShipyardSailInstaller), name: "ApplySailPosition")
+            );
+
         [HarmonyPrefix]
         private static bool Prefix(ShipyardSailInstaller __instance, float distance)
         {
@@ -98,15 +104,13 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
                 room: binding.LuffRoom(axis: binding.ForeAxis),
                 luff: sail.GetScaledHeight()
             );
-            MastSailFitting.PlacePreview(
-                installer: __instance,
-                sail: sail,
-                mast: mount,
-                requestedHeight: sail.GetCurrentInstallHeight() + distance,
-                minimumHeight: minimum,
-                maximumHeight: mount.mastHeight,
-                newSail: false
+            float height = Mathf.Clamp(
+                value: sail.GetCurrentInstallHeight() + distance,
+                min: minimum,
+                max: mount.mastHeight
             );
+            sail.ChangeInstallHeight(changeValue: height - sail.GetCurrentInstallHeight());
+            ApplySailPosition(__instance);
             return false;
         }
     }
@@ -348,13 +352,9 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
             // Only new shipyard selections get the smaller initial size.
             // Loaded sails continue to restore their saved SE dimensions.
             sail.LoadScale(y: 0.5f, z: 0.5f);
-            sail.ChangeInstallHeight(mast.mastHeight - sail.GetCurrentInstallHeight());
-            sail.UpdateInstallPosition();
-            sail.currentUnroll = 1f;
+            MastSailFitting.PlacePanel(sail: sail, mast: mast);
             rig.RefreshFrame();
-            mast.UpdateControllerAttachments();
-            ShipyardUI.instance.UpdateDescriptionText();
-            GameState.currentShipyard.UpdateOrder();
+            MastSailFitting.RefreshPanel(mast: mast);
         }
     }
 

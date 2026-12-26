@@ -12,61 +12,45 @@ internal static class MastFittingChecks
         CheckMastRadius();
         Near(actual: MastFittingGeometry.ClampScale(value: 0.1f), expected: 0.2f);
         Near(actual: MastFittingGeometry.ClampScale(value: 7), expected: 3);
-        bool Spans(float luff, float height, float support) =>
-            MastFittingGeometry.FitsMast(
-                minimumHeight: luff,
-                rise: 4,
+        float maximum = MastFittingGeometry.MaximumHeight(
+            mastHeight: 12,
+            supportHeight: 14,
+            rise: 4
+        );
+        Near(actual: maximum, expected: 10);
+        Near(
+            actual: MastFittingGeometry.MaximumHeight(mastHeight: 12, supportHeight: 18, rise: 4),
+            expected: 12
+        );
+
+        float Move(float current, float delta, float luff = 8) =>
+            MastFittingGeometry.TopsailDistance(
+                currentHeight: current,
+                distance: delta,
+                luff: luff,
+                maximumHeight: maximum
+            );
+        Near(actual: Move(current: 10, delta: 0.099f), expected: 0.099f);
+        Near(actual: Move(current: 10, delta: 0.1f), expected: 0.1f);
+        Near(actual: Move(current: 10, delta: 0.101f), expected: 0);
+        Near(actual: Move(current: 9.75f, delta: 0.5f), expected: 0.25f);
+        Near(actual: Move(current: 11, delta: 0), expected: -1);
+        Near(actual: Move(current: 8, delta: -0.5f), expected: -0.5f);
+        Near(actual: Move(current: 11, delta: 0, luff: 10.5f), expected: -0.5f);
+        bool Fits(float luff, float height) =>
+            MastFittingGeometry.FitsTopsail(
+                luff: luff,
                 installHeight: height,
-                mastHeight: 10,
-                supportHeight: support
+                maximumHeight: maximum
             );
         if (
-            !Spans(8, 10, 14)
-            || Spans(8, 10, 13.99f)
-            || Spans(11, 10, 20)
-            || Spans(8, 10.01f, 20)
-            || Spans(8, 7.99f, 20)
-            || !Spans(8, 8, 12)
+            !Fits(luff: 10, height: 10.1f)
+            || Fits(luff: 10, height: 10.101f)
+            || Fits(luff: 10.01f, height: 9.99f)
         )
-            throw new Exception("Only the topsail may extend beyond the selected mast.");
-
-        foreach (float requested in new[] { 0f, 9f, 20f })
-        {
-            float preview = MastFittingGeometry.PreviewHeight(
-                requestedHeight: requested,
-                minimumHeight: 10,
-                maximumHeight: MastFittingGeometry.MaximumHeight(
-                    mastHeight: 12,
-                    supportHeight: 12,
-                    rise: 4
-                )
+            throw new Exception(
+                "Movement tolerance must not increase the available topsail support."
             );
-            Near(actual: preview, expected: 10);
-            if (
-                MastFittingGeometry.FitsMast(
-                    minimumHeight: 10,
-                    rise: 4,
-                    installHeight: preview,
-                    mastHeight: 12,
-                    supportHeight: 12
-                )
-            )
-                throw new Exception(
-                    "An oversized preview must remain invalid at the lowest attachment."
-                );
-            Near(
-                actual: MastFittingGeometry.PreviewHeight(
-                    requestedHeight: requested,
-                    minimumHeight: 8,
-                    maximumHeight: MastFittingGeometry.MaximumHeight(
-                        mastHeight: 10,
-                        supportHeight: 10,
-                        rise: 0
-                    )
-                ),
-                expected: Math.Clamp(requested, 8, 10)
-            );
-        }
         Near(
             actual: MastFittingGeometry.TopsailRise(
                 vertices: new[] { Vector3.up * 2, Vector3.up * 4, Vector3.up * 9 },

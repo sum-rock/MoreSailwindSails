@@ -19,7 +19,7 @@ internal static class CollisionIntegrationChecks
                 name: "MoreSailwindSails.Sails.LooseFootedSpritsail." + name,
                 throwOnError: true
             );
-        var heightPatch = Find(name: "Patches.SpritsailMastHeightPatch");
+        var heightPatch = Shared(name: "TopsailHeightPatch");
         var heightTarget = heightPatch.GetCustomAttribute<HarmonyPatch>().info;
         var nativeHeight = heightTarget.declaringType.GetMethod(
             name: heightTarget.methodName,
@@ -55,23 +55,12 @@ internal static class CollisionIntegrationChecks
         {
             Type Family(string name) =>
                 assembly.GetType($"MoreSailwindSails.Sails.{family}.{name}", throwOnError: true);
-            foreach (string operation in new[] { "NewSail", "Movement", "MastHeight" })
-            {
-                var patch = Family($"Patches.{prefix}{operation}Patch");
-                var method = patch.GetMethod(operation == "Movement" ? "Prefix" : "Postfix", All);
-                var calls = CalledMethods(method: method).ToArray();
-                string target = operation == "MastHeight" ? "FitsMast" : "PlacePreview";
-                Require(
-                    calls.Any(m => m.Name == "get_TopsailRise")
-                        && calls.Any(m => m.Name == "get_MinimumHeight")
-                        && calls.Any(m => m.DeclaringType == fitting && m.Name == target)
-                        && (
-                            operation == "MastHeight"
-                            || calls.Contains(Shared("MastSupport").GetMethod("MaximumHeight", All))
-                        ),
-                    $"{patch.Name} must use both deployed attachment limits."
-                );
-            }
+            var create = Family($"Patches.{prefix}NewSailPatch").GetMethod("Postfix", All);
+            Require(
+                CalledMethods(create).Any(m => m.Name == "get_TopsailRise")
+                    && CalledMethods(create).Contains(fitting.GetMethod("PlaceNewSail", All)),
+                $"{family} must reserve space for a deployed topsail on creation."
+            );
             var sweep = Family($"Patches.{prefix}CollisionPatch").GetMethod("Prefix", All);
             Require(
                 CalledMethods(method: sweep)
@@ -87,18 +76,33 @@ internal static class CollisionIntegrationChecks
                     $"{family} must use shared {operation}."
                 );
         }
+        var movement = Shared("TopsailMovementPatch").GetMethod("Prefix", All);
+        var nativeMove = heightTarget.declaringType.GetMethod("MoveHeldSail", All);
+        Require(
+            movement.ReturnType == typeof(void)
+                && movement.GetParameters().Last().ParameterType == typeof(float).MakeByRefType()
+                && CalledMethods(movement).Any(m => m.Name == "TopsailDistance")
+                && CalledMethods(nativeMove).Any(m => m.Name == "ApplySailPosition")
+                && CalledMethods(nativeMove).Any(m => m.Name == "GetScaledHeight"),
+            "The topsail patch may adjust distance but must leave movement and refresh to Sailwind."
+        );
         foreach (
-            var operation in new[]
+            var method in new[]
             {
-                Shared("MastSupport").GetMethod("MaximumHeight", All),
-                fitting.GetMethod("FitsMast", All),
+                movement,
+                heightPatch.GetMethod("Postfix", All),
+                fitting.GetMethod("PlaceNewSail", All),
             }
         )
             Require(
-                CalledMethods(method: operation)
-                    .Any(m => m.DeclaringType == Shared("MastSupport") && m.Name == "Height"),
-                $"{operation} must measure connected support."
+                CalledMethods(method)
+                    .Contains(Shared("MastSupport").GetMethod("MaximumHeight", All)),
+                $"{method.Name} must use the connected support ceiling."
             );
+        Require(
+            CalledMethods(heightPatch.GetMethod("Postfix", All)).Any(m => m.Name == "FitsTopsail"),
+            "The shipyard must reject unsupported topsails after native validation."
+        );
         Require(
             Instructions(method: fitting.GetMethod("TrySweep", All))
                 .Any(i => i.Operand is FieldInfo f && f.Name == "startMaxAngle"),

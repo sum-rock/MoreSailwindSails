@@ -96,18 +96,19 @@ internal static class FittingChecks
             expected: rise * 2
         );
         bool Fits(float height, float mast) =>
-            MastFittingGeometry.FitsMast(
-                minimumHeight: 8,
-                rise: rise,
+            MastFittingGeometry.FitsTopsail(
+                luff: 8,
                 installHeight: height,
-                mastHeight: mast,
-                supportHeight: mast
+                maximumHeight: MastFittingGeometry.MaximumHeight(
+                    mastHeight: mast,
+                    supportHeight: mast,
+                    rise: rise
+                )
             );
         if (
             !Fits(height: 8, mast: 8 + rise)
             || Fits(height: 8, mast: 8 + rise - 0.01f)
             || Fits(height: 9, mast: 8 + rise)
-            || Fits(height: 7, mast: 8 + rise)
         )
             throw new Exception("Mk.C must fit both its tack and deployed topsail on the mast.");
     }
@@ -184,10 +185,12 @@ internal static class FittingChecks
             );
             foreach (float height in new[] { 0.2f, 1f, 3f })
                 Near(
-                    actual: LooseFootedSpritsailFittingGeometry.MinimumHeight(
-                        data: cut,
-                        verticalScale: baseScale * height
-                    ),
+                    actual: (
+                        LooseFootedSpritsailFittingGeometry.Corner(data: cut, index: cut.Throat).y
+                        - LooseFootedSpritsailFittingGeometry.Corner(data: cut, index: cut.Tack).y
+                    )
+                        * baseScale
+                        * height,
                     expected: 8.8f * height
                 );
         }

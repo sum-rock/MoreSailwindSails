@@ -142,19 +142,22 @@ internal static class PatchChecks
             "MoreSailwindSails.Sails.Utils.Fitting.MastSailFitting",
             true
         );
-        var collision = Patch("Collision");
-        if (
-            !CalledMethods(collision).Contains(fitting.GetMethod("TrySweep", all))
-            || !CalledMethods(collision)
-                .Contains(Method("FishermansStaysailRig", "PositionCollisionChecker"))
-            || !CalledMethods(Method("FishermansStaysailRig", "PositionCollisionChecker"))
-                .Any(m =>
-                    m.DeclaringType.Name == "MastFittingGeometry" && m.Name == "PivotRotation"
-                )
-        )
-            throw new Exception(
-                "Stay collision strips must sweep around the shared mast pivot in the fitted frame."
-            );
+        foreach (string panel in new[] { "FishermansStaysail", "FishermansFlyingSail" })
+        {
+            var module = "MoreSailwindSails.Sails." + panel + ".";
+            var collision = assembly
+                .GetType(module + "Patches." + panel + "CollisionPatch", true)
+                .GetMethod("Prefix", all);
+            var position = assembly
+                .GetType(module + panel + "Rig", true)
+                .GetMethod("PositionCollisionChecker", all);
+            if (
+                !CalledMethods(collision).Contains(fitting.GetMethod("TrySweep", all))
+                || !CalledMethods(collision).Contains(position)
+                || !CalledMethods(position).Contains(fitting.GetMethod("PositionClothChecker", all))
+            )
+                throw new Exception(panel + " must use the shared panel collision sweep.");
+        }
         var newSail = Patch("NewSail", "Postfix");
         if (
             !CalledMethods(newSail)

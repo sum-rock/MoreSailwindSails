@@ -1,6 +1,7 @@
 using System;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Sails.FishermansStaysail;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
@@ -413,33 +414,17 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             Transform checker,
             float angle,
             out Quaternion neutralRotation
-        )
-        {
-            neutralRotation = Quaternion.identity;
-            var walk = lastMount.walkColMast;
-            if (!walk || checker.parent != walk)
-                return false;
-            var scaleRoot = Sail.cloth.transform.parent;
-            var rotation = Quaternion.AngleAxis(angle, pivotAxis);
-            var origin = new Vector3(0, 0, Sail.GetCurrentInstallHeight() - lastMount.mastHeight);
-            var modelOffset =
-                FlyingFrame.localPosition + FlyingFrame.localRotation * scaleRoot.localPosition;
-            var position =
-                origin
-                + FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                    modelOffset,
-                    pivot,
-                    pivotAxis,
-                    angle
-                );
-            neutralRotation = FlyingFrame.localRotation * scaleRoot.localRotation;
-            checker.SetPositionAndRotation(
-                walk.TransformPoint(position),
-                walk.rotation * rotation * neutralRotation
+        ) =>
+            MastSailFitting.PositionClothChecker(
+                sail: Sail,
+                mast: lastMount,
+                frame: FlyingFrame,
+                pivot: pivot,
+                pivotAxis: pivotAxis,
+                checker: checker,
+                angle: angle,
+                neutralRotation: out neutralRotation
             );
-            checker.localScale = scaleRoot.localScale;
-            return true;
-        }
 
         private void PoseAnimation()
         {

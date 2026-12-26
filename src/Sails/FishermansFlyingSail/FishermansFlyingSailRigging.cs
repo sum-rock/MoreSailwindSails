@@ -3,6 +3,7 @@ using System.Linq;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Controls.Runtime;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail
@@ -271,16 +272,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             return "(REQUIRES A SUPPORTED MAST WITH A SECOND MAST AFT)";
         }
 
-        private static float MastRadius(CapsuleCollider collider)
-        {
-            var scale = collider.transform.lossyScale;
-            return collider.radius
-                * Mathf.Max(
-                    Mathf.Abs(collider.direction == 0 ? scale.y : scale.x),
-                    Mathf.Abs(collider.direction == 2 ? scale.y : scale.z)
-                );
-        }
-
         internal void LuffSailFrame(out Vector3 point, out Vector3 axis)
         {
             var mast = Pair.Fore;
@@ -292,7 +283,10 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 point,
                 axis,
                 AftReference,
-                MastRadius(Pair.ForeCollider)
+                MastMeasurement.CapsuleRadius(
+                    collider: Pair.ForeCollider,
+                    matrix: Matrix4x4.Scale(Pair.ForeCollider.transform.lossyScale)
+                )
             );
         }
 
@@ -304,10 +298,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
         )
         {
             var collider = pair.ForeCollider;
-            var localAxis =
-                collider.direction == 0 ? Vector3.right
-                : collider.direction == 1 ? Vector3.up
-                : Vector3.forward;
+            var localAxis = MastMeasurement.CapsuleAxis(collider: collider);
             var bottom = pair.Boat.transform.InverseTransformPoint(
                 collider.transform.TransformPoint(
                     collider.center - localAxis * collider.height * 0.5f

@@ -33,8 +33,11 @@ internal static class LuffCompatibilityChecks
             CalledMethods(install).Contains(room)
                 && CalledMethods(move).Contains(room)
                 && CalledMethods(room).Any(m => m.Name == "get_SupportBottom")
-                && CalledMethods(move)
-                    .Contains(Find("MastSailFitting").GetMethod("PlacePreview", All)),
+                && Instructions(move)
+                    .Any(i => i.Operand is FieldInfo f && f.Name == "ApplySailPosition")
+                && move.GetParameters()[0]
+                    .ParameterType.GetMethod("ApplySailPosition", All, null, Type.EmptyTypes, null)
+                    ?.ReturnType == typeof(void),
             "Installation and movement must share connected mast support limits."
         );
         Require(
