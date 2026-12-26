@@ -69,7 +69,8 @@ internal static class SailControlInterfaceChecks
         Check(
             Instructions(manager.GetMethod("Register", flags))
                 .Any(i => i.Code == OpCodes.Beq || i.Code == OpCodes.Beq_S || i.Code == OpCodes.Ceq)
-                && register.Any(m => m.Name == "Publish"),
+                && register.Any(m => m.Name == "UpdateRequest")
+                && update.Any(m => m.Name == "Publish"),
             "Registration must preserve owner identity and publish initial controls."
         );
         var unregister = CalledMethods(manager.GetMethod("Unregister", flags)).ToArray();

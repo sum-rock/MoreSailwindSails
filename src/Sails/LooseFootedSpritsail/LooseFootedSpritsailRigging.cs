@@ -1,5 +1,4 @@
-// Adapts native sail connections to shared winch placement, with independent halyard retries.
-using System;
+// Adapts native sail connections to shared winch placement, and routes the visual halyard independently.
 using HarmonyLib;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Controls.Runtime;
@@ -28,20 +27,17 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         [SerializeField]
         internal JibAngleMaster AngleMaster;
 
-        private OwnedWinch reefWinch;
+        private WinchGroup group;
+        private SailControlSet winches;
         private Transform reefGuide;
-        private float reefRetryAfter;
-        private bool reefWarned;
+        private bool guideDirty = true;
+        private bool guideWarned;
         private LooseFootedSpritsailRopes ropes;
         private readonly Mast[] supports = new Mast[1];
         private BoatRefs boat;
         private Mast mast;
-        private OwnedWinch leftWinch,
-            rightWinch;
         private RopeEffect leftRope,
             rightRope;
-        private float retryAfter;
-        private bool warned;
         private int sheetsEnabledFrame;
         private bool sheetsActive;
 
@@ -59,7 +55,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
         private void OnEnable()
         {
-            retryAfter = reefRetryAfter = 0;
+            guideDirty = true;
             WinchControls.RequestUpdate(boat: boat);
         }
 
@@ -72,76 +68,62 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 ReleaseControls();
                 mast = nextMast;
                 boat = nextBoat;
-                retryAfter = reefRetryAfter = 0;
+                guideWarned = false;
             }
-            if (!TryGetControlRequest(out _))
+            if (!CanRequestControls())
             {
                 ReleaseControls();
                 return;
             }
-            if (
-                (leftWinch == null || !leftWinch.Winch || rightWinch == null || !rightWinch.Winch)
-                && Time.unscaledTime >= retryAfter
-            )
-            {
-                try
-                {
-                    EnsureControl(control: ref leftWinch, role: WinchRole.Left);
-                    EnsureControl(control: ref rightWinch, role: WinchRole.Right);
-                    WinchControls.Register(boat: boat, owner: gameObject, consumer: this);
-                    warned = false;
-                }
-                catch (Exception exception)
-                {
-                    ReleaseControls();
-                    retryAfter = Time.unscaledTime + 1;
-                    if (!warned)
-                        Plugin.Log.LogWarning($"Spritsail sheets unavailable: {exception.Message}");
-                    warned = true;
-                }
-            }
-            RefreshReef();
+            if (group == null)
+                group = WinchControls.Register(
+                    boat: boat,
+                    owner: gameObject,
+                    consumer: this,
+                    donor: mast,
+                    label: "Loose Footed Spritsail"
+                );
+            Reef.gameObject.SetActive(value: Placed(control: winches.Reef, controller: Reef));
             leftRope.ReceiveSailArea(area: Rig.Sail.sailArea);
             rightRope.ReceiveSailArea(area: Rig.Sail.sailArea);
             SetSheetsActive(
-                active: Placed(control: leftWinch, controller: Left)
-                    && Placed(control: rightWinch, controller: Right)
+                active: Placed(control: winches.Left, controller: Left)
+                    && Placed(control: winches.Right, controller: Right)
             );
         }
 
-        private void RefreshReef()
+        internal void InvalidateGuide() => guideDirty = true;
+
+        private void RefreshGuide()
         {
-            if (Time.unscaledTime >= reefRetryAfter)
+            if (Rig.ClothGeometry == null)
+                return;
+            if (
+                guideDirty
+                || (
+                    !ReferenceEquals(reefGuide, null)
+                    && (!reefGuide || !reefGuide.gameObject.activeInHierarchy)
+                )
+            )
             {
-                reefRetryAfter = Time.unscaledTime + 1;
-                var previous = reefGuide;
                 reefGuide = FindGuide();
-                if (!ReferenceEquals(previous, reefGuide))
-                    WinchControls.RequestUpdate(boat: boat);
-                if (reefGuide && (reefWinch == null || !reefWinch.Winch))
-                {
-                    try
-                    {
-                        EnsureControl(control: ref reefWinch, role: WinchRole.Reef);
-                        WinchControls.Register(boat: boat, owner: gameObject, consumer: this);
-                        reefWarned = false;
-                    }
-                    catch (Exception exception)
-                    {
-                        // Keep the sheets and their claims alive when only this role is missing.
-                        if (!reefWarned)
-                            Plugin.Log.LogWarning(
-                                $"Spritsail halyard unavailable: {exception.Message}"
-                            );
-                        reefWarned = true;
-                    }
-                }
+                guideDirty = false;
+                if (reefGuide)
+                    guideWarned = false;
             }
-            bool active =
-                reefGuide
-                && reefGuide.gameObject.activeInHierarchy
-                && Placed(control: reefWinch, controller: Reef);
-            Reef.gameObject.SetActive(value: active);
+            if (
+                !reefGuide
+                && !guideWarned
+                && Rig.Sail.IsInstalled()
+                && !GameState.currentlyLoading
+                && !GameState.shipyardUpdatingOrder
+            )
+            {
+                Plugin.Log.LogWarning(
+                    $"No valid spritsail halyard guide. Boat={boat.name}, mast={mast.orderIndex}, sail={Rig.Sail.sailName}, mastOrder={Rig.Sail.mastOrder}. Halyard rope hidden."
+                );
+                guideWarned = true;
+            }
         }
 
         private Transform FindGuide()
@@ -184,17 +166,18 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             return Rig.ClothGeometry.CanRoute(guide: point);
         }
 
-        internal void Draw() =>
+        internal void Draw()
+        {
+            if (group != null)
+                RefreshGuide();
             ropes.Draw(
                 winch: Reef.gameObject.activeInHierarchy && reefGuide ? Reef.transform : null,
                 guide: reefGuide
             );
+        }
 
-        private static bool Placed(OwnedWinch control, RopeController controller) =>
-            control != null
-            && control.Winch
-            && control.Winch.gameObject.activeInHierarchy
-            && control.Winch.rope == controller;
+        private static bool Placed(GPButtonRopeWinch control, RopeController controller) =>
+            control && control.gameObject.activeInHierarchy && control.rope == controller;
 
         private void SetSheetsActive(bool active)
         {
@@ -223,17 +206,20 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 cloth.gameObject.SetActive(value: false);
         }
 
+        private bool CanRequestControls() =>
+            isActiveAndEnabled
+            && boat
+            && mast
+            && mast.gameObject.activeInHierarchy
+            && Rig.Mast == mast;
+
         public bool TryGetControlRequest(out SailControlRequest request)
         {
             request = default;
-            if (
-                !isActiveAndEnabled
-                || !boat
-                || !mast
-                || !mast.gameObject.activeInHierarchy
-                || Rig.Mast != mast
-            )
+            if (!CanRequestControls())
                 return false;
+            // The allocator wakes on rigging changes and delayed part activation.
+            InvalidateGuide();
             supports[0] = mast;
             request = new SailControlRequest
             {
@@ -247,27 +233,12 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 FittedSheetSpan = Rig.FittedSheetSpan,
                 Left = Left,
                 Right = Right,
-                Reef = reefGuide && reefGuide.gameObject.activeInHierarchy ? Reef : null,
+                Reef = Reef,
             };
             return true;
         }
 
-        public void OnControlsChanged(SailControlSet controls) { }
-
-        private void EnsureControl(ref OwnedWinch control, WinchRole role)
-        {
-            if (control != null && control.Winch)
-                return;
-            control?.Retire();
-            control = WinchControls.Create(
-                boat: boat,
-                owner: gameObject,
-                parent: boat.transform,
-                donorMast: mast,
-                role: role,
-                label: "Loose Footed Spritsail " + role
-            );
-        }
+        public void OnControlsChanged(SailControlSet controls) => winches = controls;
 
         private void HideControls()
         {
@@ -276,17 +247,16 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 Reef.gameObject.SetActive(value: false);
             ropes?.Hide();
             reefGuide = null;
+            guideDirty = true;
         }
 
         private void ReleaseControls()
         {
             HideControls();
-            if (boat)
+            if (group != null && boat)
                 WinchControls.Unregister(boat: boat, owner: gameObject, consumer: this);
-            leftWinch?.Retire();
-            rightWinch?.Retire();
-            reefWinch?.Retire();
-            leftWinch = rightWinch = reefWinch = null;
+            group = null;
+            winches = default;
         }
 
         // Keep controllers in place during hierarchy activation changes. The allocator
@@ -301,9 +271,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         {
             HideControls();
             // Final disposal releases claims without rescuing ropes into a dying boat.
-            leftWinch?.Dispose();
-            rightWinch?.Dispose();
-            reefWinch?.Dispose();
+            group?.Dispose();
             // Controllers may have been detached to the boat during live placement.
             if (Left)
                 Destroy(obj: Left.gameObject);

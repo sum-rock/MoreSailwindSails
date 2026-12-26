@@ -25,6 +25,13 @@ namespace MoreSailwindSails.Controls.Runtime
         private OwnedWinch Starboard => sheetState.Fittings[1];
         private OwnedWinch Reef => halyardState.Fittings[0];
         internal ISailControlRig Consumer;
+        internal Mast SheetDonor,
+            ReefDonor;
+        internal string Label;
+        internal bool AllowBoatTemplate;
+        private bool warnedLeft,
+            warnedRight,
+            warnedReef;
         private SailControlRequest request;
         private bool requestReady;
 
@@ -33,13 +40,65 @@ namespace MoreSailwindSails.Controls.Runtime
 
         internal void CleanUp()
         {
-            foreach (var control in Controls)
-                if (!Owner)
-                    control.Dispose();
-                else if (!control.Winch)
-                    control.Retire();
             if (!Owner)
-                manager.Remove(group: this);
+            {
+                Dispose();
+                return;
+            }
+            foreach (var control in Controls)
+                if (!control.Winch)
+                    control.Retire();
+        }
+
+        internal void Dispose()
+        {
+            Consumer = null;
+            foreach (var control in Controls)
+                control.Dispose();
+            manager.Remove(group: this);
+        }
+
+        // Each role can recover on a later allocator pass without discarding working siblings.
+        private bool EnsureControls()
+        {
+            bool changed = Ensure(
+                control: Port,
+                role: WinchRole.Left,
+                donor: SheetDonor,
+                warned: ref warnedLeft
+            );
+            changed |= Ensure(
+                control: Starboard,
+                role: WinchRole.Right,
+                donor: SheetDonor,
+                warned: ref warnedRight
+            );
+            changed |= Ensure(
+                control: Reef,
+                role: WinchRole.Reef,
+                donor: ReefDonor,
+                warned: ref warnedReef
+            );
+            return changed;
+        }
+
+        private bool Ensure(OwnedWinch control, WinchRole role, Mast donor, ref bool warned)
+        {
+            if (control != null)
+                return false;
+            try
+            {
+                manager.Create(group: this, donorMast: donor, role: role);
+                warned = false;
+                return true;
+            }
+            catch (Exception error)
+            {
+                if (!warned)
+                    Plugin.Log.LogWarning($"{Label} {role} unavailable: {error.Message}");
+                warned = true;
+                return false;
+            }
         }
 
         internal void Publish() =>
@@ -52,7 +111,7 @@ namespace MoreSailwindSails.Controls.Runtime
                 }
             );
 
-        internal void UpdateRequest()
+        internal void UpdateRequest(bool initializing = false)
         {
             if (!Owner || Consumer == null)
                 return;
@@ -62,6 +121,13 @@ namespace MoreSailwindSails.Controls.Runtime
                 && next.Boat == boat
                 && next.Supports != null
                 && next.Supports.All(m => m && m.gameObject.activeInHierarchy);
+            // A dedicated mount needs its native arrays even while it has no sail.
+            if (requestReady || NativeMount)
+            {
+                bool created = EnsureControls();
+                if (created || initializing)
+                    Publish();
+            }
             if (!requestReady)
             {
                 Suspend();
@@ -82,21 +148,31 @@ namespace MoreSailwindSails.Controls.Runtime
                     halyard: next.Halyard,
                     nativeMount: next.NativeMount
                 );
-            Bind(control: Port, controller: next.Left);
-            Bind(control: Starboard, controller: next.Right);
-            Bind(control: Reef, controller: next.Reef);
+            Bind(control: Port, controller: next.Left, state: sheetState);
+            Bind(control: Starboard, controller: next.Right, state: sheetState);
+            Bind(control: Reef, controller: next.Reef, state: halyardState);
         }
 
-        private static void Bind(OwnedWinch control, RopeController controller)
+        private void Bind(OwnedWinch control, RopeController controller, WinchPlacementState state)
         {
-            if (control == null || !control.Winch)
+            if (control == null || !control.Winch || control.Winch.rope == controller)
                 return;
-            if (control.Winch.rope != controller)
+            control.Suspend(preserveControllers: true);
+            control.Winch.rope = null;
+            if (!controller)
+                return;
+            try
             {
-                control.Suspend(preserveControllers: true);
-                control.Winch.rope = null;
-                if (controller)
-                    control.Bind(controller: controller);
+                control.Bind(controller: controller);
+            }
+            catch (Exception error)
+            {
+                Release(state: state);
+                if (!state.Failed)
+                    Plugin.Log.LogWarning(
+                        $"Winch binding failed for {Label} {control.Role}: {error}"
+                    );
+                state.Failed = true;
             }
         }
 
@@ -153,17 +229,19 @@ namespace MoreSailwindSails.Controls.Runtime
             Release(state: halyardState, preserveControllers: preserveControllers);
         }
 
+        internal void SuspendRole(WinchRole role, bool preserveControllers) =>
+            Release(
+                state: role == WinchRole.Reef ? halyardState : sheetState,
+                preserveControllers: preserveControllers
+            );
+
         internal void Remove(OwnedWinch control)
         {
             // Destruction can start at any owner; never rescue sibling ropes here.
-            Suspend(preserveControllers: false);
+            SuspendRole(role: control.Role, preserveControllers: false);
             Set(role: control.Role, control: null);
-            if (Port == null && Starboard == null && Reef == null)
-            {
-                Consumer?.OnControlsChanged(controls: default);
-                Consumer = null;
-                manager.Remove(group: this);
-            }
+            // A registered owner can temporarily have no templates.
+            Publish();
         }
 
         private void Release(WinchPlacementState state, bool preserveControllers = true)
@@ -315,7 +393,7 @@ namespace MoreSailwindSails.Controls
         internal GameObject Owner;
         internal BoatRefs Boat;
 
-        // NativeMount is a dedicated mount used only for native rebind notifications.
+        // NativeMount owns its clones and receives native rebind notifications.
         internal Mast Forward,
             Halyard,
             NativeMount,

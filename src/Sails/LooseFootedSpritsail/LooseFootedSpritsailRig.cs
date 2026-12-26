@@ -454,6 +454,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 : windCenter;
             mainWindCenterActive = null;
             clothMotion.Fit(rest: pose);
+            rigging.InvalidateGuide();
             RefreshCollision();
             Sail.sailArea = BaseArea * height * width;
             var throat = pose.Sail.MultiplyPoint3x4(point: Data.Sail.Vertices[Data.Throat]);
