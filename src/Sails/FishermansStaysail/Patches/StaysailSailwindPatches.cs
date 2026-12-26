@@ -8,6 +8,7 @@ using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansStaysail.MkA;
 using MoreSailwindSails.Sails.FishermansStaysail.MkB;
 using MoreSailwindSails.Sails.FishermansStaysail.MkC;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
@@ -45,16 +46,14 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
             var rig = ___sail ? ___sail.GetComponent<FishermansStaysailRig>() : null;
             if (!rig || !rig.RefreshFrame())
                 return true;
-            // The native checker first waits above the ship for contacts to
-            // clear. After that, sweep around the same mast axis as the sail.
-            if (___checkDelay <= 2)
+            if (
+                MastSailFitting.TrySweep(
+                    checker: __instance,
+                    delay: ___checkDelay,
+                    angle: out float angle
+                )
+            )
             {
-                // The final step ends the sweep. Return both position and
-                // rotation to neutral before native code publishes the result.
-                float angle =
-                    __instance.currentAngle > __instance.startMaxAngle
-                        ? 0
-                        : __instance.currentAngle;
                 if (!rig.PositionCollisionChecker(__instance.transform, angle, out var neutral))
                     return true;
                 // FixedUpdate restores initialRot after the final sweep. Preserve
@@ -94,19 +93,20 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
                 return false;
             var binding = FishermansStaysailRigging.For(sail);
             var mount = __instance.GetCurrentMast();
-            float room =
-                Vector3.Dot(binding.ForePoint - binding.SupportBottom, binding.ForeAxis)
-                - FishermansStaysailInstallationGeometry.HeadClearance;
-            float maxDrop = Mathf.Max(0, room - sail.GetScaledHeight());
-            float height = Mathf.Clamp(
-                sail.GetCurrentInstallHeight() + distance,
-                mount.mastHeight - maxDrop,
-                mount.mastHeight
+            float minimum = FishermansStaysailInstallationGeometry.MinimumHeight(
+                mountHeight: mount.mastHeight,
+                room: binding.LuffRoom(axis: binding.ForeAxis),
+                luff: sail.GetScaledHeight()
             );
-            sail.ChangeInstallHeight(height - sail.GetCurrentInstallHeight());
-            AccessTools
-                .Method(typeof(ShipyardSailInstaller), "ApplySailPosition")
-                .Invoke(__instance, null);
+            MastSailFitting.PlacePreview(
+                installer: __instance,
+                sail: sail,
+                mast: mount,
+                requestedHeight: sail.GetCurrentInstallHeight() + distance,
+                minimumHeight: minimum,
+                maximumHeight: mount.mastHeight,
+                newSail: false
+            );
             return false;
         }
     }

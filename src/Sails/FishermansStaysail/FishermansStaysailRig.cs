@@ -1,5 +1,6 @@
 using System;
 using MoreSailwindSails.Controls;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
@@ -479,13 +480,10 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             // Cloth attaches to the supporting mast's axis. Its contact with the
             // mast and the roots of its fittings is intentional, not obstruction.
             var mastCollider = rigging.Pair.Fore.GetComponent<CapsuleCollider>();
-            var mastScale = mastCollider.transform.lossyScale;
-            float radius =
-                mastCollider.radius
-                * Mathf.Max(
-                    mastCollider.direction == 0 ? mastScale.y : mastScale.x,
-                    mastCollider.direction == 2 ? mastScale.y : mastScale.z
-                );
+            float radius = MastMeasurement.CapsuleRadius(
+                collider: mastCollider,
+                matrix: Matrix4x4.Scale(mastCollider.transform.lossyScale)
+            );
             float widthScale = Sail.cloth.transform.TransformVector(Vector3.forward).magnitude;
             float clearance = (radius + 0.02f) / Mathf.Max(0.0001f, widthScale);
             var boxes = Sail.GetComponent<SailConnections>()
@@ -515,22 +513,21 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             if (!walk || checker.parent != walk)
                 return false;
             var scaleRoot = Sail.cloth.transform.parent;
-            var rotation = Quaternion.AngleAxis(angle, pivotAxis);
+            if (pivotAxis.sqrMagnitude < 0.000001f || !MastFittingGeometry.Finite(value: angle))
+                return false;
+            var travel = MastFittingGeometry.PivotRotation(
+                center: pivot,
+                axis: pivotAxis,
+                degrees: angle
+            );
             var origin = new Vector3(0, 0, Sail.GetCurrentInstallHeight() - lastMount.mastHeight);
             var modelOffset =
                 MastFrame.localPosition + MastFrame.localRotation * scaleRoot.localPosition;
-            var position =
-                origin
-                + FishermansStaysailFrameGeometry.RotateAroundMast(
-                    modelOffset,
-                    pivot,
-                    pivotAxis,
-                    angle
-                );
+            var position = origin + travel.MultiplyPoint3x4(point: modelOffset);
             neutralRotation = MastFrame.localRotation * scaleRoot.localRotation;
             checker.SetPositionAndRotation(
                 walk.TransformPoint(position),
-                walk.rotation * rotation * neutralRotation
+                walk.rotation * travel.rotation * neutralRotation
             );
             checker.localScale = scaleRoot.localScale;
             return true;

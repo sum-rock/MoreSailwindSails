@@ -4,7 +4,7 @@ using System.Linq;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Controls.Placement;
-using MoreSailwindSails.Sails.FishermansStaysail;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.Controls;
@@ -15,12 +15,9 @@ internal static class SheetSpanChecks
     {
         // A neutral 4 m width scaled 2x and pitched 60 degrees spans 4 m along the boat.
         Vector3 Rotate(Vector3 value, Vector3 axis, float angle) =>
-            FishermansStaysailFrameGeometry.RotateAroundMast(
-                point: value,
-                pivot: Vector3.zero,
-                axis: axis,
-                degrees: angle
-            );
+            MastFittingGeometry
+                .PivotRotation(center: Vector3.zero, axis: axis, degrees: angle)
+                .MultiplyVector(vector: value);
         var width = Rotate(
             value: Vector3.Scale(new Vector3(0, 0, 4), new Vector3(3, 1, 2)),
             axis: Vector3.right,

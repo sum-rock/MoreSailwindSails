@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansStaysail;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail;
@@ -12,6 +13,7 @@ internal static class SupportChecks
     internal static void Run()
     {
         CheckHalyardHeight();
+        CheckPlacement();
         var up = Vector3.up;
         // Reproduce the Brig mizzen joint spacing (0.598 m against 0.582 m combined radius).
         var fore = new StayShaftGeometry(new Vector3(0, 0, 7), new Vector3(0, 12, 7), 0.45f);
@@ -139,6 +141,56 @@ internal static class SupportChecks
         Console.WriteLine(
             "PASS: unregistered mast pair, topmast continuity, forestay exclusion and three fitted cuts."
         );
+    }
+
+    private static void CheckPlacement()
+    {
+        // The saved mount height and the length of the forward support are independent.
+        const float mountHeight = 6;
+        var axis = new Vector3(0, 0.8f, 0.6f);
+        var bottom = new Vector3(2, 3, 4);
+        float room = FishermansStaysailInstallationGeometry.LuffRoom(
+            forePoint: bottom + axis * 10.15f,
+            supportBottom: bottom,
+            axis: axis
+        );
+        float Preview(float requested, float luff) =>
+            MastFittingGeometry.PreviewHeight(
+                requestedHeight: requested,
+                minimumHeight: FishermansStaysailInstallationGeometry.MinimumHeight(
+                    mountHeight: mountHeight,
+                    room: room,
+                    luff: luff
+                ),
+                maximumHeight: mountHeight
+            );
+        if (
+            Math.Abs(room - 10) > 1e-5f
+            || Math.Abs(Preview(requested: -5, luff: 7) - 3) > 1e-5f
+            || Preview(requested: 4, luff: 7) != 4
+            || Preview(requested: 9, luff: 7) != mountHeight
+            || Preview(requested: -5, luff: 11) != mountHeight
+        )
+            throw new Exception(
+                "Stay travel must end at the connected mast foot and keep oversized previews at the stay."
+            );
+        string Error(float luff, float drop) =>
+            FishermansStaysailInstallationGeometry.FitError(
+                width: 4,
+                luff: luff,
+                drop: drop,
+                room: room - drop,
+                span: 5
+            );
+        if (
+            Error(luff: 7.019f, drop: 3) != null
+            || Error(luff: 7.021f, drop: 3) != "(LUFF EXCEEDS SUPPORTED FORWARD MAST)"
+            || Error(luff: 11, drop: 0) == null
+            || Error(luff: 7, drop: -0.002f) != "(SAIL HEAD ABOVE STAY)"
+        )
+            throw new Exception(
+                "Stay validation must include the installed drop and preserve clearance tolerances."
+            );
     }
 
     private static void CheckHalyardHeight()

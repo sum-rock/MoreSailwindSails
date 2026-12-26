@@ -18,16 +18,14 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
             Mast mast,
             float requestedHeight,
             float minimumHeight,
-            float rise,
+            float maximumHeight,
             bool newSail
         )
         {
             float height = MastFittingGeometry.PreviewHeight(
                 requestedHeight: requestedHeight,
                 minimumHeight: minimumHeight,
-                mastHeight: mast.mastHeight,
-                supportHeight: MastSupport.Height(mast: mast),
-                rise: rise
+                maximumHeight: maximumHeight
             );
             sail.ChangeInstallHeight(changeValue: height - sail.GetCurrentInstallHeight());
             sail.UpdateInstallPosition();
@@ -70,19 +68,13 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
         }
 
         // Leave the checker parked during its native delay and finish the sweep at neutral.
-        internal static bool TrySweep(
-            ShipyardSailColChecker checker,
-            int delay,
-            ref Quaternion initialRotation,
-            out float angle
-        )
+        internal static bool TrySweep(ShipyardSailColChecker checker, int delay, out float angle)
         {
             angle = 0;
             if (delay > 2)
                 return false;
             if (checker.currentAngle <= checker.startMaxAngle)
                 angle = checker.currentAngle;
-            initialRotation = Quaternion.identity;
             return true;
         }
 

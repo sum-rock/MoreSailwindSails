@@ -5,6 +5,22 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
 {
     internal static class MastMeasurement
     {
+        internal static Vector3 CapsuleAxis(CapsuleCollider collider) =>
+            collider.direction == 0 ? Vector3.right
+            : collider.direction == 1 ? Vector3.up
+            : Vector3.forward;
+
+        internal static float CapsuleRadius(CapsuleCollider collider, Matrix4x4 matrix)
+        {
+            var a = collider.direction == 0 ? Vector3.up : Vector3.right;
+            var b = collider.direction == 2 ? Vector3.up : Vector3.forward;
+            return collider.radius
+                * Mathf.Max(
+                    a: matrix.MultiplyVector(vector: a).magnitude,
+                    b: matrix.MultiplyVector(vector: b).magnitude
+                );
+        }
+
         internal static void Measure(
             Collider mastCollider,
             Transform mast,
@@ -26,19 +42,8 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
                 var box = mastCollider as BoxCollider;
                 if (capsule)
                 {
-                    var localAxis =
-                        capsule.direction == 0 ? Vector3.right
-                        : capsule.direction == 1 ? Vector3.up
-                        : Vector3.forward;
-                    axis = matrix.MultiplyVector(vector: localAxis).normalized;
-                    var a = capsule.direction == 0 ? Vector3.up : Vector3.right;
-                    var b = capsule.direction == 2 ? Vector3.up : Vector3.forward;
-                    radius =
-                        capsule.radius
-                        * Mathf.Max(
-                            a: matrix.MultiplyVector(vector: a).magnitude,
-                            b: matrix.MultiplyVector(vector: b).magnitude
-                        );
+                    axis = matrix.MultiplyVector(vector: CapsuleAxis(collider: capsule)).normalized;
+                    radius = CapsuleRadius(collider: capsule, matrix: matrix);
                     center = matrix.MultiplyPoint3x4(point: capsule.center);
                 }
                 else if (box)

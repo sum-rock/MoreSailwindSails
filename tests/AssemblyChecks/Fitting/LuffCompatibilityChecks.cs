@@ -21,7 +21,7 @@ internal static class LuffCompatibilityChecks
             "MoreSailwindSails.Sails.FishermansStaysail.FishermansStaysailRigging",
             true
         );
-        var supportBottom = binding.GetProperty("SupportBottom", All).GetMethod;
+        var room = binding.GetMethod("LuffRoom", All);
         var install = binding.GetMethod("InstallError", All);
         var move = assembly
             .GetType(
@@ -30,8 +30,11 @@ internal static class LuffCompatibilityChecks
             )
             .GetMethod("Prefix", All);
         Require(
-            CalledMethods(install).Contains(supportBottom)
-                && CalledMethods(move).Contains(supportBottom),
+            CalledMethods(install).Contains(room)
+                && CalledMethods(move).Contains(room)
+                && CalledMethods(room).Any(m => m.Name == "get_SupportBottom")
+                && CalledMethods(move)
+                    .Contains(Find("MastSailFitting").GetMethod("PlacePreview", All)),
             "Installation and movement must share connected mast support limits."
         );
         Require(

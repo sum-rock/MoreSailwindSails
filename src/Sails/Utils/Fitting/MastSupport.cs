@@ -6,6 +6,13 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
 {
     internal static class MastSupport
     {
+        internal static float MaximumHeight(Mast mast, float rise) =>
+            MastFittingGeometry.MaximumHeight(
+                mastHeight: mast.mastHeight,
+                supportHeight: Height(mast: mast),
+                rise: rise
+            );
+
         internal static float Height(Mast mast)
         {
             float height = mast.mastHeight;

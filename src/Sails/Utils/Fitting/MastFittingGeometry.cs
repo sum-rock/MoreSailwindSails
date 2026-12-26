@@ -42,21 +42,12 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
         internal static float MaximumHeight(float mastHeight, float supportHeight, float rise) =>
             Math.Min(mastHeight, supportHeight - rise);
 
-        // Keep the lowest attachment on the mast even when the preview is too tall to install.
+        // The lower bound wins when a direct mast fitting is too tall to install.
         internal static float PreviewHeight(
             float requestedHeight,
             float minimumHeight,
-            float mastHeight,
-            float supportHeight,
-            float rise
-        ) =>
-            Math.Max(
-                minimumHeight,
-                Math.Min(
-                    requestedHeight,
-                    MaximumHeight(mastHeight: mastHeight, supportHeight: supportHeight, rise: rise)
-                )
-            );
+            float maximumHeight
+        ) => Math.Max(minimumHeight, Math.Min(requestedHeight, maximumHeight));
 
         internal static bool FitsMast(
             float minimumHeight,

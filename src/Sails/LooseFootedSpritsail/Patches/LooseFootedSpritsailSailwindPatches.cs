@@ -70,7 +70,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
                 mast: mast,
                 requestedHeight: mast.mastHeight,
                 minimumHeight: rig.MinimumHeight,
-                rise: rig.TopsailRise,
+                maximumHeight: MastSupport.MaximumHeight(mast: mast, rise: rig.TopsailRise),
                 newSail: true
             );
         }
@@ -164,11 +164,13 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
                 MastSailFitting.TrySweep(
                     checker: __instance,
                     delay: ___checkDelay,
-                    initialRotation: ref ___initialRot,
                     angle: out float angle
                 )
             )
+            {
                 rig.PositionCollisionChecker(target: __instance, angle: angle);
+                ___initialRot = Quaternion.identity;
+            }
             return false;
         }
     }
@@ -319,7 +321,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
                 mast: mast,
                 requestedHeight: sail.GetCurrentInstallHeight() + distance,
                 minimumHeight: rig.MinimumHeight,
-                rise: rig.TopsailRise,
+                maximumHeight: MastSupport.MaximumHeight(mast: mast, rise: rig.TopsailRise),
                 newSail: false
             );
             return false;

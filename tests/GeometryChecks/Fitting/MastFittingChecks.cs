@@ -35,9 +35,11 @@ internal static class MastFittingChecks
             float preview = MastFittingGeometry.PreviewHeight(
                 requestedHeight: requested,
                 minimumHeight: 10,
-                mastHeight: 12,
-                supportHeight: 12,
-                rise: 4
+                maximumHeight: MastFittingGeometry.MaximumHeight(
+                    mastHeight: 12,
+                    supportHeight: 12,
+                    rise: 4
+                )
             );
             Near(actual: preview, expected: 10);
             if (
@@ -56,9 +58,11 @@ internal static class MastFittingChecks
                 actual: MastFittingGeometry.PreviewHeight(
                     requestedHeight: requested,
                     minimumHeight: 8,
-                    mastHeight: 10,
-                    supportHeight: 10,
-                    rise: 0
+                    maximumHeight: MastFittingGeometry.MaximumHeight(
+                        mastHeight: 10,
+                        supportHeight: 10,
+                        rise: 0
+                    )
                 ),
                 expected: Math.Clamp(requested, 8, 10)
             );

@@ -64,7 +64,11 @@ internal static class CollisionIntegrationChecks
                 Require(
                     calls.Any(m => m.Name == "get_TopsailRise")
                         && calls.Any(m => m.Name == "get_MinimumHeight")
-                        && calls.Any(m => m.DeclaringType == fitting && m.Name == target),
+                        && calls.Any(m => m.DeclaringType == fitting && m.Name == target)
+                        && (
+                            operation == "MastHeight"
+                            || calls.Contains(Shared("MastSupport").GetMethod("MaximumHeight", All))
+                        ),
                     $"{patch.Name} must use both deployed attachment limits."
                 );
             }
@@ -83,9 +87,15 @@ internal static class CollisionIntegrationChecks
                     $"{family} must use shared {operation}."
                 );
         }
-        foreach (string operation in new[] { "PlacePreview", "FitsMast" })
+        foreach (
+            var operation in new[]
+            {
+                Shared("MastSupport").GetMethod("MaximumHeight", All),
+                fitting.GetMethod("FitsMast", All),
+            }
+        )
             Require(
-                CalledMethods(method: fitting.GetMethod(operation, All))
+                CalledMethods(method: operation)
                     .Any(m => m.DeclaringType == Shared("MastSupport") && m.Name == "Height"),
                 $"{operation} must measure connected support."
             );

@@ -1,5 +1,6 @@
 // Defines staysail fitting limits and collision strips.
 using System;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail
@@ -9,11 +10,22 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         internal const float HeadClearance = 0.15f;
         internal const float AftClearance = 0.15f;
 
+        internal static float LuffRoom(Vector3 forePoint, Vector3 supportBottom, Vector3 axis) =>
+            Vector3.Dot(lhs: forePoint - supportBottom, rhs: axis) - HeadClearance;
+
+        // A stay is saved as a mount. Its height is the zero-drop position, even for an oversized sail.
+        internal static float MinimumHeight(float mountHeight, float room, float luff) =>
+            mountHeight - Math.Max(0, room - luff);
+
         internal static float HeadSlope(Vector3 stay, Vector3 mastAxis)
         {
             float along = Vector3.Dot(stay, mastAxis.normalized);
             float span = Vector3.ProjectOnPlane(stay, mastAxis).magnitude;
-            if (!Finite(along) || !Finite(span) || span < 0.25f)
+            if (
+                !MastFittingGeometry.Finite(value: along)
+                || !MastFittingGeometry.Finite(value: span)
+                || span < 0.25f
+            )
                 throw new ArgumentException("Invalid stay frame.");
             // The luff runs down the mast, so the interior angle is 90 degrees plus this slope.
             return Mathf.Clamp((float)(Math.Atan2(along, span) * 180 / Math.PI), 0f, 30f);
@@ -22,11 +34,11 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         internal static string FitError(float width, float luff, float drop, float room, float span)
         {
             if (
-                !Finite(width)
-                || !Finite(luff)
-                || !Finite(drop)
-                || !Finite(room)
-                || !Finite(span)
+                !MastFittingGeometry.Finite(value: width)
+                || !MastFittingGeometry.Finite(value: luff)
+                || !MastFittingGeometry.Finite(value: drop)
+                || !MastFittingGeometry.Finite(value: room)
+                || !MastFittingGeometry.Finite(value: span)
                 || width <= 0
                 || luff <= 0
                 || span <= 0
@@ -72,7 +84,5 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             // Do not inflate a clipped sliver beyond the cut's interior.
             return end - start >= 0.001f && top - bottom >= 0.11f;
         }
-
-        private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
     }
 }

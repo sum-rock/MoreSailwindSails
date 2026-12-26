@@ -157,9 +157,11 @@ internal static class GaffChecks
                 float height = MastFittingGeometry.PreviewHeight(
                     requestedHeight: requested,
                     minimumHeight: 15,
-                    mastHeight: 40,
-                    supportHeight: 45,
-                    rise: 10
+                    maximumHeight: MastFittingGeometry.MaximumHeight(
+                        mastHeight: 40,
+                        supportHeight: 45,
+                        rise: 10
+                    )
                 );
                 if (height != Math.Max(15, Math.Min(35, requested)))
                     throw new Exception("Gaff travel must respect the boom and topsail limits.");
@@ -582,9 +584,11 @@ internal static class GaffChecks
             float top = MastFittingGeometry.PreviewHeight(
                 requestedHeight: 25,
                 minimumHeight: minimum,
-                mastHeight: 25,
-                supportHeight: support,
-                rise: rise
+                maximumHeight: MastFittingGeometry.MaximumHeight(
+                    mastHeight: 25,
+                    supportHeight: support,
+                    rise: rise
+                )
             );
             if (Math.Abs(top - Math.Min(25, support - rise)) > 1e-5f)
                 throw new Exception(

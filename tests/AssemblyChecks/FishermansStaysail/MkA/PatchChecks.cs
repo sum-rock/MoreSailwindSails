@@ -138,6 +138,23 @@ internal static class PatchChecks
             || Method("FishermansStaysailRig", "UpdateShapeBones") != null
         )
             throw new Exception("Procedural staysail animation returned.");
+        var fitting = assembly.GetType(
+            "MoreSailwindSails.Sails.Utils.Fitting.MastSailFitting",
+            true
+        );
+        var collision = Patch("Collision");
+        if (
+            !CalledMethods(collision).Contains(fitting.GetMethod("TrySweep", all))
+            || !CalledMethods(collision)
+                .Contains(Method("FishermansStaysailRig", "PositionCollisionChecker"))
+            || !CalledMethods(Method("FishermansStaysailRig", "PositionCollisionChecker"))
+                .Any(m =>
+                    m.DeclaringType.Name == "MastFittingGeometry" && m.Name == "PivotRotation"
+                )
+        )
+            throw new Exception(
+                "Stay collision strips must sweep around the shared mast pivot in the fitted frame."
+            );
         var newSail = Patch("NewSail", "Postfix");
         if (
             !CalledMethods(newSail)
