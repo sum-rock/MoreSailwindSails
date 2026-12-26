@@ -42,11 +42,6 @@ internal static class Program
             Path.Combine(AppContext.BaseDirectory, "MoreSailwindSails.dll")
         );
 
-        Utils.BenchmarkIntegrationChecks.Run(
-            assembly: Assembly.LoadFrom(
-                Path.Combine(AppContext.BaseDirectory, "SailwindBenchmark.dll")
-            )
-        );
         Compatibility.SpritsailFlipChecks.Run(assembly: assembly);
         FlutterAudioChecks.Run(assembly: assembly);
         PluginMetadataChecks.Run(assembly: assembly);
@@ -55,8 +50,6 @@ internal static class Program
         Gaff.RegistrationChecks.Run(assembly: assembly);
         LooseFootedSpritsail.IntegrationChecks.Run(assembly: assembly);
         LooseFootedSpritsail.CollisionIntegrationChecks.Run(assembly: assembly);
-        Utils.ProfileIntegrationChecks.Run(assembly: assembly);
-        Utils.ProfileConfigurationChecks.Run(assembly: assembly);
         Controls.SheetFallbackConfigurationChecks.Run(assembly: assembly);
         Compatibility.OrderTextChecks.Run(assembly: assembly);
         Compatibility.NativeAppearanceChecks.Run(assembly);

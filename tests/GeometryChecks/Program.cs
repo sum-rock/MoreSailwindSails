@@ -18,8 +18,6 @@ internal static class Program
         NativeAvailabilityChecks.Run();
         StayChecks.Run();
         AuthoredMeshChecks.Run();
-        Utils.ProfilingChecks.Run();
-        Utils.BenchmarkChecks.Run();
         Utils.WinchCaptureChecks.Run();
         Utils.WinchMountOverlayChecks.Run();
         Controls.NativeSeatProfileChecks.Run();

@@ -1,4 +1,3 @@
-using MoreSailwindSails.Utils.Profiling;
 using MoreSailwindSails.Visuals;
 using UnityEngine;
 
@@ -40,25 +39,17 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
 
         internal void Draw(Vector3 mastSurface, Vector3 mastAxis)
         {
-            using (
-                PerformanceProfile.Measure(
-                    target: ProfileTarget.Ropes,
-                    family: ProfileFamily.FlyingSail
-                )
-            )
+            for (int i = 0; i < Ropes.Length; i++)
             {
-                for (int i = 0; i < Ropes.Length; i++)
-                {
-                    var corner = CornerEnds[i].position;
-                    MastEnds[i].position = FishermansFlyingSailFrameGeometry.TieAnchor(
-                        corner,
-                        mastSurface,
-                        mastAxis
-                    );
-                    Ropes[i].SetPosition(0, MastEnds[i].position);
-                    Ropes[i].SetPosition(1, corner);
-                    Ropes[i].SetVisible(visible: true);
-                }
+                var corner = CornerEnds[i].position;
+                MastEnds[i].position = FishermansFlyingSailFrameGeometry.TieAnchor(
+                    corner,
+                    mastSurface,
+                    mastAxis
+                );
+                Ropes[i].SetPosition(0, MastEnds[i].position);
+                Ropes[i].SetPosition(1, corner);
+                Ropes[i].SetVisible(visible: true);
             }
         }
 
