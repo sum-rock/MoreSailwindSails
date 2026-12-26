@@ -138,6 +138,26 @@ internal static class PatchChecks
             || Method("FishermansStaysailRig", "UpdateShapeBones") != null
         )
             throw new Exception("Procedural staysail animation returned.");
+        var fitting = assembly.GetType(
+            "MoreSailwindSails.Sails.Utils.Fitting.MastSailFitting",
+            true
+        );
+        foreach (string panel in new[] { "FishermansStaysail", "FishermansFlyingSail" })
+        {
+            var module = "MoreSailwindSails.Sails." + panel + ".";
+            var collision = assembly
+                .GetType(module + "Patches." + panel + "CollisionPatch", true)
+                .GetMethod("Prefix", all);
+            var position = assembly
+                .GetType(module + panel + "Rig", true)
+                .GetMethod("PositionCollisionChecker", all);
+            if (
+                !CalledMethods(collision).Contains(fitting.GetMethod("TrySweep", all))
+                || !CalledMethods(collision).Contains(position)
+                || !CalledMethods(position).Contains(fitting.GetMethod("PositionClothChecker", all))
+            )
+                throw new Exception(panel + " must use the shared panel collision sweep.");
+        }
         var newSail = Patch("NewSail", "Postfix");
         if (
             !CalledMethods(newSail)

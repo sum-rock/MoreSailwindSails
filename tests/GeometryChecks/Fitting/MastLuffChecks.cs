@@ -84,12 +84,11 @@ internal static class MastLuffChecks
         };
         foreach (float rake in new[] { -20f, 0f, 25f })
         {
-            var rotation =
-                MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailSailingGeometry.PivotRotation(
-                    center: Vector3.zero,
-                    axis: Vector3.right,
-                    degrees: rake
-                );
+            var rotation = MastFittingGeometry.PivotRotation(
+                center: Vector3.zero,
+                axis: Vector3.right,
+                degrees: rake
+            );
             var offset = new Vector3(x: 120f, y: 30f, z: -70f);
             Vector3 Point(float height) =>
                 offset + rotation.MultiplyVector(vector: Vector3.up * height);

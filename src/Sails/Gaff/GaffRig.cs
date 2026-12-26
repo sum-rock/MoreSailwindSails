@@ -1,4 +1,5 @@
 // Fits the sail in a neutral mast frame while allowing the native hinge to drive sailing motion.
+using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
@@ -88,14 +89,9 @@ namespace MoreSailwindSails.Sails.Gaff
         [SerializeField]
         internal float BaseArea;
 
-        internal float MinimumHeight =>
-            GaffFittingGeometry.MinimumHeight(
-                data: Data,
-                verticalScale: BaseScale * ScaleRoot.localScale.y
-            );
         internal GaffAssetData Data;
-        internal float BaseRise => GaffFittingGeometry.TopsailRise(data: Data, scale: BaseScale);
-        internal float TopsailRise => BaseRise * ScaleRoot.localScale.y;
+        internal float TopsailRise =>
+            GaffFittingGeometry.TopsailRise(data: Data, scale: BaseScale * ScaleRoot.localScale.y);
         private Rigidbody body;
         private HingeJoint hinge;
         private GaffRopes ropes;
@@ -203,8 +199,8 @@ namespace MoreSailwindSails.Sails.Gaff
                     && !GameState.currentShipyard
                     && !GameState.shipyardUpdatingOrder
                     && !checker.checking
-                    && GaffFittingGeometry.Finite(value: Sail.minAngle)
-                    && GaffFittingGeometry.Finite(value: Sail.maxAngle)
+                    && MastFittingGeometry.Finite(value: Sail.minAngle)
+                    && MastFittingGeometry.Finite(value: Sail.maxAngle)
                     && Sail.minAngle < Sail.maxAngle;
                 if (!ready)
                 {
@@ -322,7 +318,9 @@ namespace MoreSailwindSails.Sails.Gaff
             var boat = Boat ? Boat.transform : mast.transform.parent;
             var aft = boat
                 ? Quaternion.Inverse(
-                    rotation: RelativeMatrix(node: mast.transform, parent: boat).rotation
+                    rotation: MastMeasurement
+                        .RelativeMatrix(node: mast.transform, parent: boat)
+                        .rotation
                 ) * Vector3.back
                 : Vector3.up;
             aft = Vector3.ProjectOnPlane(vector: aft, planeNormal: axis);
@@ -331,8 +329,8 @@ namespace MoreSailwindSails.Sails.Gaff
             if (aft.sqrMagnitude < 1e-6f)
                 aft = Vector3.ProjectOnPlane(vector: Vector3.right, planeNormal: axis);
             var rotation = Quaternion.LookRotation(forward: -aft.normalized, upwards: axis);
-            float height = GaffFittingGeometry.ClampScale(value: ScaleRoot.localScale.y);
-            float width = GaffFittingGeometry.ClampScale(value: ScaleRoot.localScale.z);
+            float height = MastFittingGeometry.ClampScale(value: ScaleRoot.localScale.y);
+            float width = MastFittingGeometry.ClampScale(value: ScaleRoot.localScale.z);
             if (
                 (Frame.localPosition - center).sqrMagnitude > 1e-10f
                 || Quaternion.Angle(a: Frame.localRotation, b: rotation) > 0.01f
@@ -426,7 +424,8 @@ namespace MoreSailwindSails.Sails.Gaff
                     point: anchor
                 );
                 gaffOffsetFromRest =
-                    RelativeMatrix(node: GaffSpar, parent: AssemblyRoot)
+                    MastMeasurement
+                        .RelativeMatrix(node: GaffSpar, parent: AssemblyRoot)
                         .MultiplyPoint3x4(point: localAnchor) - anchor;
             }
             clothMotion.Fit(
@@ -527,14 +526,14 @@ namespace MoreSailwindSails.Sails.Gaff
                 var center = origin + axis * height;
                 float measured = surface
                     ? SurfaceRadius(surface: surface, center: center, reach: reach)
-                    : GaffFittingGeometry.MastRadius(
+                    : MastFittingGeometry.MastRadius(
                         vertices: mastVertices,
                         triangles: mastTriangles,
                         matrix: Matrix4x4.identity,
                         center: center,
                         axis: axis
                     );
-                return GaffFittingGeometry.Finite(value: measured) && measured > 0
+                return MastFittingGeometry.Finite(value: measured) && measured > 0
                     ? measured
                     : fallback;
             }
@@ -558,45 +557,15 @@ namespace MoreSailwindSails.Sails.Gaff
 
         private void MeasureMast(out Vector3 center, out Vector3 axis, out float radius)
         {
-            axis = Vector3.forward;
-            center = Vector3.zero;
-            radius = 0;
-            if (mastCollider)
-            {
-                var matrix =
-                    Matrix4x4.Translate(vector: -neutralPosition)
-                    * RelativeMatrix(node: mastCollider.transform, parent: mast.transform);
-                var capsule = mastCollider as CapsuleCollider;
-                var box = mastCollider as BoxCollider;
-                if (capsule)
-                {
-                    var localAxis =
-                        capsule.direction == 0 ? Vector3.right
-                        : capsule.direction == 1 ? Vector3.up
-                        : Vector3.forward;
-                    axis = matrix.MultiplyVector(vector: localAxis).normalized;
-                    var a = capsule.direction == 0 ? Vector3.up : Vector3.right;
-                    var b = capsule.direction == 2 ? Vector3.up : Vector3.forward;
-                    radius =
-                        capsule.radius
-                        * Mathf.Max(
-                            a: matrix.MultiplyVector(vector: a).magnitude,
-                            b: matrix.MultiplyVector(vector: b).magnitude
-                        );
-                    center = matrix.MultiplyPoint3x4(point: capsule.center);
-                }
-                else if (box)
-                {
-                    // Native mast transforms use local Z as their installation axis.
-                    center = matrix.MultiplyPoint3x4(point: box.center);
-                    radius =
-                        Mathf.Max(
-                            a: matrix.MultiplyVector(vector: Vector3.right * box.size.x).magnitude,
-                            b: matrix.MultiplyVector(vector: Vector3.up * box.size.y).magnitude
-                        ) / 2;
-                }
-            }
-            if (!GaffFittingGeometry.Finite(value: radius) || radius <= 0)
+            MastMeasurement.Measure(
+                mastCollider: mastCollider,
+                mast: mast.transform,
+                neutralPosition: neutralPosition,
+                center: out center,
+                axis: out axis,
+                radius: out radius
+            );
+            if (!MastFittingGeometry.Finite(value: radius) || radius <= 0)
             {
                 radius = GaffFittingGeometry.ReferenceRadius(data: Data) * BaseScale;
                 if (!warnedRadius)
@@ -607,29 +576,6 @@ namespace MoreSailwindSails.Sails.Gaff
                     warnedRadius = true;
                 }
             }
-            if (Vector3.Dot(lhs: axis, rhs: Vector3.forward) < 0)
-                axis = -axis;
-            // Closest point of the collider centerline to the native installation origin.
-            center -= axis * Vector3.Dot(lhs: center, rhs: axis);
-        }
-
-        // Compose local transforms instead of cancelling world matrices. At sea, floating
-        // point drift in that cancellation would repeatedly refit and stop a moving hinge.
-        private static Matrix4x4 RelativeMatrix(Transform node, Transform parent)
-        {
-            var matrix = Matrix4x4.identity;
-            var current = node;
-            while (current && current != parent)
-            {
-                matrix =
-                    Matrix4x4.TRS(
-                        pos: current.localPosition,
-                        q: current.localRotation,
-                        s: current.localScale
-                    ) * matrix;
-                current = current.parent;
-            }
-            return current == parent ? matrix : parent.worldToLocalMatrix * node.localToWorldMatrix;
         }
 
         private void RefreshCollision(Matrix4x4 pose, Vector3 boomOffset)
@@ -662,30 +608,12 @@ namespace MoreSailwindSails.Sails.Gaff
             box.size = bounds.size;
         }
 
-        internal void PlacePreview(float requestedHeight, float mastHeight, float supportHeight)
-        {
-            float height = GaffFittingGeometry.PreviewHeight(
-                requestedHeight: requestedHeight,
-                minimumHeight: MinimumHeight,
-                mastHeight: mastHeight,
-                supportHeight: supportHeight,
-                rise: TopsailRise
-            );
-            Sail.ChangeInstallHeight(changeValue: height - Sail.GetCurrentInstallHeight());
-            Sail.UpdateInstallPosition();
-        }
-
         internal void ChangeScale(float height, float width)
         {
-            var old = ScaleRoot.localScale;
-            float y = GaffFittingGeometry.ClampScale(value: old.y + height);
-            float z = GaffFittingGeometry.ClampScale(value: old.z + width);
-            ScaleRoot.localScale = new Vector3(x: y, y: y, z: z);
+            MastSailFitting.ChangeScale(root: ScaleRoot, height: height, width: width);
             dirty = true;
             Refresh();
-            Sail.SetSailArea();
-            if (GameState.currentShipyard && ShipyardUI.instance)
-                ShipyardUI.instance.UpdateDescriptionText();
+            MastSailFitting.RefreshArea(sail: Sail);
         }
 
         internal void SyncColor()
@@ -706,29 +634,13 @@ namespace MoreSailwindSails.Sails.Gaff
         internal void PositionCollisionChecker(ShipyardSailColChecker target, float angle)
         {
             Refresh();
-            if (!mast)
-                return;
-            var root = target.transform;
-            var walk = mast.walkColMast;
-            var axis = Frame.localRotation * Vector3.up;
-            var travel = GaffSailingGeometry.PivotRotation(
-                center: Frame.localPosition,
-                axis: axis,
-                degrees: angle
+            MastSailFitting.PositionCollisionChecker(
+                root: target.transform,
+                mast: mast,
+                frame: Frame,
+                neutralPosition: neutralPosition,
+                angle: angle
             );
-            var position = neutralPosition + travel.MultiplyPoint3x4(point: Vector3.zero);
-            var rotation = travel.rotation;
-            if (walk && root.parent == walk)
-            {
-                root.position = walk.TransformPoint(position: position);
-                root.rotation = walk.rotation * rotation;
-            }
-            else
-            {
-                root.position = mast.transform.TransformPoint(position: position);
-                root.rotation = mast.transform.rotation * rotation;
-            }
-            root.localScale = Vector3.one;
         }
 
         private void OnDestroy()

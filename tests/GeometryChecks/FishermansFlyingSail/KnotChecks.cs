@@ -31,7 +31,7 @@ internal static class KnotChecks
             var posed = vertices
                 .Select(v =>
                     offset
-                    + FishermansFlyingSailFrameGeometry.RotateAroundMast(
+                    + FlyingSailChecks.RotateAroundMast(
                         v * scale,
                         Vector3.zero,
                         new Vector3(1, 2, 3),

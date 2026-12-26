@@ -15,19 +15,9 @@ internal static class RopeChecks
         foreach (int side in new[] { -1, 1 })
         {
             Vector3 Heel(Vector3 p) =>
-                FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                    p,
-                    Vector3.zero,
-                    Vector3.forward,
-                    heel
-                );
+                FlyingSailChecks.RotateAroundMast(p, Vector3.zero, Vector3.forward, heel);
             Vector3 Trim(Vector3 p) =>
-                FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                    p,
-                    Vector3.zero,
-                    Vector3.up,
-                    trim
-                );
+                FlyingSailChecks.RotateAroundMast(p, Vector3.zero, Vector3.up, trim);
             var aft = Heel(Vector3.forward);
             var top = Heel(new Vector3(0, 14, 0));
             var tack = top - Heel(Vector3.up * (8 * scale));

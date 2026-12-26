@@ -4,6 +4,7 @@ using MoreSailwindSails.Sails.LooseFootedSpritsail.MkA;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkB;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkC;
 using MoreSailwindSails.Sails.LooseFootedSpritsail.MkD;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
@@ -61,42 +62,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
             if (!rig)
                 return;
             var sail = rig.Sail;
-            var mast = __instance.GetCurrentMast();
-            // Start new previews open; subsequent shipyard furl actions own deployment.
-            sail.currentUnroll = 1;
-            sail.ChangeSailColor(newColor: 11);
-            sail.LoadScale(y: 1, z: 1);
-            sail.ChangeInstallHeight(
-                changeValue: Mathf.Min(
-                    a: mast.mastHeight,
-                    b: LooseFootedSpritsailMastSupport.Height(mast: mast) - rig.TopsailRise
-                ) - sail.GetCurrentInstallHeight()
-            );
-            sail.UpdateInstallPosition();
-            mast.UpdateControllerAttachments();
-            __instance.RecheckAllSailsCols();
-            ShipyardUI.instance.UpdateDescriptionText();
-            GameState.currentShipyard.UpdateOrder();
-        }
-    }
-
-    // Preserve native errors while rejecting unsupported topsails at any fitted position.
-    [HarmonyPatch(typeof(ShipyardSailInstaller), "MastNotTallEnough")]
-    internal static class SpritsailMastHeightPatch
-    {
-        [HarmonyPostfix]
-        private static void Postfix(Mast mast, Sail sail, ref bool __result)
-        {
-            var rig = sail.GetComponent<LooseFootedSpritsailRig>();
-            if (!rig || rig.Data == null || !rig.Data.HasTopsail)
-                return;
-            __result |= !LooseFootedSpritsailFittingGeometry.FitsMast(
-                luff: sail.GetScaledHeight(),
-                rise: rig.TopsailRise,
-                installHeight: sail.GetCurrentInstallHeight(),
-                mastHeight: mast.mastHeight,
-                supportHeight: LooseFootedSpritsailMastSupport.Height(mast: mast)
-            );
+            MastSailFitting.InitializePreview(sail: sail);
+            MastSailFitting.PlaceNewSail(installer: __instance, sail: sail, rise: rig.TopsailRise);
         }
     }
 
@@ -165,12 +132,14 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
             var rig = ___sail ? ___sail.GetComponent<LooseFootedSpritsailRig>() : null;
             if (!rig)
                 return true;
-            if (___checkDelay <= 2)
+            if (
+                MastSailFitting.TrySweep(
+                    checker: __instance,
+                    delay: ___checkDelay,
+                    angle: out float angle
+                )
+            )
             {
-                float angle =
-                    __instance.currentAngle > __instance.startMaxAngle
-                        ? 0
-                        : __instance.currentAngle;
                 rig.PositionCollisionChecker(target: __instance, angle: angle);
                 ___initialRot = Quaternion.identity;
             }
@@ -302,41 +271,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
             );
             limits.max = Mathf.Clamp(value: limits.max, min: limits.min, max: rig.Sail.maxAngle);
             hinge.limits = limits;
-        }
-    }
-
-    [HarmonyPatch(typeof(ShipyardSailInstaller), "MoveHeldSail")]
-    internal static class SpritsailMovementPatch
-    {
-        [HarmonyPrefix]
-        private static bool Prefix(ShipyardSailInstaller __instance, float distance)
-        {
-            var sail = __instance.GetCurrentSail();
-            var rig = sail ? sail.GetComponent<LooseFootedSpritsailRig>() : null;
-            var mast = __instance.GetCurrentMast();
-            if (!rig || !mast)
-                return true;
-            if (sail.IsInstalled())
-                return false;
-            float maximum = Mathf.Min(
-                a: mast.mastHeight,
-                b: LooseFootedSpritsailMastSupport.Height(mast: mast) - rig.TopsailRise
-            );
-            float minimum = Mathf.Min(a: sail.GetScaledHeight(), b: maximum);
-            float next = Mathf.Clamp(
-                value: sail.GetCurrentInstallHeight() + distance,
-                min: minimum,
-                max: maximum
-            );
-            sail.ChangeInstallHeight(changeValue: next - sail.GetCurrentInstallHeight());
-            sail.UpdateInstallPosition();
-            mast.UpdateSailOrder();
-            mast.UpdateControllerAttachments();
-            ShipyardUI.instance.UpdateMastSailsList();
-            ShipyardUI.instance.UpdateButtonSelections();
-            __instance.RecheckAllSailsCols();
-            GameState.currentShipyard.UpdateOrder();
-            return false;
         }
     }
 }

@@ -3,6 +3,7 @@ using HarmonyLib;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.Gaff.Bakes;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Gaff.Patches
@@ -72,41 +73,8 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
             if (!rig)
                 return;
             var sail = rig.Sail;
-            var mast = __instance.GetCurrentMast();
-            // Start new previews open; subsequent shipyard furl actions own deployment.
-            sail.currentUnroll = 1;
-            sail.ChangeSailColor(newColor: 11);
-            float support = GaffMastSupport.Height(mast: mast);
-            sail.LoadScale(y: 1, z: 1);
-            rig.PlacePreview(
-                requestedHeight: mast.mastHeight,
-                mastHeight: mast.mastHeight,
-                supportHeight: support
-            );
-            mast.UpdateControllerAttachments();
-            __instance.RecheckAllSailsCols();
-            ShipyardUI.instance.UpdateDescriptionText();
-            GameState.currentShipyard.UpdateOrder();
-        }
-    }
-
-    // Preserve native errors while rejecting unsupported topsails at any fitted position.
-    [HarmonyPatch(typeof(ShipyardSailInstaller), "MastNotTallEnough")]
-    internal static class GaffMastHeightPatch
-    {
-        [HarmonyPostfix]
-        private static void Postfix(Mast mast, Sail sail, ref bool __result)
-        {
-            var rig = sail.GetComponent<GaffRig>();
-            if (!rig || rig.Data == null || !rig.Data.HasTopsail)
-                return;
-            __result |= !GaffFittingGeometry.FitsMast(
-                luff: rig.MinimumHeight,
-                rise: rig.TopsailRise,
-                installHeight: sail.GetCurrentInstallHeight(),
-                mastHeight: mast.mastHeight,
-                supportHeight: GaffMastSupport.Height(mast: mast)
-            );
+            MastSailFitting.InitializePreview(sail: sail);
+            MastSailFitting.PlaceNewSail(installer: __instance, sail: sail, rise: rig.TopsailRise);
         }
     }
 
@@ -175,12 +143,14 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
             var rig = ___sail ? ___sail.GetComponent<GaffRig>() : null;
             if (!rig)
                 return true;
-            if (___checkDelay <= 2)
+            if (
+                MastSailFitting.TrySweep(
+                    checker: __instance,
+                    delay: ___checkDelay,
+                    angle: out float angle
+                )
+            )
             {
-                float angle =
-                    __instance.currentAngle > __instance.startMaxAngle
-                        ? 0
-                        : __instance.currentAngle;
                 rig.PositionCollisionChecker(target: __instance, angle: angle);
                 ___initialRot = Quaternion.identity;
             }
@@ -272,34 +242,6 @@ namespace MoreSailwindSails.Sails.Gaff.Patches
             var rig = __instance.GetComponent<GaffRig>();
             if (rig)
                 __result *= rig.ReefPowerMultiplier;
-        }
-    }
-
-    [HarmonyPatch(typeof(ShipyardSailInstaller), "MoveHeldSail")]
-    internal static class GaffMovementPatch
-    {
-        [HarmonyPrefix]
-        private static bool Prefix(ShipyardSailInstaller __instance, float distance)
-        {
-            var sail = __instance.GetCurrentSail();
-            var rig = sail ? sail.GetComponent<GaffRig>() : null;
-            var mast = __instance.GetCurrentMast();
-            if (!rig || !mast)
-                return true;
-            if (sail.IsInstalled())
-                return false;
-            rig.PlacePreview(
-                requestedHeight: sail.GetCurrentInstallHeight() + distance,
-                mastHeight: mast.mastHeight,
-                supportHeight: GaffMastSupport.Height(mast: mast)
-            );
-            mast.UpdateSailOrder();
-            mast.UpdateControllerAttachments();
-            ShipyardUI.instance.UpdateMastSailsList();
-            ShipyardUI.instance.UpdateButtonSelections();
-            __instance.RecheckAllSailsCols();
-            GameState.currentShipyard.UpdateOrder();
-            return false;
         }
     }
 }

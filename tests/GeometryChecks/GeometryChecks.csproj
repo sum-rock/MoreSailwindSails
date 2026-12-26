@@ -6,6 +6,10 @@
       >$(HOME)/.local/share/Steam/steamapps/common/Sailwind</SailwindDir>
   </PropertyGroup>
   <ItemGroup>
+    <Compile
+      Include="../../src/Sails/Utils/Fitting/MastFittingGeometry.cs"
+      Link="Fitting/MastFittingGeometry.cs"
+    />
     <Compile Include="../../src/Sails/Utils/Fitting/MastLuff.cs" Link="Fitting/MastLuff.cs" />
     <Compile
       Include="../../src/Sails/Utils/Flutter/*.cs"

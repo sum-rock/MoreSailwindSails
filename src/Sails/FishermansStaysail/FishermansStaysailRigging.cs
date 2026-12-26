@@ -1,6 +1,7 @@
 // Binds staysail geometry and controls to the fitted stay's endpoints and prerequisites.
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Controls;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -54,10 +55,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             // above the stay. Work in collider space to respect mast rake and scale.
             var spar = Pair.Aft.GetComponent<CapsuleCollider>();
             var frame = spar.transform;
-            var axis =
-                spar.direction == 0 ? Vector3.right
-                : spar.direction == 1 ? Vector3.up
-                : Vector3.forward;
+            var axis = MastMeasurement.CapsuleAxis(collider: spar);
             var boatUp = Pair.Boat.transform.up;
             if (Vector3.Dot(frame.TransformVector(axis), boatUp) < 0)
                 axis = -axis;
@@ -92,20 +90,17 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             if (!rig || !rig.RefreshFrame())
                 return "(STAYSAIL RIG NOT READY)";
             var binding = For(sail);
-            binding.ForeSailFrame(out var head, out var axis);
-            var scale = sail.cloth.transform.parent.localScale;
-            float width = -rig.Corners[0].z * scale.z;
-            var bottom = binding.SupportBottom;
-            float room = Vector3.Dot(head - bottom, axis);
+            var axis = binding.ForeAxis;
+            float drop = mast.mastHeight - sail.GetCurrentInstallHeight();
             float span = Vector3
                 .ProjectOnPlane(binding.AftPoint - binding.ForePoint, axis)
                 .magnitude;
             return FishermansStaysailInstallationGeometry.FitError(
-                width,
-                -rig.Corners[2].x * scale.x,
-                mast.mastHeight - sail.GetCurrentInstallHeight(),
-                room,
-                span
+                width: -rig.Corners[0].z * sail.cloth.transform.parent.localScale.z,
+                luff: sail.GetScaledHeight(),
+                drop: drop,
+                room: binding.LuffRoom(axis: axis) - drop,
+                span: span
             );
         }
 
@@ -116,15 +111,16 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         private Vector3 MastAxis(Mast mast)
         {
             var c = mast.GetComponent<CapsuleCollider>();
-            var axis = c.transform.TransformDirection(
-                c.direction == 0 ? Vector3.right
-                : c.direction == 1 ? Vector3.up
-                : Vector3.forward
-            );
+            var axis = c.transform.TransformDirection(MastMeasurement.CapsuleAxis(collider: c));
             return Vector3.Dot(axis, Pair.Boat.transform.up) < 0 ? -axis : axis;
         }
 
-        internal Vector3 SupportBottom => Pair.SupportBottom;
+        internal float LuffRoom(Vector3 axis) =>
+            FishermansStaysailInstallationGeometry.LuffRoom(
+                forePoint: ForePoint,
+                supportBottom: Pair.SupportBottom,
+                axis: axis
+            );
 
         internal float HeadSlope =>
             FishermansStaysailInstallationGeometry.HeadSlope(AftPoint - ForePoint, ForeAxis);

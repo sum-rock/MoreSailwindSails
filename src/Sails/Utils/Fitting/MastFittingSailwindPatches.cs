@@ -4,6 +4,50 @@ using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Utils.Fitting
 {
+    // Only the additional topsail ceiling needs intervention. Sailwind owns movement and refresh.
+    [HarmonyPatch(typeof(ShipyardSailInstaller), "MoveHeldSail")]
+    internal static class TopsailMovementPatch
+    {
+        [HarmonyPrefix]
+        private static void Prefix(ShipyardSailInstaller __instance, ref float distance)
+        {
+            var sail = __instance.GetCurrentSail();
+            if (!sail || sail.IsInstalled())
+                return;
+            float rise = MastLuffCompatibility.TopsailRise(sail: sail);
+            if (rise <= 0)
+                return;
+            var mast = __instance.GetCurrentMast();
+            if (!mast)
+                return;
+            float maximum = MastSupport.MaximumHeight(mast: mast, rise: rise);
+            distance = MastFittingGeometry.TopsailDistance(
+                currentHeight: sail.GetCurrentInstallHeight(),
+                distance: distance,
+                luff: sail.GetScaledHeight(),
+                maximumHeight: maximum
+            );
+        }
+    }
+
+    [HarmonyPatch(typeof(ShipyardSailInstaller), "MastNotTallEnough")]
+    internal static class TopsailHeightPatch
+    {
+        [HarmonyPostfix]
+        private static void Postfix(Mast mast, Sail sail, ref bool __result)
+        {
+            if (__result || !sail || !mast)
+                return;
+            float rise = MastLuffCompatibility.TopsailRise(sail: sail);
+            if (rise > 0)
+                __result = !MastFittingGeometry.FitsTopsail(
+                    luff: sail.GetScaledHeight(),
+                    installHeight: sail.GetCurrentInstallHeight(),
+                    maximumHeight: MastSupport.MaximumHeight(mast: mast, rise: rise)
+                );
+        }
+    }
+
     // Applies the native gaff/square height exception without changing the menu category.
     [HarmonyPatch(typeof(ShipyardSailInstaller), "CheckSailOverlap")]
     internal static class MastOverlapPatch

@@ -62,7 +62,7 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
             return squareMast == otherMast && other.GetComponent<LooseFootedSpritsailRig>();
         }
 
-        private static float TopsailRise(Sail sail)
+        internal static float TopsailRise(Sail sail)
         {
             var gaff = sail.GetComponent<GaffRig>();
             if (gaff)

@@ -15,18 +15,13 @@ internal static class AerodynamicChecks
             Vector3 World(Vector3 point) => new Vector3(0, point.x, point.z + width);
             var foreHead = World(cut[0]);
             var foreTack = World(cut[2]);
-            var aftHead = FishermansFlyingSailFrameGeometry.RotateAroundMast(
+            var aftHead = FlyingSailChecks.RotateAroundMast(
                 World(cut[1]),
                 foreHead,
                 Vector3.up,
                 trim
             );
-            var clew = FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                World(cut[3]),
-                foreHead,
-                Vector3.up,
-                trim
-            );
+            var clew = FlyingSailChecks.RotateAroundMast(World(cut[3]), foreHead, Vector3.up, trim);
             Check(
                 FishermansFlyingSailAerodynamics.TryFrame(
                     foreHead,
@@ -85,13 +80,8 @@ internal static class AerodynamicChecks
             );
 
             Vector3 Rotate(Vector3 p) =>
-                FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                    FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                        p,
-                        Vector3.zero,
-                        Vector3.right,
-                        8
-                    ),
+                FlyingSailChecks.RotateAroundMast(
+                    FlyingSailChecks.RotateAroundMast(p, Vector3.zero, Vector3.right, 8),
                     Vector3.zero,
                     Vector3.forward,
                     -25

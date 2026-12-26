@@ -1,24 +1,10 @@
-// Computes mast-centered travel and authored sensor fitting without Unity scene objects.
-using System;
+// Computes authored sensor fitting without Unity scene objects.
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Gaff
 {
     internal static class GaffSailingGeometry
     {
-        internal static Matrix4x4 PivotRotation(Vector3 center, Vector3 axis, float degrees)
-        {
-            float halfAngle = degrees * (float)Math.PI / 360;
-            var imaginary = axis.normalized * (float)Math.Sin(halfAngle);
-            var rotation = new Quaternion(
-                x: imaginary.x,
-                y: imaginary.y,
-                z: imaginary.z,
-                w: (float)Math.Cos(halfAngle)
-            );
-            return GaffTransform.TRS(pos: center - rotation * center, q: rotation, s: Vector3.one);
-        }
-
         // Fit once after installation, resizing or flipping. Reflected frames retain
         // a proper sensor rotation: right follows the chord, forward follows the luff.
         internal static GaffWindCenter FitWindCenter(
