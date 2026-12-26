@@ -61,7 +61,9 @@ namespace MoreSailwindSails.Controls.Runtime
             }
             catch
             {
-                Group.Suspend();
+                // Native attachment can assign the rope before its visual update fails.
+                clone.Detach(boat: boat);
+                Winch.rope = null;
                 throw;
             }
         }
@@ -112,7 +114,7 @@ namespace MoreSailwindSails.Controls.Runtime
         {
             if (disposed)
                 return;
-            Group.Suspend(preserveControllers: true);
+            Group.SuspendRole(role: Role, preserveControllers: true);
             clone.Detach(boat: boat);
             Dispose();
         }

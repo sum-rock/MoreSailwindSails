@@ -1,8 +1,6 @@
-using System;
 using System.Linq;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Controls;
-using MoreSailwindSails.Controls.Runtime;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
@@ -38,9 +36,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
         private FishermansFlyingSailRig sailRig;
         private BoatRefs controlBoat;
         private readonly Mast[] controlSupports = new Mast[4];
-        private OwnedWinch leftControl,
-            rightControl,
-            reefControl;
 
         public bool TryGetControlRequest(out SailControlRequest request)
         {
@@ -80,64 +75,26 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             // Controllers bind through the request. Physical mast arrays retain native controls.
         }
 
-        private float controlRetryAfter;
-        private bool controlWarning;
-
-        private bool EnsureControls()
+        private void EnsureControls()
         {
-            if (Time.unscaledTime < controlRetryAfter)
-                return false;
             if (controlBoat && controlBoat != Pair.Boat)
                 ReleaseControls();
             controlBoat = Pair.Boat;
             connections = connections ? connections : sail.GetComponent<SailConnections>();
             sailRig = sailRig ? sailRig : sail.GetComponent<FishermansFlyingSailRig>();
-            try
-            {
-                EnsureControl(control: ref leftControl, role: WinchRole.Left);
-                EnsureControl(control: ref rightControl, role: WinchRole.Right);
-                EnsureControl(control: ref reefControl, role: WinchRole.Reef);
-                WinchControls.Register(boat: controlBoat, owner: sail.gameObject, consumer: this);
-                controlWarning = false;
-                return true;
-            }
-            catch (Exception exception)
-            {
-                ReleaseControls();
-                controlRetryAfter = Time.unscaledTime + 1f;
-                if (!controlWarning)
-                    Plugin.Log.LogWarning($"Flying Sail controls unavailable: {exception}");
-                controlWarning = true;
-                return false;
-            }
-        }
-
-        private void EnsureControl(ref OwnedWinch control, WinchRole role)
-        {
-            if (control != null && control.Winch)
-                return;
-            control?.Retire();
-            control = CreateControl(role: role);
-        }
-
-        private OwnedWinch CreateControl(WinchRole role) =>
-            WinchControls.Create(
+            WinchControls.Register(
                 boat: controlBoat,
                 owner: sail.gameObject,
-                parent: controlBoat.transform,
-                donorMast: Pair.Fore,
-                role: role,
-                label: "FishermansFlyingSail " + role
+                consumer: this,
+                donor: Pair.Fore,
+                label: "FishermansFlyingSail"
             );
+        }
 
         private void ReleaseControls()
         {
             if (controlBoat)
                 WinchControls.Unregister(boat: controlBoat, owner: gameObject, consumer: this);
-            leftControl?.Retire();
-            rightControl?.Retire();
-            reefControl?.Retire();
-            leftControl = rightControl = reefControl = null;
             controlBoat = null;
         }
 
@@ -355,8 +312,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             var mast = sail.transform.parent ? sail.transform.parent.GetComponent<Mast>() : null;
             if (!Bind(mast))
                 return;
-            if (!EnsureControls())
-                return;
+            EnsureControls();
             controlsDirty = false;
             var connections = sail.GetComponent<SailConnections>();
             connections.colChecker.RegisterBoatWalkCol(mast.walkColMast);
@@ -374,15 +330,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
 
         internal void UpdateHalyard(Transform[] attachments, bool struck)
         {
-            if (
-                controlsDirty
-                || leftControl == null
-                || !leftControl.Winch
-                || rightControl == null
-                || !rightControl.Winch
-                || reefControl == null
-                || !reefControl.Winch
-            )
+            if (controlsDirty)
                 AttachControls();
             if (!sailRig || Pair == null)
                 return;

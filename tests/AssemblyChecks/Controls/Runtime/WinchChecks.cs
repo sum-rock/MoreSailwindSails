@@ -76,12 +76,18 @@ internal static class WinchChecks
                 && !disposeCalls.Any(m => m.Name is "Detach" or "Retire" or "SetParent"),
             "Disposal bypasses group claim cleanup."
         );
-        CheckLastArgument(group.GetMethod("Remove", all), "Suspend", OpCodes.Ldc_I4_0, 1);
+        CheckLastArgument(group.GetMethod("Remove", all), "SuspendRole", OpCodes.Ldc_I4_0, 1);
         CheckLastArgument(group.GetMethod("Suspend", all), "Release", OpCodes.Ldarg_1, 2);
         CheckLastArgument(group.GetMethod("Release", all), "Suspend", OpCodes.Ldarg_2, 1);
+        CheckLastArgument(group.GetMethod("SuspendRole", all), "Release", OpCodes.Ldarg_2, 1);
+        Check(
+            !CalledMethods(group.GetMethod("SuspendRole", all)).Any(m => m.Name == "Suspend")
+                && CalledMethods(group.GetMethod("Bind", all)).Any(m => m.Name == "Release"),
+            "A broken binding must release only the affected sheet pair or halyard."
+        );
         var retire = owned.GetMethod("Retire", all);
-        CheckLastArgument(retire, "Suspend", OpCodes.Ldc_I4_1, 1);
-        CheckOrderedCalls(retire, "Suspend", "Detach", "Dispose");
+        CheckLastArgument(retire, "SuspendRole", OpCodes.Ldc_I4_1, 1);
+        CheckOrderedCalls(retire, "SuspendRole", "Detach", "Dispose");
         foreach (string method in new[] { "Dispose", "Retire" })
         {
             var instructions = Instructions(owned.GetMethod(method, all)).ToArray();
@@ -125,12 +131,24 @@ internal static class WinchChecks
                 method + " must wake the boat's allocator."
             );
         var fitted = assembly.GetType("MoreSailwindSails.Controls.FittedStayControls", true);
+        var ensure = group.GetMethod("Ensure", all);
         Check(
-            CalledMethods(fitted.GetMethod("TryGetControlRequest", all))
-                .Any(m => m.Name == "CreateControls")
-                && !CalledMethods(fitted.GetMethod("CreateControls", all))
-                    .Any(m => m.Name is "Invoke" or "Register"),
-            "Missing stay templates must use the boat's bounded retry schedule."
+            CalledMethods(group.GetMethod("UpdateRequest", all))
+                .Any(m => m.Name == "EnsureControls")
+                && CalledMethods(group.GetMethod("EnsureControls", all))
+                    .Count(m => m.Name == "Ensure") == 3
+                && ensure.GetMethodBody().ExceptionHandlingClauses.Count > 0
+                && CalledMethods(ensure).Any(m => m.DeclaringType == manager && m.Name == "Create")
+                && !CalledMethods(ensure)
+                    .Any(m => m.Name is "Suspend" or "Retire" or "Unregister" or "Register"),
+            "Each missing donor must retry independently on the allocator schedule without retiring siblings."
+        );
+        Check(
+            !CalledMethods(group.GetMethod("Remove", all))
+                .Any(m => m.DeclaringType == manager && m.Name == "Remove")
+                && CalledMethods(fitted.GetMethod("Attach", all))
+                    .Any(m => m.Name == "HasMountConsumer"),
+            "An empty control set must retain its owner and fitted sails must reuse mount-owned controls."
         );
         var invalidation = assembly.GetType(
             "MoreSailwindSails.Controls.Patches.WinchInventoryInvalidationPatch",
@@ -158,7 +176,7 @@ internal static class WinchChecks
         );
         var groupCleanup = CalledMethods(group.GetMethod("CleanUp", all)).ToArray();
         Check(
-            groupCleanup.Any(m => m.DeclaringType == owned && m.Name == "Dispose")
+            groupCleanup.Any(m => m.DeclaringType == group && m.Name == "Dispose")
                 && groupCleanup.Any(m => m.DeclaringType == owned && m.Name == "Retire"),
             "Stale-control cleanup must distinguish lost owners from broken live controls."
         );
@@ -229,7 +247,9 @@ internal static class WinchChecks
             }
         )
             Check(
-                CalledMethods(cleanup).Any(m => m.DeclaringType == owned && m.Name == "Dispose")
+                CalledMethods(cleanup).Any(m => m.DeclaringType == group && m.Name == "Dispose")
+                    && CalledMethods(group.GetMethod("Dispose", all))
+                        .Any(m => m.DeclaringType == owned && m.Name == "Dispose")
                     && !CalledMethods(cleanup).Any(m => m.Name is "Retire" or "Unregister"),
                 cleanup.DeclaringType.Name + " must use final disposal during destruction."
             );
@@ -238,11 +258,34 @@ internal static class WinchChecks
                 .Any(m => m.DeclaringType == manager && m.Name == "Configure"),
             "Native sails on stays lack physical mast references."
         );
-        Check(
-            CalledMethods(stay.GetMethod("CloneWinches", all))
-                .Any(m => m.DeclaringType == manager && m.Name == "Create"),
-            "Stay startup bypasses owned clones."
-        );
+        foreach (
+            var consumer in new[]
+            {
+                stay,
+                fitted,
+                assembly.GetType(
+                    "MoreSailwindSails.Sails.FishermansFlyingSail.FishermansFlyingSailRigging",
+                    true
+                ),
+                assembly.GetType(
+                    "MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailRigging",
+                    true
+                ),
+            }
+        )
+        {
+            var management = consumer
+                .GetMethods(all | BindingFlags.DeclaredOnly)
+                .SelectMany(m => CalledMethods(m))
+                .Where(m => m.DeclaringType == manager)
+                .ToArray();
+            Check(
+                management.Any(m => m.Name == "Register")
+                    && !management.Any(m => m.Name == "Create"),
+                consumer.Name
+                    + " must register its donors and delegate winch creation to the group."
+            );
+        }
         Check(
             assembly.GetType("MoreSailwindSails.Controls.WinchPlacementGeometry") == null,
             "Generated placement remains in the plugin."

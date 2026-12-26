@@ -130,10 +130,12 @@ internal static class SailingIntegrationChecks
             "Spritsail sheets must use shared reservations."
         );
         var request = rigging.GetMethod(name: "TryGetControlRequest", bindingAttr: All);
+        var eligible = rigging.GetMethod("CanRequestControls", All);
         Check(
-            !CalledMethods(method: request).Any(m => m.Name == "IsInstalled")
-                && CalledMethods(method: request).Any(m => m.Name == "get_isActiveAndEnabled")
-                && CalledMethods(method: request).Any(m => m.Name == "get_activeInHierarchy"),
+            CalledMethods(request).Any(m => m.Name == "CanRequestControls")
+                && !CalledMethods(eligible).Any(m => m.Name == "IsInstalled")
+                && CalledMethods(eligible).Any(m => m.Name == "get_isActiveAndEnabled")
+                && CalledMethods(eligible).Any(m => m.Name == "get_activeInHierarchy"),
             "Active mast-bound previews must be eligible for shared controls before installation."
         );
         var requestFields = Instructions(method: request)
@@ -248,23 +250,9 @@ internal static class SailingIntegrationChecks
         Check(
             Calls(type: rigging, method: "ReleaseControls", called: "Unregister")
                 && Calls(type: rigging, method: "OnDestroy", called: "Destroy")
-                && CalledMethods(method: rigging.GetMethod(name: "OnDestroy", bindingAttr: All))
-                    .Count(m => m.DeclaringType.Name == "OwnedWinch" && m.Name == "Dispose") == 3
-                && Calls(type: rigging, method: "ReleaseControls", called: "Retire"),
-            "Live release must preserve controllers; destruction must dispose all three winches and destroy external controllers."
-        );
-        Check(
-            rigging
-                .GetMethod(name: "Refresh", bindingAttr: All)
-                .GetMethodBody()
-                .ExceptionHandlingClauses.Count > 0
-                && Instructions(method: rigging.GetMethod(name: "Refresh", bindingAttr: All))
-                    .Any(i =>
-                        i.Code == OpCodes.Stfld
-                        && i.Operand is FieldInfo f
-                        && f.Name == "retryAfter"
-                    ),
-            "Missing donor controls need a retry path rather than a failed installation."
+                && CalledMethods(rigging.GetMethod("OnDestroy", All))
+                    .Any(m => m.DeclaringType.Name == "WinchGroup" && m.Name == "Dispose"),
+            "Live release must preserve controllers and final disposal must clean up winches and detached controllers."
         );
         foreach (var method in rigging.GetMethods(bindingAttr: All | BindingFlags.DeclaredOnly))
         foreach (var instruction in Instructions(method: method))

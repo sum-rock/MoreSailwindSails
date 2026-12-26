@@ -87,7 +87,7 @@ namespace MoreSailwindSails
                     section: "Diagnostics",
                     key: "ForceSheetFallbacks",
                     defaultValue: false,
-                    description: "Force Fisherman's Stay sheet controls to use authored fallbacks. Sail-size and occupancy rules still apply; controls remain hidden if no eligible fallback is free. Requires a game restart."
+                    description: "Force sheet winches to use fallback positions for Fisherman's Staysails, Fisherman's Flying Sails, Loose Footed Spritsails and any sail on a Fisherman's Stay. Gaffs and halyard winches are unaffected. Sheet winches stay hidden if no free fallback pair fits the sail. Requires a game restart."
                 )
                 .Value;
         }

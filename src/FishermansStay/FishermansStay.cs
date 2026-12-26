@@ -40,12 +40,11 @@ namespace MoreSailwindSails.FishermansStay
         }
         private Mast source => references.Donor;
         private FishermansStayVisual visual;
-        private FishermansStayControls controlRig;
         private bool warned;
         private bool fits;
         private readonly List<Tuple<Transform, Transform>> anchors =
             new List<Tuple<Transform, Transform>>();
-        private readonly List<OwnedWinch> controls = new List<OwnedWinch>();
+        private WinchGroup controls;
 
         internal FishermansStay(BoatRefs boat, FishermansStayReferences[] configurations)
         {
@@ -81,11 +80,16 @@ namespace MoreSailwindSails.FishermansStay
                 .ToArray();
             Mount.startingSailColor = source.startingSailColor;
             WinchControls.Configure(boat, Mount.gameObject, references.Fore, references.Aft, Mount);
-            Mount.leftAngleWinch = CloneWinches(source, WinchRole.Left, "Port sheet");
-            Mount.rightAngleWinch = CloneWinches(source, WinchRole.Right, "Starboard sheet");
-            // Audited stay donors use paired sheets; centre controls are not pair candidates.
             Mount.midAngleWinch = Array.Empty<GPButtonRopeWinch>();
-            Mount.reefWinch = CloneWinches(references.Aft, WinchRole.Reef, "Halyard");
+            controls = WinchControls.Register(
+                boat: boat,
+                owner: Mount.gameObject,
+                consumer: new FishermansStayControls(stay: this, boat: boat),
+                donor: source,
+                reefDonor: references.Aft,
+                label: "FishermansStay"
+            );
+            // Vanilla sails index these arrays directly during native attachment.
             if (
                 Mount.reefWinch.Length == 0
                 || Mount.leftAngleWinch.Length == 0
@@ -103,8 +107,6 @@ namespace MoreSailwindSails.FishermansStay
                     $"Incomplete controls for Fisherman's Stay mount {definition.MountIndex} ({definition.Label}): missing {string.Join(", ", missing)}; sheet mapping={source.orderIndex}, halyard mapping={references.Aft.orderIndex}."
                 );
             }
-            controlRig = new FishermansStayControls(stay: this, boat: boat);
-            WinchControls.Register(boat: boat, owner: Mount.gameObject, consumer: controlRig);
             Mount.midRopeAtt = CloneAnchors(source.midRopeAtt, "Sheet attachment");
             Mount.mastReefAtt = CloneAnchors(new[] { references.Guide }, "Halyard guide");
             Mount.mastReefAttExtension = CloneAnchors(
@@ -231,9 +233,7 @@ namespace MoreSailwindSails.FishermansStay
         {
             // Disposal removes the group; live unregistration would rescue its ropes
             // into the boat even when this is called during boat destruction.
-            foreach (var control in controls)
-                control.Dispose();
-            controls.Clear();
+            controls?.Dispose();
             if (Mount)
             {
                 Mount.gameObject.SetActive(false);
@@ -241,20 +241,6 @@ namespace MoreSailwindSails.FishermansStay
             }
             if (WalkObject)
                 Object.Destroy(WalkObject);
-        }
-
-        private GPButtonRopeWinch[] CloneWinches(Mast donor, WinchRole role, string label)
-        {
-            var control = WinchControls.Create(
-                boat,
-                Mount.gameObject,
-                Mount.transform,
-                donor,
-                role,
-                "FishermansStay " + label
-            );
-            controls.Add(control);
-            return new[] { control.Winch };
         }
 
         private Transform[] CloneAnchors(Transform[] sources, string label)

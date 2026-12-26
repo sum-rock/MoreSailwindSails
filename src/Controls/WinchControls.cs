@@ -64,7 +64,15 @@ namespace MoreSailwindSails.Controls
             return manager && manager.groups.Any(g => g.Owner == owner && g.Consumer != null);
         }
 
-        internal static void Register(BoatRefs boat, GameObject owner, ISailControlRig consumer)
+        internal static WinchGroup Register(
+            BoatRefs boat,
+            GameObject owner,
+            ISailControlRig consumer,
+            Mast donor,
+            string label,
+            Mast reefDonor = null,
+            bool allowBoatTemplate = false
+        )
         {
             var manager = For(boat: boat);
             var group = manager.Group(owner: owner);
@@ -72,8 +80,12 @@ namespace MoreSailwindSails.Controls
                 throw new InvalidOperationException("Control owner already registered.");
             manager.Wake();
             group.Consumer = consumer;
-            group.Publish();
-            group.UpdateRequest();
+            group.SheetDonor = donor;
+            group.ReefDonor = reefDonor ? reefDonor : donor;
+            group.Label = label;
+            group.AllowBoatTemplate = allowBoatTemplate;
+            group.UpdateRequest(initializing: true);
+            return group;
         }
 
         internal static void Unregister(BoatRefs boat, GameObject owner, ISailControlRig consumer)
@@ -124,50 +136,36 @@ namespace MoreSailwindSails.Controls
             group.NativeMount = nativeMount;
         }
 
-        internal static OwnedWinch Create(
-            BoatRefs boat,
-            GameObject owner,
-            Transform parent,
-            Mast donorMast,
-            WinchRole role,
-            string label,
-            bool allowBoatTemplate = false
-        )
+        internal void Create(WinchGroup group, Mast donorMast, WinchRole role)
         {
-            var manager = For(boat: boat);
             var source = NativeWinchInventory
                 .Sources(mast: donorMast, role: role)
-                ?.FirstOrDefault(manager.native.TemplateUsable);
-            if (!source && allowBoatTemplate)
+                ?.FirstOrDefault(native.TemplateUsable);
+            if (!source && group.AllowBoatTemplate)
             {
                 // Bootstrap the visual independently of the eventual seat and fallback policy.
-                manager.PrepareInventory();
-                source = manager
-                    .native.Masts.SelectMany(mast =>
+                PrepareInventory();
+                source = native
+                    .Masts.SelectMany(mast =>
                         NativeWinchInventory.Sources(mast: mast, role: role)
                         ?? Array.Empty<GPButtonRopeWinch>()
                     )
-                    .FirstOrDefault(manager.native.TemplateUsable);
-                if (!source)
-                    return null;
+                    .FirstOrDefault(native.TemplateUsable);
             }
             if (!source)
                 throw new InvalidOperationException(
-                    $"Winch bootstrap template unavailable: {label}."
+                    $"Winch bootstrap template unavailable: {group.Label} {role}."
                 );
-            var group = manager.Group(owner: owner);
             var control = new OwnedWinch(
                 boat: boat,
                 group: group,
-                parent: parent,
+                parent: group.NativeMount ? group.NativeMount.transform : boat.transform,
                 source: source,
                 role: role,
-                label: label
+                label: group.Label + " " + role
             );
-            manager.Wake();
+            Wake();
             group.Set(role: role, control: control);
-            group.Publish();
-            return control;
         }
 
         // Bootstrap may need a donor before the next allocation pass.
@@ -241,8 +239,7 @@ namespace MoreSailwindSails.Controls
         private void OnDestroy()
         {
             foreach (var group in groups.ToArray())
-            foreach (var control in group.Controls)
-                control.Dispose();
+                group.Dispose();
         }
     }
 
