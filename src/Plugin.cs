@@ -70,7 +70,6 @@ namespace MoreSailwindSails
                 ),
                 description: "Toggle winch model previews while the winch mount overlay is open. Purple boxes continue to mark fallbacks. Set to None to disable the shortcut."
             );
-            Utils.Profiling.PerformanceProfile.Configure(config: Config);
             var harmony = new Harmony(PluginGuid);
             harmony.PatchAll(typeof(Plugin).Assembly);
             Compatibility.Patches.ShipyardExpansionSpritsailFlipPatch.Install(harmony: harmony);
@@ -95,7 +94,6 @@ namespace MoreSailwindSails
 
         private void LateUpdate()
         {
-            Utils.Profiling.PerformanceProfile.Tick();
             spritsailNotice.enabled = showSpritsailBadTackNotice.Value;
             if (captureWinchPosition.Value.IsDown())
                 Utils.LogFallbackWinchPlacement.Capture();
@@ -115,7 +113,6 @@ namespace MoreSailwindSails
 
         private void OnDisable()
         {
-            Utils.Profiling.PerformanceProfile.Stop();
             if (spritsailNotice)
                 spritsailNotice.enabled = false;
             RemoveOverlay();

@@ -18,7 +18,7 @@ from tools import settings
 def uninstall(game_dir: Path) -> None:
     """Delete BepInEx/plugins/MoreSailwindSails. Close Sailwind first.
 
-    Leaves saves, configuration, other plugins and the benchmark recorder intact.
+    Leaves saves, configuration, and other plugins intact.
     """
     game_dir = game_dir.expanduser().resolve()
     plugins = game_dir / settings.PLUGINS_DIRECTORY

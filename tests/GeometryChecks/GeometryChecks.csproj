@@ -28,7 +28,6 @@
       Include="../../src/Boats/Rigging/StayShaftGeometry.cs"
       Link="Boats/Rigging/StayShaftGeometry.cs"
     />
-    <Compile Include="../../benchmark/Core/*.cs" Link="Benchmark/%(Filename)%(Extension)" />
     <Compile
       Include="../../src/Sails/FishermansStaysail/FishermansStaysailFlutter.cs"
       Link="FishermansStaysail/FishermansStaysailFlutter.cs"
@@ -52,54 +51,6 @@
     <None
       Update="FishermansStay/NativeRigAvailability.txt"
       CopyToOutputDirectory="PreserveNewest"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileReport.cs"
-      Link="Utils/Profiling/ProfileReport.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileIntervals.cs"
-      Link="Utils/Profiling/ProfileIntervals.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileHitch.cs"
-      Link="Utils/Profiling/ProfileHitch.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileIntervalStats.cs"
-      Link="Utils/Profiling/ProfileIntervalStats.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileAllocationCounter.cs"
-      Link="Utils/Profiling/ProfileAllocationCounter.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileTarget.cs"
-      Link="Utils/Profiling/ProfileTarget.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileFamily.cs"
-      Link="Utils/Profiling/ProfileFamily.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileStage.cs"
-      Link="Utils/Profiling/ProfileStage.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileSelection.cs"
-      Link="Utils/Profiling/ProfileSelection.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileScope.cs"
-      Link="Utils/Profiling/ProfileScope.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileCollector.cs"
-      Link="Utils/Profiling/ProfileCollector.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileSession.cs"
-      Link="Utils/Profiling/ProfileSession.cs"
     />
   </ItemGroup>
   <ItemGroup>

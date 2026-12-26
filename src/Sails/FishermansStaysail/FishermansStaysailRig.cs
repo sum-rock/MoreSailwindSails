@@ -2,7 +2,6 @@ using System;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
-using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail
@@ -273,145 +272,127 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
 
         internal bool RefreshFrame()
         {
-            using (
-                PerformanceProfile.Measure(
-                    target: ProfileTarget.Frame,
-                    family: ProfileFamily.Staysail
-                )
+            if (
+                !Sail
+                || !MastFrame
+                || Bones == null
+                || Bones.Length != FishermansStaysailGeometry.BoneCount
             )
             {
-                if (
-                    !Sail
-                    || !MastFrame
-                    || Bones == null
-                    || Bones.Length != FishermansStaysailGeometry.BoneCount
-                )
-                {
-                    InvalidateSheetSpan();
-                    return false;
-                }
-                var mount = Sail.transform.parent
-                    ? Sail.transform.parent.GetComponent<Mast>()
-                    : null;
-                if (mount != lastMount)
-                {
-                    InvalidateSheetSpan();
-                    bool wasBound = boundToMast;
-                    lastMount = mount;
-                    fixedHead = default;
-                    rigging = mount ? FishermansStaysailRigging.For(Sail) : null;
-                    if (wasBound && !rigging)
-                    {
-                        MastFrame.localPosition = Vector3.zero;
-                        MastFrame.localRotation = Quaternion.identity;
-                        var originalHinge = Sail.GetComponent<HingeJoint>();
-                        originalHinge.axis = OriginalHingeAxis;
-                        originalHinge.anchor = OriginalHingeAnchor;
-                        originalHinge.autoConfigureConnectedAnchor = OriginalAutoAnchor;
-                    }
-                    boundToMast = false;
-                    bindingDirty = true;
-                }
-                if (!rigging || !rigging.Bind(mount))
-                {
-                    InvalidateSheetSpan();
-                    return false;
-                }
-
-                if (!cutInitialized)
-                    InitializeCut(rigging.HeadSlope);
-                rigging.ForeSailFrame(out var forePoint, out var foreAxis);
-                var scaleRoot = Sail.cloth.transform.parent;
-                // Preserve the native saved installation coordinate. Offset the
-                // model so its whole luff sits on the physical forward mast even
-                // when the sail is narrower than the distance between the masts.
-                var origin = new Vector3(0, 0, Sail.GetCurrentInstallHeight() - mount.mastHeight);
-                var nextPivot = mount.transform.InverseTransformPoint(forePoint) - origin;
-                var nextAxis = mount.transform.InverseTransformDirection(foreAxis).normalized;
-                var aftDirection = mount.transform.InverseTransformDirection(
-                    Vector3.ProjectOnPlane(rigging.AftReference - forePoint, foreAxis).normalized
-                );
-                var alignment =
-                    Quaternion.LookRotation(aftDirection, Vector3.Cross(aftDirection, nextAxis))
-                    * Quaternion.Inverse(scaleRoot.localRotation);
-                MastFrame.localRotation = alignment;
-                MastFrame.localPosition = FishermansStaysailFrameGeometry.ModelOffset(
-                    nextPivot,
-                    alignment
-                        * (
-                            scaleRoot.localPosition
-                            + scaleRoot.localRotation
-                                * Vector3.Scale(Corners[0], scaleRoot.localScale)
-                        )
-                );
-                bool changed =
-                    bindingDirty
-                    || !boundToMast
-                    || FishermansStaysailFrameGeometry.PositionChanged(nextPivot, pivot)
-                    || FishermansStaysailFrameGeometry.PositionChanged(nextAxis, pivotAxis)
-                    || FishermansStaysailFrameGeometry.PositionChanged(
-                        lastScale,
-                        scaleRoot.localScale
-                    )
-                    || FishermansStaysailFrameGeometry.PositionChanged(
-                        lastFramePosition,
-                        MastFrame.localPosition
-                    )
-                    || Quaternion.Angle(lastFrameRotation, MastFrame.localRotation) > 0.05f;
-                if (changed)
-                {
-                    var body = Sail.GetComponent<Rigidbody>();
-                    var hinge = Sail.GetComponent<HingeJoint>();
-                    if (!boundToMast || GameState.currentShipyard)
-                        body.rotation = mount.transform.rotation;
-                    body.position = forePoint - body.rotation * nextPivot;
-                    RefreshCollisionStrips();
-                    UpdateWindCenter();
-                    // The gathered panel stays within its deployed vertical bounds.
-                    var clothRenderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
-                    var bounds = clothRenderer.sharedMesh.bounds;
-                    bounds.Expand(
-                        new Vector3(
-                            -Corners[0].z * 0.3f,
-                            -Corners[0].z * 2.5f,
-                            -Corners[0].z * 0.4f
-                        )
-                    );
-                    clothRenderer.localBounds = bounds;
-                    hinge.autoConfigureConnectedAnchor = false;
-                    hinge.connectedBody = mount.shipRigidbody;
-                    hinge.axis = nextAxis;
-                    hinge.anchor = nextPivot;
-                    hinge.connectedAnchor = mount.shipRigidbody.transform.InverseTransformPoint(
-                        forePoint
-                    );
-                    if (!boundToMast)
-                        Sail.GetComponent<JibAngleMaster>().UpdateInitialAngle();
-                    pivot = nextPivot;
-                    pivotAxis = nextAxis;
-                    lastScale = scaleRoot.localScale;
-                    lastFramePosition = MastFrame.localPosition;
-                    lastFrameRotation = MastFrame.localRotation;
-                    var neutralWidth = mount.transform.TransformVector(
-                        MastFrame.localRotation
-                            * (
-                                scaleRoot.localRotation
-                                * Vector3.Scale(
-                                    new Vector3(0f, 0f, -Corners[0].z),
-                                    scaleRoot.localScale
-                                )
-                            )
-                    );
-                    fittedSheetSpan = MoreSailwindSails.Controls.SailControlGeometry.SheetSpan(
-                        neutralWidthInBoat: rigging.Pair.Boat.transform.InverseTransformVector(
-                            neutralWidth
-                        )
-                    );
-                    boundToMast = true;
-                    bindingDirty = false;
-                }
-                return true;
+                InvalidateSheetSpan();
+                return false;
             }
+            var mount = Sail.transform.parent ? Sail.transform.parent.GetComponent<Mast>() : null;
+            if (mount != lastMount)
+            {
+                InvalidateSheetSpan();
+                bool wasBound = boundToMast;
+                lastMount = mount;
+                fixedHead = default;
+                rigging = mount ? FishermansStaysailRigging.For(Sail) : null;
+                if (wasBound && !rigging)
+                {
+                    MastFrame.localPosition = Vector3.zero;
+                    MastFrame.localRotation = Quaternion.identity;
+                    var originalHinge = Sail.GetComponent<HingeJoint>();
+                    originalHinge.axis = OriginalHingeAxis;
+                    originalHinge.anchor = OriginalHingeAnchor;
+                    originalHinge.autoConfigureConnectedAnchor = OriginalAutoAnchor;
+                }
+                boundToMast = false;
+                bindingDirty = true;
+            }
+            if (!rigging || !rigging.Bind(mount))
+            {
+                InvalidateSheetSpan();
+                return false;
+            }
+
+            if (!cutInitialized)
+                InitializeCut(rigging.HeadSlope);
+            rigging.ForeSailFrame(out var forePoint, out var foreAxis);
+            var scaleRoot = Sail.cloth.transform.parent;
+            // Preserve the native saved installation coordinate. Offset the
+            // model so its whole luff sits on the physical forward mast even
+            // when the sail is narrower than the distance between the masts.
+            var origin = new Vector3(0, 0, Sail.GetCurrentInstallHeight() - mount.mastHeight);
+            var nextPivot = mount.transform.InverseTransformPoint(forePoint) - origin;
+            var nextAxis = mount.transform.InverseTransformDirection(foreAxis).normalized;
+            var aftDirection = mount.transform.InverseTransformDirection(
+                Vector3.ProjectOnPlane(rigging.AftReference - forePoint, foreAxis).normalized
+            );
+            var alignment =
+                Quaternion.LookRotation(aftDirection, Vector3.Cross(aftDirection, nextAxis))
+                * Quaternion.Inverse(scaleRoot.localRotation);
+            MastFrame.localRotation = alignment;
+            MastFrame.localPosition = FishermansStaysailFrameGeometry.ModelOffset(
+                nextPivot,
+                alignment
+                    * (
+                        scaleRoot.localPosition
+                        + scaleRoot.localRotation * Vector3.Scale(Corners[0], scaleRoot.localScale)
+                    )
+            );
+            bool changed =
+                bindingDirty
+                || !boundToMast
+                || FishermansStaysailFrameGeometry.PositionChanged(nextPivot, pivot)
+                || FishermansStaysailFrameGeometry.PositionChanged(nextAxis, pivotAxis)
+                || FishermansStaysailFrameGeometry.PositionChanged(lastScale, scaleRoot.localScale)
+                || FishermansStaysailFrameGeometry.PositionChanged(
+                    lastFramePosition,
+                    MastFrame.localPosition
+                )
+                || Quaternion.Angle(lastFrameRotation, MastFrame.localRotation) > 0.05f;
+            if (changed)
+            {
+                var body = Sail.GetComponent<Rigidbody>();
+                var hinge = Sail.GetComponent<HingeJoint>();
+                if (!boundToMast || GameState.currentShipyard)
+                    body.rotation = mount.transform.rotation;
+                body.position = forePoint - body.rotation * nextPivot;
+                RefreshCollisionStrips();
+                UpdateWindCenter();
+                // The gathered panel stays within its deployed vertical bounds.
+                var clothRenderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
+                var bounds = clothRenderer.sharedMesh.bounds;
+                bounds.Expand(
+                    new Vector3(-Corners[0].z * 0.3f, -Corners[0].z * 2.5f, -Corners[0].z * 0.4f)
+                );
+                clothRenderer.localBounds = bounds;
+                hinge.autoConfigureConnectedAnchor = false;
+                hinge.connectedBody = mount.shipRigidbody;
+                hinge.axis = nextAxis;
+                hinge.anchor = nextPivot;
+                hinge.connectedAnchor = mount.shipRigidbody.transform.InverseTransformPoint(
+                    forePoint
+                );
+                if (!boundToMast)
+                    Sail.GetComponent<JibAngleMaster>().UpdateInitialAngle();
+                pivot = nextPivot;
+                pivotAxis = nextAxis;
+                lastScale = scaleRoot.localScale;
+                lastFramePosition = MastFrame.localPosition;
+                lastFrameRotation = MastFrame.localRotation;
+                var neutralWidth = mount.transform.TransformVector(
+                    MastFrame.localRotation
+                        * (
+                            scaleRoot.localRotation
+                            * Vector3.Scale(
+                                new Vector3(0f, 0f, -Corners[0].z),
+                                scaleRoot.localScale
+                            )
+                        )
+                );
+                fittedSheetSpan = MoreSailwindSails.Controls.SailControlGeometry.SheetSpan(
+                    neutralWidthInBoat: rigging.Pair.Boat.transform.InverseTransformVector(
+                        neutralWidth
+                    )
+                );
+                boundToMast = true;
+                bindingDirty = false;
+            }
+            return true;
         }
 
         // This runs once per installed/preview instance, before authored playback.
@@ -663,50 +644,39 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
 
         private void LateUpdate()
         {
-            using (
-                PerformanceProfile.Measure(
-                    target: ProfileTarget.Rig,
-                    family: ProfileFamily.Staysail
-                )
-            )
+            if (!Sail || Bones == null || Bones.Length != FishermansStaysailGeometry.BoneCount)
             {
-                if (!Sail || Bones == null || Bones.Length != FishermansStaysailGeometry.BoneCount)
-                {
-                    if (flutterAudio)
-                        flutterAudio.Silence();
-                    return;
-                }
-                bool supported = RefreshFrame();
-                if (Shadow)
-                {
-                    var scale = Sail.cloth.transform.parent;
-                    Shadow.localPosition = scale.localPosition;
-                    Shadow.localRotation = scale.localRotation;
-                    Shadow.localScale = scale.localScale;
-                }
-                using (PerformanceProfile.Measure(target: ProfileTarget.Shape))
-                {
-                    if (!cutInitialized)
-                    {
-                        flutterAudio.Silence();
-                        return;
-                    }
-                    PoseAnimation(supported: supported);
-                }
-
-                Sail.cloth.enabled = false;
-                bool visible = supported && !GameState.currentlyLoading;
-                bool furled = FishermansStaysailGeometry.IsFurled(unroll: Sail.currentUnroll);
-                animatedRenderer.enabled = visible && !furled;
-                Reefing.DrawBundle(
-                    foreHead: supported ? rigging.ForePoint : Bones[0].position,
-                    aftHead: HalyardAttachment.position,
-                    mastAxis: supported ? rigging.ForeAxis : Sail.cloth.transform.right,
-                    scale: Sail.cloth.transform.parent.localScale.x,
-                    material: animatedRenderer.sharedMaterial,
-                    visible: visible && furled
-                );
+                if (flutterAudio)
+                    flutterAudio.Silence();
+                return;
             }
+            bool supported = RefreshFrame();
+            if (Shadow)
+            {
+                var scale = Sail.cloth.transform.parent;
+                Shadow.localPosition = scale.localPosition;
+                Shadow.localRotation = scale.localRotation;
+                Shadow.localScale = scale.localScale;
+            }
+            if (!cutInitialized)
+            {
+                flutterAudio.Silence();
+                return;
+            }
+            PoseAnimation(supported: supported);
+
+            Sail.cloth.enabled = false;
+            bool visible = supported && !GameState.currentlyLoading;
+            bool furled = FishermansStaysailGeometry.IsFurled(unroll: Sail.currentUnroll);
+            animatedRenderer.enabled = visible && !furled;
+            Reefing.DrawBundle(
+                foreHead: supported ? rigging.ForePoint : Bones[0].position,
+                aftHead: HalyardAttachment.position,
+                mastAxis: supported ? rigging.ForeAxis : Sail.cloth.transform.right,
+                scale: Sail.cloth.transform.parent.localScale.x,
+                material: animatedRenderer.sharedMaterial,
+                visible: visible && furled
+            );
         }
     }
 }

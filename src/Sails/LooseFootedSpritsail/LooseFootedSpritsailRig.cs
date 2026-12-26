@@ -3,7 +3,6 @@ using MoreSailwindSails.Controls;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Utils;
-using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
@@ -169,69 +168,53 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
         private void LateUpdate()
         {
-            using (
-                var profile = PerformanceProfile.Measure(
-                    target: ProfileTarget.Rig,
-                    family: ProfileFamily.Spritsail
-                )
-            )
-            {
-                Refresh();
-                rigging.Refresh();
-                clothMotion.Refresh();
-                UpdateWindCenter();
-                clothMotion.Render();
-                rigging.Draw();
-                UpdatePlate();
-            }
+            Refresh();
+            rigging.Refresh();
+            clothMotion.Refresh();
+            UpdateWindCenter();
+            clothMotion.Render();
+            rigging.Draw();
+            UpdatePlate();
         }
 
         internal bool PrepareSailing()
         {
-            using (
-                var profile = PerformanceProfile.Measure(
-                    target: ProfileTarget.Rig,
-                    family: ProfileFamily.Spritsail
-                )
-            )
+            SailingReady = false;
+            Refresh();
+            UpdateBodyMotion();
+            rigging.Refresh();
+            clothMotion.Refresh();
+            UpdateWindCenter();
+            // A closed sail must stop wind torque as well as propulsion, without resetting azimuth.
+            if (Sail.IsInstalled() && Sail.currentUnroll <= 0.001f)
             {
-                SailingReady = false;
-                Refresh();
-                UpdateBodyMotion();
-                rigging.Refresh();
-                clothMotion.Refresh();
-                UpdateWindCenter();
-                // A closed sail must stop wind torque as well as propulsion, without resetting azimuth.
-                if (Sail.IsInstalled() && Sail.currentUnroll <= 0.001f)
-                {
-                    LooseFootedSpritsailPhysics.Clear(sail: Sail);
-                    return false;
-                }
-                bool ready =
-                    isActiveAndEnabled
-                    && fitted
-                    && Time.frameCount > fittedFrame
-                    && mast
-                    && mast.gameObject.activeInHierarchy
-                    && Sail.IsInstalled()
-                    && Sail.shipRigidbody
-                    && Sail.shipRigidbody == mast.shipRigidbody
-                    && GameState.playing
-                    && !GameState.currentShipyard
-                    && !GameState.shipyardUpdatingOrder
-                    && !checker.checking
-                    && rigging.SheetsReady
-                    && MastFittingGeometry.Finite(value: Sail.minAngle)
-                    && MastFittingGeometry.Finite(value: Sail.maxAngle)
-                    && Sail.minAngle < Sail.maxAngle;
-                if (!ready)
-                {
-                    LooseFootedSpritsailPhysics.Clear(sail: Sail);
-                    return false;
-                }
-                SailingReady = true;
-                return true;
+                LooseFootedSpritsailPhysics.Clear(sail: Sail);
+                return false;
             }
+            bool ready =
+                isActiveAndEnabled
+                && fitted
+                && Time.frameCount > fittedFrame
+                && mast
+                && mast.gameObject.activeInHierarchy
+                && Sail.IsInstalled()
+                && Sail.shipRigidbody
+                && Sail.shipRigidbody == mast.shipRigidbody
+                && GameState.playing
+                && !GameState.currentShipyard
+                && !GameState.shipyardUpdatingOrder
+                && !checker.checking
+                && rigging.SheetsReady
+                && MastFittingGeometry.Finite(value: Sail.minAngle)
+                && MastFittingGeometry.Finite(value: Sail.maxAngle)
+                && Sail.minAngle < Sail.maxAngle;
+            if (!ready)
+            {
+                LooseFootedSpritsailPhysics.Clear(sail: Sail);
+                return false;
+            }
+            SailingReady = true;
+            return true;
         }
 
         // Native power applies currentUnroll later; replace that linear reduction for Mk.C.

@@ -1,7 +1,6 @@
 // Fits the sail in a neutral mast frame while allowing the native hinge to drive sailing motion.
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
-using MoreSailwindSails.Utils.Profiling;
 using UnityEngine;
 using Struck = MoreSailwindSails.Sails.Gaff.Bakes.GaffStruckBakedAsset;
 
@@ -151,65 +150,49 @@ namespace MoreSailwindSails.Sails.Gaff
 
         private void LateUpdate()
         {
-            using (
-                var profile = PerformanceProfile.Measure(
-                    target: ProfileTarget.Rig,
-                    family: ProfileFamily.Unspecified
-                )
-            )
-            {
-                Refresh();
-                clothMotion.Refresh();
-                UpdateWindCenter();
-                clothMotion.Render();
-                ropes.Draw();
-            }
+            Refresh();
+            clothMotion.Refresh();
+            UpdateWindCenter();
+            clothMotion.Render();
+            ropes.Draw();
         }
 
         internal bool PrepareSailing()
         {
-            using (
-                var profile = PerformanceProfile.Measure(
-                    target: ProfileTarget.Rig,
-                    family: ProfileFamily.Unspecified
-                )
-            )
+            SailingReady = false;
+            Refresh();
+            UpdateBodyMotion();
+            clothMotion.Refresh();
+            UpdateWindCenter();
+            // A closed sail must stop wind torque as well as propulsion, without resetting azimuth.
+            if (Sail.IsInstalled() && Sail.currentUnroll <= 0.001f)
             {
-                SailingReady = false;
-                Refresh();
-                UpdateBodyMotion();
-                clothMotion.Refresh();
-                UpdateWindCenter();
-                // A closed sail must stop wind torque as well as propulsion, without resetting azimuth.
-                if (Sail.IsInstalled() && Sail.currentUnroll <= 0.001f)
-                {
-                    GaffPhysics.Clear(sail: Sail);
-                    return false;
-                }
-                bool ready =
-                    isActiveAndEnabled
-                    && fitted
-                    && Time.frameCount > fittedFrame
-                    && mast
-                    && mast.gameObject.activeInHierarchy
-                    && Sail.IsInstalled()
-                    && Sail.shipRigidbody
-                    && Sail.shipRigidbody == mast.shipRigidbody
-                    && GameState.playing
-                    && !GameState.currentShipyard
-                    && !GameState.shipyardUpdatingOrder
-                    && !checker.checking
-                    && MastFittingGeometry.Finite(value: Sail.minAngle)
-                    && MastFittingGeometry.Finite(value: Sail.maxAngle)
-                    && Sail.minAngle < Sail.maxAngle;
-                if (!ready)
-                {
-                    GaffPhysics.Clear(sail: Sail);
-                    return false;
-                }
-                SailingReady = true;
-                return true;
+                GaffPhysics.Clear(sail: Sail);
+                return false;
             }
+            bool ready =
+                isActiveAndEnabled
+                && fitted
+                && Time.frameCount > fittedFrame
+                && mast
+                && mast.gameObject.activeInHierarchy
+                && Sail.IsInstalled()
+                && Sail.shipRigidbody
+                && Sail.shipRigidbody == mast.shipRigidbody
+                && GameState.playing
+                && !GameState.currentShipyard
+                && !GameState.shipyardUpdatingOrder
+                && !checker.checking
+                && MastFittingGeometry.Finite(value: Sail.minAngle)
+                && MastFittingGeometry.Finite(value: Sail.maxAngle)
+                && Sail.minAngle < Sail.maxAngle;
+            if (!ready)
+            {
+                GaffPhysics.Clear(sail: Sail);
+                return false;
+            }
+            SailingReady = true;
+            return true;
         }
 
         // Native power applies currentUnroll later; use the projected area of the visible cloth.
