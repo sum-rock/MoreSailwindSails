@@ -54,6 +54,7 @@
     />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../src/Visuals/LuffTie.cs" Link="Visuals/LuffTie.cs" />
     <Compile
       Include="../../src/Visuals/RoutedRopeGeometry.cs"
       Link="Visuals/RoutedRopeGeometry.cs"

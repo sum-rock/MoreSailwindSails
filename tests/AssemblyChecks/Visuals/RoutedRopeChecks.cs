@@ -73,6 +73,19 @@ internal static class RoutedRopeChecks
                 && Call(name: "set_triangles") > Call(name: "Clear"),
             message: "After a failed pose, retry topology must follow the uploaded mesh count, not already-resized buffers; clear/upload only after successful posing."
         );
+        foreach (string family in new[] { "Gaff", "LooseFootedSpritsail" })
+        {
+            var owner = assembly.GetType(
+                name: $"MoreSailwindSails.Sails.{family}.{family}Ropes",
+                throwOnError: true
+            );
+            var draw = CalledMethods(owner.GetMethod(name: "Draw", bindingAttr: flags)).ToArray();
+            Require(
+                value: draw.Any(m => m.DeclaringType == rope && m.Name == "DrawLuffTie")
+                    && draw.Any(m => m.DeclaringType == rope && m.Name == "SetPosition"),
+                message: family + " must cache mast loops while keeping its halyard live."
+            );
+        }
         foreach (var method in rope.GetMethods(bindingAttr: flags))
         {
             Require(
