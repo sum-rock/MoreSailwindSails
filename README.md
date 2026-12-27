@@ -13,7 +13,7 @@
 
 ## Overview
 
-MoreSailwindSails adds three sail families to Sailwind.
+MoreSailwindSails adds four sail families to Sailwind.
 
 - **Fisherman's Staysails** come in three cuts and hang from a stay between two
   masts.
@@ -21,6 +21,8 @@ MoreSailwindSails adds three sail families to Sailwind.
   for support.
 - **Loose Footed Spritsails** fit on one mast. A diagonal wooden spar supports
   the sail. Two of the four cuts include a topsail.
+- **Topsail Gaffs** come in four cuts, each available with or without a ringtail
+  for extra sail area aft.
 
 <p align="center">
   <a href="images/dark-sails-broadside.jpg"><img src="images/dark-sails-broadside.jpg" width="32%" alt="Dark sails seen broadside in low light"></a>
@@ -34,12 +36,17 @@ MoreSailwindSails adds three sail families to Sailwind.
   <a href="images/long-bowsprit.jpg"><img src="images/long-bowsprit.jpg" width="32%" alt="Two-masted boat with a long bowsprit and cream sails"></a>
   <a href="images/staysail-underway.jpg"><img src="images/staysail-underway.jpg" width="32%" alt="Boat under way with a staysail between its masts"></a>
   <a href="images/single-mast.jpg"><img src="images/single-mast.jpg" width="32%" alt="Single-masted boat carrying a tall dark sail"></a>
+  <br>
+  <a href="images/white-hull-broadside.jpg"><img src="images/white-hull-broadside.jpg" width="32%" alt="White three-masted boat with blue trim seen broadside"></a>
+  <a href="images/gaffs-by-the-coast.jpg"><img src="images/gaffs-by-the-coast.jpg" width="32%" alt="Two-masted wooden boat under topsail gaffs near a rocky coast"></a>
+  <a href="images/green-sails-at-sea.jpg"><img src="images/green-sails-at-sea.jpg" width="32%" alt="Three-masted boat with green sails and an orange-trimmed hull"></a>
 </p>
 
 **Current release:** 0.5.0. See the [changelog](wiki/Changelog.md).
 
 [Installation](#requirements-and-installation) ·
-[Fisherman's sails](#fishermans-sail) · [Spritsails](#spritsail)
+[Fisherman's sails](#fishermans-sail) · [Spritsails](#spritsail) ·
+[Topsail Gaffs](#topsail-gaffs)
 
 ## Fisherman's Sail
 
@@ -109,10 +116,37 @@ For the same sail area, a spritsail costs about **20% less than a gaff** and
 On the good tack, a spritsail's basic power falls between a gaff and a junk sail
 of the same area.
 
+## Topsail Gaffs
+
+### Fitting a Topsail Gaff
+
+1. At the shipyard, select a mast, open **Gaff** and choose a **Topsail Gaff**.
+   Mk.A, Mk.B, Mk.C and Mk.D all carry a topsail.
+2. For a ringtail, choose the version ending in **R**, such as Mk.AR. The
+   ringtail extends behind the mainsail, so leave room for it to swing clear of
+   the rigging.
+3. Adjust the sail's height, width and position. Leave room above the mainsail
+   for the topsail. A connected topmast can provide the extra height.
+
+### Trimming and reefing
+
+Use the same center sheet and reefing control as the base game's Full Gaff. One
+line reefs the panels in stages. The percentages below show how far to reef from
+fully set.
+
+| Version                    | Ringtail down | Topsail down | Mainsail starts reefing |
+| -------------------------- | ------------- | ------------ | ----------------------- |
+| Mk.A, Mk.B, Mk.C, Mk.D     | —             | 20%          | After 25%               |
+| Mk.AR, Mk.BR, Mk.CR, Mk.DR | 20%           | 45%          | After 50%               |
+
+For example, reef Mk.AR by 20% to take down just the ringtail. The topsail and
+mainsail stay fully set.
+
 ## Controls (winches, belaying pins and fife rails)
 
-The sails use the boat's available winch positions first. Some boats have extra
-positions for crowded sail plans. If a sheet or halyard hangs loose or
+Fisherman's sails and spritsails use the boat's available winch positions first.
+Some boats have extra positions for crowded sail plans. Topsail Gaffs use only
+the boat's standard gaff controls. If a sheet or halyard hangs loose or
 disappears into the deck, there may be no free spot for its winch. Include your
 boat and sail plan when
 [reporting a missing line](https://github.com/sum-rock/MoreSailwindSails/issues).
@@ -123,15 +157,15 @@ boat and sail plan when
 responsible for damage, data loss, or other issues affecting your computer,
 game, or save files from using this mod. Back up your saves before installing.
 
-**BepInEx 5 is required.** The mod was developed with Sailwind 0.40.1 and
-BepInEx 5.4.23.5.
+**BepInEx 5 is required.** The mod was developed with Sailwind 1.0.7 and BepInEx
+5.4.23.5.
 
 **Optional mods**
 
-- **Shipyard Expansion 0.12.2** adds rigging options and lets you flip
+- **Shipyard Expansion 0.13.1** adds rigging options and lets you flip
   spritsails.
 - **SailInfo 1.2.1** adds control labels and sail information.
-- **Shattered Seas Expansion 0.1.3**, **Shattered Seas Small**, and
+- **Shattered Seas Expansion 1.3.1**, **Shattered Seas Small 1.4.0**, and
   **OldChronian 0.6.0** provide the modded boats listed under
   [Boats with extra Fisherman's Stays](#boats-with-extra-fishermans-stays).
 

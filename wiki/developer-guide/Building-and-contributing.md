@@ -40,9 +40,9 @@ endpoints, mount identities, fitting dependencies, and saved option behavior.
 Boat checks exercise stay-only and controls-only registrations. The mast
 hierarchy fixtures cover connected upper sections, ambiguous parents, and cyclic
 dependencies.
-[Boat registration checks](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/tests/GeometryChecks/FishermansStay/ProfileChecks.cs)
+[Boat registration checks](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/GeometryChecks/FishermansStay/ProfileChecks.cs)
 ·
-[Fitted mast checks](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/tests/GeometryChecks/LooseFootedSpritsail/FittingChecks.cs)
+[Fitted mast checks](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/GeometryChecks/LooseFootedSpritsail/FittingChecks.cs)
 
 Control checks cover neutral fitted-span projection, fallback boundaries and
 retention, donor selections and mounting depths, authored sheet/halyard
@@ -52,7 +52,9 @@ including shared consumer wiring, native-binding handoff, physical mast array
 preservation, and diagnostic preview structure. Its startup configuration checks
 use temporary BepInEx files to check defaults, overrides, and isolation from
 live reloads. Sail checks also cover authored animation, wind-center fitting,
-reefing, and spritsail integration. These suites do not run a Unity scene.
+reefing, spritsail integration and
+[Topsail Gaff registration](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/AssemblyChecks/TopsailGaff/TopsailGaffRegistrationChecks.cs).
+These suites do not run a Unity scene.
 
 For a different game location, pass the MSBuild property to both test projects
 and pass the same directory as the AssemblyChecks runtime argument. For example:
@@ -88,7 +90,7 @@ and results in the change description.
 
 ## Code and documentation conventions
 
-[AGENTS.md](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/AGENTS.md)
+[AGENTS.md](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/AGENTS.md)
 records the repository guidance at this revision; consult the checkout's current
 file when contributing.
 
@@ -98,10 +100,14 @@ file when contributing.
 - Prefer one class per file with a comment describing its responsibility. Keep
   request structs, enums, and interfaces with their primary consumer rather than
   scattering simple contracts across separate files.
-- Group support files by responsibility beneath their parent module. Strongly
-  avoid directory trees more than four levels deep within `src/`.
-- Group module patches by the thing they patch. Other-mod patches belong in
-  Compatibility unless they are inseparable from a feature.
+- Group patches by target at the owning module’s root. Keep cross-mod patches in
+  the flat `Compatibility/` directory unless they belong to a single feature.
+- Keep sail and stay implementations in `Internal/`, with configuration in a
+  sibling `Configuration/` directory. Families with multiple cuts keep
+  registrations, generated data and cut-specific shapes together in
+  `Internal/Bakes/`.
+- Share fitting, flutter and rope code under `Sails/Utils/`. Boat registration
+  and control placement have their own top-level modules.
 - Ground wiki explanations in code and link the relevant sources. Focus on
   reusable modding knowledge and examples. README and wiki edits each require an
   explicit request; publishing the wiki is a separate operation.
@@ -124,19 +130,19 @@ produce a local DLL without performing either.
 
 ## Source
 
-- [Pinned development environment](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/flake.nix)
-- [Plugin target and assembly references](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/src/MoreSailwindSails.csproj)
-- [AssemblyChecks entry point](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/tests/AssemblyChecks/Program.cs)
-- [Fitted-span cases](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/tests/GeometryChecks/Controls/SheetSpanChecks.cs)
-- [Authored sheet profiles](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/tests/GeometryChecks/Controls/NativeSeatProfileChecks.cs)
+- [Pinned development environment](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/flake.nix)
+- [Plugin target and assembly references](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/MoreSailwindSails.csproj)
+- [AssemblyChecks entry point](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/AssemblyChecks/Program.cs)
+- [Fitted-span cases](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/GeometryChecks/Controls/SheetSpanChecks.cs)
+- [Authored sheet profiles](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/GeometryChecks/Controls/NativeSeatProfileChecks.cs)
   and
-  [halyard profiles](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/tests/GeometryChecks/Controls/HalyardProfileChecks.cs)
-- [Consumer interface checks](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/tests/AssemblyChecks/Controls/SailControlInterfaceChecks.cs)
-- [Startup configuration checks](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/tests/AssemblyChecks/Controls/SheetFallbackConfigurationChecks.cs)
-- [Diagnostic structure checks](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/tests/AssemblyChecks/Utils/WinchDiagnosticChecks.cs)
-- [Python tooling and test configuration](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/pyproject.toml)
+  [halyard profiles](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/GeometryChecks/Controls/HalyardProfileChecks.cs)
+- [Consumer interface checks](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/AssemblyChecks/Controls/SailControlInterfaceChecks.cs)
+- [Startup configuration checks](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/AssemblyChecks/Controls/SheetFallbackConfigurationChecks.cs)
+- [Diagnostic structure checks](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/AssemblyChecks/Utils/WinchDiagnosticChecks.cs)
+- [Python tooling and test configuration](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/pyproject.toml)
 
 For the sail checks, see the
-[geometry suite entry point](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/tests/GeometryChecks/Program.cs)
+[geometry suite entry point](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/GeometryChecks/Program.cs)
 and
-[assembly suite entry point](https://github.com/sum-rock/MoreSailwindSails/blob/fbc225db947d12a6658ac4016c1b4708c1395448/tests/AssemblyChecks/Program.cs).
+[assembly suite entry point](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/AssemblyChecks/Program.cs).
