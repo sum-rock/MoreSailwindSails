@@ -18,10 +18,14 @@ binding.
 `WinchControls` tracks each consumer’s clones. The stay adapter publishes them
 into its dedicated `Mast` arrays; Flying Sails and spritsails retain the
 physical mast's native arrays and bind their controllers through their own
-adapter. An `OwnedWinchMarker` excludes them from native donor discovery.
-Replacing a donor transfers the existing controller binding to the replacement
-clone and destroys the old clone. These ownership rules are implemented by
-[OwnedWinch][owned] and [WinchGroup][group]. See the
+adapter. The
+[clone factory](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Runtime/WinchClone.cs)
+clears the donor's rope reference on the inactive copy, removes inherited
+outlines and gives the copy its own handle if the donor's handle lives outside
+its hierarchy. An `OwnedWinchMarker` excludes the clone from native donor
+discovery. Replacing a donor transfers the existing controller binding to the
+replacement clone and destroys the old clone. These ownership rules are
+implemented by [OwnedWinch][owned] and [WinchGroup][group]. See the
 [consumer contract](Controls#consumer-contract-and-ownership) for registration,
 managed-sail native-binding handoff, and cleanup.
 
@@ -41,6 +45,11 @@ Registering a custom stay in `BoatRefs.masts` is a separate operation from
 cloning its controls. See [stay registration][registry].
 
 ## Sheet donors
+
+[BoatControlDefinition](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/BoatControlDefinition.cs)
+accepts a list of sheet pairs and a list of halyard seats. Pair names must be
+unique within the boat. Each halyard mast can have at most one fallback. Include
+the sheet donor and halyard mast indexes in the ancestry map.
 
 Each [SheetFallbackPair][pair] selects **one donor on its own boat**, cloned for
 both port and starboard. Different pairs can select different donors. Selection
@@ -185,57 +194,57 @@ the resulting mounting frame without reserving it.
 
 ## Source
 
-This reference follows [revision `ddeb05d`][revision], whose plugin metadata
+This reference follows [revision `7ce7272`][revision], whose plugin metadata
 version is **0.5.0**. The linked configuration and implementation are the source
 of truth; recorded donor inspections describe their cited installed assets.
 
 [revision]:
-  https://github.com/sum-rock/MoreSailwindSails/tree/ddeb05d5886efcb260034c26e4674734580e58cc
+  https://github.com/sum-rock/MoreSailwindSails/tree/7ce7272ec738c38516218c1e138bd82fd4590fb8
 [owned]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Runtime/OwnedWinch.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Runtime/OwnedWinch.cs
 [group]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Runtime/WinchGroup.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Runtime/WinchGroup.cs
 [registry]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/FishermansStayRegistry.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Internal/FishermansStayRegistry.cs
 [pair]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/SheetFallbackPair.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/SheetFallbackPair.cs
 [inventory]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Discovery/NativeWinchInventory.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Discovery/NativeWinchInventory.cs
 [brig]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/BrigControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/BrigControls.cs
 [kakam]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/KakamControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/KakamControls.cs
 [gloriana]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/GlorianaControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/GlorianaControls.cs
 [chronian]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/ChronianControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/ChronianControls.cs
 [caelanor]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/CaelanorControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/CaelanorControls.cs
 [shba]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/ShBaControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/ShBaControls.cs
 [shroud]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/ShroudControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/ShroudControls.cs
 [catalog]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Boats/BoatCatalog.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Boats/BoatCatalog.cs
 [sheets]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Placement/SheetingWinchPlacementResolver.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Placement/SheetResolver.cs
 [halyards]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Placement/HalyardWinchPlacementResolver.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Placement/HalyardResolver.cs
 [seat]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/SheetFallbackSeat.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/SheetFallbackSeat.cs
 [halyard-seat]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/HalyardFallbackSeat.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/HalyardFallbackSeat.cs
 [measurements]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/tools/halyards/controls.py
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/halyards/controls.py
 [junk]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/JunkControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/JunkControls.cs
 [jong]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/JongControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/JongControls.cs
 [sanbuq]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/SanbuqControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/SanbuqControls.cs
 [baghala]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/LargeDhowControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/LargeDhowControls.cs
 [cog]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/CogControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/CogControls.cs
 [dhow]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/DhowControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/DhowControls.cs

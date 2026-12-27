@@ -35,7 +35,9 @@ can supply a position. Authored sheet pairs also depend on the sail's
 [neutral fitted span](How-winches-are-placed#fitted-span-and-fallback-eligibility).
 The
 [forced-fallback setting](Winch-placement-diagnostics#forcing-sheet-fallbacks)
-skips native sheet positions for every consumer.
+skips native sheet positions for every consumer in the table.
+[Topsail Gaffs](Topsail-Gaffs) use native center sheets and reef controls
+outside this allocator.
 
 ## Consumer contract and ownership
 
@@ -70,15 +72,15 @@ are separate from control donor array indexes.
 
 ## Source
 
-The code at revision `ddeb05d` (plugin metadata **0.5.0**) is the source of
+The code at revision `7ce7272` (plugin metadata **0.5.0**) is the source of
 truth:
 
-- [Manager and consumer interface](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/WinchControls.cs)
-- [Requests, published controls, and placement lifecycle](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Runtime/WinchGroup.cs)
-- [Native source policies](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Discovery/NativeWinchInventory.cs)
-- [Staysail adapter for a qualifying native or modded stay](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/FittedStayControls.cs)
-- [Stay adapter](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/FishermansStayControls.cs)
-- [Flying Sail ownership and binding handoff](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/FishermansFlyingSail/FishermansFlyingSailRigging.cs)
-- [Native attachment integration](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Patches/ControlsSailwindPatches.cs)
-- [Native binding guards and handoff contract](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/NativeSailControls.cs)
-- [Spritsail consumer and lifecycle](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailRigging.cs)
+- [Manager and consumer interface](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/WinchControls.cs)
+- [Requests, published controls, and placement lifecycle](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Runtime/WinchGroup.cs)
+- [Native source policies](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Discovery/NativeWinchInventory.cs)
+- [Staysail adapter for a qualifying native or modded stay](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/FittedStayControls.cs)
+- [Stay adapter](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Internal/FishermansStayControls.cs)
+- [Flying Sail ownership and binding handoff](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailRigging.cs)
+- [Native attachment integration](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/ControlsSailwindPatches.cs)
+- [Native binding guards and handoff contract](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/NativeSailControls.cs)
+- [Spritsail consumer and lifecycle](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailRigging.cs)

@@ -4,6 +4,11 @@ This wiki explains how to identify boat rigging, add custom stays, build sail
 shapes and physics, and connect shipyard options and controls. It is for
 Sailwind modders, with MoreSailwindSails as a working example.
 
+The sail, control and developer references follow
+[revision `7ce7272`](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Plugin.cs)
+(plugin metadata **0.5.0**). They include changes since the tagged release. See
+the [changelog](Changelog) for released features.
+
 ## Find an answer
 
 | I want to…                                              | Start here                                                  |
@@ -23,6 +28,9 @@ Sailwind modders, with MoreSailwindSails as a working example.
 For Loose Footed Spritsail cuts, fitting, reefing, and sailing behavior, see
 [Loose Footed Spritsails](Loose-Footed-Spritsails).
 
+For the eight [Topsail Gaffs](Topsail-Gaffs), see the cut IDs, ringtail reefing
+stages and native controls.
+
 ## Controls
 
 - [How winches are placed](How-winches-are-placed): native positions, authored
@@ -38,13 +46,8 @@ For Loose Footed Spritsail cuts, fitting, reefing, and sailing behavior, see
 
 - [Building and contributing](Building-and-contributing): environment setup,
   builds, automated checks, and contributions.
-- [Profiling](Profiling): CPU time and allocations in instrumented sail code,
-  with frame and GC diagnostics.
-- [Benchmark](Benchmark): standalone whole-game frame captures and comparisons
-  with native sails.
 - [mss command](MSS-command): asset tools, boat inspection, fallback generation,
-  installation and removal, benchmark commands, releases, decompilation, and
-  logs.
+  installation and removal, releases, decompilation, and logs.
 
 ## What the references describe
 

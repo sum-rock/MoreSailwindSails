@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- Added eight [Topsail Gaffs](Topsail-Gaffs). Four cuts have a ringtail that
+  comes down before the topsail.
+- [Shipyard fitting](Sails#mast-height-and-luff-overlap) accounts for topsail
+  clearance and luff overlap across connected mast sections.
+- Native staysails on
+  [Fisherman's Stays](Fishermans-Stay#native-staysail-placement) keep their
+  selected position and preview sheeted in.
+- [Spritsails](Loose-Footed-Spritsails#sheets-halyard-and-reefing) can still
+  reef when no mast guide can carry the visible halyard.
+- [Winch placement](How-winches-are-placed#occupancy-reservations-and-placement-changes)
+  stops searching after two delayed retries. Staysails reuse unchanged cloth
+  poses, and gaffs and spritsails reuse luff tie meshes.
+- [Boat registration](Boats#optional-boat-registration) now accepts stay and
+  control profiles independently.
+  [Local installation](MSS-command#local-installation) also updates the active
+  BepInEx profile. The built-in profiler was removed and SailwindBenchmark moved
+  to a separate project.
+
 ## 0.4.3
 
 - **Shipyard hotfix.** The sail menu now skips invalid inventory entries and
