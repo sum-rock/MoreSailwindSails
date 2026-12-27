@@ -82,12 +82,15 @@ namespace MoreSailwindSails.Sails.Gaff
             rig.StruckGaffJaws.gameObject.SetActive(value: struck);
             if (struck)
             {
-                Geometry.Pose(deployment: 0);
+                if (lastSet != 0)
+                {
+                    Geometry.Pose(deployment: 0);
+                    lastSet = 0;
+                }
                 rig.PositionRingtail(pose: null);
                 rig.HalyardRoute.position = rig.StruckGaffSpar.TransformPoint(
                     position: rig.Data.StruckHalyardRoute
                 );
-                lastSet = -1;
                 return;
             }
             float set = Mathf.Clamp01(value: rig.Sail.currentUnroll);
