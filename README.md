@@ -36,6 +36,10 @@ MoreSailwindSails adds four sail families to Sailwind.
   <a href="images/long-bowsprit.jpg"><img src="images/long-bowsprit.jpg" width="32%" alt="Two-masted boat with a long bowsprit and cream sails"></a>
   <a href="images/staysail-underway.jpg"><img src="images/staysail-underway.jpg" width="32%" alt="Boat under way with a staysail between its masts"></a>
   <a href="images/single-mast.jpg"><img src="images/single-mast.jpg" width="32%" alt="Single-masted boat carrying a tall dark sail"></a>
+  <br>
+  <a href="images/white-hull-broadside.jpg"><img src="images/white-hull-broadside.jpg" width="32%" alt="White three-masted boat with blue trim seen broadside"></a>
+  <a href="images/gaffs-by-the-coast.jpg"><img src="images/gaffs-by-the-coast.jpg" width="32%" alt="Two-masted wooden boat under topsail gaffs near a rocky coast"></a>
+  <a href="images/green-sails-at-sea.jpg"><img src="images/green-sails-at-sea.jpg" width="32%" alt="Three-masted boat with green sails and an orange-trimmed hull"></a>
 </p>
 
 **Current release:** 0.5.0. See the [changelog](wiki/Changelog.md).
