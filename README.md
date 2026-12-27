@@ -153,15 +153,15 @@ boat and sail plan when
 responsible for damage, data loss, or other issues affecting your computer,
 game, or save files from using this mod. Back up your saves before installing.
 
-**BepInEx 5 is required.** The mod was developed with Sailwind 0.40.1 and
-BepInEx 5.4.23.5.
+**BepInEx 5 is required.** The mod was developed with Sailwind 1.0.7 and BepInEx
+5.4.23.5.
 
 **Optional mods**
 
-- **Shipyard Expansion 0.12.2** adds rigging options and lets you flip
+- **Shipyard Expansion 0.13.1** adds rigging options and lets you flip
   spritsails.
 - **SailInfo 1.2.1** adds control labels and sail information.
-- **Shattered Seas Expansion 0.1.3**, **Shattered Seas Small**, and
+- **Shattered Seas Expansion 1.3.1**, **Shattered Seas Small 1.4.0**, and
   **OldChronian 0.6.0** provide the modded boats listed under
   [Boats with extra Fisherman's Stays](#boats-with-extra-fishermans-stays).
 
