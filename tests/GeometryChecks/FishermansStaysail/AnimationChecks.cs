@@ -71,8 +71,37 @@ internal static class AnimationChecks
         }
     }
 
+    private static void CheckPoseChanges(FishermansStaysailAnimationData data)
+    {
+        var animation = new FishermansStaysailAnimation(data: data, width: 12, headSlope: 15);
+        foreach (
+            var (deployment, ease, side) in new[]
+            {
+                (1f, 0f, 0f),
+                (1f, 0.4f, 0f),
+                (1f, 0.4f, 1f),
+                (0.9f, 0.4f, 1f),
+                (0.9f, 0.4f, 1f),
+                (0.9f, 0.7f, 1f),
+                (0.9f, 0.7f, -1f),
+                (0f, 0.7f, -1f),
+                (0.9f, 0.7f, -1f),
+                (1f, 0.7f, -1f),
+            }
+        )
+        {
+            var fresh = new FishermansStaysailAnimation(data: data, width: 12, headSlope: 15);
+            fresh.Pose(deployment: deployment, ease: ease, side: side);
+            animation.Pose(deployment: deployment, ease: ease, side: side);
+            for (int i = 0; i < animation.Vertices.Length; i++)
+                if (!animation.Vertices[i].Equals(fresh.Vertices[i]))
+                    throw new Exception("Cached staysail pose differs from a fresh pose.");
+        }
+    }
+
     private static void Check(FishermansStaysailAnimationData data)
     {
+        CheckPoseChanges(data: data);
         var animation = new FishermansStaysailAnimation(data: data, width: 1, headSlope: 20);
         for (int sample = 0; sample < data.ReefFractions.Length; sample++)
         for (int side = -1; side <= 1; side += 2)

@@ -15,6 +15,8 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         private Vector3[] inside,
             outside;
         private float lastReef = -1;
+        private float lastEase,
+            lastSide;
         internal readonly Vector3[] Vertices;
         internal int[] CornerIndices => data.CornerIndices;
 
@@ -42,11 +44,14 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         {
             float reef = 1 - Mathf.Clamp01(deployment);
             ease = Mathf.Clamp01(ease);
+            // The rig applies flutter and attachment transforms separately every frame.
             if (reef != lastReef)
-            {
                 UpdateReef(reef: reef);
-                lastReef = reef;
-            }
+            else if (ease == lastEase && side == lastSide)
+                return;
+            lastReef = reef;
+            lastEase = ease;
+            lastSide = side;
             float middle = (1 - Math.Abs(2 * ease - 1)) * Mathf.Clamp01(1 - reef / 0.25f);
             for (int i = 0; i < Vertices.Length; i++)
             {
