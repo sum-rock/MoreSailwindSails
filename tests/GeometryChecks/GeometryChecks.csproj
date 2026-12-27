@@ -60,11 +60,11 @@
       Link="Ropes/RoutedRopeGeometry.cs"
     />
     <Compile
-      Include="../../src/FishermansStay/FishermansStayMeshData.cs"
+      Include="../../src/FishermansStay/Internal/FishermansStayMeshData.cs"
       Link="FishermansStay/FishermansStayMeshData.cs"
     />
     <Compile
-      Include="../../src/FishermansStay/FishermansStayBakedMesh.g.cs"
+      Include="../../src/FishermansStay/Internal/FishermansStayBakedMesh.g.cs"
       Link="FishermansStay/FishermansStayBakedMesh.g.cs"
     />
 
@@ -139,12 +139,12 @@
       CopyToOutputDirectory="PreserveNewest"
     />
     <Compile
-      Include="../../src/FishermansStay/FishermansStaySaveState.cs"
+      Include="../../src/FishermansStay/Internal/FishermansStaySaveState.cs"
       Link="FishermansStay/FishermansStaySaveState.cs"
     />
     <None Update="FishermansStay/StayMeasurements.txt" CopyToOutputDirectory="PreserveNewest" />
     <Compile
-      Include="../../src/FishermansStay/FishermansStayGeometry.cs"
+      Include="../../src/FishermansStay/Internal/FishermansStayGeometry.cs"
       Link="FishermansStay/FishermansStayGeometry.cs"
     />
     <Compile
