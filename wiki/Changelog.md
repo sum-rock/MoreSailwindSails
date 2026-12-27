@@ -1,24 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
-- Added eight [Topsail Gaffs](Topsail-Gaffs). Four cuts have a ringtail that
-  comes down before the topsail.
-- [Shipyard fitting](Sails#mast-height-and-luff-overlap) accounts for topsail
-  clearance and luff overlap across connected mast sections.
-- Native staysails on
-  [Fisherman's Stays](Fishermans-Stay#native-staysail-placement) keep their
-  selected position and preview sheeted in.
-- [Spritsails](Loose-Footed-Spritsails#sheets-halyard-and-reefing) can still
-  reef when no mast guide can carry the visible halyard.
-- [Winch placement](How-winches-are-placed#occupancy-reservations-and-placement-changes)
-  stops searching after two delayed retries. Staysails reuse unchanged cloth
-  poses, and gaffs and spritsails reuse luff tie meshes.
-- [Boat registration](Boats#optional-boat-registration) now accepts stay and
-  control profiles independently.
-  [Local installation](MSS-command#local-installation) also updates the active
-  BepInEx profile. The built-in profiler was removed and SailwindBenchmark moved
-  to a separate project.
+- Added **eight Topsail Gaffs** to the shipyard's Gaff menu. Mk.A through Mk.D
+  each come with or without a ringtail for extra sail area aft.
+- **Topsail Gaffs** use the Full Gaff's center sheet and reefing control. A
+  fitted topmast can support the topsail while the mainsail stays on the lower
+  mast.
+- **Ringtail gaffs** drop the ringtail at 20% reefing and the topsail at 45%.
+  Gaffs without a ringtail drop the topsail at 20%.
+- The shipyard now detects **overlapping sails on connected mast sections**,
+  including overlaps above the mainsail.
+- **Base-game staysails on Fisherman's Stays** now preview sheeted in and keep
+  their selected position when fitted.
+- Fixed **spritsail topsail flutter** so the cloth moves freely between its
+  attachment points.
+- Improved **SailMaster compatibility** for spritsails. The reef winch now works
+  even when the halyard has no suitable guide.
+- Improved **sail animation and winch placement performance** with help from
+  [SailwindModProfiler](https://github.com/Skeptic043/Sailwind-Mod-Profiler).
 
 ## 0.4.3
 
