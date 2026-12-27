@@ -1,4 +1,4 @@
-using MoreSailwindSails.Visuals;
+using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail

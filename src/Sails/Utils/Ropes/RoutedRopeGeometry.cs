@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoreSailwindSails.Visuals
+namespace MoreSailwindSails.Sails.Utils.Ropes
 {
     // Builds a round rope surface along an already posed route; owns no sail or control mechanics.
     internal static class RoutedRopeGeometry

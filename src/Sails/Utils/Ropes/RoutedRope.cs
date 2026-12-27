@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoreSailwindSails.Visuals
+namespace MoreSailwindSails.Sails.Utils.Ropes
 {
     // Renders a family-owned route as a native-material tube or the original flat line.
     // Meshes are allocated lazily per live instance, never shared through prefab cloning.
@@ -14,76 +14,59 @@ namespace MoreSailwindSails.Visuals
         private Vector3[] vertices;
         private Vector3[] normals;
         private static bool warnedMissingMaterial;
-        private long cachedRevision = -1;
-        private Transform cachedAnchor;
-        private Vector3[] anchorPoints;
+        private LuffTie tie;
         private Vector3[] worldPoints;
-        private Matrix4x4 anchorToTube;
-        private bool cachedTube;
+        private Matrix4x4 worldToAnchor,
+            anchorToTube;
+        private float cachedWidth;
         private bool posedTube;
 
-        // Opt-in revision drawing for rigid routes: all existing live consumers retain SetVisible.
-        internal void DrawCached(bool visible, Transform anchor, long revision)
+        internal void DrawLuffTie(Transform anchor, Vector3 corner)
         {
-            if (!visible || !anchor || !Line || !isActiveAndEnabled)
+            if (!anchor || !Line || !isActiveAndEnabled)
             {
                 SetVisible(visible: false);
                 return;
             }
-            bool useTube = Settings.clothRopes;
-            bool routeChanged = cachedRevision != revision || cachedAnchor != anchor;
-            if (routeChanged)
+            if (tie == null)
             {
-                int count = Line.positionCount;
-                if (anchorPoints == null || anchorPoints.Length != count)
-                {
-                    anchorPoints = new Vector3[count];
-                    worldPoints = new Vector3[count];
-                }
-                Line.GetPositions(positions: worldPoints);
-                for (int i = 0; i < count; i++)
-                    anchorPoints[i] = anchor.InverseTransformPoint(position: worldPoints[i]);
-                cachedAnchor = anchor;
-                cachedRevision = revision;
+                tie = new LuffTie();
+                worldPoints = new Vector3[LuffTie.PointCount];
             }
-            if (useTube && (routeChanged || !cachedTube || !tube))
+            var toWorld = anchor.localToWorldMatrix;
+            if (
+                tie.Update(corner: corner)
+                || !posedTube
+                || !tube
+                || !Settings.clothRopes
+                || cachedWidth != Width
+                || !LuffTie.IsRigid(motion: toWorld * worldToAnchor)
+            )
             {
-                // Settings/material retries must bake from the current transported route.
-                for (int i = 0; i < anchorPoints.Length; i++)
-                    worldPoints[i] = anchor.TransformPoint(position: anchorPoints[i]);
+                // Flat lines need current world points every frame, including material retries.
+                for (int i = 0; i < worldPoints.Length; i++)
+                    worldPoints[i] = toWorld.MultiplyPoint3x4(point: tie.Points[i]);
                 Line.SetPositions(positions: worldPoints);
                 SetVisible(visible: true);
-                cachedTube = tube && posedTube;
-                if (cachedTube)
-                    anchorToTube = anchor.worldToLocalMatrix * tube.transform.localToWorldMatrix;
-                else
-                    useTube = false;
-            }
-            else if (!useTube)
-                cachedTube = false;
-            if (tube)
+                if (!posedTube)
+                    return;
+                cachedWidth = Width;
+                worldToAnchor = anchor.worldToLocalMatrix;
+                anchorToTube = worldToAnchor * tube.transform.localToWorldMatrix;
                 tube.enabled = false;
-            Line.enabled = !useTube;
-            if (useTube)
-                Graphics.DrawMesh(
-                    mesh: mesh,
-                    matrix: anchor.localToWorldMatrix * anchorToTube,
-                    material: tube.sharedMaterial,
-                    layer: gameObject.layer,
-                    camera: null,
-                    submeshIndex: 0,
-                    properties: null,
-                    castShadows: tube.shadowCastingMode
-                        != UnityEngine.Rendering.ShadowCastingMode.Off,
-                    receiveShadows: tube.receiveShadows,
-                    useLightProbes: true
-                );
-            else
-            {
-                for (int i = 0; i < anchorPoints.Length; i++)
-                    worldPoints[i] = anchor.TransformPoint(position: anchorPoints[i]);
-                Line.SetPositions(positions: worldPoints);
             }
+            Graphics.DrawMesh(
+                mesh: mesh,
+                matrix: toWorld * anchorToTube,
+                material: tube.sharedMaterial,
+                layer: gameObject.layer,
+                camera: null,
+                submeshIndex: 0,
+                properties: null,
+                castShadows: tube.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off,
+                receiveShadows: tube.receiveShadows,
+                useLightProbes: true
+            );
         }
 
         internal float Width => Line.startWidth;
@@ -99,13 +82,11 @@ namespace MoreSailwindSails.Visuals
         internal void SetPosition(int index, Vector3 position)
         {
             Line.SetPosition(index: index, position: position);
-            cachedRevision = -1;
         }
 
         internal void SetPositions(Vector3[] positions)
         {
             Line.SetPositions(positions: positions);
-            cachedRevision = -1;
         }
 
         internal void SetVisible(bool visible)

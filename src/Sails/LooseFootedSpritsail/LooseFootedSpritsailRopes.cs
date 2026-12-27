@@ -1,5 +1,5 @@
 // Draws the family-owned halyard route and three sliding luff ties with native rope materials.
-using MoreSailwindSails.Visuals;
+using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
@@ -24,7 +24,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     parent: rig.transform,
                     name: "Spritsail luff tie " + i,
                     source: source,
-                    count: 19
+                    count: LuffTie.PointCount
                 );
         }
 
@@ -76,27 +76,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     i == 0 ? geometry.Throat
                     : i == 1 ? geometry.SnotterTie
                     : geometry.Tack;
-                float radius = Mathf.Max(a: 0.01f, b: -corner.z);
-                ties[i].SetPosition(index: 0, position: rig.Frame.TransformPoint(position: corner));
-                // Circumscribe the mast so straight rope segments do not cut through its surface.
-                float ringRadius = radius / Mathf.Cos(f: Mathf.PI / 16);
-                for (int segment = 0; segment <= 16; segment++)
-                {
-                    float angle = segment * Mathf.PI / 8;
-                    var point = new Vector3(
-                        x: Mathf.Sin(f: angle) * ringRadius,
-                        y: corner.y,
-                        z: -Mathf.Cos(f: angle) * ringRadius
-                    );
-                    ties[i]
-                        .SetPosition(
-                            index: segment + 1,
-                            position: rig.Frame.TransformPoint(position: point)
-                        );
-                }
-                ties[i]
-                    .SetPosition(index: 18, position: rig.Frame.TransformPoint(position: corner));
-                ties[i].SetVisible(visible: true);
+                ties[i].DrawLuffTie(anchor: rig.Frame, corner: corner);
             }
         }
 

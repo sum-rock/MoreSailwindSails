@@ -12,7 +12,7 @@ internal static class Program
         Gaff.GaffChecks.Run();
         LooseFootedSpritsail.FittingChecks.Run();
         LooseFootedSpritsail.SailingChecks.Run();
-        Visuals.RoutedRopeChecks.Run();
+        Ropes.RoutedRopeChecks.Run();
         RigChecks.Run();
         ProfileChecks.Run();
         NativeAvailabilityChecks.Run();
