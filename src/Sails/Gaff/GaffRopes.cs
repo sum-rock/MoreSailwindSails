@@ -1,6 +1,6 @@
 // Draws the sheet, halyard and sliding luff ties with the native rope materials.
 using System.Collections.Generic;
-using MoreSailwindSails.Visuals;
+using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Gaff

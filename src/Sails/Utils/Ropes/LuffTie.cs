@@ -1,7 +1,7 @@
 // Keeps a sliding mast loop in fitting-frame coordinates, independent of boat motion.
 using UnityEngine;
 
-namespace MoreSailwindSails.Visuals
+namespace MoreSailwindSails.Sails.Utils.Ropes
 {
     internal sealed class LuffTie
     {

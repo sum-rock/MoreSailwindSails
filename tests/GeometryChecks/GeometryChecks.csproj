@@ -54,10 +54,10 @@
     />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="../../src/Visuals/LuffTie.cs" Link="Visuals/LuffTie.cs" />
+    <Compile Include="../../src/Sails/Utils/Ropes/LuffTie.cs" Link="Ropes/LuffTie.cs" />
     <Compile
-      Include="../../src/Visuals/RoutedRopeGeometry.cs"
-      Link="Visuals/RoutedRopeGeometry.cs"
+      Include="../../src/Sails/Utils/Ropes/RoutedRopeGeometry.cs"
+      Link="Ropes/RoutedRopeGeometry.cs"
     />
     <Compile
       Include="../../src/FishermansStay/FishermansStayMeshData.cs"

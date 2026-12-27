@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using static MoreSailwindSails.Tests.AssemblyChecks.Shared.IlReader;
 
-namespace MoreSailwindSails.Tests.AssemblyChecks.Visuals;
+namespace MoreSailwindSails.Tests.AssemblyChecks.Ropes;
 
 // Guards native setting/material integration, visual ownership and family route coverage.
 internal static class RoutedRopeChecks
@@ -18,7 +18,7 @@ internal static class RoutedRopeChecks
             | BindingFlags.NonPublic
             | BindingFlags.DeclaredOnly;
         var rope = assembly.GetType(
-            name: "MoreSailwindSails.Visuals.RoutedRope",
+            name: "MoreSailwindSails.Sails.Utils.Ropes.RoutedRope",
             throwOnError: true
         );
         var display = rope.GetMethod(name: "SetVisible", bindingAttr: flags);

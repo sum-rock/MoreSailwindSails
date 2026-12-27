@@ -1,5 +1,5 @@
 // Draws the family-owned halyard route and three sliding luff ties with native rope materials.
-using MoreSailwindSails.Visuals;
+using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail

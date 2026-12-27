@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MoreSailwindSails.Visuals
+namespace MoreSailwindSails.Sails.Utils.Ropes
 {
     // Renders a family-owned route as a native-material tube or the original flat line.
     // Meshes are allocated lazily per live instance, never shared through prefab cloning.

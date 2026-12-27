@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
-using MoreSailwindSails.Visuals;
+using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
 
-namespace MoreSailwindSails.Tests.GeometryChecks.Visuals;
+namespace MoreSailwindSails.Tests.GeometryChecks.Ropes;
 
 // Verifies rope volume, lighting normals and topology independently of Unity rendering.
 internal static class RoutedRopeChecks
