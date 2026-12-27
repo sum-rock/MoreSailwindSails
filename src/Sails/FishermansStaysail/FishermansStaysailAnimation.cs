@@ -9,6 +9,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         private readonly FishermansStaysailAnimationData data;
         private readonly float width,
             headDelta;
+        private readonly Vector3[] middleCorrection;
         internal readonly Vector3[] Vertices;
         internal int[] CornerIndices => data.CornerIndices;
 
@@ -24,6 +25,10 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             headDelta =
                 (float)Math.Tan(headSlope * Math.PI / 180) - (float)Math.Tan(20 * Math.PI / 180);
             Vertices = new Vector3[data.Sheet[0].Length];
+            middleCorrection = new Vector3[Vertices.Length];
+            for (int i = 0; i < Vertices.Length; i++)
+                middleCorrection[i] =
+                    data.Sheet[1][i] - (data.Sheet[0][i] + data.Sheet[2][i]) * 0.5f;
         }
 
         internal void Pose(float deployment, float ease, float side)
@@ -52,7 +57,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                     t: blend
                 );
                 var point = Vector3.Lerp(a: inside, b: outside, t: ease);
-                point += (data.Sheet[1][i] - (data.Sheet[0][i] + data.Sheet[2][i]) * 0.5f) * middle;
+                point += middleCorrection[i] * middle;
                 // Follow gathered cloth up the fitted head slope; the source's
                 // lower edge follows this cut and its head rises toward the aft mast.
                 float along = Mathf.Clamp01(point.z + 1);
