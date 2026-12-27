@@ -12,6 +12,25 @@ internal static class StayChecks
 {
     internal static void Run()
     {
+        var slope = (Vector3.forward + Vector3.up).normalized;
+        var rolled = FishermansStayGeometry.FrameUp(
+            donorUp: Vector3.right,
+            donorRight: Vector3.down,
+            forward: slope
+        );
+        Check(
+            (rolled - Vector3.right).sqrMagnitude < 1e-6f,
+            "Sloping stays must preserve a native donor's quarter-turn roll."
+        );
+        var steep = FishermansStayGeometry.FrameUp(
+            donorUp: Vector3.forward,
+            donorRight: Vector3.right,
+            forward: Vector3.forward
+        );
+        Check(
+            (steep - Vector3.up).sqrMagnitude < 1e-6f,
+            "A donor up axis along the stay must still produce a usable preview frame."
+        );
         var measurements = StaySparMeasurement.Load();
         var oldSnapshot = Enumerable.Repeat(1, 20).ToArray();
         Check(

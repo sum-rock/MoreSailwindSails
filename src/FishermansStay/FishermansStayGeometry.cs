@@ -32,11 +32,12 @@ namespace MoreSailwindSails.FishermansStay
                 1
             );
 
-        internal static Vector3 FrameUp(Vector3 up, Vector3 forward)
+        internal static Vector3 FrameUp(Vector3 donorUp, Vector3 donorRight, Vector3 forward)
         {
-            up -= forward * Vector3.Dot(up, forward);
+            var up = Vector3.ProjectOnPlane(donorUp, forward);
+            // A steep donor can have its up axis nearly parallel to the new stay.
             if (up.sqrMagnitude < 0.001f)
-                throw new ArgumentException("The stay has no usable roll reference.");
+                up = Vector3.Cross(forward, donorRight);
             return up.normalized;
         }
 
