@@ -205,9 +205,15 @@ namespace MoreSailwindSails.FishermansStay
             var aft = references.Aft.transform.TransformPoint(definition.AftPoint);
             float span = FishermansStayGeometry.Span(aft, fore);
             var forward = (aft - fore) / span;
+            // Native jibs inherit the stay's roll for their sheeted-in preview.
+            var donor = source.transform;
             var rotation = Quaternion.LookRotation(
-                forward,
-                FishermansStayGeometry.FrameUp(up: boat.transform.up, forward: forward)
+                forward: forward,
+                upwards: FishermansStayGeometry.FrameUp(
+                    donorUp: donor.up,
+                    donorRight: donor.right,
+                    forward: forward
+                )
             );
             bool moved = Mount.transform.position != aft || Mount.transform.rotation != rotation;
             Mount.transform.SetPositionAndRotation(aft, rotation);

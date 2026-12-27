@@ -90,6 +90,8 @@ namespace MoreSailwindSails.FishermansStay
                             };
                             if (!definition.HasRequiredParts(present: masts.ContainsKey))
                                 return unavailable;
+                            // Native preview orientation uses this donor's roll.
+                            // https://github.com/sum-rock/MoreSailwindSails/issues/138
                             var donor = masts[definition.Donor];
                             if (!donor.onlyStaysails || !boat.walkCol || !boat.boatModel)
                                 throw new InvalidOperationException(

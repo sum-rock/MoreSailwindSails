@@ -25,16 +25,23 @@ internal static class PatchChecks
         var anchorCalls = CalledMethods(anchor).ToArray();
         if (
             !anchorCalls.Any(m => m.Name == "TryFind")
+            || !anchorCalls.Any(m => m.Name == "get_anchor")
+            || !anchorCalls.Any(m => m.Name == "TransformPoint")
             || !anchorCalls.Any(m => m.Name == "InverseTransformPoint")
             || !anchorCalls.Any(m => m.Name == "set_connectedAnchor")
-            || anchorCalls.Any(m => m.Name == "get_localPosition")
+            || anchorCalls.Any(m => m.Name is "get_localPosition" or "get_position")
         )
             throw new Exception(
-                "Stay attachment must scope hinge correction to registered stays and use rigidbody coordinates."
+                "Registered stays must convert the installed sail's hinge pivot to rigidbody coordinates."
             );
         var stay = assembly.GetType(stayNamespace + "FishermansStay", throwOnError: true);
         const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
         var create = stay.GetMethod("Create", instance);
+        var placement = CalledMethods(stay.GetMethod("Place", instance)).ToArray();
+        if (!placement.Any(m => m.Name == "get_source") || !placement.Any(m => m.Name == "FrameUp"))
+            throw new Exception(
+                "Stay placement must use the donor's roll for native sail previews."
+            );
         if (
             !Instructions(create).Any(i => i.Operand is FieldInfo f && f.Name == "boatModel")
             || !CalledMethods(create).Any(m => m.Name == "SetParent")

@@ -7,8 +7,8 @@ using Object = UnityEngine.Object;
 
 namespace MoreSailwindSails.FishermansStay.Patches
 {
-    // Native attachment assumes the mast's parent is the rigidbody frame.
-    // Our mounts live beneath the boat model, which may have a different import frame.
+    // Native attachment has already positioned the sail at its selected height.
+    // Preserve its pivot across the boat model and rigidbody coordinate frames.
     [HarmonyPatch(typeof(Mast), "AttachSailToMast")]
     internal static class FishermansStayAnchorPatch
     {
@@ -20,10 +20,8 @@ namespace MoreSailwindSails.FishermansStay.Patches
             var hinge = sailObject.GetComponent<HingeJoint>();
             hinge.autoConfigureConnectedAnchor = false;
             hinge.connectedAnchor = __instance.shipRigidbody.transform.InverseTransformPoint(
-                position: __instance.transform.position
+                position: hinge.transform.TransformPoint(position: hinge.anchor)
             );
-            // Fisherman's sails subsequently refine this to their forward-mast pivot;
-            // vanilla staysails fitted here retain the native mount-origin anchor.
         }
     }
 
