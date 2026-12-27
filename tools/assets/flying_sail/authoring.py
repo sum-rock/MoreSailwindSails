@@ -5,7 +5,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 OBJECT_NAME = "Fishermans Flying Sail"
 ASSET_PATH = ROOT / "assets/flying_sail/fishermans_flying_sail.blend"
-SOURCE_PATH = ROOT / "src/Sails/FishermansFlyingSail/FishermansFlyingSailBakedMesh.g.cs"
+SOURCE_PATH = (
+    ROOT / "src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailBakedMesh.g.cs"
+)
 
 # Both reef channels run from set to struck, so setting plays in reverse.
 CHANNELS = (

@@ -7,7 +7,7 @@ from tools.assets.rendering import render
 
 def bake(*, data, cut):
     return render(
-        template=Path(__file__).parents[1] / "gaff" / "gaff.cs.jinja",
+        template=Path(__file__).parents[1] / "gaff" / "topsail_gaff.cs.jinja",
         struck=True,
         mark="Struck",
         parts={name: data[name] for name in ("Roll", "Shaft", "Jaws", "Heel", "Tip")},

@@ -45,7 +45,7 @@ def bake(*, data, cut):
         else ()
     )
     return render(
-        template=Path(__file__).with_name("gaff.cs.jinja"),
+        template=Path(__file__).with_name("topsail_gaff.cs.jinja"),
         reef_fractions=fractions,
         strikes={
             name: samples[frame] for name, frame in strike_frames(cut=cut).items()

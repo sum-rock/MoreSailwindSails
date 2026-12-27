@@ -1,0 +1,648 @@
+// Fits the sail in a neutral mast frame while allowing the native hinge to drive sailing motion.
+using MoreSailwindSails.Sails.Utils.Fitting;
+using MoreSailwindSails.Sails.Utils.Flutter;
+using UnityEngine;
+using Struck = MoreSailwindSails.Sails.TopsailGaff.Bakes.TopsailGaffStruckBakedAsset;
+
+namespace MoreSailwindSails.Sails.TopsailGaff
+{
+    [DefaultExecutionOrder(100)]
+    internal sealed class TopsailGaffRig : MonoBehaviour
+    {
+        [SerializeField]
+        internal Sail Sail;
+
+        [SerializeField]
+        internal SailFlutterAudio FlutterAudio;
+
+        [SerializeField]
+        internal Transform ScaleRoot;
+
+        [SerializeField]
+        internal Transform Frame;
+
+        [SerializeField]
+        internal Transform AssemblyRoot;
+
+        [SerializeField]
+        internal Transform GaffSpar;
+
+        [SerializeField]
+        internal Transform StruckGaffSpar;
+
+        [SerializeField]
+        internal Transform BoomJaws;
+
+        [SerializeField]
+        internal Transform GaffJaws;
+
+        [SerializeField]
+        internal Transform StruckGaffJaws;
+
+        [SerializeField]
+        internal MeshRenderer StruckRenderer;
+
+        [SerializeField]
+        internal Transform Boom;
+
+        [SerializeField]
+        internal Transform RingtailRoot;
+
+        [SerializeField]
+        internal Transform RingtailBoom;
+
+        [SerializeField]
+        internal Transform RingtailLashings;
+
+        [SerializeField]
+        internal Transform RingtailClub;
+
+        [SerializeField]
+        internal Transform RingtailClubTies;
+
+        [SerializeField]
+        internal int StruckClothMaterialIndex;
+        internal bool IsStruck => Sail.currentUnroll <= 0.001f;
+
+        [SerializeField]
+        internal Transform HalyardRoute;
+
+        [SerializeField]
+        internal Transform HalyardTie;
+
+        [SerializeField]
+        internal Transform SheetLineAttachment;
+
+        [SerializeField]
+        internal MeshRenderer ColorReference;
+
+        [SerializeField]
+        internal Material TemplateMaterial;
+
+        [SerializeField]
+        internal BoxCollider CollisionBox;
+
+        [SerializeField]
+        internal float BaseScale;
+
+        [SerializeField]
+        internal float BaseArea;
+
+        internal TopsailGaffAssetData Data;
+        internal float TopsailRise =>
+            TopsailGaffFittingGeometry.TopsailRise(
+                data: Data,
+                scale: BaseScale * ScaleRoot.localScale.y
+            );
+        private Rigidbody body;
+        private HingeJoint hinge;
+        private TopsailGaffRopes ropes;
+        private Transform lastParent;
+        private Mast mast;
+        private Rigidbody mastBody;
+        private Collider mastCollider;
+        private MeshFilter mastFilter;
+        private Mesh mastMesh;
+        private Vector3[] mastVertices;
+        private int[] mastTriangles;
+        private SkinnedMeshRenderer clothRenderer;
+        private ShipyardSailColChecker checker;
+        private TopsailGaffCloth clothMotion;
+        internal TopsailGaffClothGeometry ClothGeometry => clothMotion?.Geometry;
+        private bool dirty = true;
+        private bool warnedRadius;
+        private Vector3 lastScale;
+        private float lastRadius;
+        private float lastInstallHeight;
+        private Vector3 neutralPosition;
+        private Matrix4x4 neutralWorld;
+        private Matrix4x4 sailFrame;
+        private int sensorVertexCount;
+        private bool fitted;
+        private int fittedFrame;
+
+        internal Mast Mast => mast;
+        internal BoatRefs Boat { get; private set; }
+        internal bool SailingReady { get; private set; }
+
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody>();
+            hinge = GetComponent<HingeJoint>();
+            var connections = Sail.GetComponent<SailConnections>();
+            Data = TopsailGaffPrefab.GetAsset(prefabIndex: Sail.prefabIndex);
+            ropes = new TopsailGaffRopes(rig: this, connections: connections);
+            checker = connections.colChecker;
+            clothRenderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
+            clothMotion = new TopsailGaffCloth(rig: this, renderer: clothRenderer);
+        }
+
+        private void OnEnable()
+        {
+            SailingReady = false;
+            dirty = true;
+            Refresh();
+        }
+
+        private void OnDisable()
+        {
+            if (FlutterAudio)
+                FlutterAudio.Silence();
+            SailingReady = false;
+        }
+
+        private void LateUpdate()
+        {
+            Refresh();
+            clothMotion.Refresh();
+            UpdateWindCenter();
+            clothMotion.Render();
+            ropes.Draw();
+        }
+
+        internal bool PrepareSailing()
+        {
+            SailingReady = false;
+            Refresh();
+            UpdateBodyMotion();
+            clothMotion.Refresh();
+            UpdateWindCenter();
+            // A closed sail must stop wind torque as well as propulsion, without resetting azimuth.
+            if (Sail.IsInstalled() && Sail.currentUnroll <= 0.001f)
+            {
+                TopsailGaffPhysics.Clear(sail: Sail);
+                return false;
+            }
+            bool ready =
+                isActiveAndEnabled
+                && fitted
+                && Time.frameCount > fittedFrame
+                && mast
+                && mast.gameObject.activeInHierarchy
+                && Sail.IsInstalled()
+                && Sail.shipRigidbody
+                && Sail.shipRigidbody == mast.shipRigidbody
+                && GameState.playing
+                && !GameState.currentShipyard
+                && !GameState.shipyardUpdatingOrder
+                && !checker.checking
+                && MastFittingGeometry.Finite(value: Sail.minAngle)
+                && MastFittingGeometry.Finite(value: Sail.maxAngle)
+                && Sail.minAngle < Sail.maxAngle;
+            if (!ready)
+            {
+                TopsailGaffPhysics.Clear(sail: Sail);
+                return false;
+            }
+            SailingReady = true;
+            return true;
+        }
+
+        // Native power applies currentUnroll later; use the projected area of the visible cloth.
+        internal float ReefPowerMultiplier =>
+            Data != null && Data.HasTopsail && clothMotion?.Geometry != null
+                ? (
+                    Sail.currentUnroll > 0.0001f
+                        ? clothMotion.Geometry.AreaFraction / Sail.currentUnroll
+                        : 0
+                )
+                : 1;
+
+        // Each visible panel range has a fixed sensor pose. Refit only on a
+        // change of sail plan or when fitting invalidates the previous range.
+        private void UpdateWindCenter()
+        {
+            if (!fitted || sensorVertexCount == ClothGeometry.VisibleVertexCount)
+                return;
+            var center = TopsailGaffSailingGeometry.FitWindCenter(
+                authored: ClothGeometry.WindCenter,
+                sail: sailFrame,
+                resizeScale: lastScale
+            );
+            Sail.windcenter.localPosition = center.Position;
+            Sail.windcenter.localRotation = center.Rotation;
+            sensorVertexCount = ClothGeometry.VisibleVertexCount;
+        }
+
+        private void UpdateBodyMotion()
+        {
+            var ship = hinge.connectedBody;
+            // A kinematic sail joined to a dynamic boat anchors the boat to the sail.
+            // Match the connected body's mode regardless of deployment, controls or loading.
+            bool kinematic = !ship || ship.isKinematic;
+            if (body.isKinematic == kinematic)
+                return;
+            body.isKinematic = kinematic;
+            if (kinematic)
+                return;
+            // Rejoin moving boats without introducing a stationary mass at the mast.
+            body.velocity = ship.GetPointVelocity(worldPoint: body.worldCenterOfMass);
+            body.angularVelocity = ship.angularVelocity;
+        }
+
+        private void ResetToNeutral()
+        {
+            if (mast)
+            {
+                transform.localPosition = neutralPosition;
+                transform.localRotation = Quaternion.identity;
+            }
+        }
+
+        internal void Refresh()
+        {
+            if (!Sail || !Frame || !ScaleRoot || !isActiveAndEnabled)
+                return;
+            if (transform.parent != lastParent)
+            {
+                lastParent = transform.parent;
+                mast = lastParent ? lastParent.GetComponent<Mast>() : null;
+                mastBody = mast ? mast.shipRigidbody : null;
+                Boat = mast ? mast.GetComponentInParent<BoatRefs>() : null;
+                fitted = false;
+                mastFilter = mast ? mast.GetComponent<MeshFilter>() : null;
+                mastCollider = mast ? mast.GetComponent<Collider>() : null;
+                if (mast && !mastCollider && mast.mastCols != null)
+                    foreach (var capsule in mast.mastCols)
+                        if (capsule)
+                        {
+                            mastCollider = capsule;
+                            break;
+                        }
+                dirty = true;
+                warnedRadius = false;
+            }
+            if (!mast || Data == null)
+                return;
+            var mesh = mastFilter ? mastFilter.sharedMesh : null;
+            if (mesh != mastMesh)
+            {
+                mastMesh = mesh;
+                mastVertices = mesh && mesh.isReadable ? mesh.vertices : null;
+                mastTriangles = mesh && mesh.isReadable ? mesh.triangles : null;
+                dirty = true;
+            }
+            if (mast.shipRigidbody != mastBody)
+            {
+                mastBody = mast.shipRigidbody;
+                Boat = mast.GetComponentInParent<BoatRefs>();
+                dirty = true;
+            }
+            if (hinge.connectedBody != Sail.shipRigidbody)
+                dirty = true;
+            float installHeight = Sail.GetCurrentInstallHeight();
+            if (installHeight != lastInstallHeight)
+                dirty = true;
+            lastInstallHeight = installHeight;
+            var nextPosition = new Vector3(x: 0, y: 0, z: installHeight - mast.mastHeight);
+            if (nextPosition != neutralPosition)
+                dirty = true;
+            neutralPosition = nextPosition;
+            neutralWorld =
+                mast.transform.localToWorldMatrix * Matrix4x4.Translate(vector: neutralPosition);
+            MeasureMast(out var center, out var axis, out float radius);
+            var boat = Boat ? Boat.transform : mast.transform.parent;
+            var aft = boat
+                ? Quaternion.Inverse(
+                    rotation: MastMeasurement
+                        .RelativeMatrix(node: mast.transform, parent: boat)
+                        .rotation
+                ) * Vector3.back
+                : Vector3.up;
+            aft = Vector3.ProjectOnPlane(vector: aft, planeNormal: axis);
+            if (aft.sqrMagnitude < 1e-6f)
+                aft = Vector3.ProjectOnPlane(vector: Vector3.up, planeNormal: axis);
+            if (aft.sqrMagnitude < 1e-6f)
+                aft = Vector3.ProjectOnPlane(vector: Vector3.right, planeNormal: axis);
+            var rotation = Quaternion.LookRotation(forward: -aft.normalized, upwards: axis);
+            float height = MastFittingGeometry.ClampScale(value: ScaleRoot.localScale.y);
+            float width = MastFittingGeometry.ClampScale(value: ScaleRoot.localScale.z);
+            if (
+                (Frame.localPosition - center).sqrMagnitude > 1e-10f
+                || Quaternion.Angle(a: Frame.localRotation, b: rotation) > 0.01f
+            )
+                dirty = true;
+            Frame.localPosition = center;
+            Frame.localRotation = rotation;
+            Frame.localScale = Vector3.one;
+            // Cancel the serialized size-reference transform at the renderer. The fitted
+            // assembly supplies the shared scale for the cloth and spars.
+            var cloth = Sail.cloth.transform;
+            cloth.localPosition = Vector3.zero;
+            cloth.localRotation = Quaternion.identity;
+            var referenceScale = ScaleRoot.localScale;
+            cloth.localScale = new Vector3(
+                x: 1 / referenceScale.x,
+                y: 1 / referenceScale.y,
+                z: 1 / referenceScale.z
+            );
+            Sail.cloth.enabled = false;
+            if (
+                !dirty
+                && referenceScale.Equals(lastScale)
+                && Mathf.Abs(f: radius - lastRadius) < 0.00001f
+            )
+                return;
+            // A fitting change establishes a new hinge rest pose. Normal refreshes never
+            // write the sail body's transform, so wind and sheets retain their live angle.
+            ResetToNeutral();
+            hinge.autoConfigureConnectedAnchor = false;
+            hinge.anchor = center;
+            hinge.axis = axis;
+            hinge.useLimits = true;
+            hinge.useSpring = hinge.useMotor = false;
+            hinge.connectedBody = Sail.shipRigidbody;
+            var pivot = neutralWorld.MultiplyPoint3x4(point: center);
+            hinge.connectedAnchor = Sail.shipRigidbody
+                ? Sail.shipRigidbody.transform.InverseTransformPoint(position: pivot)
+                : pivot;
+            body.centerOfMass = center;
+            body.inertiaTensor = Vector3.one * body.mass;
+            body.inertiaTensorRotation = Quaternion.identity;
+            UpdateBodyMotion();
+            fittedFrame = Time.frameCount;
+            lastRadius = radius;
+            var seats = MeasureJawSeats(verticalScale: BaseScale * height, fallback: radius);
+            var pose = TopsailGaffFittingGeometry.Pose(
+                data: Data,
+                height: height,
+                width: width,
+                mastRadius: Mathf.Max(a: seats.boom, b: seats.gaff)
+            );
+            AssemblyRoot.localPosition = pose.GetColumn(3);
+            AssemblyRoot.localScale = pose.lossyScale;
+            ropes.Resize(scale: pose.m11);
+            BoomJaws.localPosition =
+                Vector3.up * (pose.m13 + Data.BoomJaws.RestTransform.m13 * pose.m11);
+            StruckGaffJaws.localPosition =
+                Vector3.up * (pose.m13 + Struck.Jaws.RestTransform.m13 * pose.m11);
+            BoomJaws.localScale = TopsailGaffFittingGeometry.JawScale(
+                data: Data,
+                radius: seats.boom
+            );
+            StruckGaffJaws.localScale = GaffJaws.localScale = TopsailGaffFittingGeometry.JawScale(
+                data: Data,
+                radius: seats.gaff
+            );
+            FitSpar(
+                node: Boom,
+                spar: Data.Boom.RestTransform,
+                jaws: BoomJaws,
+                reach: Data.BoomJaws.RestTransform.m23 - Data.Boom.RestTransform.m23
+            );
+            FitSpar(
+                node: StruckGaffSpar,
+                spar: Struck.Shaft.RestTransform,
+                jaws: StruckGaffJaws,
+                reach: Struck.Jaws.RestTransform.m23 - Struck.Shaft.RestTransform.m23
+            );
+            sailFrame = Matrix4x4.TRS(pos: center, q: rotation, s: Vector3.one) * pose;
+            sensorVertexCount = 0;
+            // Independent jaw sizes shift the spar heels during shipyard resizing.
+            // Measure their offsets in assembly space before sampling the ringtail.
+            var boomOffsetFromRest = Vector3.zero;
+            var gaffOffsetFromRest = Vector3.zero;
+            if (Data.HasRingtail)
+            {
+                boomOffsetFromRest =
+                    Boom.localPosition - (Vector3)Data.Boom.RestTransform.GetColumn(3);
+                RingtailLashings.localPosition = Boom.localPosition;
+                PositionGaff(spar: Data.GaffSpar.RestTransform);
+                var anchor = Data.ReefPoses[0].Ringtail.Value.HalyardStart;
+                var localAnchor = Data.GaffSpar.RestTransform.inverse.MultiplyPoint3x4(
+                    point: anchor
+                );
+                gaffOffsetFromRest =
+                    MastMeasurement
+                        .RelativeMatrix(node: GaffSpar, parent: AssemblyRoot)
+                        .MultiplyPoint3x4(point: localAnchor) - anchor;
+            }
+            clothMotion.Fit(
+                rest: pose,
+                boomOffset: boomOffsetFromRest,
+                gaffOffset: gaffOffsetFromRest
+            );
+            RefreshCollision(pose: pose, boomOffset: boomOffsetFromRest);
+            Sail.sailArea = BaseArea * height * width;
+            lastScale = referenceScale;
+            dirty = false;
+            fitted = true;
+            clothMotion.Refresh();
+            // Shipyard previews need the fitted center before sailing physics is enabled.
+            UpdateWindCenter();
+        }
+
+        private void FitSpar(Transform node, Matrix4x4 spar, Transform jaws, float reach)
+        {
+            float mastScale = jaws.localScale.z;
+            node.localPosition = TopsailGaffFittingGeometry.SparPosition(
+                spar: spar,
+                assemblyOffset: AssemblyRoot.localPosition.z,
+                assemblyWidth: AssemblyRoot.localScale.z,
+                reach: reach * mastScale
+            );
+            node.localRotation = spar.rotation;
+            node.localScale = TopsailGaffTransform.Scale(matrix: spar);
+        }
+
+        internal void PositionRingtail(TopsailGaffRingtailPose? pose)
+        {
+            if (!RingtailRoot)
+                return;
+            RingtailRoot.gameObject.SetActive(value: pose.HasValue);
+            if (!pose.HasValue)
+                return;
+            var sample = pose.Value;
+            RingtailClubTies.gameObject.SetActive(value: sample.ClubTiesVisible);
+            SetLocalPose(node: RingtailClub, matrix: sample.ClubTransform);
+            SetLocalPose(node: RingtailBoom, matrix: sample.BoomTransform);
+        }
+
+        internal static void SetLocalPose(Transform node, Matrix4x4 matrix)
+        {
+            node.localPosition = matrix.GetColumn(3);
+            node.localRotation = matrix.rotation;
+            node.localScale = matrix.lossyScale;
+        }
+
+        internal void PositionGaff(Matrix4x4 spar)
+        {
+            FitSpar(node: GaffSpar, spar: spar, jaws: GaffJaws, reach: Data.GaffJawReach);
+            GaffJaws.localRotation = GaffSpar.localRotation;
+            GaffJaws.localPosition = TopsailGaffFittingGeometry.GaffJawPosition(
+                heelHeight: AssemblyRoot.localPosition.y
+                    + GaffSpar.localPosition.y * AssemblyRoot.localScale.y,
+                rotation: GaffSpar.localRotation,
+                reach: Data.GaffJawReach * GaffJaws.localScale.z
+            );
+        }
+
+        // Reuse a single probe for unreadable meshes, including replacement masts.
+        private (float boom, float gaff) MeasureJawSeats(float verticalScale, float fallback)
+        {
+            if (!mastMesh)
+                return (fallback, fallback);
+            var axis = Frame.localRotation * Vector3.up;
+            var origin = neutralPosition + Frame.localPosition;
+            float reach = mastMesh.bounds.extents.magnitude + fallback;
+            GameObject probe = null;
+            MeshCollider surface = null;
+            try
+            {
+                if (mastVertices == null)
+                {
+                    probe = new GameObject(name: "Gaff mast measurement");
+                    surface = probe.AddComponent<MeshCollider>();
+                    surface.sharedMesh = mastMesh;
+                }
+                return TopsailGaffFittingGeometry.JawRadii(
+                    data: Data,
+                    verticalScale: verticalScale,
+                    sample: Sample
+                );
+            }
+            finally
+            {
+                if (probe)
+                {
+                    probe.SetActive(value: false);
+                    Destroy(obj: probe);
+                }
+            }
+
+            float Sample(float height)
+            {
+                var center = origin + axis * height;
+                float measured = surface
+                    ? SurfaceRadius(surface: surface, center: center, reach: reach)
+                    : MastFittingGeometry.MastRadius(
+                        vertices: mastVertices,
+                        triangles: mastTriangles,
+                        matrix: Matrix4x4.identity,
+                        center: center,
+                        axis: axis
+                    );
+                return MastFittingGeometry.Finite(value: measured) && measured > 0
+                    ? measured
+                    : fallback;
+            }
+        }
+
+        private float SurfaceRadius(MeshCollider surface, Vector3 center, float reach)
+        {
+            float measured = 0;
+            for (int i = 0; i < 32; i++)
+            {
+                float angle = i * Mathf.PI / 16;
+                var direction =
+                    Frame.localRotation
+                    * new Vector3(x: Mathf.Cos(f: angle), y: 0, z: Mathf.Sin(f: angle));
+                var ray = new Ray(origin: center + direction * reach, direction: -direction);
+                if (surface.Raycast(ray: ray, hitInfo: out var hit, maxDistance: reach))
+                    measured = Mathf.Max(a: measured, b: (hit.point - center).magnitude);
+            }
+            return measured;
+        }
+
+        private void MeasureMast(out Vector3 center, out Vector3 axis, out float radius)
+        {
+            MastMeasurement.Measure(
+                mastCollider: mastCollider,
+                mast: mast.transform,
+                neutralPosition: neutralPosition,
+                center: out center,
+                axis: out axis,
+                radius: out radius
+            );
+            if (!MastFittingGeometry.Finite(value: radius) || radius <= 0)
+            {
+                radius = TopsailGaffFittingGeometry.ReferenceRadius(data: Data) * BaseScale;
+                if (!warnedRadius)
+                {
+                    Plugin.Log.LogWarning(
+                        $"{Sail.sailName}: no usable mast collider on {mast.name}; using the authored mast radius."
+                    );
+                    warnedRadius = true;
+                }
+            }
+        }
+
+        private void RefreshCollision(Matrix4x4 pose, Vector3 boomOffset)
+        {
+            // Only the fitted boom obstructs other installations.
+            var bounds = TopsailGaffFittingGeometry.BoomBounds(
+                boom: Data.Boom,
+                assembly: pose,
+                position: Boom.localPosition,
+                localScale: Boom.localScale
+            );
+            if (Data.HasRingtail)
+            {
+                // Reserve the full extension even while the preview is reefed.
+                var extension = Data.RingtailBoom;
+                bounds.Encapsulate(
+                    bounds: TopsailGaffFittingGeometry.BoomBounds(
+                        boom: extension,
+                        assembly: pose,
+                        position: (Vector3)extension.RestTransform.GetColumn(3) + boomOffset,
+                        localScale: extension.RestTransform.lossyScale
+                    )
+                );
+            }
+            var box = CollisionBox;
+            box.enabled = true;
+            box.transform.localPosition = Frame.localPosition + Frame.localRotation * bounds.center;
+            box.transform.localRotation = Frame.localRotation * Boom.localRotation;
+            box.center = Vector3.zero;
+            box.size = bounds.size;
+        }
+
+        internal void ChangeScale(float height, float width)
+        {
+            MastSailFitting.ChangeScale(root: ScaleRoot, height: height, width: width);
+            dirty = true;
+            Refresh();
+            MastSailFitting.RefreshArea(sail: Sail);
+        }
+
+        internal void SyncColor()
+        {
+            var renderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
+            var material = renderer.sharedMaterial;
+            material.mainTexture = Texture2D.whiteTexture;
+            var previous = ColorReference.sharedMaterial;
+            if (previous && previous != material && previous != TemplateMaterial)
+                Destroy(obj: previous);
+            ColorReference.sharedMaterial = material;
+            var materials = StruckRenderer.sharedMaterials;
+            // Save loading recolors inactive clones before Awake initializes Data.
+            materials[StruckClothMaterialIndex] = material;
+            StruckRenderer.sharedMaterials = materials;
+        }
+
+        internal void PositionCollisionChecker(ShipyardSailColChecker target, float angle)
+        {
+            Refresh();
+            MastSailFitting.PositionCollisionChecker(
+                root: target.transform,
+                mast: mast,
+                frame: Frame,
+                neutralPosition: neutralPosition,
+                angle: angle
+            );
+        }
+
+        private void OnDestroy()
+        {
+            clothMotion?.Release();
+            if (checker && !checker.transform.IsChildOf(parent: transform))
+                Destroy(obj: checker.gameObject);
+            if (
+                clothRenderer
+                && clothRenderer.sharedMaterial
+                && clothRenderer.sharedMaterial != TemplateMaterial
+            )
+                Destroy(obj: clothRenderer.sharedMaterial);
+        }
+    }
+}

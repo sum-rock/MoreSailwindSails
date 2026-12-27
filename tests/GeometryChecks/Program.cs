@@ -9,7 +9,7 @@ internal static class Program
     {
         FlutterAudioChecks.Run();
         LooseFootedSpritsail.BakedAssetChecks.Run();
-        Gaff.GaffChecks.Run();
+        TopsailGaff.TopsailGaffChecks.Run();
         LooseFootedSpritsail.FittingChecks.Run();
         LooseFootedSpritsail.SailingChecks.Run();
         Ropes.RoutedRopeChecks.Run();

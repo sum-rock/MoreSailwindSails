@@ -20,12 +20,14 @@ def wind_centers(*, cut):
 
 
 def asset_path(*, cut):
-    return ROOT / f"assets/gaff/mss_gaff-mk{cut}.blend"
+    return ROOT / f"assets/topsail_gaff/topsail_gaff-mk{cut}.blend"
 
 
 def source_path(*, cut):
     mark = source_mark(cut=cut)
-    return ROOT / f"src/Sails/Gaff/Bakes/Gaff{mark}BakedAsset.g.cs"
+    return (
+        ROOT / f"src/Sails/TopsailGaff/Internal/Bakes/TopsailGaff{mark}BakedAsset.g.cs"
+    )
 
 
 # Sample each frame as the ringtail gathers. Interpolating only between spar

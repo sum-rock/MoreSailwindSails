@@ -2,5 +2,7 @@
 
 from tools.settings import ROOT
 
-ASSET_PATH = ROOT / "assets/gaff/mss_gaff-struck.blend"
-SOURCE_PATH = ROOT / "src/Sails/Gaff/Bakes/GaffStruckBakedAsset.g.cs"
+ASSET_PATH = ROOT / "assets/topsail_gaff/topsail_gaff-struck.blend"
+SOURCE_PATH = (
+    ROOT / "src/Sails/TopsailGaff/Internal/Bakes/TopsailGaffStruckBakedAsset.g.cs"
+)
