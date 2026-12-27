@@ -42,20 +42,14 @@ internal static class Program
             Path.Combine(AppContext.BaseDirectory, "MoreSailwindSails.dll")
         );
 
-        Utils.BenchmarkIntegrationChecks.Run(
-            assembly: Assembly.LoadFrom(
-                Path.Combine(AppContext.BaseDirectory, "SailwindBenchmark.dll")
-            )
-        );
         Compatibility.SpritsailFlipChecks.Run(assembly: assembly);
         FlutterAudioChecks.Run(assembly: assembly);
         PluginMetadataChecks.Run(assembly: assembly);
-        Visuals.RoutedRopeChecks.Run(assembly: assembly);
+        Ropes.RoutedRopeChecks.Run(assembly: assembly);
         HarmonySignatureChecks.Run(assembly);
+        TopsailGaff.TopsailGaffRegistrationChecks.Run(assembly: assembly);
         LooseFootedSpritsail.IntegrationChecks.Run(assembly: assembly);
         LooseFootedSpritsail.CollisionIntegrationChecks.Run(assembly: assembly);
-        Utils.ProfileIntegrationChecks.Run(assembly: assembly);
-        Utils.ProfileConfigurationChecks.Run(assembly: assembly);
         Controls.SheetFallbackConfigurationChecks.Run(assembly: assembly);
         Compatibility.OrderTextChecks.Run(assembly: assembly);
         Compatibility.NativeAppearanceChecks.Run(assembly);
@@ -71,7 +65,7 @@ internal static class Program
         Utils.WinchDiagnosticChecks.Run(assembly);
         FishermansStaysail.RegistrationChecks.Run(assembly);
         FishermansStaysail.WindCenterChecks.Run(assembly);
-        FishermansStaysail.LuffCompatibilityChecks.Run(assembly);
+        Fitting.LuffCompatibilityChecks.Run(assembly);
         FishermansStaysail.MkA.PatchChecks.Run(assembly);
         FishermansStaysail.MkB.PatchChecks.Run(assembly);
         FishermansStaysail.MkC.PatchChecks.Run(assembly);

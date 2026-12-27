@@ -46,12 +46,12 @@ internal static class PatchChecks
                 .info.before.Contains("NatoriusG.AllSailsAllShipyards")
         )
             throw new Exception("Mk.A registration must follow SE and precede All Sails.");
-        var resolver = assembly.GetType("MoreSailwindSails.Stays.InterMastStay", true);
+        var resolver = assembly.GetType("MoreSailwindSails.Boats.Rigging.InterMastStay", true);
         foreach (
             var subsystem in new[]
             {
-                (family, "MoreSailwindSails.Stays.FishermansStay"),
-                ("MoreSailwindSails.Stays.FishermansStay", family.TrimEnd('.')),
+                (family, "MoreSailwindSails.FishermansStay"),
+                ("MoreSailwindSails.FishermansStay", family.TrimEnd('.')),
             }
         )
         foreach (
@@ -75,15 +75,21 @@ internal static class PatchChecks
                 throw new Exception(
                     $"Feature modules must be independent: {type.Name}.{method.Name}"
                 );
+        var resolve = resolver.GetMethod("TryResolve", all);
+        var isStay = resolver.GetMethod("IsInterMastStay", all);
+        if (
+            !CalledMethods(isStay).Contains(resolve)
+            || !CalledMethods(Method("FishermansStaysailRigging", "Bind")).Contains(resolve)
+        )
+            throw new Exception("Stay classification and binding must use the same live geometry.");
         foreach (
             var method in new[]
             {
-                Method("FishermansStaysailRigging", "Bind"),
                 Method("FishermansStaysailRigging", "InstallError"),
                 Patch("MastCompatible", "Postfix"),
             }
         )
-            if (!CalledMethods(method).Contains(resolver.GetMethod("TryResolve", all)))
+            if (!CalledMethods(method).Contains(isStay))
                 throw new Exception(
                     "Stay selection, validation and binding must use the same live geometry."
                 );
@@ -132,6 +138,26 @@ internal static class PatchChecks
             || Method("FishermansStaysailRig", "UpdateShapeBones") != null
         )
             throw new Exception("Procedural staysail animation returned.");
+        var fitting = assembly.GetType(
+            "MoreSailwindSails.Sails.Utils.Fitting.MastSailFitting",
+            true
+        );
+        foreach (string panel in new[] { "FishermansStaysail", "FishermansFlyingSail" })
+        {
+            var module = "MoreSailwindSails.Sails." + panel + ".";
+            var collision = assembly
+                .GetType(module + "Patches." + panel + "CollisionPatch", true)
+                .GetMethod("Prefix", all);
+            var position = assembly
+                .GetType(module + panel + "Rig", true)
+                .GetMethod("PositionCollisionChecker", all);
+            if (
+                !CalledMethods(collision).Contains(fitting.GetMethod("TrySweep", all))
+                || !CalledMethods(collision).Contains(position)
+                || !CalledMethods(position).Contains(fitting.GetMethod("PositionClothChecker", all))
+            )
+                throw new Exception(panel + " must use the shared panel collision sweep.");
+        }
         var newSail = Patch("NewSail", "Postfix");
         if (
             !CalledMethods(newSail)

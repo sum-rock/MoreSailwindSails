@@ -26,7 +26,8 @@ def test_definition_contains_all_existing_constructor_arguments():
     ):
         assert field in source
     assert np.float32(number(seat.contact[0])[:-1]) == np.float32(seat.contact[0])
-    assert "new HalyardFallbackDefinition(" in source
+    assert source.count("new HalyardFallbackSeat(") == 1
+    assert "fallback:" not in source
 
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf")])

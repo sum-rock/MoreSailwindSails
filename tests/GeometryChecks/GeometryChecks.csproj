@@ -7,29 +7,41 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile
-      Include="../../src/Stays/MastSectionHierarchy.cs"
-      Link="Stays/MastSectionHierarchy.cs"
+      Include="../../src/Sails/Utils/Fitting/MastFittingGeometry.cs"
+      Link="Fitting/MastFittingGeometry.cs"
     />
-    <Compile Include="../../src/Stays/StayShaftGeometry.cs" Link="Stays/StayShaftGeometry.cs" />
-    <Compile Include="../../benchmark/Core/*.cs" Link="Benchmark/%(Filename)%(Extension)" />
+    <Compile Include="../../src/Sails/Utils/Fitting/MastLuff.cs" Link="Fitting/MastLuff.cs" />
     <Compile
-      Include="../../src/Sails/Audio/SailFlutterAudioResponse.cs"
-      Link="Audio/SailFlutterAudioResponse.cs"
+      Include="../../src/Sails/Utils/Flutter/*.cs"
+      Exclude="../../src/Sails/Utils/Flutter/SailFlutterAudio.cs"
+      Link="Sails/Utils/Flutter/%(Filename)%(Extension)"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/FishermansStaysailFlutter.cs"
+      Include="../../src/Sails/TopsailGaff/Internal/Bakes/*BakedAsset.g.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffAssetData.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffFittingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffSailingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffClothGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffTransform.cs"
+      Link="TopsailGaff/%(Filename)%(Extension)"
+    />
+    <Compile
+      Include="../../src/Boats/Rigging/MastSectionHierarchy.cs"
+      Link="Boats/Rigging/MastSectionHierarchy.cs"
+    />
+    <Compile
+      Include="../../src/Boats/Rigging/StayShaftGeometry.cs"
+      Link="Boats/Rigging/StayShaftGeometry.cs"
+    />
+    <Compile
+      Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailFlutter.cs"
       Link="FishermansStaysail/FishermansStaysailFlutter.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/FishermansStaysailAnimation.cs"
+      Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailAnimation.cs"
       Link="FishermansStaysail/FishermansStaysailAnimation.cs"
     />
     <Compile
-      Include="../../src/Sails/LooseFootedSpritsail/LooseFootedSpritsailSailingGeometry.cs;../../src/Sails/LooseFootedSpritsail/LooseFootedSpritsailClothGeometry.cs;../../src/Sails/LooseFootedSpritsail/LooseFootedSpritsailFlutter.cs"
+      Include="../../src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailSailingGeometry.cs;../../src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailClothGeometry.cs"
       Link="LooseFootedSpritsail/%(Filename)%(Extension)"
     />
     <Compile
-      Include="../../src/Sails/LooseFootedSpritsail/**/*BakedAsset.g.cs;../../src/Sails/LooseFootedSpritsail/LooseFootedSpritsailAssetData.cs;../../src/Sails/LooseFootedSpritsail/LooseFootedSpritsailFittingGeometry.cs;../../src/Sails/LooseFootedSpritsail/LooseFootedSpritsailTransform.cs"
+      Include="../../src/Sails/LooseFootedSpritsail/Internal/Bakes/*BakedAsset.g.cs;../../src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailAssetData.cs;../../src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailFittingGeometry.cs;../../src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailTransform.cs"
       Link="LooseFootedSpritsail/%(RecursiveDir)%(Filename)%(Extension)"
     />
     <Compile
@@ -40,88 +52,37 @@
       Update="FishermansStay/NativeRigAvailability.txt"
       CopyToOutputDirectory="PreserveNewest"
     />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileReport.cs"
-      Link="Utils/Profiling/ProfileReport.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileIntervals.cs"
-      Link="Utils/Profiling/ProfileIntervals.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileHitch.cs"
-      Link="Utils/Profiling/ProfileHitch.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileIntervalStats.cs"
-      Link="Utils/Profiling/ProfileIntervalStats.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileAllocationCounter.cs"
-      Link="Utils/Profiling/ProfileAllocationCounter.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileTarget.cs"
-      Link="Utils/Profiling/ProfileTarget.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileFamily.cs"
-      Link="Utils/Profiling/ProfileFamily.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileStage.cs"
-      Link="Utils/Profiling/ProfileStage.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileSelection.cs"
-      Link="Utils/Profiling/ProfileSelection.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileScope.cs"
-      Link="Utils/Profiling/ProfileScope.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileCollector.cs"
-      Link="Utils/Profiling/ProfileCollector.cs"
-    />
-    <Compile
-      Include="../../src/Utils/Profiling/ProfileSession.cs"
-      Link="Utils/Profiling/ProfileSession.cs"
-    />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../src/Sails/Utils/Ropes/LuffTie.cs" Link="Ropes/LuffTie.cs" />
     <Compile
-      Include="../../src/Visuals/RoutedRopeGeometry.cs"
-      Link="Visuals/RoutedRopeGeometry.cs"
+      Include="../../src/Sails/Utils/Ropes/RoutedRopeGeometry.cs"
+      Link="Ropes/RoutedRopeGeometry.cs"
     />
     <Compile
-      Include="../../src/Stays/FishermansStay/FishermansStayMeshData.cs"
+      Include="../../src/FishermansStay/Internal/FishermansStayMeshData.cs"
       Link="FishermansStay/FishermansStayMeshData.cs"
     />
     <Compile
-      Include="../../src/Stays/FishermansStay/FishermansStayBakedMesh.g.cs"
+      Include="../../src/FishermansStay/Internal/FishermansStayBakedMesh.g.cs"
       Link="FishermansStay/FishermansStayBakedMesh.g.cs"
     />
 
     <Compile
-      Include="../../src/Controls/Discovery/Inventory/WinchDiscoverySchedule.cs"
-      Link="Controls/Discovery/Inventory/WinchDiscoverySchedule.cs"
+      Include="../../src/Controls/Runtime/WinchUpdateSchedule.cs"
+      Link="Controls/Runtime/WinchUpdateSchedule.cs"
     />
     <Compile
       Include="../../src/Controls/Placement/SheetFallbackOrder.cs"
       Link="Controls/Placement/SheetFallbackOrder.cs"
     />
     <Compile
-      Include="../../src/Controls/Discovery/Inventory/StayDependencies.cs"
-      Link="Controls/Discovery/Inventory/StayDependencies.cs"
+      Include="../../src/Boats/Rigging/PartRequirements.cs"
+      Link="Boats/Rigging/PartRequirements.cs"
     />
     <Compile
-      Include="../../src/Controls/Discovery/Inventory/NativeSheetPairing.cs"
-      Link="Controls/Discovery/Inventory/NativeSheetPairing.cs"
-    />
-    <Compile
-      Include="../../src/Controls/Placement/WinchPlacementPolicy.cs"
-      Link="Controls/Placement/WinchPlacementPolicy.cs"
+      Include="../../src/Controls/Discovery/NativeSheetPairing.cs"
+      Link="Controls/Discovery/NativeSheetPairing.cs"
     />
     <Compile
       Include="../../src/Controls/Placement/WinchSeat.cs"
@@ -144,16 +105,16 @@
       Link="Utils/WinchCaptureGeometry.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailKnotGeometry.cs"
+      Include="../../src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailKnotGeometry.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailKnotGeometry.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailRopeGeometry.cs"
+      Include="../../src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailRopeGeometry.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailRopeGeometry.cs"
     />
     <Compile
-      Include="../../src/Controls/Placement/WinchReservations.cs"
-      Link="Controls/Placement/WinchReservations.cs"
+      Include="../../src/Controls/Placement/WinchAllocator.cs"
+      Link="Controls/Placement/WinchAllocator.cs"
     />
     <None Update="FishermansStay/WinchMeasurements.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
@@ -178,37 +139,37 @@
       CopyToOutputDirectory="PreserveNewest"
     />
     <Compile
-      Include="../../src/Stays/FishermansStay/FishermansStaySaveState.cs"
+      Include="../../src/FishermansStay/Internal/FishermansStaySaveState.cs"
       Link="FishermansStay/FishermansStaySaveState.cs"
     />
     <None Update="FishermansStay/StayMeasurements.txt" CopyToOutputDirectory="PreserveNewest" />
     <Compile
-      Include="../../src/Stays/FishermansStay/FishermansStayGeometry.cs"
+      Include="../../src/FishermansStay/Internal/FishermansStayGeometry.cs"
       Link="FishermansStay/FishermansStayGeometry.cs"
     />
     <Compile
       Include="../../src/Compatibility/FishermanOrderText.cs"
       Link="Compatibility/FishermanOrderText.cs"
     />
-    <Compile Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailAnimation.cs" />
+    <Compile Include="../../src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailAnimation.cs" />
     <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailGeometry.cs"
+      Include="../../src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailGeometry.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailGeometry.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailFrameGeometry.cs"
+      Include="../../src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailFrameGeometry.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailFrameGeometry.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailTravel.cs"
+      Include="../../src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailTravel.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailTravel.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailMastInstallationGeometry.cs"
+      Include="../../src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailMastInstallationGeometry.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailMastInstallationGeometry.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailAerodynamics.cs"
+      Include="../../src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailAerodynamics.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailAerodynamics.cs"
     />
     <Compile
@@ -216,67 +177,64 @@
       Link="Controls/Configuration/%(RecursiveDir)%(Filename)%(Extension)"
     />
     <Compile
-      Include="../../src/Stays/FishermansStay/Configuration/**/*.cs"
-      Link="Stays/FishermansStay/Configuration/%(RecursiveDir)%(Filename)%(Extension)"
+      Include="../../src/FishermansStay/Configuration/**/*.cs"
+      Link="FishermansStay/Configuration/%(RecursiveDir)%(Filename)%(Extension)"
     />
+    <Compile Include="../../src/Boats/*.cs" Link="Boats/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile
-      Include="../../src/BoatConfiguration/**/*.cs"
-      Link="BoatConfiguration/%(RecursiveDir)%(Filename)%(Extension)"
-    />
-    <Compile
-      Include="../../src/Sails/FishermansStaysail/FishermansStaysailGeometry.cs"
+      Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailGeometry.cs"
       Link="FishermansStaysail/FishermansStaysailGeometry.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/FishermansStaysailFrameGeometry.cs"
+      Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailFrameGeometry.cs"
       Link="FishermansStaysail/FishermansStaysailFrameGeometry.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/FishermansStaysailTravel.cs"
+      Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailTravel.cs"
       Link="FishermansStaysail/FishermansStaysailTravel.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/FishermansStaysailAerodynamics.cs"
+      Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailAerodynamics.cs"
       Link="FishermansStaysail/FishermansStaysailAerodynamics.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/FishermansStaysailInstallationGeometry.cs"
+      Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailInstallationGeometry.cs"
       Link="FishermansStaysail/FishermansStaysailInstallationGeometry.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/MkA/FishermansStaysailMkABakedMesh.g.cs"
-      Link="FishermansStaysail/MkA/FishermansStaysailMkABakedMesh.g.cs"
+      Include="../../src/Sails/FishermansStaysail/Internal/Bakes/FishermansStaysailMkABakedMesh.g.cs"
+      Link="FishermansStaysail/Bakes/FishermansStaysailMkABakedMesh.g.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/FishermansStaysailMeshData.cs"
+      Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailMeshData.cs"
       Link="FishermansStaysail/FishermansStaysailMeshData.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/FishermansStaysailMeshFitting.cs"
+      Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailMeshFitting.cs"
       Link="FishermansStaysail/FishermansStaysailMeshFitting.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/MkB/FishermansStaysailMkBBakedMesh.g.cs"
-      Link="FishermansStaysail/MkB/FishermansStaysailMkBBakedMesh.g.cs"
+      Include="../../src/Sails/FishermansStaysail/Internal/Bakes/FishermansStaysailMkBBakedMesh.g.cs"
+      Link="FishermansStaysail/Bakes/FishermansStaysailMkBBakedMesh.g.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/MkC/FishermansStaysailMkCBakedMesh.g.cs"
-      Link="FishermansStaysail/MkC/FishermansStaysailMkCBakedMesh.g.cs"
+      Include="../../src/Sails/FishermansStaysail/Internal/Bakes/FishermansStaysailMkCBakedMesh.g.cs"
+      Link="FishermansStaysail/Bakes/FishermansStaysailMkCBakedMesh.g.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/FishermansStaysailFixedHead.cs"
+      Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailFixedHead.cs"
       Link="FishermansStaysail/FishermansStaysailFixedHead.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/FishermansStaysailShadowGeometry.cs"
+      Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailShadowGeometry.cs"
       Link="FishermansStaysail/FishermansStaysailShadowGeometry.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailMeshData.cs"
+      Include="../../src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailMeshData.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailMeshData.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansFlyingSail/FishermansFlyingSailBakedMesh.g.cs"
+      Include="../../src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailBakedMesh.g.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailBakedMesh.g.cs"
     />
     <Reference Include="UnityEngine.CoreModule">

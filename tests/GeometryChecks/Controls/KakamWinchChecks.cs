@@ -14,13 +14,13 @@ internal static class KakamWinchChecks
     {
         var category = KakamControls.Definition.SheetFallbacks.Single();
         Check(
-            category.Fallback?.InvalidSide == null,
+            category?.InvalidSide == null,
             "Both Kakam mainmast variants must use the authored aft pair."
         );
-        var port = category.Fallback.Port;
-        var starboard = category.Fallback.Starboard;
-        var p = port.Position(offset: category.Fallback.Offset);
-        var s = starboard.Position(offset: category.Fallback.Offset);
+        var port = category.Port;
+        var starboard = category.Starboard;
+        var p = port.Position(offset: category.Offset);
+        var s = starboard.Position(offset: category.Offset);
         Check(
             (p - new Vector3(-s.x, s.y, s.z)).magnitude < 0.000001f
                 && p.x < 0f
@@ -35,11 +35,11 @@ internal static class KakamWinchChecks
         var reef = KakamControls.Definition.HalyardFallbacks.Single(group => group.Mast == 7);
         Check(
             reef.Mast == 7
-                && reef.Fallback.Valid
-                && reef.Fallback.TemplateIndex == 0
-                && Math.Abs(reef.Fallback.Offset - 0.063862f * 0.792f) < 0.000001f
+                && reef.Valid
+                && reef.TemplateIndex == 0
+                && Math.Abs(reef.Offset - 0.063862f * 0.792f) < 0.000001f
                 && (
-                    reef.Fallback.Contact - new Vector3(-3.87228647e-06f, 2.38216734f, -4.20065403f)
+                    reef.Contact - new Vector3(-3.87228647e-06f, 2.38216734f, -4.20065403f)
                 ).magnitude < 0.000001f,
             "Kakam mizzen must retain its native reef seats before the generated mast fallback."
         );

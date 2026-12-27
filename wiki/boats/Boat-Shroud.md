@@ -12,7 +12,7 @@ Shipyard Expansion indexes.
 
 Indexes below are `Mast.orderIndex` values. Labels, providers, and asset object
 IDs were read from the installed files. Parent sections come from the
-[authored ancestry map](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/BoatConfiguration/Boats/Shroud.cs).
+[mast ancestry in the control profile](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/ShroudControls.cs).
 A parent of “base” means a physical base section; “—” means a stay-only mount.
 The use column describes this mod’s references to the object.
 
@@ -34,7 +34,7 @@ Asset keys identify the serialized file containing the **Mast component**:
 ## Stay configurations
 
 These rows describe
-[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/Stays/FishermansStay/Configuration/Boats/ShroudStays.cs),
+[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/ShroudStays.cs),
 not objects stored in the original boat assets. **Mount** is the new custom stay
 index. **Donor**, **Fore**, **Aft**, **Required**, and **Excluded** refer to the
 object table above. Required options must be fitted; exclusions must be absent
@@ -43,21 +43,21 @@ itself have to be fitted.
 
 ### Foremast / mainmast
 
-| Mount | Configuration                                                                                                                                                                                    | Donor | Fore | Aft | Required | Excluded |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ---- | --- | -------- | -------- |
-| 128   | [Foremast 1 / Mainmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/Stays/FishermansStay/Configuration/Boats/ShroudStays.cs#L22)           | 24    | 6    | 8   | 6, 8     | —        |
-| 129   | [Foremast 1 Tall / Mainmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/Stays/FishermansStay/Configuration/Boats/ShroudStays.cs#L40)      | 24    | 5    | 8   | 5, 8     | —        |
-| 130   | [Foremast 1 / Mainmast 1 Tall](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/Stays/FishermansStay/Configuration/Boats/ShroudStays.cs#L57)      | 24    | 6    | 7   | 6, 7     | —        |
-| 131   | [Foremast 1 Tall / Mainmast 1 Tall](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/Stays/FishermansStay/Configuration/Boats/ShroudStays.cs#L75) | 24    | 5    | 7   | 5, 7     | —        |
+| Mount | Configuration                                                                                                                                                                              | Donor | Fore | Aft | Required | Excluded |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ---- | --- | -------- | -------- |
+| 128   | [Foremast 1 / Mainmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/ShroudStays.cs#L21)           | 24    | 6    | 8   | 6, 8     | —        |
+| 129   | [Foremast 1 Tall / Mainmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/ShroudStays.cs#L39)      | 24    | 5    | 8   | 5, 8     | —        |
+| 130   | [Foremast 1 / Mainmast 1 Tall](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/ShroudStays.cs#L56)      | 24    | 6    | 7   | 6, 7     | —        |
+| 131   | [Foremast 1 Tall / Mainmast 1 Tall](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/ShroudStays.cs#L74) | 24    | 5    | 7   | 5, 7     | —        |
 
 ### Mainmast / mizzenmast
 
-| Mount | Configuration                                                                                                                                                                                       | Donor | Fore | Aft | Required | Excluded |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---- | --- | -------- | -------- |
-| 132   | [Mainmast 1 / Mizzen 1](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/Stays/FishermansStay/Configuration/Boats/ShroudStays.cs#L98)                | 25    | 8    | 10  | 8, 10    | —        |
-| 133   | [Mainmast 1 Tall / Mizzen 1](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/Stays/FishermansStay/Configuration/Boats/ShroudStays.cs#L116)          | 25    | 7    | 10  | 7, 10    | —        |
-| 134   | [Mainmast 1 / Mizzenmast 1 Tall](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/Stays/FishermansStay/Configuration/Boats/ShroudStays.cs#L134)      | 25    | 8    | 9   | 8, 9     | —        |
-| 135   | [Mainmast 1 Tall / Mizzenmast 1 Tall](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/Stays/FishermansStay/Configuration/Boats/ShroudStays.cs#L152) | 25    | 7    | 9   | 7, 9     | —        |
+| Mount | Configuration                                                                                                                                                                                 | Donor | Fore | Aft | Required | Excluded |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---- | --- | -------- | -------- |
+| 132   | [Mainmast 1 / Mizzen 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/ShroudStays.cs#L97)                | 25    | 8    | 10  | 8, 10    | —        |
+| 133   | [Mainmast 1 Tall / Mizzen 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/ShroudStays.cs#L115)          | 25    | 7    | 10  | 7, 10    | —        |
+| 134   | [Mainmast 1 / Mizzenmast 1 Tall](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/ShroudStays.cs#L133)      | 25    | 8    | 9   | 8, 9     | —        |
+| 135   | [Mainmast 1 Tall / Mizzenmast 1 Tall](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/ShroudStays.cs#L151) | 25    | 7    | 9   | 7, 9     | —        |
 
 Attachment vectors, collar dimensions, and guide selection are linked from each
 configuration. See [Fisherman's Stay](Fishermans-Stay) for their coordinate

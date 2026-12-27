@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using MoreSailwindSails.Stays.FishermansStay.Configuration;
+using MoreSailwindSails.Boats;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStay;
 
@@ -24,7 +24,7 @@ internal static class NativeAvailabilityChecks
             int[] Ids(string text) =>
                 text.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray();
             var native = new HashSet<int>(Ids(columns[1]));
-            var profile = FishermansStayCatalog.Find(boatName: columns[0]);
+            var profile = BoatCatalog.Find(boatName: columns[0]).StayProfile;
             var actual = profile
                 .Stays.SelectMany(g => g.Variants)
                 .Where(v => v.HasRequiredParts(present: native.Contains))
@@ -37,8 +37,9 @@ internal static class NativeAvailabilityChecks
             candidates += actual.Length;
         }
         foreach (
-            var variant in FishermansStayCatalog
-                .All.SelectMany(b => b.Stays)
+            var variant in BoatCatalog
+                .All.Where(b => b.StayProfile != null)
+                .SelectMany(b => b.StayProfile.Stays)
                 .SelectMany(g => g.Variants)
         )
         {

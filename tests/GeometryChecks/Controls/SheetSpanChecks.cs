@@ -4,7 +4,7 @@ using System.Linq;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Controls.Placement;
-using MoreSailwindSails.Sails.FishermansStaysail;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.Controls;
@@ -15,12 +15,9 @@ internal static class SheetSpanChecks
     {
         // A neutral 4 m width scaled 2x and pitched 60 degrees spans 4 m along the boat.
         Vector3 Rotate(Vector3 value, Vector3 axis, float angle) =>
-            FishermansStaysailFrameGeometry.RotateAroundMast(
-                point: value,
-                pivot: Vector3.zero,
-                axis: axis,
-                degrees: angle
-            );
+            MastFittingGeometry
+                .PivotRotation(center: Vector3.zero, axis: axis, degrees: angle)
+                .MultiplyVector(vector: value);
         var width = Rotate(
             value: Vector3.Scale(new Vector3(0, 0, 4), new Vector3(3, 1, 2)),
             axis: Vector3.right,
@@ -80,35 +77,40 @@ internal static class SheetSpanChecks
             "Other sails retain the mast-only boundary."
         );
 
-        var ledger = new WinchReservations();
+        var ledger = new WinchAllocator();
         var owner = new object();
         var occupied = Candidate(pair: edge, vacant: false);
         var free = Candidate(pair: far, vacant: true);
-        var selected = WinchPlacementPolicy
-            .Resolve(ledger: ledger, owner: owner, current: null, native: new[] { occupied, free })
+        var selected = ledger
+            .Allocate(owner: owner, current: null, candidates: new[] { occupied, free })
             .Candidate;
         Check(selected == free, "An occupied eligible pair must allow the next pair aft.");
         bool Retain(float fittedSpan) =>
-            WinchPlacementPolicy.TryRetain(
-                ledger: ledger,
-                owner: owner,
-                current: selected,
-                valid: SheetFallbackOrder.FindCurrent(
-                    fallbacks: pairs,
-                    id: selected.Id,
-                    aftBoundaryZ: SheetFallbackOrder.Boundary(mastZ: 3, fittedSpan: fittedSpan)
-                ) != null
-            );
+            ledger
+                .Allocate(
+                    owner: owner,
+                    current: selected,
+                    candidates: SheetFallbackOrder
+                        .FromBoundary(
+                            fallbacks: pairs,
+                            aftBoundaryZ: SheetFallbackOrder.Boundary(
+                                mastZ: 3,
+                                fittedSpan: fittedSpan
+                            )
+                        )
+                        .Select(pair => Candidate(pair: pair, vacant: true))
+                        .ToArray()
+                )
+                .Candidate?.Id == selected.Id;
         Check(
             Retain(fittedSpan: 2),
             "Shrinking keeps a valid pair instead of moving to the newly eligible near pair."
         );
         Check(!Retain(fittedSpan: 10), "Growth must invalidate a pair ahead of the new boundary.");
-        var exhausted = WinchPlacementPolicy.Resolve(
-            ledger: ledger,
+        var exhausted = ledger.Allocate(
             owner: owner,
             current: selected,
-            native: Array.Empty<WinchCandidate>()
+            candidates: Array.Empty<WinchCandidate>()
         );
         Check(
             exhausted.Candidate == null && ledger.Count == 0,
@@ -117,21 +119,15 @@ internal static class SheetSpanChecks
         var native = Candidate(pair: near, vacant: true);
         native.Fallback = false;
         Check(
-            WinchPlacementPolicy
-                .Resolve(
-                    ledger: ledger,
-                    owner: owner,
-                    current: null,
-                    native: new[] { native, free }
-                )
+            ledger
+                .Allocate(owner: owner, current: null, candidates: new[] { native, free })
                 .Candidate == native,
             "Native placement must retain priority even ahead of the fitted boundary."
         );
         ledger.Release(owner: owner);
         Check(
-            WinchPlacementPolicy
-                .Resolve(ledger: ledger, owner: owner, current: null, native: new[] { native })
-                .Candidate == native,
+            ledger.Allocate(owner: owner, current: null, candidates: new[] { native }).Candidate
+                == native,
             "A missing eligible fallback must not prevent native placement."
         );
         Console.WriteLine(
@@ -139,24 +135,22 @@ internal static class SheetSpanChecks
         );
     }
 
-    private static SheetFallbackDefinition Pair(string name, float portZ, float starboardZ) =>
-        new SheetFallbackDefinition(
+    private static SheetFallbackPair Pair(string name, float portZ, float starboardZ) =>
+        new SheetFallbackPair(
             name: name,
-            fallback: new SheetFallbackPair(
-                templateMast: 2,
-                templateRole: WinchRole.Left,
-                templateIndex: 0,
-                sourceNormal: Vector3.up,
-                offset: 0,
-                port: new SheetFallbackSeat(contact: new Vector3(-2, 0, portZ), normal: Vector3.up),
-                starboard: new SheetFallbackSeat(
-                    contact: new Vector3(2, 0, starboardZ),
-                    normal: Vector3.up
-                )
+            templateMast: 2,
+            templateRole: WinchRole.Left,
+            templateIndex: 0,
+            sourceNormal: Vector3.up,
+            offset: 0,
+            port: new SheetFallbackSeat(contact: new Vector3(-2, 0, portZ), normal: Vector3.up),
+            starboard: new SheetFallbackSeat(
+                contact: new Vector3(2, 0, starboardZ),
+                normal: Vector3.up
             )
         );
 
-    private static WinchCandidate Candidate(SheetFallbackDefinition pair, bool vacant) =>
+    private static WinchCandidate Candidate(SheetFallbackPair pair, bool vacant) =>
         new WinchCandidate
         {
             Id = pair.FallbackName,
@@ -168,13 +162,13 @@ internal static class SheetSpanChecks
                 new WinchSeat(
                     identity: pair.Name + "/port",
                     aliases: null,
-                    position: pair.Fallback.Port.Contact,
+                    position: pair.Port.Contact,
                     rotation: Quaternion.identity
                 ),
                 new WinchSeat(
                     identity: pair.Name + "/starboard",
                     aliases: null,
-                    position: pair.Fallback.Starboard.Contact,
+                    position: pair.Starboard.Contact,
                     rotation: Quaternion.identity
                 ),
             },

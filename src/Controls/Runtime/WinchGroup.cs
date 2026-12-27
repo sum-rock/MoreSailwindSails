@@ -1,5 +1,6 @@
-// Owns one consumer's paired sheet and halyard placement, retention, retry and release.
+// Owns one consumer's paired sheet and halyard placement and release.
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using MoreSailwindSails.Controls.Placement;
 using UnityEngine;
@@ -10,51 +11,109 @@ namespace MoreSailwindSails.Controls.Runtime
     {
         private readonly WinchControls manager;
         private readonly BoatRefs boat;
-        private readonly WinchReservations reservations;
-        private readonly SheetingWinchPlacementResolver sheets;
-        private readonly HalyardWinchPlacementResolver halyards;
+        private readonly WinchAllocator allocator;
+        private readonly SheetResolver sheets;
+        private readonly HalyardResolver halyards;
         internal readonly GameObject Owner;
         internal Mast Forward,
             ForwardBase,
             HalyardMast,
             NativeMount;
-        private readonly OwnedWinch[] sheetFittings = new OwnedWinch[2];
-        private readonly OwnedWinch[] halyardFittings = new OwnedWinch[1];
-        private OwnedWinch port
-        {
-            get => sheetFittings[0];
-            set => sheetFittings[0] = value;
-        }
-        private OwnedWinch starboard
-        {
-            get => sheetFittings[1];
-            set => sheetFittings[1] = value;
-        }
-        private OwnedWinch reef
-        {
-            get => halyardFittings[0];
-            set => halyardFittings[0] = value;
-        }
-        private readonly WinchPlacementState sheetState = new WinchPlacementState();
-        private readonly WinchPlacementState halyardState = new WinchPlacementState();
+        private readonly WinchPlacementState sheetState = new WinchPlacementState(count: 2);
+        private readonly WinchPlacementState halyardState = new WinchPlacementState(count: 1);
+        private OwnedWinch Port => sheetState.Fittings[0];
+        private OwnedWinch Starboard => sheetState.Fittings[1];
+        private OwnedWinch Reef => halyardState.Fittings[0];
         internal ISailControlRig Consumer;
+        internal Mast SheetDonor,
+            ReefDonor;
+        internal string Label;
+        internal bool AllowBoatTemplate;
+        private bool warnedLeft,
+            warnedRight,
+            warnedReef;
         private SailControlRequest request;
         private bool requestReady;
-        private float? fittedSheetSpan;
+
+        internal IEnumerable<OwnedWinch> Controls =>
+            sheetState.Fittings.Concat(halyardState.Fittings).Where(control => control != null);
+
+        internal void CleanUp()
+        {
+            if (!Owner)
+            {
+                Dispose();
+                return;
+            }
+            foreach (var control in Controls)
+                if (!control.Winch)
+                    control.Retire();
+        }
+
+        internal void Dispose()
+        {
+            Consumer = null;
+            foreach (var control in Controls)
+                control.Dispose();
+            manager.Remove(group: this);
+        }
+
+        // Each role can recover on a later allocator pass without discarding working siblings.
+        private bool EnsureControls()
+        {
+            bool changed = Ensure(
+                control: Port,
+                role: WinchRole.Left,
+                donor: SheetDonor,
+                warned: ref warnedLeft
+            );
+            changed |= Ensure(
+                control: Starboard,
+                role: WinchRole.Right,
+                donor: SheetDonor,
+                warned: ref warnedRight
+            );
+            changed |= Ensure(
+                control: Reef,
+                role: WinchRole.Reef,
+                donor: ReefDonor,
+                warned: ref warnedReef
+            );
+            return changed;
+        }
+
+        private bool Ensure(OwnedWinch control, WinchRole role, Mast donor, ref bool warned)
+        {
+            if (control != null)
+                return false;
+            try
+            {
+                manager.Create(group: this, donorMast: donor, role: role);
+                warned = false;
+                return true;
+            }
+            catch (Exception error)
+            {
+                if (!warned)
+                    Plugin.Log.LogWarning($"{Label} {role} unavailable: {error.Message}");
+                warned = true;
+                return false;
+            }
+        }
 
         internal void Publish() =>
             Consumer?.OnControlsChanged(
                 controls: new SailControlSet
                 {
-                    Left = port?.Winch,
-                    Right = starboard?.Winch,
-                    Reef = reef?.Winch,
+                    Left = Port?.Winch,
+                    Right = Starboard?.Winch,
+                    Reef = Reef?.Winch,
                 }
             );
 
-        internal void UpdateRequest()
+        internal void UpdateRequest(bool initializing = false)
         {
-            if (Consumer == null)
+            if (!Owner || Consumer == null)
                 return;
             requestReady =
                 Consumer.TryGetControlRequest(out var next)
@@ -62,6 +121,13 @@ namespace MoreSailwindSails.Controls.Runtime
                 && next.Boat == boat
                 && next.Supports != null
                 && next.Supports.All(m => m && m.gameObject.activeInHierarchy);
+            // A dedicated mount needs its native arrays even while it has no sail.
+            if (requestReady || NativeMount)
+            {
+                bool created = EnsureControls();
+                if (created || initializing)
+                    Publish();
+            }
             if (!requestReady)
             {
                 Suspend();
@@ -82,250 +148,165 @@ namespace MoreSailwindSails.Controls.Runtime
                     halyard: next.Halyard,
                     nativeMount: next.NativeMount
                 );
-            Bind(control: port, controller: next.Left);
-            Bind(control: starboard, controller: next.Right);
-            Bind(control: reef, controller: next.Reef);
+            Bind(control: Port, controller: next.Left, state: sheetState);
+            Bind(control: Starboard, controller: next.Right, state: sheetState);
+            Bind(control: Reef, controller: next.Reef, state: halyardState);
         }
 
-        private static void Bind(OwnedWinch control, RopeController controller)
+        private void Bind(OwnedWinch control, RopeController controller, WinchPlacementState state)
         {
-            if (control == null || !control.Winch)
+            if (control == null || !control.Winch || control.Winch.rope == controller)
                 return;
-            if (control.Winch.rope != controller)
+            control.Suspend(preserveControllers: true);
+            control.Winch.rope = null;
+            if (!controller)
+                return;
+            try
             {
-                control.Suspend(preserveControllers: true);
-                control.Winch.rope = null;
-                if (controller)
-                    control.Bind(controller: controller);
+                control.Bind(controller: controller);
+            }
+            catch (Exception error)
+            {
+                Release(state: state);
+                if (!state.Failed)
+                    Plugin.Log.LogWarning(
+                        $"Winch binding failed for {Label} {control.Role}: {error}"
+                    );
+                state.Failed = true;
             }
         }
 
-        internal void ResetSheetSpan()
-        {
-            fittedSheetSpan = null;
-            sheetState.RetryAfter = 0f;
-        }
-
-        private float SheetBoundary()
-        {
-            float? span = request.FittedSheetSpan;
-            if (span != fittedSheetSpan)
-            {
-                fittedSheetSpan = span;
-                sheetState.RetryAfter = 0f;
-            }
-            return ForwardBase
+        private float SheetBoundary() =>
+            ForwardBase
                 ? SheetFallbackOrder.Boundary(
                     mastZ: boat.transform.InverseTransformPoint(ForwardBase.transform.position).z,
-                    fittedSpan: span
+                    fittedSpan: request.FittedSheetSpan
                 )
                 : float.NaN;
-        }
 
         internal WinchGroup(
             WinchControls manager,
             BoatRefs boat,
-            WinchReservations reservations,
-            SheetingWinchPlacementResolver sheets,
-            HalyardWinchPlacementResolver halyards,
+            WinchAllocator allocator,
+            SheetResolver sheets,
+            HalyardResolver halyards,
             GameObject owner
         )
         {
             this.manager = manager;
             this.boat = boat;
-            this.reservations = reservations;
+            this.allocator = allocator;
             this.sheets = sheets;
             this.halyards = halyards;
             Owner = owner;
         }
 
-        internal void Set(OwnedWinch control)
+        internal void Set(WinchRole role, OwnedWinch control)
         {
-            if (control.Role == WinchRole.Reef)
-                reef = control;
-            else if (control.Role == WinchRole.Left)
-                port = control;
-            else if (control.Role == WinchRole.Right)
-                starboard = control;
+            if (role == WinchRole.Reef)
+                halyardState.Fittings[0] = control;
+            else
+                sheetState.Fittings[role == WinchRole.Left ? 0 : 1] = control;
         }
 
         private bool Active =>
             Owner && Owner.activeInHierarchy && (Consumer == null || requestReady);
         private bool SheetWanted =>
-            Active && port != null && starboard != null && port.Wanted && starboard.Wanted;
-        private bool HalyardWanted => Active && reef != null && reef.Wanted;
+            Active && Port != null && Starboard != null && Port.Wanted && Starboard.Wanted;
+        private bool HalyardWanted => Active && Reef != null && Reef.Wanted;
 
         internal void ReleaseUnused()
         {
             if (!SheetWanted)
-            {
-                Release(state: sheetState, fittings: sheetFittings);
-                fittedSheetSpan = null;
-            }
+                Release(state: sheetState);
             if (!HalyardWanted)
-                Release(state: halyardState, fittings: halyardFittings);
+                Release(state: halyardState);
         }
 
         internal void Suspend(bool preserveControllers = true)
         {
-            Release(
-                state: sheetState,
-                fittings: sheetFittings,
-                preserveControllers: preserveControllers
-            );
-            Release(
-                state: halyardState,
-                fittings: halyardFittings,
-                preserveControllers: preserveControllers
-            );
+            Release(state: sheetState, preserveControllers: preserveControllers);
+            Release(state: halyardState, preserveControllers: preserveControllers);
         }
 
-        internal void Dirty()
-        {
-            sheetState.RetryAfter = halyardState.RetryAfter = 0f;
-        }
+        internal void SuspendRole(WinchRole role, bool preserveControllers) =>
+            Release(
+                state: role == WinchRole.Reef ? halyardState : sheetState,
+                preserveControllers: preserveControllers
+            );
 
         internal void Remove(OwnedWinch control)
         {
             // Destruction can start at any owner; never rescue sibling ropes here.
-            Suspend(preserveControllers: false);
-            if (port == control)
-                port = null;
-            if (starboard == control)
-                starboard = null;
-            if (reef == control)
-                reef = null;
-            if (port == null && starboard == null && reef == null)
-            {
-                Consumer?.OnControlsChanged(controls: default);
-                Consumer = null;
-                manager.Remove(group: this);
-            }
+            SuspendRole(role: control.Role, preserveControllers: false);
+            Set(role: control.Role, control: null);
+            // A registered owner can temporarily have no templates.
+            Publish();
         }
 
-        private void Release(
-            WinchPlacementState state,
-            OwnedWinch[] fittings,
-            bool preserveControllers = true
-        )
+        private void Release(WinchPlacementState state, bool preserveControllers = true)
         {
             if (state.Released)
                 return;
             state.Released = true;
-            reservations.Release(owner: state);
+            allocator.Release(owner: state);
             state.Current = null;
-            state.RetryAfter = 0f;
-            foreach (var fitting in fittings)
+            foreach (var fitting in state.Fittings)
                 fitting?.Suspend(preserveControllers: preserveControllers);
         }
 
-        internal void Refresh()
+        internal void Allocate()
         {
             if (SheetWanted)
-                Refresh(state: sheetState, pair: true, fittings: sheetFittings);
+                Allocate(state: sheetState);
             if (HalyardWanted)
-                Refresh(state: halyardState, pair: false, fittings: halyardFittings);
+                Allocate(state: halyardState);
         }
 
-        private void Refresh(WinchPlacementState state, bool pair, OwnedWinch[] fittings)
+        private void Allocate(WinchPlacementState state)
         {
-            // Read fitted dimensions before the retry gate so a resize can recover immediately.
-            float aftBoundaryZ = pair ? SheetBoundary() : float.NaN;
-            if (state.Current == null && Time.unscaledTime < state.RetryAfter)
-                return;
+            bool pair = state == sheetState;
             try
             {
-                if (
-                    WinchPlacementPolicy.TryRetain(
-                        ledger: reservations,
-                        owner: state,
-                        current: state.Current,
-                        valid: pair
-                            ? sheets.ValidateCurrent(
-                                forward: ForwardBase,
-                                requested: HalyardMast,
-                                current: state.Current,
-                                aftBoundaryZ: aftBoundaryZ,
-                                sourcePolicy: request.SourcePolicy,
-                                fittedMast: request.SourceMast
-                            )
-                            : halyards.ValidateCurrent(
-                                forward: ForwardBase,
-                                requested: HalyardMast,
-                                current: state.Current,
-                                sourcePolicy: request.SourcePolicy,
-                                fittedMast: request.SourceMast
-                            )
-                    )
-                )
-                {
-                    // Boat/support motion still updates the mounting frame, without
-                    // enumerating seats, replacing clones or touching the ledger.
-                    for (int i = 0; i < fittings.Length; i++)
-                    {
-                        fittings[i].Position(seat: state.Current.Seats[i]);
-                        fittings[i].Show();
-                    }
-                    return;
-                }
                 state.Released = false;
-                var result = pair
+                bool supportsActive;
+                var candidates = pair
                     ? sheets.Resolve(
-                        owner: state,
                         forward: ForwardBase,
                         requested: HalyardMast,
-                        current: state.Current,
-                        aftBoundaryZ: aftBoundaryZ,
+                        aftBoundaryZ: SheetBoundary(),
+                        supportsActive: out supportsActive,
                         sourcePolicy: request.SourcePolicy,
                         fittedMast: request.SourceMast
                     )
                     : halyards.Resolve(
-                        owner: state,
                         forward: ForwardBase,
                         requested: HalyardMast,
-                        current: state.Current,
+                        supportsActive: out supportsActive,
                         sourcePolicy: request.SourcePolicy,
                         fittedMast: request.SourceMast
                     );
+                var result = allocator.Allocate(
+                    owner: state,
+                    current: state.Current,
+                    candidates: candidates
+                );
                 var selected = result.Candidate as WinchPlacementCandidate;
                 if (selected == null)
                 {
-                    Release(state: state, fittings: fittings);
-                    state.Failed = true;
-                    if (!state.Warned)
+                    if (!supportsActive)
+                        result.MissingSupports++;
+                    Release(state: state);
+                    if (!state.Failed)
                         Plugin.Log.LogWarning(
                             $"No free native winch {(pair ? "pair" : "seat")}; {Context(pair: pair)}, nativeUnavailable={result.NativeUnavailable}, reserved={result.Reserved}, missingSupports={result.MissingSupports}, fallbackBlocked={result.FallbackBlocked}."
                         );
-                    state.Warned = true;
-                    state.RetryAfter = Time.unscaledTime + 1f;
+                    state.Failed = true;
                     return;
                 }
                 bool changed =
                     state.Current != null && !selected.SamePlacement(other: state.Current);
-                // Prepare both replacements before retiring either current clone.
-                var replacements = new WinchClone[fittings.Length];
-                try
-                {
-                    for (int i = 0; i < fittings.Length; i++)
-                        if (fittings[i].Source != selected.Templates[i])
-                            replacements[i] = fittings[i].Prepare(source: selected.Templates[i]);
-                    for (int i = 0; i < fittings.Length; i++)
-                        if (replacements[i] != null)
-                        {
-                            var replacement = replacements[i];
-                            replacements[i] = null;
-                            fittings[i].Adopt(replacement: replacement);
-                        }
-                }
-                finally
-                {
-                    foreach (var replacement in replacements)
-                        replacement?.Destroy();
-                }
-                for (int i = 0; i < fittings.Length; i++)
-                    fittings[i].Position(seat: selected.Seats[i]);
-                foreach (var fitting in fittings)
-                    fitting.Show();
+                Apply(fittings: state.Fittings, selected: selected);
                 if (!state.Logged || state.Failed || changed)
                 {
                     string action =
@@ -345,33 +326,61 @@ namespace MoreSailwindSails.Controls.Runtime
                     state.Logged = true;
                 }
                 state.Failed = false;
-                state.Warned = false;
                 state.Current = selected;
             }
             catch (Exception exception)
             {
-                Release(state: state, fittings: fittings);
-                if (!state.Warned)
+                Release(state: state);
+                if (!state.Failed)
                     Plugin.Log.LogWarning(
                         $"Winch binding/placement failed; {Context(pair: pair)}: {exception}"
                     );
-                state.Warned = state.Failed = true;
-                state.RetryAfter = Time.unscaledTime + 1f;
+                state.Failed = true;
             }
+        }
+
+        private static void Apply(OwnedWinch[] fittings, WinchPlacementCandidate selected)
+        {
+            // Prepare both replacements before retiring either current clone.
+            var replacements = new WinchClone[fittings.Length];
+            try
+            {
+                for (int i = 0; i < fittings.Length; i++)
+                    if (fittings[i].Source != selected.Templates[i])
+                        replacements[i] = fittings[i].Prepare(source: selected.Templates[i]);
+                for (int i = 0; i < fittings.Length; i++)
+                    if (replacements[i] != null)
+                    {
+                        var replacement = replacements[i];
+                        replacements[i] = null;
+                        fittings[i].Adopt(replacement: replacement);
+                    }
+            }
+            finally
+            {
+                foreach (var replacement in replacements)
+                    replacement?.Destroy();
+            }
+            for (int i = 0; i < fittings.Length; i++)
+                fittings[i].Position(seat: selected.Seats[i]);
+            foreach (var fitting in fittings)
+                fitting.Show();
         }
 
         private string Context(bool pair) =>
             $"boat={boat.name}#{boat.GetInstanceID()}, owner={Owner.name}#{Owner.GetInstanceID()}, role={(pair ? "sheets" : "halyard")}, forward={(Forward ? Forward.orderIndex : -1)}, requestedMast={(HalyardMast ? HalyardMast.orderIndex : -1)}";
     }
 
-    // Tracks one sheet pair or halyard placement, retry timing and diagnostic state.
+    // Tracks one sheet pair or halyard placement and diagnostics.
     internal sealed class WinchPlacementState
     {
+        internal readonly OwnedWinch[] Fittings;
+
+        internal WinchPlacementState(int count) => Fittings = new OwnedWinch[count];
+
         internal WinchPlacementCandidate Current;
-        internal float RetryAfter;
         internal bool Released = true;
         internal bool Logged,
-            Warned,
             Failed;
     }
 }
@@ -384,7 +393,7 @@ namespace MoreSailwindSails.Controls
         internal GameObject Owner;
         internal BoatRefs Boat;
 
-        // NativeMount is a dedicated mount used only for native rebind notifications.
+        // NativeMount owns its clones and receives native rebind notifications.
         internal Mast Forward,
             Halyard,
             NativeMount,

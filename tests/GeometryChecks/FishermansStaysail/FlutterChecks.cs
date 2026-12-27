@@ -4,6 +4,7 @@ using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Sails.FishermansStaysail.MkA;
 using MoreSailwindSails.Sails.FishermansStaysail.MkB;
 using MoreSailwindSails.Sails.FishermansStaysail.MkC;
+using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail;
@@ -13,41 +14,20 @@ internal static class FlutterChecks
     internal static void Run()
     {
         foreach (float capture in new[] { 0f, 0.15f })
-            Near(
-                FishermansStaysailFlutter.Strength(capturedWind: capture, windSpeed: 8, shadow: 1),
-                1
-            );
-        Near(
-            FishermansStaysailFlutter.Strength(capturedWind: 0.25f, windSpeed: 8, shadow: 1),
-            0.5f
-        );
+            Near(SailFlutter.Strength(capturedWind: capture, windSpeed: 8, shadow: 1), 1);
+        Near(SailFlutter.Strength(capturedWind: 0.25f, windSpeed: 8, shadow: 1), 0.5f);
         foreach (float capture in new[] { 0.35f, 1f })
-            Near(
-                FishermansStaysailFlutter.Strength(capturedWind: capture, windSpeed: 8, shadow: 1),
-                0
-            );
-        Near(FishermansStaysailFlutter.Strength(capturedWind: 0, windSpeed: 0, shadow: 1), 0);
-        Near(FishermansStaysailFlutter.Strength(capturedWind: 0, windSpeed: 8, shadow: 0), 0);
-        Near(
-            FishermansStaysailFlutter.Strength(capturedWind: 0, windSpeed: 1, shadow: 0.5f),
-            0.25f
-        );
+            Near(SailFlutter.Strength(capturedWind: capture, windSpeed: 8, shadow: 1), 0);
+        Near(SailFlutter.Strength(capturedWind: 0, windSpeed: 0, shadow: 1), 0);
+        Near(SailFlutter.Strength(capturedWind: 0, windSpeed: 8, shadow: 0), 0);
+        Near(SailFlutter.Strength(capturedWind: 0, windSpeed: 1, shadow: 0.5f), 0.25f);
         foreach (
             float invalid in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity }
         )
         {
-            Near(
-                FishermansStaysailFlutter.Strength(capturedWind: invalid, windSpeed: 8, shadow: 1),
-                0
-            );
-            Near(
-                FishermansStaysailFlutter.Strength(capturedWind: 0, windSpeed: invalid, shadow: 1),
-                0
-            );
-            Near(
-                FishermansStaysailFlutter.Strength(capturedWind: 0, windSpeed: 8, shadow: invalid),
-                0
-            );
+            Near(SailFlutter.Strength(capturedWind: invalid, windSpeed: 8, shadow: 1), 0);
+            Near(SailFlutter.Strength(capturedWind: 0, windSpeed: invalid, shadow: 1), 0);
+            Near(SailFlutter.Strength(capturedWind: 0, windSpeed: 8, shadow: invalid), 0);
             Near(FishermansStaysailFlutter.Deployment(unroll: invalid), 0);
         }
         foreach (float unroll in new[] { 0f, 0.001f, 0.04f, 0.1f })
@@ -58,11 +38,7 @@ internal static class FlutterChecks
         float previous = 1;
         for (int i = 0; i <= 100; i++)
         {
-            float strength = FishermansStaysailFlutter.Strength(
-                capturedWind: i / 100f,
-                windSpeed: 8,
-                shadow: 1
-            );
+            float strength = SailFlutter.Strength(capturedWind: i / 100f, windSpeed: 8, shadow: 1);
             if (strength > previous || previous - strength > 0.08f)
                 throw new Exception("Capture response must fade continuously without increasing.");
             previous = strength;
@@ -70,21 +46,13 @@ internal static class FlutterChecks
         float slow = 0,
             fast = 0;
         for (int i = 0; i < 30; i++)
-            slow = FishermansStaysailFlutter.SmoothStrength(
-                current: slow,
-                target: 1,
-                seconds: 1f / 30
-            );
+            slow = SailFlutter.SmoothStrength(current: slow, target: 1, deltaTime: 1f / 30);
         for (int i = 0; i < 120; i++)
-            fast = FishermansStaysailFlutter.SmoothStrength(
-                current: fast,
-                target: 1,
-                seconds: 1f / 120
-            );
+            fast = SailFlutter.SmoothStrength(current: fast, target: 1, deltaTime: 1f / 120);
         Near(slow, fast);
         if (slow <= 0 || slow >= 1)
             throw new Exception("Flutter must approach its target smoothly.");
-        Near(FishermansStaysailFlutter.SmoothStrength(current: slow, target: 0, seconds: 0), slow);
+        Near(SailFlutter.SmoothStrength(current: slow, target: 0, deltaTime: 0), slow);
 
         foreach (
             var data in new[]
@@ -119,7 +87,7 @@ internal static class FlutterChecks
                 animation.Pose(deployment: deployment, ease: ease, side: side);
                 for (int sample = 0; sample < 8; sample++)
                 {
-                    var waves = FishermansStaysailFlutter.Waves(
+                    var waves = SailFlutter.Waves(
                         time: sample * 0.19,
                         phase: 0.7f,
                         strength: FishermansStaysailFlutter.Deployment(unroll: deployment)

@@ -40,17 +40,22 @@ def asset_command(*, asset: str):
         except (ValueError, OSError, subprocess.CalledProcessError) as error:
             raise click.ClickException(str(error)) from error
 
-    if asset in ("staysail", "loose_foot_spritsail"):
+    if asset in ("staysail", "loose_foot_spritsail", "gaff"):
+        from tools.assets.gaff.authoring import CUTS as GAFF_CUTS
         from tools.assets.loose_foot_spritsail.authoring import CUTS as SPRITSAIL_CUTS
         from tools.assets.staysail.authoring import CUTS as STAYSAIL_CUTS
 
         command = click.option(
             "--cut",
             type=click.Choice(
-                STAYSAIL_CUTS if asset == "staysail" else list(SPRITSAIL_CUTS),
+                {
+                    "staysail": STAYSAIL_CUTS,
+                    "loose_foot_spritsail": list(SPRITSAIL_CUTS),
+                    "gaff": GAFF_CUTS,
+                }[asset],
                 case_sensitive=False,
             ),
-            default="A",
+            default=GAFF_CUTS[0] if asset == "gaff" else "A",
             show_default=True,
         )(command)
     command = click.option(
@@ -69,5 +74,12 @@ def bake(context: click.Context) -> None:
     context.obj.setdefault("blender", "blender")
 
 
-for asset in ("flying_sail", "staysail", "stay", "loose_foot_spritsail"):
+for asset in (
+    "flying_sail",
+    "staysail",
+    "stay",
+    "loose_foot_spritsail",
+    "gaff",
+    "gaff_struck",
+):
     bake.add_command(asset_command(asset=asset))

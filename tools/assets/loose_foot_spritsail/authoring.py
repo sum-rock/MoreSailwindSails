@@ -23,13 +23,13 @@ CUTS = {
     "A": SpritsailCut(
         asset_path=ROOT / "assets/loose_foot_spritsail/loose_foot_spritsail-mkA.blend",
         source_path=ROOT
-        / "src/Sails/LooseFootedSpritsail/MkA/LooseFootedSpritsailMkABakedAsset.g.cs",
+        / "src/Sails/LooseFootedSpritsail/Internal/Bakes/LooseFootedSpritsailMkABakedAsset.g.cs",
         class_name="LooseFootedSpritsailMkABakedAsset",
     ),
     "B": SpritsailCut(
         asset_path=ROOT / "assets/loose_foot_spritsail/loose_foot_spritsail-mkB.blend",
         source_path=ROOT
-        / "src/Sails/LooseFootedSpritsail/MkB/LooseFootedSpritsailMkBBakedAsset.g.cs",
+        / "src/Sails/LooseFootedSpritsail/Internal/Bakes/LooseFootedSpritsailMkBBakedAsset.g.cs",
         class_name="LooseFootedSpritsailMkBBakedAsset",
         generate_cloth_uv=True,
         reef_frames=(40, 60, 120, 180, 240),
@@ -37,7 +37,7 @@ CUTS = {
     "C": SpritsailCut(
         asset_path=ROOT / "assets/loose_foot_spritsail/loose_foot_spritsail-mkC.blend",
         source_path=ROOT
-        / "src/Sails/LooseFootedSpritsail/MkC/LooseFootedSpritsailMkCBakedAsset.g.cs",
+        / "src/Sails/LooseFootedSpritsail/Internal/Bakes/LooseFootedSpritsailMkCBakedAsset.g.cs",
         class_name="LooseFootedSpritsailMkCBakedAsset",
         generate_cloth_uv=True,
         reef_frames=(40, 60, 120, 140, 160, 160, 220, 280, 340),
@@ -47,7 +47,7 @@ CUTS = {
     "D": SpritsailCut(
         asset_path=ROOT / "assets/loose_foot_spritsail/loose_foot_spritsail-mkD.blend",
         source_path=ROOT
-        / "src/Sails/LooseFootedSpritsail/MkD/LooseFootedSpritsailMkDBakedAsset.g.cs",
+        / "src/Sails/LooseFootedSpritsail/Internal/Bakes/LooseFootedSpritsailMkDBakedAsset.g.cs",
         class_name="LooseFootedSpritsailMkDBakedAsset",
         generate_cloth_uv=True,
         reef_frames=(40, 60, 80, 120, 150, 150, 151, 180, 210, 240, 270),

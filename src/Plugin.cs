@@ -16,10 +16,10 @@ namespace MoreSailwindSails
     {
         public const string PluginGuid = "com.august.moresailwindsails";
         public const string PluginName = "MoreSailwindSails";
-        public const string PluginVersion = "0.4.3";
+        public const string PluginVersion = "0.5.0";
 
         // BepInEx 5 accepts numeric System.Version metadata, not prerelease labels.
-        public const string PluginRuntimeVersion = "0.4.3";
+        public const string PluginRuntimeVersion = "0.5.0";
 
         internal static ManualLogSource Log { get; private set; }
         internal static bool ForceSheetFallbacks { get; private set; }
@@ -70,7 +70,6 @@ namespace MoreSailwindSails
                 ),
                 description: "Toggle winch model previews while the winch mount overlay is open. Purple boxes continue to mark fallbacks. Set to None to disable the shortcut."
             );
-            Utils.Profiling.PerformanceProfile.Configure(config: Config);
             var harmony = new Harmony(PluginGuid);
             harmony.PatchAll(typeof(Plugin).Assembly);
             Compatibility.Patches.ShipyardExpansionSpritsailFlipPatch.Install(harmony: harmony);
@@ -88,14 +87,13 @@ namespace MoreSailwindSails
                     section: "Diagnostics",
                     key: "ForceSheetFallbacks",
                     defaultValue: false,
-                    description: "Force Fisherman's Stay sheet controls to use authored fallbacks. Sail-size and occupancy rules still apply; controls remain hidden if no eligible fallback is free. Requires a game restart."
+                    description: "Force sheet winches to use fallback positions for Fisherman's Staysails, Fisherman's Flying Sails, Loose Footed Spritsails and any sail on a Fisherman's Stay. Gaffs and halyard winches are unaffected. Sheet winches stay hidden if no free fallback pair fits the sail. Requires a game restart."
                 )
                 .Value;
         }
 
         private void LateUpdate()
         {
-            Utils.Profiling.PerformanceProfile.Tick();
             spritsailNotice.enabled = showSpritsailBadTackNotice.Value;
             if (captureWinchPosition.Value.IsDown())
                 Utils.LogFallbackWinchPlacement.Capture();
@@ -115,7 +113,6 @@ namespace MoreSailwindSails
 
         private void OnDisable()
         {
-            Utils.Profiling.PerformanceProfile.Stop();
             if (spritsailNotice)
                 spritsailNotice.enabled = false;
             RemoveOverlay();

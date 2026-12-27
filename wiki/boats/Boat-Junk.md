@@ -12,7 +12,7 @@ and asset identity.
 
 Indexes below are `Mast.orderIndex` values. Labels, providers, and asset object
 IDs were read from the installed files. Parent sections come from the
-[authored ancestry map](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/BoatConfiguration/Boats/Junk.cs).
+[mast ancestry in the control profile](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/JunkControls.cs).
 A parent of “base” means a physical base section; “—” means a stay-only mount.
 The use column describes this mod’s references to the object.
 
@@ -41,11 +41,11 @@ Asset keys identify the serialized file containing the **Mast component**:
 
 ## Stay configurations
 
-Configuration checked against revision `3639f89` (plugin metadata **0.4.1**).
-The installed object observations above retain their original inspection date.
+Configuration checked against revision `ddeb05d` (plugin **0.5.0**). The
+installed object observations above retain their original inspection date.
 
 These rows describe
-[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/JunkStays.cs),
+[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/JunkStays.cs),
 not objects stored in the original boat assets. **Mount** is the new custom stay
 index. **Donor**, **Fore**, **Aft**, **Required**, and **Excluded** refer to the
 object table above. Required options must be fitted; exclusions must be absent
@@ -54,22 +54,22 @@ itself have to be fitted.
 
 ### Foremast / mainmast
 
-| Mount | Configuration                                                                                                                                                                             | Donor | Fore | Aft | Required  | Excluded |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---- | --- | --------- | -------- |
-| 128   | [foremast / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/JunkStays.cs#L22)       | 16    | 9    | 10  | 9, 10     | —        |
-| 129   | [fore topmast / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/JunkStays.cs#L40)   | 16    | 62   | 10  | 9, 10, 62 | —        |
-| 130   | [raked foremast / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/JunkStays.cs#L58) | 61    | 58   | 11  | 11, 58    | —        |
+| Mount | Configuration                                                                                                                                                                       | Donor | Fore | Aft | Required  | Excluded |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---- | --- | --------- | -------- |
+| 128   | [foremast / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/JunkStays.cs#L21)       | 16    | 9    | 10  | 9, 10     | —        |
+| 129   | [fore topmast / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/JunkStays.cs#L39)   | 16    | 62   | 10  | 9, 10, 62 | —        |
+| 130   | [raked foremast / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/JunkStays.cs#L57) | 61    | 58   | 11  | 11, 58    | —        |
 
 ### Mainmast / mizzenmast
 
-| Mount | Configuration                                                                                                                                                                              | Donor | Fore | Aft | Required   | Excluded |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ---- | --- | ---------- | -------- |
-| 131   | [main mast 1 / mizzen mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/JunkStays.cs#L82)   | 5     | 10   | 12  | 10, 12     | —        |
-| 132   | [main mast 1 / mizzen topmast](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/JunkStays.cs#L100) | 5     | 10   | 53  | 10, 12, 53 | —        |
-| 133   | [main mast 2 / mizzen mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/JunkStays.cs#L118)  | 6     | 11   | 12  | 11, 12     | —        |
-| 134   | [main mast 2 / mizzen topmast](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/JunkStays.cs#L136) | 6     | 11   | 53  | 11, 12, 53 | —        |
-| 135   | [main mast 2 / mizzen mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/JunkStays.cs#L154)  | 7     | 11   | 13  | 11, 13     | —        |
-| 136   | [main mast 2 / mizzen mast 3](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/JunkStays.cs#L172)  | 52    | 11   | 57  | 11, 57     | —        |
+| Mount | Configuration                                                                                                                                                                        | Donor | Fore | Aft | Required   | Excluded |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ---- | --- | ---------- | -------- |
+| 131   | [main mast 1 / mizzen mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/JunkStays.cs#L81)   | 5     | 10   | 12  | 10, 12     | —        |
+| 132   | [main mast 1 / mizzen topmast](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/JunkStays.cs#L99)  | 5     | 10   | 53  | 10, 12, 53 | —        |
+| 133   | [main mast 2 / mizzen mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/JunkStays.cs#L117)  | 6     | 11   | 12  | 11, 12     | —        |
+| 134   | [main mast 2 / mizzen topmast](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/JunkStays.cs#L135) | 6     | 11   | 53  | 11, 12, 53 | —        |
+| 135   | [main mast 2 / mizzen mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/JunkStays.cs#L153)  | 7     | 11   | 13  | 11, 13     | —        |
+| 136   | [main mast 2 / mizzen mast 3](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/JunkStays.cs#L171)  | 52    | 11   | 57  | 11, 57     | —        |
 
 Attachment vectors, collar dimensions, and guide selection are linked from each
 configuration. See [Fisherman's Stay](Fishermans-Stay) for their coordinate

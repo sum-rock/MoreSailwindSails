@@ -30,7 +30,7 @@ internal static class WinchChecks
             "MoreSailwindSails.Controls.Runtime.WinchGroup",
             throwOnError: true
         );
-        var prepare = owned.GetMethod("Prepare", all);
+        var prepare = clone.GetMethod("Create", all);
         var calls = CalledMethods(prepare).ToArray();
         Check(
             calls.Any(m => m.Name == "ResetClonedOutline")
@@ -76,12 +76,18 @@ internal static class WinchChecks
                 && !disposeCalls.Any(m => m.Name is "Detach" or "Retire" or "SetParent"),
             "Disposal bypasses group claim cleanup."
         );
-        CheckLastArgument(group.GetMethod("Remove", all), "Suspend", OpCodes.Ldc_I4_0, 1);
+        CheckLastArgument(group.GetMethod("Remove", all), "SuspendRole", OpCodes.Ldc_I4_0, 1);
         CheckLastArgument(group.GetMethod("Suspend", all), "Release", OpCodes.Ldarg_1, 2);
-        CheckLastArgument(group.GetMethod("Release", all), "Suspend", OpCodes.Ldarg_3, 1);
+        CheckLastArgument(group.GetMethod("Release", all), "Suspend", OpCodes.Ldarg_2, 1);
+        CheckLastArgument(group.GetMethod("SuspendRole", all), "Release", OpCodes.Ldarg_2, 1);
+        Check(
+            !CalledMethods(group.GetMethod("SuspendRole", all)).Any(m => m.Name == "Suspend")
+                && CalledMethods(group.GetMethod("Bind", all)).Any(m => m.Name == "Release"),
+            "A broken binding must release only the affected sheet pair or halyard."
+        );
         var retire = owned.GetMethod("Retire", all);
-        CheckLastArgument(retire, "Suspend", OpCodes.Ldc_I4_1, 1);
-        CheckOrderedCalls(retire, "Suspend", "Detach", "Dispose");
+        CheckLastArgument(retire, "SuspendRole", OpCodes.Ldc_I4_1, 1);
+        CheckOrderedCalls(retire, "SuspendRole", "Detach", "Dispose");
         foreach (string method in new[] { "Dispose", "Retire" })
         {
             var instructions = Instructions(owned.GetMethod(method, all)).ToArray();
@@ -95,42 +101,90 @@ internal static class WinchChecks
         }
         var tick = manager.GetMethod("LateUpdate", all);
         var cleanupCalls = CalledMethods(tick).ToArray();
+        CheckOrderedCalls(
+            tick,
+            "Begin",
+            "CleanUp",
+            "PrepareInventory",
+            "UpdateRequest",
+            "ReleaseUnused",
+            "Allocate"
+        );
         Check(
-            cleanupCalls.Any(m => m.DeclaringType == owned && m.Name == "Dispose")
-                && cleanupCalls.Any(m => m.DeclaringType == owned && m.Name == "Retire"),
+            cleanupCalls.Last().Name == "set_enabled" && cleanupCalls[^2].Name == "get_Pending",
+            "A settled allocator must disable its Unity callback."
+        );
+        CheckOrderedCalls(manager.GetMethod("Wake", all), "Request", "set_enabled");
+        foreach (
+            var method in new[]
+            {
+                "RequestUpdate",
+                "Register",
+                "Unregister",
+                "Create",
+                "Configure",
+                "InvalidateInventory",
+            }
+        )
+            Check(
+                CalledMethods(manager.GetMethod(method, all)).Any(m => m.Name == "Wake"),
+                method + " must wake the boat's allocator."
+            );
+        var fitted = assembly.GetType("MoreSailwindSails.Controls.FittedStayControls", true);
+        var ensure = group.GetMethod("Ensure", all);
+        Check(
+            CalledMethods(group.GetMethod("UpdateRequest", all))
+                .Any(m => m.Name == "EnsureControls")
+                && CalledMethods(group.GetMethod("EnsureControls", all))
+                    .Count(m => m.Name == "Ensure") == 3
+                && ensure.GetMethodBody().ExceptionHandlingClauses.Count > 0
+                && CalledMethods(ensure).Any(m => m.DeclaringType == manager && m.Name == "Create")
+                && !CalledMethods(ensure)
+                    .Any(m => m.Name is "Suspend" or "Retire" or "Unregister" or "Register"),
+            "Each missing donor must retry independently on the allocator schedule without retiring siblings."
+        );
+        Check(
+            !CalledMethods(group.GetMethod("Remove", all))
+                .Any(m => m.DeclaringType == manager && m.Name == "Remove")
+                && CalledMethods(fitted.GetMethod("Attach", all))
+                    .Any(m => m.Name == "HasMountConsumer"),
+            "An empty control set must retain its owner and fitted sails must reuse mount-owned controls."
+        );
+        var invalidation = assembly.GetType(
+            "MoreSailwindSails.Controls.Patches.WinchInventoryInvalidationPatch",
+            true
+        );
+        var targets =
+            (IEnumerable<MethodBase>)
+                invalidation.GetMethod("TargetMethods", all).Invoke(null, null);
+        Check(
+            targets.Any(m =>
+                m.DeclaringType.Name == "Mast" && m.Name == "UpdateControllerAttachments"
+            )
+                && targets.Any(m =>
+                    m.DeclaringType.Name == "BoatCustomParts" && m.Name == "RefreshPartsWithOrder"
+                ),
+            "Sail and part edits must wake the allocator without shipyard polling."
+        );
+        Check(
+            targets.Any(m =>
+                m.DeclaringType.Name == "SaveableBoatCustomization" && m.Name == "LoadData"
+            )
+                && CalledMethods(invalidation.GetMethod("Postfix", all))
+                    .Any(m => m.Name == "InvalidateInventory"),
+            "Save loading, order cancellation and discharge must refresh the restored boat."
+        );
+        var groupCleanup = CalledMethods(group.GetMethod("CleanUp", all)).ToArray();
+        Check(
+            groupCleanup.Any(m => m.DeclaringType == group && m.Name == "Dispose")
+                && groupCleanup.Any(m => m.DeclaringType == owned && m.Name == "Retire"),
             "Stale-control cleanup must distinguish lost owners from broken live controls."
         );
-        Check(
-            !cleanupCalls.Any(m => m.Name == "ToArray")
-                && cleanupCalls
-                    .Where(m =>
-                        m.Name is "Snapshot" or "UpdateRequest" or "ReleaseUnused" or "Refresh"
-                    )
-                    .Select(m => m.Name)
-                    .SequenceEqual(
-                        new[]
-                        {
-                            "Snapshot",
-                            "Snapshot",
-                            "UpdateRequest",
-                            "Snapshot",
-                            "ReleaseUnused",
-                            "Snapshot",
-                            "Refresh",
-                        }
-                    ),
-            "Tick must snapshot cleanup and each group pass separately, releasing before refresh."
-        );
-        Check(
-            cleanupCalls.Count(m => m.Name == "Clear") == 2
-                && tick.GetMethodBody()
-                    .ExceptionHandlingClauses.Any(c =>
-                        c.Flags == ExceptionHandlingClauseOptions.Finally
-                    )
-                && CalledMethods(manager.GetMethod("OnDestroy", all)).Any(m => m.Name == "ToArray"),
-            "Tick must clear both buffers with final cleanup and keep teardown's snapshot independent."
-        );
-        CheckSnapshots(method: manager.GetMethod("Snapshot", all));
+        foreach (var method in new[] { tick, manager.GetMethod("OnDestroy", all) })
+            Check(
+                CalledMethods(method).Any(m => m.Name == "ToArray"),
+                "Cleanup must tolerate groups retiring during callbacks."
+            );
         Check(
             CalledMethods(manager.GetMethod("InvalidateInventory", all))
                 .Any(m => m.Name == "NativeBindingComplete"),
@@ -139,14 +193,13 @@ internal static class WinchChecks
         var rebound = CalledMethods(owned.GetMethod("NativeBindingComplete", all)).ToArray();
         Check(
             rebound.Any(m => m.Name == "get_activeInHierarchy")
-                && rebound.Any(m => m.Name == "Detach")
-                && rebound.Any(m => m.Name == "Dirty"),
-            "Hidden native bindings must detach controllers and request a placement retry."
+                && rebound.Any(m => m.Name == "Detach"),
+            "Hidden native bindings must detach controllers."
         );
         var adopt = owned.GetMethod("Adopt", all);
         CheckOrderedCalls(adopt, "Detach", "Destroy", "Bind");
         var publish = assembly
-            .GetType("MoreSailwindSails.Stays.FishermansStay.FishermansStayControls", true)
+            .GetType("MoreSailwindSails.FishermansStay.FishermansStayControls", true)
             .GetMethod("OnControlsChanged", all);
         foreach (string field in new[] { "reefWinch", "leftAngleWinch", "rightAngleWinch" })
             Check(
@@ -155,27 +208,19 @@ internal static class WinchChecks
             );
         var refresh = group
             .GetMethods(all)
-            .Single(m => m.Name == "Refresh" && m.GetParameters().Length == 3);
+            .Single(m => m.Name == "Allocate" && m.GetParameters().Length == 1);
         var refreshCalls = CalledMethods(refresh).ToArray();
-        foreach (
-            string resolver in new[]
-            {
-                "SheetingWinchPlacementResolver",
-                "HalyardWinchPlacementResolver",
-            }
-        )
+        foreach (string resolver in new[] { "SheetResolver", "HalyardResolver" })
             Check(
                 refreshCalls.Any(m => m.DeclaringType.Name == resolver && m.Name == "Resolve"),
                 "Coordinator bypasses " + resolver
             );
-        Check(
-            Array.FindIndex(refreshCalls, m => m.Name == "Prepare")
-                < Array.FindIndex(refreshCalls, m => m.Name == "Adopt"),
-            "Old clones retired before preparing replacements."
-        );
+        CheckOrderedCalls(refresh, "Resolve", "Allocate", "Apply");
+        CheckOrderedCalls(owned.GetMethod("Prepare", all), "Create");
+        CheckOrderedCalls(group.GetMethod("Apply", all), "Prepare", "Adopt", "Position", "Show");
         Check(
             CalledMethods(group.GetMethod("Release", all))
-                .Any(m => m.Name == "Release" && m.DeclaringType.Name == "WinchReservations"),
+                .Any(m => m.Name == "Release" && m.DeclaringType.Name == "WinchAllocator"),
             "Pair cleanup bypasses shared ledger."
         );
         foreach (string family in new[] { "FishermansFlyingSail", "FishermansStaysail" })
@@ -193,7 +238,7 @@ internal static class WinchChecks
                 family + " retains independent owned winches."
             );
         }
-        var stay = assembly.GetType("MoreSailwindSails.Stays.FishermansStay.FishermansStay", true);
+        var stay = assembly.GetType("MoreSailwindSails.FishermansStay.FishermansStay", true);
         foreach (
             var cleanup in new[]
             {
@@ -202,7 +247,9 @@ internal static class WinchChecks
             }
         )
             Check(
-                CalledMethods(cleanup).Any(m => m.DeclaringType == owned && m.Name == "Dispose")
+                CalledMethods(cleanup).Any(m => m.DeclaringType == group && m.Name == "Dispose")
+                    && CalledMethods(group.GetMethod("Dispose", all))
+                        .Any(m => m.DeclaringType == owned && m.Name == "Dispose")
                     && !CalledMethods(cleanup).Any(m => m.Name is "Retire" or "Unregister"),
                 cleanup.DeclaringType.Name + " must use final disposal during destruction."
             );
@@ -211,11 +258,34 @@ internal static class WinchChecks
                 .Any(m => m.DeclaringType == manager && m.Name == "Configure"),
             "Native sails on stays lack physical mast references."
         );
-        Check(
-            CalledMethods(stay.GetMethod("CloneWinches", all))
-                .Any(m => m.DeclaringType == manager && m.Name == "Create"),
-            "Stay startup bypasses owned clones."
-        );
+        foreach (
+            var consumer in new[]
+            {
+                stay,
+                fitted,
+                assembly.GetType(
+                    "MoreSailwindSails.Sails.FishermansFlyingSail.FishermansFlyingSailRigging",
+                    true
+                ),
+                assembly.GetType(
+                    "MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailRigging",
+                    true
+                ),
+            }
+        )
+        {
+            var management = consumer
+                .GetMethods(all | BindingFlags.DeclaredOnly)
+                .SelectMany(m => CalledMethods(m))
+                .Where(m => m.DeclaringType == manager)
+                .ToArray();
+            Check(
+                management.Any(m => m.Name == "Register")
+                    && !management.Any(m => m.Name == "Create"),
+                consumer.Name
+                    + " must register its donors and delegate winch creation to the group."
+            );
+        }
         Check(
             assembly.GetType("MoreSailwindSails.Controls.WinchPlacementGeometry") == null,
             "Generated placement remains in the plugin."
@@ -239,6 +309,17 @@ internal static class WinchChecks
             true
         );
         var usable = native.GetMethod("Usable", all);
+        CheckOrderedCalls(
+            native.GetMethod("Refresh", all),
+            "GetComponentsInChildren",
+            "RefreshSeats"
+        );
+        CheckOrderedCalls(
+            native.GetMethod("RefreshSeats", all),
+            "get_Count",
+            "Any",
+            "RebuildSeats"
+        );
         var show = usable.GetParameters()[0].ParameterType.GetMethod("ShowWinch", all);
         foreach (string component in new[] { "Renderer", "Collider" })
             Check(
@@ -248,45 +329,6 @@ internal static class WinchChecks
             );
         Console.WriteLine(
             "PASS (structural): paired binding, controller-preserving retirement/replacement, final disposal without rope reparenting, native mount references, all ownership paths and generated-search removal. Unity lifecycle remains unexecuted."
-        );
-    }
-
-    private static void CheckSnapshots(MethodInfo method)
-    {
-        var snapshot = method
-            .MakeGenericMethod(typeof(object))
-            .CreateDelegate<Func<List<object>, List<object>, List<object>>>();
-        var first = new object();
-        var second = new object();
-        var source = new List<object> { first, second };
-        var buffer = new List<object>();
-        Check(ReferenceEquals(snapshot(source, buffer), buffer), "Snapshot must reuse its buffer.");
-        int visited = 0;
-        foreach (var item in buffer)
-        {
-            source.Remove(item);
-            visited++;
-        }
-        Check(visited == 2 && source.Count == 0, "Source removals must not skip snapshot entries.");
-        source.Add(second);
-        snapshot(source, buffer);
-        Check(
-            buffer.Count == 1 && buffer[0] == second,
-            "Next pass must capture the updated source."
-        );
-        source.Clear();
-        snapshot(source, buffer);
-        Check(buffer.Count == 0, "Empty capture must release stale references.");
-        source.Add(first);
-        for (int i = 0; i < 1000; i++)
-            snapshot(source, buffer);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 1000; i++)
-            snapshot(source, buffer);
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Check(allocated == 0, "Warmed snapshot copies must not allocate replacement collections.");
-        Console.WriteLine(
-            "PASS: snapshot mutation isolation, fresh passes, empty cleanup and 0 allocated bytes for 1000 warmed copies (.NET test host)."
         );
     }
 

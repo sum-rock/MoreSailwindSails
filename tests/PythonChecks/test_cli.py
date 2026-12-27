@@ -72,14 +72,14 @@ def test_generator_separates_diagnostics_and_retains_partial_output(
 
     def fake(**kwargs):
         kwargs["report"]("Mast 4 unresolved")
-        return "new HalyardFallbackDefinition();\n", 1
+        return "new HalyardFallbackSeat();\n", 1
 
     monkeypatch.setattr(generate, "generate", fake)
     result = CliRunner().invoke(
         main, ["generate-fallback-halyards", "brig", "--game-dir", str(tmp_path)]
     )
     assert result.exit_code == 1
-    assert result.stdout == "new HalyardFallbackDefinition();\n"
+    assert result.stdout == "new HalyardFallbackSeat();\n"
     assert "Mast 4 unresolved" in result.stderr
     output = tmp_path / "seats.cs"
     result = CliRunner().invoke(
@@ -93,9 +93,7 @@ def test_generator_separates_diagnostics_and_retains_partial_output(
             str(output),
         ],
     )
-    assert (
-        output.read_text() == "new HalyardFallbackDefinition();\n" and not result.stdout
-    )
+    assert output.read_text() == "new HalyardFallbackSeat();\n" and not result.stdout
 
 
 @pytest.mark.parametrize(
@@ -104,6 +102,9 @@ def test_generator_separates_diagnostics_and_retains_partial_output(
         ["assets", "bake", "staysail", "--cut", "D"],
         ["assets", "generate", "stay"],
         ["generate-fallback-halyards", "shroud"],
+        ["assets", "bake", "gaff", "--cut", "E"],
+        ["assets", "bake", "gaff", "--cut", "R"],
+        ["assets", "bake", "gaff", "--cut", "AA"],
         ["generate-fallback-halyards", "brig", "--clearance", "-1"],
     ],
 )
@@ -177,6 +178,48 @@ def test_spritsail_default_and_explicit_cut(monkeypatch, tmp_path, options):
     ]
 
 
+@pytest.mark.parametrize(
+    "args,cut,mark",
+    [
+        ([], "A", "MkA"),
+        (["--cut", "a"], "A", "MkA"),
+        (["--cut", "ar"], "AR", "MkAR"),
+        (["--cut", "b"], "B", "MkB"),
+        (["--cut", "br"], "BR", "MkBR"),
+        (["--cut", "c"], "C", "MkC"),
+        (["--cut", "cr"], "CR", "MkCR"),
+        (["--cut", "d"], "D", "MkD"),
+        (["--cut", "dr"], "DR", "MkDR"),
+    ],
+)
+def test_gaff_cut_routes_to_distinct_assets(monkeypatch, args, cut, mark):
+    calls = []
+    monkeypatch.setattr(runner, "run", lambda **kw: calls.append(kw))
+    result = CliRunner().invoke(main, ["assets", "bake", "gaff", *args, "--check"])
+    assert result.exit_code == 0, result.output
+    assert calls[0]["cut"] == cut and calls[0]["check"]
+    source, output = runner.paths(asset="gaff", cut=cut)
+    assert source.parent.name == "topsail_gaff"
+    assert source.name == f"topsail_gaff-mk{cut}.blend"
+    assert output.parent.name == "Bakes"
+    assert output.name == f"TopsailGaff{mark}BakedAsset.g.cs"
+
+
+def test_struck_gaff_bakes_independently(monkeypatch):
+    calls = []
+    monkeypatch.setattr(runner, "run", lambda **kw: calls.append(kw))
+    cli = CliRunner()
+    result = cli.invoke(main, ["assets", "bake", "gaff_struck", "--check"])
+    assert result.exit_code == 0, result.output
+    assert calls[0]["asset"] == "gaff_struck" and calls[0]["check"]
+    source, output = runner.paths(asset="gaff_struck", cut="A")
+    assert source.parent.name == "topsail_gaff"
+    assert source.name == "topsail_gaff-struck.blend"
+    assert output.parent.name == "Bakes"
+    assert output.name == "TopsailGaffStruckBakedAsset.g.cs"
+    assert cli.invoke(main, ["bake", "gaff_struck", "--cut", "B"]).exit_code == 2
+
+
 def test_spritsail_rejects_unauthored_cuts():
     from tools.assets.loose_foot_spritsail.authoring import get_cut
 
@@ -198,7 +241,8 @@ def test_asset_generation_is_removed():
 
 
 CASES = (
-    [("flying_sail", "A"), ("stay", "A")]
+    [("flying_sail", "A"), ("stay", "A"), ("gaff_struck", "A")]
+    + [("gaff", c) for c in ("A", "AR", "B", "BR", "C", "CR", "D", "DR")]
     + [("staysail", c) for c in "ABC"]
     + [("loose_foot_spritsail", c) for c in "ABCD"]
 )

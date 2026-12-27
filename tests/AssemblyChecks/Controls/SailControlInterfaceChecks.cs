@@ -23,7 +23,7 @@ internal static class SailControlInterfaceChecks
         var manager = Find("Controls.WinchControls");
         var owned = Find("Controls.Runtime.OwnedWinch");
         var flying = Find("Sails.FishermansFlyingSail.FishermansFlyingSailRigging");
-        var stay = Find("Stays.FishermansStay.FishermansStayControls");
+        var stay = Find("FishermansStay.FishermansStayControls");
         Check(
             contract.IsInterface && contract.GetMethods().Length == 2,
             "Consumers need the request and replacement contract."
@@ -69,7 +69,8 @@ internal static class SailControlInterfaceChecks
         Check(
             Instructions(manager.GetMethod("Register", flags))
                 .Any(i => i.Code == OpCodes.Beq || i.Code == OpCodes.Beq_S || i.Code == OpCodes.Ceq)
-                && register.Any(m => m.Name == "Publish"),
+                && register.Any(m => m.Name == "UpdateRequest")
+                && update.Any(m => m.Name == "Publish"),
             "Registration must preserve owner identity and publish initial controls."
         );
         var unregister = CalledMethods(manager.GetMethod("Unregister", flags)).ToArray();
@@ -151,12 +152,6 @@ internal static class SailControlInterfaceChecks
             deck.Any(i => i.Operand is FieldInfo f && f.Name == "reefWinch")
                 && !deck.Any(i => i.Operand is FieldInfo f && f.Name == "reefControl"),
             "Deck geometry must retain its original native datum."
-        );
-        var native = Find("Controls.Discovery.NativeWinchInventory");
-        Check(
-            CalledMethods(native.GetMethod("IsControlSource", flags))
-                .Any(m => m.Name == "IsStaySource"),
-            "Matching-stay eligibility must remain available alongside fitted-mast selection."
         );
         Console.WriteLine(
             "PASS (structural): shared control consumers, family isolation, identity-scoped native handoff, physical mast preservation, lifecycle and cached Flying Sail span."

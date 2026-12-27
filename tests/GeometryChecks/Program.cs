@@ -9,16 +9,15 @@ internal static class Program
     {
         FlutterAudioChecks.Run();
         LooseFootedSpritsail.BakedAssetChecks.Run();
+        TopsailGaff.TopsailGaffChecks.Run();
         LooseFootedSpritsail.FittingChecks.Run();
         LooseFootedSpritsail.SailingChecks.Run();
-        Visuals.RoutedRopeChecks.Run();
+        Ropes.RoutedRopeChecks.Run();
         RigChecks.Run();
         ProfileChecks.Run();
         NativeAvailabilityChecks.Run();
         StayChecks.Run();
         AuthoredMeshChecks.Run();
-        Utils.ProfilingChecks.Run();
-        Utils.BenchmarkChecks.Run();
         Utils.WinchCaptureChecks.Run();
         Utils.WinchMountOverlayChecks.Run();
         Controls.NativeSeatProfileChecks.Run();
@@ -44,6 +43,8 @@ internal static class Program
         FishermansStaysail.FlutterChecks.Run();
         FishermansStaysail.MkC.CutChecks.Run();
         FishermansStaysail.SupportChecks.Run();
+        Fitting.MastFittingChecks.Run();
+        Fitting.MastLuffChecks.Run();
         FishermansStaysail.CollisionChecks.Run();
         FishermansStaysail.FixedHeadChecks.Run();
         FishermansStaysail.TravelChecks.Run();

@@ -16,13 +16,19 @@ precedence over historical design choices.
   in the change description or handoff.
 - Implementation requests authorize editing, building and checking. Do not
   commit, push, alter saves or replace installed game files as part of a build.
-  `mss install-local`, `mss release`, `mss decompile` and `mss logs` are manual
-  maintainer workflows. Do not run them against real installations, repositories
-  or services without an explicit user request for that operation. Test them
-  with temporary fixtures and mocked external operations; migration is not
-  execution authorization.
-- Use installed assemblies/assets as the behavioral reference; upstream source
-  may differ. Never commit proprietary assemblies or extracted game assets.
+  `mss install-local`, `mss release` and `mss logs` are manual maintainer
+  workflows. Do not run them against real installations, repositories or
+  services without an explicit user request for that operation. Test them with
+  temporary fixtures and mocked external operations; migration is not execution
+  authorization.
+- The maintainer-provided game code reference is at `~/Documents/SailwindGame`.
+  Read the existing snapshot in place.
+- Leave game decompilation, including `mss decompile`, to the maintainer. When
+  checking game behavior, inspect only the code or assets the user points you
+  to. If you need another reference, ask the user for its path.
+- Examine those references in place and follow any applicable usage terms.
+  Describe the behavior in your own words and cite the path and relevant symbol.
+  Do not copy or redistribute proprietary game code, assemblies or assets.
 
 ## Guidelines
 
@@ -43,17 +49,26 @@ precedence over historical design choices.
   such as structs, enums, and interfaces should be placed in the same file as
   their primary consumer. For exmaple, a struct that defines common shapes for
   arguments would belong in the same file as the class which accepts that shape.
-  - Patches may be excluded from the one-class-per-file rule. Module level
-    patches should be grouped by the thing they are patching. For example,
-    FishermanStaySailwindPatches.cs would contain patches in the FishermanStay
-    module that patch the base game. Place patches for other mods in the
-    Compatibility module unless the patch is inextricably applied to a specific
-    module/feature.
-- When multiple files contain support classes for a parent class, those files
-  should be grouped in a module within the directory containing the class that
-  they support. Directory trees over 4 levels deep within the src/ directory
-  should be strongly avoided.
-  - `src/level_one/level_two/level_three/level_four/avoid`
+  - Patch classes targeting the same game or mod may share a file.
+
+### Organization
+
+- Keep patches at the root of the module that owns them so readers can find
+  where the module hooks into the game. Group patches by target. For example,
+  `FishermansStay/StaySailwindPatches.cs` groups the stay's base game patches.
+- For each sail family under `Sails/` and for `FishermansStay/`, put the
+  implementation in `Internal/`. Keep configuration alongside `Internal/` in
+  `Configuration/` when the feature has its own configuration.
+- For sail families with multiple cuts, group all cut registrations, generated
+  assets and cut-specific shapes in one `Internal/Bakes/` directory. A single
+  baked asset can live directly in `Internal/`.
+- Use `Sails/Utils/` for logic shared by sail families. Keep shared systems such
+  as `Controls/` and `Boats/` at the top level of `src/`. Expose commonly used
+  classes at the module root and group supporting code by responsibility, as in
+  `Controls/Discovery/`, `Controls/Placement/` and `Controls/Runtime/`.
+- Keep `Compatibility/` flat, with patches and their helpers side by side. Put
+  patches for other mods here unless they are tightly coupled to a single
+  feature, in which case they can live at that feature's root.
 
 ### Wiki Style
 

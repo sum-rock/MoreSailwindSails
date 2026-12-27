@@ -1,12 +1,12 @@
 # Fisherman's Stay
 
-A Fisherman's Stay is a sail mount between two physical mast sections. It
-provides the rigging for [Fisherman's Staysails](Fishermans-Staysails), with
-attachment points, collars, a halyard guide, and sheet and halyard controls.
-Each boat's authored configurations determine the supporting parts and the
-shipyard conditions under which the stay is available.
+A Fisherman's Stay is a sail mount between two physical mast sections. It can
+carry one native staysail or [Fisherman's Staysail](Fishermans-Staysails). The
+mount provides attachment points, collars, a halyard guide, and sheet and
+halyard controls. Each boat's authored configurations determine the supporting
+parts and the shipyard conditions under which the stay is available.
 
-This reference follows revision `3639f89` (plugin metadata **0.4.1**). The
+This reference follows revision `7ce7272` (plugin metadata **0.5.0**). The
 linked code is the source of truth.
 
 ## Supporting parts and controls
@@ -25,7 +25,7 @@ initial halyard template. The final control positions are chosen separately; see
 [how sheets and halyards are found](How-winches-are-placed#how-staysail-sheets-and-halyards-are-found).
 
 The
-[stay control adapter](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/FishermansStayControls.cs)
+[stay control adapter](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Internal/FishermansStayControls.cs)
 registers the mount with the
 [shared allocator](Controls#consumer-contract-and-ownership) and publishes owned
 clones into the mount's winch arrays. It supplies the fitted sail's rope
@@ -55,6 +55,17 @@ transform must exist and be fitted. The common Fisherman's Stay geometry aims
 for a 70-degree angle to the aft spar's downward axis, with a forward masthead
 fallback when necessary. This is a design choice for these stays, not a
 requirement imposed by Sailwind.
+
+### Native staysail placement
+
+The
+[mount](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Internal/FishermansStay.cs)
+uses the donor's orientation to set roll around the stay axis. This keeps a
+native jib sheeted in during preview. Once Sailwind positions the sail, the
+[attachment patch](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/StaySailwindPatches.cs)
+converts the hinge pivot through world space into the boat rigidbody's local
+coordinates. This preserves the selected position along the stay even when the
+boat model and rigidbody have different orientations.
 
 ## Mount identity and Brig example
 
@@ -99,11 +110,12 @@ in the boat tables identify the actual sections. A staysail mounted at a topmast
 can extend its luff onto usable connected lower sections, subject to
 [the sail's geometry and overlap checks](Fishermans-Staysails#placement-and-coexistence).
 
-Stay configurations belong to groups in each boat's stay definition. The shared
-boat catalog supplies boat identity and physical ancestry; the stay catalog
-collects the boat-specific stay definitions. Control fallback configuration is
-separate from stay geometry; the [control guide](How-winches-are-placed)
-explains when it is needed.
+A boat's `FishermansStayDefinition` holds its ordered groups and variants.
+Supply it as the `stays` argument in the boat's catalog entry to add these
+mounts. A separate `controls` argument supplies authored winch placements when
+the boat needs them. Fisherman's Staysails can also use qualifying native or
+modded stays on boats without an entry.
+[Boat registration](Boats#optional-boat-registration)
 
 Missing donor or required parts, or a missing selected guide, make a
 configuration unavailable. Missing excluded parts impose no restriction. Fitting
@@ -136,14 +148,13 @@ order with no entry for an appended group selects **None**.
 
 ## Source
 
-- [Brig's authored configurations](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs)
-- [Geometry calculations](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/FishermansStayGeometry.cs)
-- [Variant fields and allowed values](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/FishermansStayVariantDefinition.cs)
-- [Reference and endpoint checks](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/FishermansStayReferences.cs)
-- [Stay construction and fitting](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/FishermansStay.cs)
-- [Stay catalog](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/FishermansStayCatalog.cs)
-- [Shared boat catalog](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/BoatConfiguration/BoatCatalog.cs)
-- [Geometry checks for authored stays](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/tests/GeometryChecks/FishermansStay/StayChecks.cs)
-- [Registration, placeholders, and rollback](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/FishermansStayRegistry.cs)
-- [Registration, load, and shipyard patches](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Patches/StaySailwindPatches.cs)
-- [Missing snapshot entries](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/FishermansStaySaveState.cs)
+- [Brig's authored configurations](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Configuration/Boats/BrigStays.cs)
+- [Geometry calculations](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Internal/FishermansStayGeometry.cs)
+- [Variant fields and allowed values](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Configuration/FishermansStayVariantDefinition.cs)
+- [Reference and endpoint checks](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Internal/FishermansStayReferences.cs)
+- [Stay construction and fitting](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Internal/FishermansStay.cs)
+- [Shared boat catalog](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Boats/BoatCatalog.cs)
+- [Geometry checks for authored stays](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/GeometryChecks/FishermansStay/StayChecks.cs)
+- [Registration, placeholders, and rollback](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Internal/FishermansStayRegistry.cs)
+- [Registration, load, and shipyard patches](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/StaySailwindPatches.cs)
+- [Missing snapshot entries](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Internal/FishermansStaySaveState.cs)

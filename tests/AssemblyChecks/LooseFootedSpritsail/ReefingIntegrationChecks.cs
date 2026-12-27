@@ -38,11 +38,15 @@ internal static class ReefingIntegrationChecks
                     .Any(i => i.Operand is FieldInfo f && f.Name == "currentUnroll"),
             "Uninstalled previews must honor native deployment and show the struck bundle when furled."
         );
-        var newSail = Instructions(
+        var preview = CalledMethods(
                 method: Family(name: "Patches.SpritsailNewSailPatch")
                     .GetMethod(name: "Postfix", bindingAttr: All)
             )
-            .ToArray();
+            .OfType<MethodInfo>()
+            .Single(m =>
+                m.DeclaringType.Name == "MastSailFitting" && m.Name == "InitializePreview"
+            );
+        var newSail = Instructions(method: preview).ToArray();
         int deploymentInitialization = Array.FindIndex(
             array: newSail,
             match: i =>
@@ -140,20 +144,45 @@ internal static class ReefingIntegrationChecks
                 "Runtime must preserve native reef state across fitting, disable and winch replacement."
             );
 
-        var retry = rigging.GetMethod(name: "RefreshReef", bindingAttr: All);
+        var request = rigging.GetMethod("TryGetControlRequest", All);
+        var refresh = rigging.GetMethod("Refresh", All);
         Check(
-            retry.GetMethodBody().ExceptionHandlingClauses.Count > 0,
-            "Missing halyard templates must be retried."
+            CalledMethods(request).Any(m => m.Name == "get_Reef")
+                && CalledMethods(refresh).Any(m => m.Name == "Placed")
+                && new[] { request, refresh, rigging.GetMethod("CanRequestControls", All) }.All(
+                    method =>
+                        !Instructions(method)
+                            .Any(i => i.Operand is FieldInfo f && f.Name == "reefGuide")
+                ),
+            "Reef requests and activation must be independent of visual guide availability."
         );
-        var retryCalls = CalledMethods(method: retry).ToArray();
+        var route = rigging.GetMethod("RefreshGuide", All);
+        var routeCalls = CalledMethods(route).ToArray();
         Check(
-            !retryCalls.Any(m => m.Name is "ReleaseControls" or "Unregister" or "Retire"),
-            "A reef retry must not release sheet claims."
-        );
-        Check(
-            retryCalls.Any(m => m.Name == "FindGuide")
-                && retryCalls.Any(m => m.Name == "EnsureControl"),
-            "Halyard allocation must discover a usable mast guide and winch."
+            routeCalls.Any(m => m.Name == "FindGuide")
+                && routeCalls.Any(m => m.Name == "LogWarning")
+                && routeCalls.Any(m => m.Name == "IsInstalled")
+                && Calls(type: rigging, method: "Draw", name: "RefreshGuide")
+                && Calls(
+                    type: Family(name: "LooseFootedSpritsailRopes"),
+                    method: "Draw",
+                    name: "SetVisible"
+                )
+                && Instructions(route)
+                    .Any(i =>
+                        i.Code == OpCodes.Ldfld
+                        && i.Operand is FieldInfo f
+                        && f.Name == "guideWarned"
+                    )
+                && !routeCalls.Any(m => m.Name is "get_unscaledTime" or "SetActive" or "Unregister")
+                && Instructions(route)
+                    .Count(i =>
+                        i.Code == OpCodes.Stfld
+                        && i.Operand is FieldInfo f
+                        && f.Name == "guideWarned"
+                    ) == 2
+                && Calls(type: rig, method: "Refresh", name: "InvalidateGuide"),
+            "Fitting must invalidate the visual route. Missing guides warn once until recovery without polling or disabling controls."
         );
         Check(
             Calls(type: rigging, method: "EligibleGuide", name: "CanRoute"),

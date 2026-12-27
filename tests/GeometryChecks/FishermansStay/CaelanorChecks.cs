@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MoreSailwindSails.Boats;
 using MoreSailwindSails.Controls.Configuration;
 using MoreSailwindSails.Controls.Configuration.Boats;
+using MoreSailwindSails.FishermansStay;
+using MoreSailwindSails.FishermansStay.Configuration;
+using MoreSailwindSails.FishermansStay.Configuration.Boats;
 using MoreSailwindSails.Sails.FishermansStaysail;
-using MoreSailwindSails.Stays.FishermansStay;
-using MoreSailwindSails.Stays.FishermansStay.Configuration;
-using MoreSailwindSails.Stays.FishermansStay.Configuration.Boats;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStay;
@@ -18,7 +19,7 @@ internal static class CaelanorChecks
     {
         var boat = CaelanorStays.Definition;
         Check(
-            FishermansStayCatalog.Find(boatName: "BOAT CAELANOR (192)(Clone)") == boat
+            BoatCatalog.Find(boatName: "BOAT CAELANOR (192)(Clone)")?.StayProfile == boat
                 && boat.Stays.Count == 1
                 && boat.Stays[0].Variants.Count == 1,
             "Caelanor must offer exactly one Fisherman's Stay."
@@ -31,7 +32,7 @@ internal static class CaelanorChecks
                 && stay.AlignGuideHeightToAftAnchor,
             "Caelanor stay must join the fore and aft-position main topmasts."
         );
-        var masts = StaySparMeasurement.Load()[boat.BoatName];
+        var masts = StaySparMeasurement.Load()["BOAT CAELANOR (192)"];
         var foreSpar = masts[stay.Fore];
         var aftSpar = masts[stay.Aft];
         var forePoint = foreSpar.Point(local: stay.ForePoint);
@@ -52,7 +53,9 @@ internal static class CaelanorChecks
         );
         foreach (var (top, middle, lower) in new[] { (17, 2, 1), (18, 6, 5), (19, 4, 3) })
             Check(
-                boat.Boat.Sections(section: top).SequenceEqual(new[] { top, middle, lower }),
+                CaelanorControls
+                    .Definition.Ancestry.Sections(section: top)
+                    .SequenceEqual(new[] { top, middle, lower }),
                 "Caelanor mast ancestry or independent T'gallant reef sources changed."
             );
         foreach (

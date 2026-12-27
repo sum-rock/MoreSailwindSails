@@ -1,12 +1,23 @@
 using System;
 using System.Linq;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansFlyingSail;
 
 internal static class FlyingSailChecks
 {
+    internal static Vector3 RotateAroundMast(
+        Vector3 point,
+        Vector3 pivot,
+        Vector3 axis,
+        float degrees
+    ) =>
+        MastFittingGeometry
+            .PivotRotation(center: pivot, axis: axis, degrees: degrees)
+            .MultiplyPoint3x4(point: point);
+
     internal static void Run()
     {
         foreach (float width in new[] { 0.25f, 6f, 13.8f, 40f })
@@ -16,18 +27,8 @@ internal static class FlyingSailChecks
         {
             var data = FishermansFlyingSailGeometry.Create(width);
             var mastPoint = new Vector3(0, 0, -width * 2);
-            var axis = FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                Vector3.right,
-                Vector3.zero,
-                Vector3.up,
-                rake
-            );
-            var aft = FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                Vector3.forward,
-                Vector3.zero,
-                Vector3.up,
-                rake
-            );
+            var axis = RotateAroundMast(Vector3.right, Vector3.zero, Vector3.up, rake);
+            var aft = RotateAroundMast(Vector3.forward, Vector3.zero, Vector3.up, rake);
             var pivot = FishermansFlyingSailFrameGeometry.LuffPivot(
                 mastPoint,
                 axis,
@@ -40,24 +41,14 @@ internal static class FlyingSailChecks
                 "Luff offset must start at the mast surface."
             );
             var rest = data
-                .Corners.Select(c =>
-                    FishermansFlyingSailFrameGeometry.RotateAroundMast(
-                        c * scale,
-                        Vector3.zero,
-                        Vector3.up,
-                        rake
-                    )
-                )
+                .Corners.Select(c => RotateAroundMast(c * scale, Vector3.zero, Vector3.up, rake))
                 .ToArray();
             var offset = FishermansFlyingSailFrameGeometry.ModelOffset(pivot, rest[0]);
             rest = rest.Select(c => offset + c).ToArray();
             Near(rest[0], pivot, "Scaled sail head must meet the offset luff pivot.");
             foreach (float angle in new[] { -70f, -25f, 0f, 25f, 70f })
             {
-                var posed = rest.Select(c =>
-                        FishermansFlyingSailFrameGeometry.RotateAroundMast(c, pivot, axis, angle)
-                    )
-                    .ToArray();
+                var posed = rest.Select(c => RotateAroundMast(c, pivot, axis, angle)).ToArray();
                 Near(posed[0], rest[0], "Forward head moved away from the mast.");
                 Near(posed[2], rest[2], "Forward tack moved away from the mast.");
                 Near(

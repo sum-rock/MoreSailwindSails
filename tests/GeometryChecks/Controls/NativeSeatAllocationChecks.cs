@@ -9,7 +9,7 @@ internal static class NativeSeatAllocationChecks
 {
     internal static void Run()
     {
-        var ledger = new WinchReservations();
+        var ledger = new WinchAllocator();
         var flying = new object();
         var stay = new object();
         WinchSeat Seat(int id, float x, params object[] aliases) =>
@@ -63,10 +63,10 @@ internal static class NativeSeatAllocationChecks
         Check(ledger.Count == 1, "Pair release removed another owner's halyard.");
         Check(Seat(1, 0).Valid, "Origin incorrectly treated as missing data.");
         Check(
-            new WinchReservations().TryAcquireSeats(stay, pair) == true,
+            new WinchAllocator().TryAcquireSeats(stay, pair) == true,
             "Boat ledgers shared state."
         );
-        var nearbyLedger = new WinchReservations();
+        var nearbyLedger = new WinchAllocator();
         Check(
             nearbyLedger.TryAcquireSeats(flying, new[] { Seat(30, 0), Seat(31, 0.1f) }) == true,
             "Distinct nearby seats within one pair were rejected."

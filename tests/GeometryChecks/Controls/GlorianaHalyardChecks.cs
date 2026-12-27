@@ -37,8 +37,7 @@ internal static class GlorianaHalyardChecks
         int templateIndex
     )
     {
-        var group = GlorianaControls.Definition.HalyardFallbacks.Single(g => g.Mast == mast);
-        var definition = group.Fallback;
+        var definition = GlorianaControls.Definition.HalyardFallbacks.Single(g => g.Mast == mast);
         Check(
             definition.Valid && definition.TemplateIndex == templateIndex,
             "Gloriana fallback changed native sources or template."
@@ -61,13 +60,14 @@ internal static class GlorianaHalyardChecks
             "Coil mounting depth changed."
         );
         Check(
-            GlorianaControls.Definition.HalyardFallbacks.Count(g => g.Fallback != null) == 2,
+            GlorianaControls.Definition.HalyardFallbacks.Count(g => g != null) == 2,
             "Gloriana manual halyard fallback leaked to another mast."
         );
         foreach (
             var invalid in new[]
             {
                 new HalyardFallbackSeat(
+                    mast: mast,
                     contact: definition.Contact,
                     normal: Vector3.zero,
                     sourceNormal: definition.SourceNormal,
@@ -75,6 +75,7 @@ internal static class GlorianaHalyardChecks
                     templateIndex: 1
                 ),
                 new HalyardFallbackSeat(
+                    mast: mast,
                     contact: definition.Contact,
                     normal: definition.Normal,
                     sourceNormal: definition.SourceNormal,
@@ -82,6 +83,7 @@ internal static class GlorianaHalyardChecks
                     templateIndex: 1
                 ),
                 new HalyardFallbackSeat(
+                    mast: mast,
                     contact: definition.Contact,
                     normal: definition.Normal,
                     sourceNormal: definition.SourceNormal,
@@ -118,15 +120,13 @@ internal static class GlorianaHalyardChecks
             fallback: true,
             position: definition.Position
         );
-        var ledger = new WinchReservations();
+        var ledger = new WinchAllocator();
         var owner = new object();
         WinchResolution Resolve(WinchCandidate current = null) =>
-            WinchPlacementPolicy.Resolve(
-                ledger: ledger,
+            ledger.Allocate(
                 owner: owner,
                 current: current,
-                native: native,
-                fallback: manual
+                candidates: native.Append(manual).ToArray()
             );
         Check(Resolve().Candidate == native[0], "Fallback bypassed free native seats.");
         native[0].Vacant = false;
@@ -141,13 +141,11 @@ internal static class GlorianaHalyardChecks
             "Three occupied native seats did not yield to one fallback."
         );
         Check(
-            WinchPlacementPolicy
-                .Resolve(
-                    ledger: ledger,
+            ledger
+                .Allocate(
                     owner: new object(),
                     current: null,
-                    native: native,
-                    fallback: manual
+                    candidates: native.Append(manual).ToArray()
                 )
                 .FallbackBlocked == 1,
             "Two sails claimed one fallback."

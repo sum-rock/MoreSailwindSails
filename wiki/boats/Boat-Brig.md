@@ -13,7 +13,7 @@ when a topmast is fitted.
 
 Indexes below are `Mast.orderIndex` values. Labels, providers, and asset object
 IDs were read from the installed files. Parent sections come from the
-[authored ancestry map](https://github.com/sum-rock/MoreSailwindSails/blob/43540e59195537d3f5504c983f4c48ee5a9317fb/src/BoatConfiguration/Boats/Brig.cs).
+[mast ancestry in the control profile](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/BrigControls.cs).
 A parent of “base” means a physical base section; “—” means a stay-only mount.
 The use column describes this mod’s references to the object.
 
@@ -45,11 +45,11 @@ Asset keys identify the serialized file containing the **Mast component**:
 
 ## Stay configurations
 
-Configuration checked against revision `3639f89` (plugin metadata **0.4.1**).
-The installed object observations above retain their original inspection date.
+Configuration checked against revision `ddeb05d` (plugin **0.5.0**). The
+installed object observations above retain their original inspection date.
 
 These rows describe
-[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs),
+[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs),
 not objects stored in the original boat assets. **Mount** is the new custom stay
 index. **Donor**, **Fore**, **Aft**, **Required**, and **Excluded** refer to the
 object table above. Required options must be fitted; exclusions must be absent
@@ -58,37 +58,37 @@ itself have to be fitted.
 
 ### Foremast / mainmast
 
-| Mount | Configuration                                                                                                                                                                                 | Donor | Fore | Aft | Required     | Excluded |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---- | --- | ------------ | -------- |
-| 128   | [foremast 1 / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L22)         | 15    | 3    | 5   | 3, 5         | —        |
-| 129   | [foremast 1 / main topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L38)      | 15    | 3    | 56  | 3, 5, 56     | —        |
-| 130   | [fore topmast 1 / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L56)     | 15    | 3    | 5   | 3, 5, 55     | —        |
-| 131   | [fore topmast 1 / main topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L72)  | 15    | 55   | 56  | 3, 5, 55, 56 | —        |
-| 132   | [foremast 1 / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L90)         | 16    | 3    | 4   | 3, 4         | —        |
-| 133   | [foremast 1 / main topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L106)     | 16    | 3    | 58  | 3, 4, 58     | —        |
-| 134   | [fore topmast 1 / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L124)    | 16    | 3    | 4   | 3, 4, 55     | —        |
-| 135   | [fore topmast 1 / main topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L140) | 16    | 55   | 58  | 3, 4, 55, 58 | —        |
-| 136   | [foremast 2 / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L158)        | 18    | 2    | 5   | 2, 5         | —        |
-| 137   | [foremast 2 / main topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L174)     | 18    | 2    | 56  | 2, 5, 56     | —        |
-| 138   | [fore topmast 2 / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L192)    | 18    | 2    | 5   | 2, 5, 57     | —        |
-| 139   | [fore topmast 2 / main topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L208) | 18    | 57   | 56  | 2, 5, 56, 57 | —        |
-| 140   | [foremast 2 / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L226)        | 20    | 2    | 4   | 2, 4         | —        |
-| 141   | [foremast 2 / main topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L242)     | 20    | 2    | 58  | 2, 4, 58     | —        |
-| 142   | [fore topmast 2 / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L260)    | 20    | 2    | 4   | 2, 4, 57     | —        |
-| 143   | [fore topmast 2 / main topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L276) | 20    | 57   | 58  | 2, 4, 57, 58 | —        |
+| Mount | Configuration                                                                                                                                                                           | Donor | Fore | Aft | Required     | Excluded |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---- | --- | ------------ | -------- |
+| 128   | [foremast 1 / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L21)         | 15    | 3    | 5   | 3, 5         | —        |
+| 129   | [foremast 1 / main topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L37)      | 15    | 3    | 56  | 3, 5, 56     | —        |
+| 130   | [fore topmast 1 / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L55)     | 15    | 3    | 5   | 3, 5, 55     | —        |
+| 131   | [fore topmast 1 / main topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L71)  | 15    | 55   | 56  | 3, 5, 55, 56 | —        |
+| 132   | [foremast 1 / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L89)         | 16    | 3    | 4   | 3, 4         | —        |
+| 133   | [foremast 1 / main topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L105)     | 16    | 3    | 58  | 3, 4, 58     | —        |
+| 134   | [fore topmast 1 / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L123)    | 16    | 3    | 4   | 3, 4, 55     | —        |
+| 135   | [fore topmast 1 / main topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L139) | 16    | 55   | 58  | 3, 4, 55, 58 | —        |
+| 136   | [foremast 2 / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L157)        | 18    | 2    | 5   | 2, 5         | —        |
+| 137   | [foremast 2 / main topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L173)     | 18    | 2    | 56  | 2, 5, 56     | —        |
+| 138   | [fore topmast 2 / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L191)    | 18    | 2    | 5   | 2, 5, 57     | —        |
+| 139   | [fore topmast 2 / main topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L207) | 18    | 57   | 56  | 2, 5, 56, 57 | —        |
+| 140   | [foremast 2 / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L225)        | 20    | 2    | 4   | 2, 4         | —        |
+| 141   | [foremast 2 / main topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L241)     | 20    | 2    | 58  | 2, 4, 58     | —        |
+| 142   | [fore topmast 2 / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L259)    | 20    | 2    | 4   | 2, 4, 57     | —        |
+| 143   | [fore topmast 2 / main topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L275) | 20    | 57   | 58  | 2, 4, 57, 58 | —        |
 
 ### Mainmast / mizzenmast
 
-| Mount | Configuration                                                                                                                                                                                   | Donor | Fore | Aft | Required     | Excluded |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---- | --- | ------------ | -------- |
-| 144   | [main mast 2 / mizzen mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L300)       | 22    | 4    | 7   | 4, 7         | —        |
-| 145   | [main mast 2 / mizzen topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L317)    | 22    | 4    | 59  | 4, 7, 59     | —        |
-| 146   | [main topmast 2 / mizzen mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L334)    | 22    | 4    | 7   | 4, 7, 58     | —        |
-| 147   | [main topmast 2 / mizzen topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L351) | 22    | 4    | 59  | 4, 7, 58, 59 | —        |
-| 148   | [main mast 2 / mizzen mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L368)       | 24    | 4    | 6   | 4, 6         | —        |
-| 149   | [main mast 2 / mizzen topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L385)    | 24    | 4    | 60  | 4, 6, 60     | —        |
-| 150   | [main topmast 2 / mizzen mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L402)    | 24    | 4    | 6   | 4, 6, 58     | —        |
-| 151   | [main topmast 2 / mizzen topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/3639f8900d57defaa76186eb41c46282c5950fff/src/Stays/FishermansStay/Configuration/Boats/BrigStays.cs#L419) | 24    | 58   | 60  | 4, 6, 58, 60 | —        |
+| Mount | Configuration                                                                                                                                                                             | Donor | Fore | Aft | Required     | Excluded |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---- | --- | ------------ | -------- |
+| 144   | [main mast 2 / mizzen mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L299)       | 22    | 4    | 7   | 4, 7         | —        |
+| 145   | [main mast 2 / mizzen topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L316)    | 22    | 4    | 59  | 4, 7, 59     | —        |
+| 146   | [main topmast 2 / mizzen mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L333)    | 22    | 4    | 7   | 4, 7, 58     | —        |
+| 147   | [main topmast 2 / mizzen topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L350) | 22    | 4    | 59  | 4, 7, 58, 59 | —        |
+| 148   | [main mast 2 / mizzen mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L367)       | 24    | 4    | 6   | 4, 6         | —        |
+| 149   | [main mast 2 / mizzen topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L384)    | 24    | 4    | 60  | 4, 6, 60     | —        |
+| 150   | [main topmast 2 / mizzen mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L401)    | 24    | 4    | 6   | 4, 6, 58     | —        |
+| 151   | [main topmast 2 / mizzen topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/BrigStays.cs#L418) | 24    | 58   | 60  | 4, 6, 58, 60 | —        |
 
 Attachment vectors, collar dimensions, and guide selection are linked from each
 configuration. See [Fisherman's Stay](Fishermans-Stay) for their coordinate

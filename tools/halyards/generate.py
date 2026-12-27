@@ -26,15 +26,13 @@ def vector_code(value):
 
 def definition(*, mast_id, seat, source):
     return f"""// {source}
-new HalyardFallbackDefinition(
+new HalyardFallbackSeat(
     mast: {mast_id},
-    fallback: new HalyardFallbackSeat(
-        contact: {vector_code(seat.contact)},
-        normal: {vector_code(seat.normal)},
-        sourceNormal: {vector_code(seat.source_normal)},
-        offset: {number(seat.offset)},
-        templateIndex: {seat.template_index}
-    )
+    contact: {vector_code(seat.contact)},
+    normal: {vector_code(seat.normal)},
+    sourceNormal: {vector_code(seat.source_normal)},
+    offset: {number(seat.offset)},
+    templateIndex: {seat.template_index}
 ),
 """
 

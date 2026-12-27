@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
+using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.LooseFootedSpritsail;
@@ -13,7 +14,7 @@ internal static class ClothChecks
         var data = LooseFootedSpritsailMkABakedAsset.Create();
         Check(data.ReefPoses.Length == 5, "Expected exactly five authored poses.");
         CheckMkC();
-        CheckAllClearances();
+        CheckClearancesAndRoutes();
         CheckTimeline();
         CheckFurlTransitions();
         CheckSamples(data: data);
@@ -40,15 +41,6 @@ internal static class ClothChecks
             var clew = cloth.Clew;
             var tie = LooseFootedSpritsailTransform.InversePoint(matrix: rest.Sprit, point: peak);
             CheckSamples(data: data, restPose: rest);
-            var guide = new Vector3(x: 0, y: 5, z: 0);
-            Check(
-                cloth.CanRoute(guide: guide),
-                "Fitted authored motion must shorten a masthead halyard."
-            );
-            Check(
-                !cloth.CanRoute(guide: cloth.Pivot - Vector3.up),
-                "A guide below the pivot cannot raise the sprit."
-            );
             foreach (
                 float deployment in new[]
                 {
@@ -112,21 +104,13 @@ internal static class ClothChecks
                 "Full brail lost its visible folds."
             );
         }
-        float smoothed = LooseFootedSpritsailClothGeometry.SmoothLoad(
-            current: 1,
-            target: -1,
-            deltaTime: 0.016f
-        );
+        float smoothed = SailFlutter.SmoothStrength(current: 1, target: -1, deltaTime: 0.016f);
         Check(smoothed > 0 && smoothed < 1, "Billow snaps when tacking.");
         for (int i = 0; i < 300; i++)
-            smoothed = LooseFootedSpritsailClothGeometry.SmoothLoad(
-                current: smoothed,
-                target: -1,
-                deltaTime: 0.016f
-            );
+            smoothed = SailFlutter.SmoothStrength(current: smoothed, target: -1, deltaTime: 0.016f);
         Check(smoothed < -0.99f, "Billow does not settle after tacking.");
         Console.WriteLine(
-            "PASS: spritsail authored cloth across independent sizes and deployments; rigid sprit, authored poses, reversibility and spar-only clearance across all three cuts."
+            "PASS: spritsail authored cloth across independent sizes and deployments; rigid sprit, authored poses, reversibility, spar clearance and halyard route recovery across all four cuts."
         );
     }
 
@@ -339,7 +323,7 @@ internal static class ClothChecks
         }
     }
 
-    private static void CheckAllClearances()
+    private static void CheckClearancesAndRoutes()
     {
         foreach (
             var data in new[]
@@ -347,6 +331,7 @@ internal static class ClothChecks
                 LooseFootedSpritsailMkABakedAsset.Create(),
                 LooseFootedSpritsailMkBBakedAsset.Create(),
                 LooseFootedSpritsailMkCBakedAsset.Create(),
+                LooseFootedSpritsailMkDBakedAsset.Create(),
             }
         )
         foreach (float radius in new[] { 0.1f, 0.3f, 0.6f })
@@ -365,6 +350,26 @@ internal static class ClothChecks
             );
             var cloth = new LooseFootedSpritsailClothGeometry(data: data, rest: rest);
             CheckClearance(data: data, rest: rest, cloth: cloth);
+            cloth.Pose(deployment: 0.5f);
+            var peak = cloth.Peak;
+            var guide = new Vector3(x: 0, y: 5, z: 0);
+            Check(
+                cloth.CanRoute(guide: guide),
+                "Fitted authored motion must shorten a masthead halyard."
+            );
+            Check(
+                !cloth.CanRoute(guide: cloth.Pivot - Vector3.up),
+                "A guide below the pivot cannot raise the sprit."
+            );
+            Check(
+                cloth.CanRoute(guide: guide),
+                "A rejected guide must not prevent a later valid route."
+            );
+            Near(
+                actual: cloth.Peak,
+                expected: peak,
+                message: "Checking a halyard route changed the reefed pose."
+            );
         }
     }
 

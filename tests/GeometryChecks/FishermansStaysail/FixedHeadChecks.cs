@@ -1,5 +1,6 @@
 using System;
 using MoreSailwindSails.Sails.FishermansStaysail;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail;
@@ -43,12 +44,9 @@ internal static class FixedHeadChecks
             BehaviorCases.Near(state.Side, desired, 0, "tack settles at exact fixed angle");
         }
         Vector3 Rotate(Vector3 p) =>
-            FishermansStaysailFrameGeometry.RotateAroundMast(
-                p,
-                Vector3.zero,
-                new Vector3(1, 2, 3),
-                53
-            );
+            MastFittingGeometry
+                .PivotRotation(center: Vector3.zero, axis: new Vector3(1, 2, 3), degrees: 53)
+                .MultiplyVector(vector: p);
         var moved = new FishermansStaysailFixedHead();
         moved.Update(Rotate(Vector3.up * 8), Rotate(Vector3.right), Rotate(Vector3.forward), 0);
         BehaviorCases.Near(moved.Side, -1, 0, "heel/rake cannot change tack selection");

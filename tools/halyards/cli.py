@@ -67,7 +67,7 @@ def generate_fallback_halyards(
     clearance: float,
     height_range: float,
 ) -> None:
-    """Print HalyardFallbackDefinition entries from installed boat geometry."""
+    """Print HalyardFallbackSeat entries from installed boat geometry."""
     from tools.halyards.generate import generate
 
     try:

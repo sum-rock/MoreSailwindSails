@@ -17,8 +17,6 @@ namespace MoreSailwindSails.Controls
         private readonly Mast[] supports = new Mast[2];
         private SailConnections connections;
         private IFittedSheetSpan span;
-        private readonly WinchRole[] roles = { WinchRole.Left, WinchRole.Right, WinchRole.Reef };
-        private readonly bool[] created = new bool[3];
 
         internal static void Attach(Sail sail, BoatRefs boat, Mast mount, Mast fore, Mast aft)
         {
@@ -36,53 +34,23 @@ namespace MoreSailwindSails.Controls
             rig.supports[0] = fore;
             rig.supports[1] = aft;
             if (rig.boat)
+            {
+                WinchControls.RequestUpdate(boat: boat);
                 return;
+            }
             rig.mount = mount;
             rig.boat = boat;
             rig.connections = sail.GetComponent<SailConnections>();
             rig.span = sail.GetComponent<IFittedSheetSpan>();
-            rig.CreateControls();
+            WinchControls.Register(
+                boat: boat,
+                owner: sail.gameObject,
+                consumer: rig,
+                donor: mount,
+                label: "Stay",
+                allowBoatTemplate: true
+            );
         }
-
-        private void CreateControls()
-        {
-            if (!mount || !boat || transform.parent != mount.transform)
-            {
-                Release();
-                return;
-            }
-            bool complete = true;
-            try
-            {
-                WinchControls.Register(boat: boat, owner: gameObject, consumer: this);
-                for (int i = 0; i < roles.Length; i++)
-                {
-                    if (!created[i])
-                        created[i] =
-                            WinchControls.Create(
-                                boat: boat,
-                                owner: gameObject,
-                                parent: boat.transform,
-                                donorMast: mount,
-                                role: roles[i],
-                                label: "Stay " + roles[i],
-                                allowBoatTemplate: true
-                            ) != null;
-                    complete &= created[i];
-                }
-            }
-            catch (System.Exception error)
-            {
-                if (!warned)
-                    Plugin.Log.LogWarning($"Stay control binding failed: {error}");
-                warned = true;
-                complete = false;
-            }
-            if (!complete)
-                Invoke(nameof(CreateControls), 1f);
-        }
-
-        private bool warned;
 
         public bool TryGetControlRequest(out SailControlRequest request)
         {
@@ -118,9 +86,6 @@ namespace MoreSailwindSails.Controls
 
         private void Release()
         {
-            CancelInvoke(nameof(CreateControls));
-            System.Array.Clear(created, 0, created.Length);
-            warned = false;
             if (boat)
                 WinchControls.Unregister(boat, gameObject, this);
             boat = null;

@@ -10,16 +10,23 @@ import json
 from tools.settings import ROOT
 from tools.assets import rendering
 
-ASSETS = ("flying_sail", "staysail", "stay", "loose_foot_spritsail")
+ASSETS = (
+    "flying_sail",
+    "staysail",
+    "stay",
+    "loose_foot_spritsail",
+    "gaff",
+    "gaff_struck",
+)
 
 
 def paths(*, asset, cut):
     if asset not in ASSETS:
         raise ValueError(f"Unknown asset: {asset}")
     module = importlib.import_module(f"tools.assets.{asset}.authoring")
-    if asset == "staysail":
+    if asset in ("staysail", "gaff"):
         if cut not in module.CUTS:
-            raise ValueError(f"Unsupported staysail cut: {cut}")
+            raise ValueError(f"Unsupported {asset} cut: {cut}")
         return module.asset_path(cut=cut), module.source_path(cut=cut)
     if asset == "loose_foot_spritsail":
         definition = module.get_cut(cut)
@@ -33,6 +40,16 @@ def run(
     *, blender: str, asset: str, cut: str, output: Path | None, check: bool
 ) -> None:
     source, default_output = paths(asset=asset, cut=cut)
+    data = extract(blender=blender, source=source, asset=asset, cut=cut)
+    result = rendering.bake(asset=asset, cut=cut, data=data)
+    rendering.write(
+        source=result,
+        output=output if output is not None else default_output,
+        check=check,
+    )
+
+
+def extract(*, blender: str, source: Path, asset: str, cut: str) -> dict:
     executable = shutil.which(blender)
     if executable is None:
         raise ValueError(
@@ -65,12 +82,6 @@ def run(
         def reject_constant(value):
             raise ValueError(f"Non-finite extracted value: {value}")
 
-        data = json.loads(
+        return json.loads(
             intermediate.read_text(encoding="utf-8"), parse_constant=reject_constant
-        )
-        result = rendering.bake(asset=asset, cut=cut, data=data)
-        rendering.write(
-            source=result,
-            output=output if output is not None else default_output,
-            check=check,
         )

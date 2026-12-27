@@ -1,6 +1,7 @@
 // Exercises live travel and aerodynamic axes across fitted sizes, offsets and raked masts.
 using System;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.LooseFootedSpritsail;
@@ -26,7 +27,7 @@ internal static class SailingChecks
                 mastRadius: 0.3f
             );
             var center = new Vector3(x: 0.25f, y: 1.5f, z: -0.12f);
-            var mast = LooseFootedSpritsailSailingGeometry.PivotRotation(
+            var mast = MastFittingGeometry.PivotRotation(
                 center: Vector3.zero,
                 axis: Vector3.right,
                 degrees: rake
@@ -47,7 +48,7 @@ internal static class SailingChecks
             );
             foreach (float angle in new[] { -85f, -35f, 0f, 35f, 85f })
             {
-                var travel = LooseFootedSpritsailSailingGeometry.PivotRotation(
+                var travel = MastFittingGeometry.PivotRotation(
                     center: center,
                     axis: axis,
                     degrees: angle
@@ -181,7 +182,7 @@ internal static class SailingChecks
                 var mirror = Matrix4x4.Scale(
                     vector: LooseFootedSpritsailFittingGeometry.MirrorScale(flipped: flipped)
                 );
-                var mast = LooseFootedSpritsailSailingGeometry.PivotRotation(
+                var mast = MastFittingGeometry.PivotRotation(
                     center: Vector3.zero,
                     axis: Vector3.right,
                     degrees: rake
@@ -282,7 +283,7 @@ internal static class SailingChecks
         foreach (float angle in new[] { -85f, 0f, 35f, 180f })
         foreach (bool flipped in new[] { false, true })
         {
-            var rotation = LooseFootedSpritsailSailingGeometry.PivotRotation(
+            var rotation = MastFittingGeometry.PivotRotation(
                 center: Vector3.zero,
                 axis: Vector3.up,
                 degrees: angle
