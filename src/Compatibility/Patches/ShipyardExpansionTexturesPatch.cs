@@ -5,8 +5,8 @@ using System.Reflection;
 using HarmonyLib;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.FishermansStaysail;
-using MoreSailwindSails.Sails.Gaff;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
+using MoreSailwindSails.Sails.TopsailGaff;
 using UnityEngine;
 
 namespace MoreSailwindSails.Compatibility.Patches
@@ -80,7 +80,7 @@ namespace MoreSailwindSails.Compatibility.Patches
                     !__instance.GetComponent<FishermansFlyingSailRig>()
                     && !__instance.GetComponent<FishermansStaysailRig>()
                     && !__instance.GetComponent<LooseFootedSpritsailRig>()
-                    && !__instance.GetComponent<GaffRig>()
+                    && !__instance.GetComponent<TopsailGaffRig>()
                 )
                     return;
                 var type = __instance.GetType();

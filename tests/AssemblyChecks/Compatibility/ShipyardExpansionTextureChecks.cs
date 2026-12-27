@@ -38,7 +38,7 @@ internal static class ShipyardExpansionTextureChecks
                 "FishermansFlyingSailRig",
                 "FishermansStaysailRig",
                 "LooseFootedSpritsailRig",
-                "GaffRig",
+                "TopsailGaffRig",
             }
         )
             if (

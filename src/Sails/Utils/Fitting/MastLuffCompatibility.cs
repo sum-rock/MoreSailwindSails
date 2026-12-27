@@ -2,8 +2,8 @@
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.FishermansStaysail;
-using MoreSailwindSails.Sails.Gaff;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
+using MoreSailwindSails.Sails.TopsailGaff;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Utils.Fitting
@@ -52,7 +52,10 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
                 return InterMastStay.TryResolve(mount: otherMast, pair: out var pair)
                     && squareMast.GetComponentInParent<BoatRefs>() == pair.Boat
                     && pair.SharesLuffMast(squareMast);
-            if (other.GetComponent<FishermansFlyingSailRig>() || other.GetComponent<GaffRig>())
+            if (
+                other.GetComponent<FishermansFlyingSailRig>()
+                || other.GetComponent<TopsailGaffRig>()
+            )
             {
                 if (squareMast == otherMast)
                     return true;
@@ -64,9 +67,9 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
 
         internal static float TopsailRise(Sail sail)
         {
-            var gaff = sail.GetComponent<GaffRig>();
-            if (gaff)
-                return gaff.TopsailRise;
+            var topsailGaff = sail.GetComponent<TopsailGaffRig>();
+            if (topsailGaff)
+                return topsailGaff.TopsailRise;
             var sprit = sail.GetComponent<LooseFootedSpritsailRig>();
             return sprit ? sprit.TopsailRise : 0;
         }

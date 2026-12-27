@@ -48,7 +48,7 @@ internal static class CollisionIntegrationChecks
         foreach (
             var (family, prefix) in new[]
             {
-                ("Gaff", "Gaff"),
+                ("TopsailGaff", "TopsailGaff"),
                 ("LooseFootedSpritsail", "Spritsail"),
             }
         )

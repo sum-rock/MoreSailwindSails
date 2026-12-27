@@ -27,7 +27,7 @@ internal static class FlutterAudioChecks
                 (staysail, "UpdateFlutter"),
                 (SailType(name: "FishermansFlyingSail.FishermansFlyingSailRig"), "FlutterWaves"),
                 (cloth, "Render"),
-                (SailType(name: "Gaff.GaffCloth"), "Render"),
+                (SailType(name: "TopsailGaff.TopsailGaffCloth"), "Render"),
             }
         )
         {

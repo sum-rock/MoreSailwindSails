@@ -199,9 +199,10 @@ def test_gaff_cut_routes_to_distinct_assets(monkeypatch, args, cut, mark):
     assert result.exit_code == 0, result.output
     assert calls[0]["cut"] == cut and calls[0]["check"]
     source, output = runner.paths(asset="gaff", cut=cut)
-    assert source.name == f"mss_gaff-mk{cut}.blend"
+    assert source.parent.name == "topsail_gaff"
+    assert source.name == f"topsail_gaff-mk{cut}.blend"
     assert output.parent.name == "Bakes"
-    assert output.name == f"Gaff{mark}BakedAsset.g.cs"
+    assert output.name == f"TopsailGaff{mark}BakedAsset.g.cs"
 
 
 def test_struck_gaff_bakes_independently(monkeypatch):
@@ -212,9 +213,10 @@ def test_struck_gaff_bakes_independently(monkeypatch):
     assert result.exit_code == 0, result.output
     assert calls[0]["asset"] == "gaff_struck" and calls[0]["check"]
     source, output = runner.paths(asset="gaff_struck", cut="A")
-    assert source.name == "mss_gaff-struck.blend"
+    assert source.parent.name == "topsail_gaff"
+    assert source.name == "topsail_gaff-struck.blend"
     assert output.parent.name == "Bakes"
-    assert output.name == "GaffStruckBakedAsset.g.cs"
+    assert output.name == "TopsailGaffStruckBakedAsset.g.cs"
     assert cli.invoke(main, ["bake", "gaff_struck", "--cut", "B"]).exit_code == 2
 
 
