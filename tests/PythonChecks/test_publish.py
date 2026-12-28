@@ -162,6 +162,31 @@ def test_missing_token(repository):
     assert not repository["checks"]
 
 
+@pytest.mark.parametrize("shell_token", [None, "secret"])
+def test_publish_token_from_root_env(repository, monkeypatch, tmp_path, shell_token):
+    if shell_token:
+        monkeypatch.setenv("TCLI_AUTH_TOKEN", shell_token)
+    file_token = "ignored" if shell_token else "secret"
+    (settings.ROOT / ".env").write_text(
+        f'UNRELATED_SETTING=unused\nTCLI_AUTH_TOKEN="{file_token}" # local token\n'
+    )
+    monkeypatch.chdir(tmp_path)
+    result = invoke(answer="y\n")
+    assert result.exit_code == 0, result.output
+    assert len(repository["uploads"]) == 1
+    assert "secret" not in result.output
+    assert os.environ.get("TCLI_AUTH_TOKEN") == shell_token
+    assert "UNRELATED_SETTING" not in os.environ
+
+
+def test_dry_run_skips_env_file(repository, monkeypatch):
+    def unexpected(*args, **kwargs):
+        pytest.fail("Dry runs should not read credentials")
+
+    monkeypatch.setattr(publish, "dotenv_values", unexpected)
+    assert invoke("--dry-run").exit_code == 0
+
+
 @pytest.mark.parametrize(
     ("status", "answer", "failure", "message"),
     [

@@ -14,6 +14,7 @@ from urllib.request import urlopen
 from zipfile import BadZipFile, ZipFile
 
 import click
+from dotenv import dotenv_values
 
 from tools import settings
 from tools.maintenance.build import rebuild
@@ -39,8 +40,9 @@ def publish() -> None:
 def thunderstore(tag: str | None, dry_run: bool) -> None:
     """Package TAG or the most recently created stable local tag.
 
-    Set the team namespace in thunderstore/thunderstore.toml and export
-    TCLI_AUTH_TOKEN for publication. Run dotnet tool restore before first use.
+    Set the team namespace in thunderstore/thunderstore.toml. For publication,
+    set TCLI_AUTH_TOKEN in the repository's .env file or export it in your shell.
+    The shell takes precedence. Run dotnet tool restore before first use.
     """
     # Keep the service token out of Git, MSBuild and the package build.
     token = os.environ.pop("TCLI_AUTH_TOKEN", None)
@@ -181,8 +183,14 @@ def package(*, tag: str | None, dry_run: bool, token: str | None) -> None:
             raise click.ClickException(
                 "Expected the Sailwind community on thunderstore.io."
             )
+        if not dry_run and token is None:
+            token = dotenv_values(settings.ROOT / ".env", interpolate=False).get(
+                "TCLI_AUTH_TOKEN"
+            )
         if not dry_run and not token:
-            raise click.ClickException("Set TCLI_AUTH_TOKEN before publishing.")
+            raise click.ClickException(
+                "Set TCLI_AUTH_TOKEN in the repository's .env file or your shell before publishing."
+            )
         contents = stage / "contents"
         (contents / "plugins").mkdir(parents=True)
         with checkout(commit=commit) as root:
