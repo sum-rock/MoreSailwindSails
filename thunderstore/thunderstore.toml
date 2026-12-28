@@ -1,0 +1,30 @@
+[config]
+schemaVersion = "0.0.1"
+
+[package]
+# Set this to the team that owns your TCLI_AUTH_TOKEN before publishing.
+namespace = "sum_rock"
+name = "MoreSailwindSails"
+versionNumber = "0.0.0"                                                                                                                              # mss supplies the selected tag version.
+description = "Fit Fisherman's Staysails, Flying Sails, Loose Footed Spritsails and Topsail Gaffs with optional ringtails at the Sailwind shipyard."
+websiteUrl = "https://github.com/sum-rock/MoreSailwindSails"
+containsNsfwContent = false
+
+[package.dependencies]
+BepInEx-BepInExPack = "5.4.2305"
+
+[build]
+icon = "./icon.png"
+readme = "./README.md"
+outdir = "./dist"
+
+[[build.copy]]
+source = "./contents"
+target = ""
+
+[publish]
+repository = "https://thunderstore.io"
+communities = ["sailwind"]
+
+[publish.categories]
+sailwind = ["mods"]
