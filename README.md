@@ -13,6 +13,8 @@
 
 ## Overview
 
+<img align="right" src="thunderstore/icon.png" width="112" alt="A trawler under a cream spritsail and orange mizzen">
+
 MoreSailwindSails adds four sail families to Sailwind.
 
 - **Fisherman's Staysails** come in three cuts and hang from a stay between two
