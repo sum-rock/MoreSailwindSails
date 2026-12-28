@@ -4,10 +4,8 @@ This wiki explains how to identify boat rigging, add custom stays, build sail
 shapes and physics, and connect shipyard options and controls. It is for
 Sailwind modders, with MoreSailwindSails as a working example.
 
-The sail, control and developer references follow
-[revision `7ce7272`](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Plugin.cs)
-(plugin metadata **0.5.0**). They include changes since the tagged release. See
-the [changelog](Changelog) for released features.
+**Current version:** 0.6.0. See the [changelog](Changelog) for released
+features.
 
 ## Find an answer
 
@@ -50,6 +48,10 @@ stages and native controls.
   installation and removal, releases, decompilation, and logs.
 
 ## What the references describe
+
+The sail, control and developer references follow
+[revision `7ce7272`](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Plugin.cs)
+(plugin metadata **0.5.0**).
 
 The boat pages cover objects used by this mod's stay definitions. Each page
 separates installed object names and providers from authored parent

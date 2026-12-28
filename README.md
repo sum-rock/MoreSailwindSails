@@ -44,7 +44,7 @@ MoreSailwindSails adds four sail families to Sailwind.
   <a href="images/green-sails-at-sea.jpg"><img src="images/green-sails-at-sea.jpg" width="32%" alt="Three-masted boat with green sails and an orange-trimmed hull"></a>
 </p>
 
-**Current release:** 0.5.0. See the [changelog](wiki/Changelog.md).
+**Current version:** 0.6.0. See the [changelog](wiki/Changelog.md).
 
 [Installation](#requirements-and-installation) ·
 [Fisherman's sails](#fishermans-sail) · [Spritsails](#spritsail) ·
