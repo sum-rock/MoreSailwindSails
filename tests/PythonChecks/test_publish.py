@@ -69,7 +69,11 @@ def repository(tmp_path, monkeypatch):
         dll.write_bytes(b"DLL " + (root / "RELEASE_NOTES.md").read_bytes())
         return dll
 
-    def lookup(url, timeout):
+    def lookup(request, timeout):
+        url = request.full_url
+        assert request.get_header("User-agent").startswith(f"{publish.NAME}/")
+        assert request.get_header("Accept") == "application/json"
+        assert not request.has_header("Authorization")
         state["checks"].append(url)
         if state["status"] == 200:
             return io.BytesIO()
@@ -191,6 +195,7 @@ def test_dry_run_skips_env_file(repository, monkeypatch):
     ("status", "answer", "failure", "message"),
     [
         (200, "y", None, "already exists"),
+        (403, "y", None, "version check failed"),
         (500, "y", None, "version check failed"),
         (404, "", None, "Aborted"),
         (404, "y", "upload", "upload failed"),

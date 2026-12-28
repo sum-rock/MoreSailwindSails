@@ -10,7 +10,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import tomllib
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from zipfile import BadZipFile, ZipFile
 
 import click
@@ -144,8 +144,16 @@ def validate(*, archive: Path, stage: Path, number: str, team: str) -> None:
 
 def check_available(*, team: str, number: str) -> None:
     url = f"{SERVER}/api/experimental/package/{team}/{NAME}/{number}/"
+    # Thunderstore rejects urllib's default client identification with HTTP 403.
+    request = Request(
+        url=url,
+        headers={
+            "User-Agent": f"{NAME}/{number} (+https://github.com/sum-rock/{NAME})",
+            "Accept": "application/json",
+        },
+    )
     try:
-        with urlopen(url, timeout=15):
+        with urlopen(request, timeout=15):
             raise click.ClickException(
                 f"{team}-{NAME}-{number} already exists on Thunderstore."
             )
