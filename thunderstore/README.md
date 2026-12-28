@@ -3,7 +3,7 @@
 Give your boat a new sail plan at the shipyard. The mod adds four sail families
 to Sailwind and works with base-game boats.
 
-![A boat carrying topsail gaffs near the coast](https://raw.githubusercontent.com/sum-rock/MoreSailwindSails/master/images/gaffs-by-the-coast.jpg)
+![Broadside view of a white three-masted boat with blue trim under sail](https://raw.githubusercontent.com/sum-rock/MoreSailwindSails/master/images/white-hull-broadside.jpg)
 
 ## Fitting sails
 
