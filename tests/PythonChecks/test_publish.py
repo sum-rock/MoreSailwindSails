@@ -85,16 +85,20 @@ def repository(tmp_path, monkeypatch):
         if args[0] == "git":
             return run(args=args, **kwargs)
         assert args[:2] == ["dotnet", "tcli"]
-        number = args[args.index("--package-version") + 1]
         stage = kwargs["cwd"]
         if args[2] == "publish":
+            assert "--package-version" not in args
             assert kwargs["env"]["TCLI_AUTH_TOKEN"] == "secret"
             assert "secret" not in str(args)
             state["uploads"].append(Path(args[args.index("--file") + 1]).read_bytes())
             return subprocess.CompletedProcess(
-                args, int(state["failure"] == "upload"), "", "secret"
+                args,
+                int(state["failure"] == "upload"),
+                "Status code: 403 Forbidden",
+                "secret",
             )
         assert args[2] == "build" and "TCLI_AUTH_TOKEN" not in kwargs["env"]
+        number = args[args.index("--package-version") + 1]
         (stage / "dist").mkdir()
         manifest = dict(
             namespace="Team",
@@ -198,7 +202,7 @@ def test_dry_run_skips_env_file(repository, monkeypatch):
         (403, "y", None, "version check failed"),
         (500, "y", None, "version check failed"),
         (404, "", None, "Aborted"),
-        (404, "y", "upload", "upload failed"),
+        (404, "y", "upload", "upload failed (HTTP 403)"),
         (404, "y", None, "Published Team"),
     ],
 )

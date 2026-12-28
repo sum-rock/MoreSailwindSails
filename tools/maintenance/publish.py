@@ -92,20 +92,29 @@ def tcli(
     env = dict(os.environ, DOTNET_ROLL_FORWARD="Major")
     args = ["dotnet", "tcli"]
     if archive is None:
-        args.append("build")
+        args.extend(["build", "--package-version", number])
     else:
         if not token:
             raise click.ClickException("Set TCLI_AUTH_TOKEN before publishing.")
         env["TCLI_AUTH_TOKEN"] = token
+        # TCLI reads the version from the ZIP and rejects overrides with --file.
         args.extend(["publish", "--file", str(archive)])
-    args.extend(["--package-version", number, "--tcli-directory", str(stage / "data")])
+    args.extend(["--tcli-directory", str(stage / "data")])
     result = subprocess.run(
         args=args, cwd=stage, env=env, capture_output=True, text=True
     )
     if result.returncode:
         if archive is not None:
+            # Raw upload output may contain credentials or signed storage URLs.
+            output = f"{result.stdout}\n{result.stderr}"
+            status = re.search(r"Status code: (\d{3})\b", output)
+            detail = f"TCLI exit {result.returncode}"
+            if status:
+                detail = f"HTTP {status[1]}"
+            elif "ERROR(S):" in output:
+                detail = "TCLI rejected the command arguments"
             raise click.ClickException(
-                "Thunderstore upload failed. The ZIP was retained. Check the team, token and published versions before retrying."
+                f"Thunderstore upload failed ({detail}). The ZIP was retained. Check published versions before retrying."
             )
         raise click.ClickException(
             f"TCLI build failed. Check dotnet tool restore. {result.stderr or result.stdout}"
