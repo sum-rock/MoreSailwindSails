@@ -60,19 +60,20 @@ def prepare_checkout() -> str:
     return remote_head
 
 
-def version() -> str:
+def version(*, root: Path | None = None) -> str:
     """Read and validate the matching plugin and project versions."""
+    root = root or settings.ROOT
+    plugin = root / settings.PLUGIN_SOURCE.relative_to(settings.ROOT)
+    project = root / settings.PROJECT_FILE.relative_to(settings.ROOT)
     try:
         plugin_versions = re.findall(
             r'^\s*public\s+const\s+string\s+PluginVersion\s*=\s*"([^"]+)"\s*;',
-            settings.PLUGIN_SOURCE.read_text(),
+            plugin.read_text(),
             re.MULTILINE,
         )
         project_versions = [
             element.text
-            for element in ET.parse(source=settings.PROJECT_FILE).findall(
-                "./PropertyGroup/Version"
-            )
+            for element in ET.parse(source=project).findall("./PropertyGroup/Version")
         ]
     except (OSError, ET.ParseError) as error:
         raise click.ClickException(str(error)) from error
