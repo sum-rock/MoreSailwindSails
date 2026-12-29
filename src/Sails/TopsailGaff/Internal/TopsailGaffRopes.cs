@@ -10,6 +10,8 @@ namespace MoreSailwindSails.Sails.TopsailGaff
     internal sealed class TopsailGaffRopes
     {
         private readonly TopsailGaffRig rig;
+        internal readonly TopsailGaffMastFittings MastFittings;
+        private Vector3[] lastCloth;
         private readonly SailConnections connections;
         private readonly RoutedRope sheet;
         private readonly RoutedRope halyard;
@@ -24,6 +26,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal TopsailGaffRopes(TopsailGaffRig rig, SailConnections connections)
         {
             this.rig = rig;
+            MastFittings = new TopsailGaffMastFittings(rig: rig);
             this.connections = connections;
             var reefRope = connections.reefController.GetComponent<RopeEffect>();
             sheet = Create(
@@ -143,6 +146,9 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
         internal void Draw()
         {
+            // The sail can swing around an offset section even with no cloth flutter.
+            if (lastCloth != null && rig.Mast && MastFittings.Refresh())
+                DrawDetails(cloth: lastCloth, geometry: rig.ClothGeometry);
             foreach (var detail in details)
                 detail.RefreshLocal();
             var geometry = rig.ClothGeometry;
@@ -219,7 +225,8 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 parent: rig.Frame
             );
             var pins = MastMeasurement.RelativeMatrix(node: rig.PinRails, parent: rig.Frame);
-            var mast = MastMeasurement.RelativeMatrix(node: rig.MastFittings, parent: rig.Frame);
+            lastCloth = cloth;
+            MastFittings.Refresh();
             var sail = MastMeasurement.RelativeMatrix(node: rig.AssemblyRoot, parent: rig.Frame);
             for (int i = 0; i < routes.Length; i++)
             {
@@ -231,16 +238,13 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 for (int j = 0; j < path.Points.Length; j++)
                 {
                     var anchor = path.Anchors[j];
-                    var fitting =
-                        anchor == 'P' ? pins
-                        : anchor == 'M' ? mast
-                        : spar;
                     var point =
                         anchor == 'C'
                             ? sail.MultiplyPoint3x4(
                                 point: cloth[rig.Data.TopsailVertexStart + path.Corner]
                             )
-                            : fitting.MultiplyPoint3x4(point: path.Points[j]);
+                        : anchor == 'M' ? MastFittings.Lead(route: i, point: path.Points[j])
+                        : (anchor == 'P' ? pins : spar).MultiplyPoint3x4(point: path.Points[j]);
                     line.SetPosition(index: j, position: point);
                 }
             }
@@ -267,12 +271,19 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 if (!line.Visible)
                     continue;
                 var point = sail.MultiplyPoint3x4(point: cloth[index]);
-                hoop.localPosition = Vector3.up * point.y;
-                hoop.localScale =
-                    index < rig.Data.TopsailVertexStart
-                        ? rig.BoomJaws.localScale
-                        : rig.GaffJaws.localScale;
-                var direction = new Vector3(point.x, 0, point.z).normalized;
+                if (index < rig.Data.TopsailVertexStart)
+                {
+                    hoop.localPosition = Vector3.up * point.y;
+                    hoop.localScale = rig.BoomJaws.localScale;
+                }
+                else
+                    MastFittings.Place(node: hoop, height: point.y, verticalScale: 0);
+                var direction = Vector3
+                    .ProjectOnPlane(
+                        vector: point - hoop.localPosition,
+                        planeNormal: hoop.localRotation * Vector3.up
+                    )
+                    .normalized;
                 line.SetPosition(
                     index: 0,
                     position: hoop.localPosition + direction * (0.177f * hoop.localScale.x)

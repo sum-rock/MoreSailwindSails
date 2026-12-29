@@ -6,6 +6,28 @@ from mathutils import Matrix
 from tools.assets.gaff.collect import CONVERSION, part, scale_parts, simulation_scale
 
 
+def upper_block(name, index, mast):
+    # The boat supplies the shaft and truck. Centre each fitting on its own band.
+    objects = bpy.data.objects
+    band = objects[f"MastBand{index:02d}"]
+    origin = mast.copy()
+    origin.translation.z = objects[name + "Crane"].matrix_world.translation.z
+    # The top band was sized to the tapered Blender masthead. All three
+    # bands need the same reference bore before fitting to the boat.
+    factor = objects["MastBand00"].dimensions.x / band.dimensions.x
+    band.scale.x *= factor
+    band.scale.y *= factor
+    bpy.context.view_layer.update()
+    names = [band.name] + [
+        o.name
+        for o in bpy.data.collections["Mast fittings"].objects
+        if o.name.startswith(name)
+    ]
+    result = part(names, origin)
+    result["RestTransform"] = CONVERSION @ mast.inverted() @ origin @ CONVERSION
+    return result
+
+
 def collect():
     scale = simulation_scale()
     scene = bpy.context.scene
@@ -50,14 +72,9 @@ def collect():
     data = dict(
         Palette=list(rigging.palette()),
         Routes=list(rigging.routes(CONVERSION, scale, struck=True)),
-        Mast=part(
-            [
-                o.name
-                for o in bpy.data.collections["Mast fittings"].objects
-                if o.name not in rails
-            ],
-            mast,
-        ),
+        ThroatBlock=upper_block("Throat", 0, mast),
+        PeakBlock=upper_block("Peak", 1, mast),
+        TopsailBlock=upper_block("Topsail", 2, mast),
         PinRails=part(rails, mast),
         Hoop=part([hoop.name], center),
         StowedHoops=part(

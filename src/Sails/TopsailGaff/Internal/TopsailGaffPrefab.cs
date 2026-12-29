@@ -166,12 +166,15 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 var shared = directory.GetComponent<TopsailGaffAssets>();
                 if (!shared)
                     shared = directory.gameObject.AddComponent<TopsailGaffAssets>();
-                rig.MastFittings = Hardware(
-                    name: "Mast fittings",
-                    part: Struck.Mast,
-                    parent: rig.Frame,
-                    owner: shared
-                );
+                var blocks = TopsailGaffMastFittings.Blocks;
+                rig.MastFittings = new Transform[blocks.Length];
+                for (int i = 0; i < blocks.Length; i++)
+                    rig.MastFittings[i] = Hardware(
+                        name: data.Routes[i].Name + " upper block",
+                        part: blocks[i],
+                        parent: rig.Frame,
+                        owner: shared
+                    );
                 rig.PinRails = Hardware(
                     name: "Pinrails",
                     part: Struck.PinRails,

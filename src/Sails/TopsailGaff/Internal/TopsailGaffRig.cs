@@ -46,7 +46,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal Transform Boom;
 
         [SerializeField]
-        internal Transform MastFittings;
+        internal Transform[] MastFittings;
 
         [SerializeField]
         internal Transform PinRails;
@@ -411,18 +411,13 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 data: Data,
                 radius: seats.gaff
             );
-            MastFittings.localPosition = Vector3.up * pose.m13;
-            MastFittings.localScale = new Vector3(
-                GaffJaws.localScale.x,
-                pose.m11,
-                GaffJaws.localScale.z
-            );
+            ropes.MastFittings.Fit(origin: neutralPosition);
             PinRails.localScale = new Vector3(
                 BoomJaws.localScale.x,
                 pose.m11,
                 BoomJaws.localScale.z
             );
-            PinRails.localPosition = MastFittings.localPosition;
+            PinRails.localPosition = Vector3.up * pose.m13;
             SheetBlock.localScale = Vector3.one * pose.m11;
             FitSpar(
                 node: Boom,

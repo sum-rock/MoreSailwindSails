@@ -1,5 +1,7 @@
 // Exercises fitted gaff reefing against the baked gaff poses.
 using System;
+using System.Collections.Generic;
+using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.TopsailGaff;
 using MoreSailwindSails.Sails.TopsailGaff.Bakes;
 using MoreSailwindSails.Sails.Utils.Fitting;
@@ -13,6 +15,7 @@ internal static class TopsailGaffChecks
     internal static void Run()
     {
         CheckPreviewPlacement();
+        CheckUpperSeats();
         Console.WriteLine("Checking Mk.A and Mk.AR gaffs");
         CheckPair(
             create: TopsailGaffMkABakedAsset.Create,
@@ -57,6 +60,51 @@ internal static class TopsailGaffChecks
             tieZ: -7.1863615f,
             normalZ: -0.48220856f
         );
+    }
+
+    private static void CheckUpperSeats()
+    {
+        var sections = new List<StayShaftGeometry>
+        {
+            new StayShaftGeometry(
+                bottom: new Vector3(-0.3f, 9, 0),
+                top: new Vector3(-0.3f, 15, 0),
+                radius: 0.06f
+            ),
+            new StayShaftGeometry(
+                bottom: new Vector3(0.2f, 4, 0.15f),
+                top: new Vector3(0.5f, 10, 0.15f),
+                radius: 0.10f
+            ),
+        };
+        var swing = new Quaternion(0, 0.70710678f, 0, 0.70710678f);
+        (Vector3 center, Vector3 axis, float radius) Seat(float height) =>
+            TopsailGaffFittingGeometry.UpperSeat(
+                sections: sections,
+                baseHead: 5,
+                height: height,
+                swing: swing,
+                baseRadius: 0.2f
+            );
+        var lower = Seat(5);
+        var upper = Seat(7);
+        var next = Seat(12);
+        if (
+            lower.radius != 0.2f
+            || lower.center != Vector3.up * 5
+            || upper.radius != 0.10f
+            || (upper.center - new Vector3(0.15f, 7, -0.35f)).magnitude > 0.00001f
+            || (upper.axis - new Vector3(0, 1, -0.05f).normalized).magnitude > 0.00001f
+            || Seat(9.5f).radius != 0.10f
+            || next.radius != 0.06f
+            || (next.center - new Vector3(0, 12, 0.3f)).magnitude > 0.00001f
+        )
+            throw new Exception(
+                "Upper fittings left their supporting section during sail rotation."
+            );
+        sections.Clear();
+        if (Seat(7).center != Vector3.up * 7 || Seat(7).radius != 0.2f)
+            throw new Exception("Removing a topmast left a stale fitting offset.");
     }
 
     private static void CheckPair(
@@ -645,7 +693,9 @@ internal static class TopsailGaffChecks
                 data.SheetBlock,
                 TopsailGaffStruckBakedAsset.Jaws,
                 TopsailGaffStruckBakedAsset.Fittings,
-                TopsailGaffStruckBakedAsset.Mast,
+                TopsailGaffStruckBakedAsset.ThroatBlock,
+                TopsailGaffStruckBakedAsset.PeakBlock,
+                TopsailGaffStruckBakedAsset.TopsailBlock,
                 TopsailGaffStruckBakedAsset.PinRails,
             }
         )
@@ -711,6 +761,33 @@ internal static class TopsailGaffChecks
         {
             var route = data.Routes[i];
             var struck = TopsailGaffStruckBakedAsset.Routes[i];
+            var blocks = new[]
+            {
+                TopsailGaffStruckBakedAsset.ThroatBlock,
+                TopsailGaffStruckBakedAsset.PeakBlock,
+                TopsailGaffStruckBakedAsset.TopsailBlock,
+            };
+            foreach (var path in new[] { route, struck })
+            {
+                if (path.Anchors.Contains('M') != (i < blocks.Length))
+                    throw new Exception("A halyard lost its mast block.");
+                for (int j = 0; j < path.Anchors.Length; j++)
+                {
+                    if (path.Anchors[j] != 'M')
+                        continue;
+                    var block = blocks[i];
+                    var lead = path.Points[j] - Vector3.up * block.RestTransform.m13;
+                    if (
+                        lead.x < block.BoundsMin.x
+                        || lead.x > block.BoundsMax.x
+                        || lead.y < block.BoundsMin.y
+                        || lead.y > block.BoundsMax.y
+                        || lead.z < block.BoundsMin.z
+                        || lead.z > block.BoundsMax.z
+                    )
+                        throw new Exception($"Misaligned {path.Name} upper block.");
+                }
+            }
             CheckPin(route: route);
             CheckPin(route: struck);
             if (
