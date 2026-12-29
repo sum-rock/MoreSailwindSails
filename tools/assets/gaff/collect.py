@@ -1,7 +1,7 @@
 """Sample the cloth simulations and moving spars in one forward pass."""
 
 import bpy
-from tools.assets.gaff import rigging
+from tools.assets.gaff import canvas, reef, rigging
 from tools.assets.mesh import CONVERSION, part
 from mathutils import Matrix, Vector
 from tools.assets.gaff.authoring import (
@@ -61,6 +61,8 @@ def collect_cut(*, cut):
     gaff = objects["GaffJaws"].matrix_world.copy()
     data = dict(
         Sail=sail,
+        Canvas=canvas.deployed(cloth),
+        ReefLines=reef.collect(scale),
         GaffLength=objects["Gaff"].dimensions.y,
         BoomLength=objects["Boom"].dimensions.y,
         ReferenceMastRadius=objects["Mast"].dimensions.x / 2,

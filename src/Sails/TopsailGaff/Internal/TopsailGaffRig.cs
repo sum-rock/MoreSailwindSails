@@ -25,6 +25,12 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal Transform AssemblyRoot;
 
         [SerializeField]
+        internal SkinnedMeshRenderer ReefGear;
+
+        [SerializeField]
+        internal Texture2D Canvas;
+
+        [SerializeField]
         internal Transform GaffSpar;
 
         [SerializeField]
@@ -641,7 +647,9 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         {
             var renderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
             var material = renderer.sharedMaterial;
-            material.mainTexture = Texture2D.whiteTexture;
+            material.mainTexture = Canvas;
+            material.mainTextureScale = Vector2.one;
+            material.mainTextureOffset = Vector2.zero;
             var previous = ColorReference.sharedMaterial;
             if (previous && previous != material && previous != TemplateMaterial)
                 Destroy(obj: previous);

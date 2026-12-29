@@ -1,7 +1,7 @@
 """Extract one roll and rigid fittings in the struck assembly's local frame."""
 
 import bpy
-from tools.assets.gaff import rigging
+from tools.assets.gaff import canvas, rigging
 from mathutils import Matrix
 from tools.assets.gaff.collect import CONVERSION, part, scale_parts
 
@@ -99,6 +99,7 @@ def collect():
             spar,
         ),
         Roll=roll,
+        Canvas=canvas.roll(roll),
         Shaft=shaft,
         Jaws=jaw_mesh,
         Heel=heel,

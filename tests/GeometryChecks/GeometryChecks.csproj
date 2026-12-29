@@ -17,7 +17,7 @@
       Link="Sails/Utils/Flutter/%(Filename)%(Extension)"
     />
     <Compile
-      Include="../../src/Sails/TopsailGaff/Internal/Bakes/*BakedAsset.g.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffAssetData.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffFittingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffSailingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffClothGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffTransform.cs"
+      Include="../../src/Sails/TopsailGaff/Internal/Bakes/*BakedAsset.g.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffReefGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffAssetData.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffFittingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffSailingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffClothGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffTransform.cs"
       Link="TopsailGaff/%(Filename)%(Extension)"
     />
     <Compile

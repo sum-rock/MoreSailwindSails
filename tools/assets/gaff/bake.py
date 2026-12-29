@@ -52,6 +52,7 @@ def bake(*, data, cut):
         },
         cut=cut,
         struck=False,
+        canvas=data["Canvas"]["Image"],
         gaff_length=number(data["GaffLength"]),
         boom_length=number(data["BoomLength"]),
         mark=source_mark(cut=cut),
