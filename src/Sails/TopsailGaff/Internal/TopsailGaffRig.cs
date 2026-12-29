@@ -67,9 +67,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal Transform SheetBlock;
 
         [SerializeField]
-        internal Transform JawBearing;
-
-        [SerializeField]
         internal Material Cord;
 
         [SerializeField]
@@ -512,9 +509,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         {
             FitSpar(node: GaffSpar, spar: spar, jaws: GaffJaws, reach: Data.GaffJawReach);
             GaffJaws.localRotation = GaffSpar.localRotation;
-            // Only the heel follows the spar pitch. The bearing slides level on the mast.
-            JawBearing.localRotation =
-                Quaternion.Inverse(GaffJaws.localRotation) * Data.GaffJaws.RestTransform.rotation;
             GaffJaws.localPosition = TopsailGaffFittingGeometry.GaffJawPosition(
                 heelHeight: AssemblyRoot.localPosition.y
                     + GaffSpar.localPosition.y * AssemblyRoot.localScale.y,

@@ -659,12 +659,27 @@ internal static class TopsailGaffChecks
         )
             if (Array.IndexOf(part.Materials, material) < 0)
                 throw new Exception($"Missing {material} fittings.");
-        if (
-            data.HeelIndices.Length == 0
-            || data.HeelIndices.Length >= data.GaffJaws.Vertices.Length
-            || Array.Exists(data.HeelIndices, i => i < 0 || i >= data.GaffJaws.Vertices.Length)
-        )
-            throw new Exception("Gaff heel and sliding bearing must have separate weights.");
+        // The cheeks flare sideways around the mast, staying in line with the spar in profile.
+        var jaws = data.GaffJaws;
+        int wood = Array.IndexOf(array: jaws.Materials, value: TopsailGaffMaterial.DarkWood);
+        foreach (int index in jaws.SubmeshTriangles[wood])
+            if (Math.Abs(jaws.Vertices[index].y) > 0.085f)
+                throw new Exception("Gaff jaw bends away from the spar axis.");
+        foreach (var sample in data.ReefPoses)
+        {
+            var rotation = TopsailGaffTransform.Rotation(matrix: sample.GaffSparTransform);
+            foreach (var vertex in jaws.Vertices)
+            {
+                var point = rotation * vertex;
+                if (
+                    point.x * point.x + point.z * point.z
+                    < data.ReferenceMastRadius * data.ReferenceMastRadius
+                )
+                    throw new Exception(
+                        "Rigid gaff jaws or parrel intersect the mast while reefing."
+                    );
+            }
+        }
         if (data.Hems.Length != (data.HasRingtail ? 3 : 2) || data.HoopVertices.Length != 6)
             throw new Exception("Missing bolt ropes or mast hoops.");
         for (int i = 0; i < data.Hems.Length; i++)

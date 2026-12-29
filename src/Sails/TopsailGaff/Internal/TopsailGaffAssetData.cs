@@ -66,7 +66,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal Vector3[] SheetPath;
         internal TopsailGaffFinish[] Palette;
         internal TopsailGaffRoute[] Routes;
-        internal int[] HeelIndices;
         internal int[] HoopVertices;
         internal int[][] Hems;
         internal TopsailGaffMeshPart BoomJaws;

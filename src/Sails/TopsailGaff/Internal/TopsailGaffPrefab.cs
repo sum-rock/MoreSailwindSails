@@ -222,26 +222,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 var struck = NewNode(name: "Struck sail", parent: rig.AssemblyRoot);
                 // Jaws follow the mast diameter independently of shipyard resizing.
                 rig.BoomJaws = Hardware(name: "Boom jaws", part: data.BoomJaws, parent: rig.Frame);
-                rig.GaffJaws = NewNode(name: "Gaff jaws", parent: rig.Frame);
-                rig.JawBearing = NewNode(name: "Sliding bearing", parent: rig.GaffJaws);
-                var jawMesh = assets.GetMesh(name: "Gaff jaws", data: data.GaffJaws);
-                var jawWeights = new BoneWeight[jawMesh.vertexCount];
-                for (int i = 0; i < jawWeights.Length; i++)
-                    jawWeights[i] = new BoneWeight { boneIndex0 = 1, weight0 = 1 };
-                foreach (int i in data.HeelIndices)
-                    jawWeights[i].boneIndex0 = 0;
-                jawMesh.boneWeights = jawWeights;
-                jawMesh.bindposes = new[] { Matrix4x4.identity, Matrix4x4.identity };
-                var jaws = rig.GaffJaws.gameObject.AddComponent<SkinnedMeshRenderer>();
-                jaws.bones = new[] { rig.GaffJaws, rig.JawBearing };
-                jaws.rootBone = rig.GaffJaws;
-                jaws.sharedMesh = jawMesh;
-                jaws.sharedMaterials = Materials(data.GaffJaws);
-                jaws.localBounds = new Bounds(
-                    Vector3.zero,
-                    Vector3.one * (data.GaffJawReach + 0.5f) * 2
-                );
-
+                rig.GaffJaws = Hardware(name: "Gaff jaws", part: data.GaffJaws, parent: rig.Frame);
                 rig.StruckGaffJaws = Hardware(
                     name: "Struck gaff jaws",
                     part: Struck.Jaws,

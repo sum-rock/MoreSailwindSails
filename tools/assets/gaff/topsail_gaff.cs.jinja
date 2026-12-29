@@ -138,7 +138,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
                     {{ vector(point) }},
                 {% endfor %}
                 },
-                HeelIndices = new int[] { {{ topsail.GaffJaws.HeelIndices | join(", ") }} },
                 HoopVertices = new int[] { {{ topsail.HoopVertices | join(", ") }} },
                 Hems = new int[][]
                 {

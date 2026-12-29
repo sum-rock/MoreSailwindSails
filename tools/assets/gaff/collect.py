@@ -36,12 +36,10 @@ def scale_parts(data, scale):
 
 def part(names, origin, cloth=False):
     vertices, normals, uv, groups = [], [], [], {}
-    heel_indices = []
     graph = bpy.context.evaluated_depsgraph_get()
     for name in names:
         obj = bpy.data.objects[name].evaluated_get(graph)
         mesh = obj.to_mesh()
-        sliding = set(obj.modifiers[0].vertex_indices) if name == "GaffJaws" else None
         try:
             transform = CONVERSION @ origin.inverted() @ obj.matrix_world
             normal = transform.to_3x3().inverted().transposed()
@@ -86,8 +84,6 @@ def part(names, origin, cloth=False):
                     )
                     key = (point, direction, tex)
                     if key not in indices:
-                        if sliding is not None and vi not in sliding:
-                            heel_indices.append(len(vertices))
                         indices[key] = len(vertices)
                         vertices.append(point)
                         normals.append(direction)
@@ -97,7 +93,6 @@ def part(names, origin, cloth=False):
             obj.to_mesh_clear()
     return dict(
         RestTransform=CONVERSION @ origin @ CONVERSION,
-        HeelIndices=heel_indices,
         Vertices=vertices,
         Normals=normals,
         UV=uv,
