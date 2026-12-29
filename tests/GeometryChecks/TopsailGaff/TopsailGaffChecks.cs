@@ -1,5 +1,8 @@
 // Exercises fitted gaff reefing against the baked gaff poses.
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.TopsailGaff;
 using MoreSailwindSails.Sails.TopsailGaff.Bakes;
 using MoreSailwindSails.Sails.Utils.Fitting;
@@ -13,6 +16,7 @@ internal static class TopsailGaffChecks
     internal static void Run()
     {
         CheckPreviewPlacement();
+        CheckUpperSeats();
         Console.WriteLine("Checking Mk.A and Mk.AR gaffs");
         CheckPair(
             create: TopsailGaffMkABakedAsset.Create,
@@ -21,8 +25,8 @@ internal static class TopsailGaffChecks
             gaffLength: 11f,
             length: 10.815f,
             exposedEnd: 1.29f,
-            tieZ: -10.4358165f,
-            normalZ: -0.34890239f
+            tieZ: -10.435894f,
+            normalZ: -0.34891471f
         );
         Console.WriteLine("Checking Mk.B and Mk.BR gaffs");
         CheckPair(
@@ -32,8 +36,8 @@ internal static class TopsailGaffChecks
             gaffLength: 12f,
             length: 8.305f,
             exposedEnd: 0.3f,
-            tieZ: -8.105493f,
-            normalZ: -0.43625031f
+            tieZ: -8.105552f,
+            normalZ: -0.43626451f
         );
         Console.WriteLine("Checking Mk.C and Mk.CR gaffs");
         CheckPair(
@@ -43,8 +47,8 @@ internal static class TopsailGaffChecks
             gaffLength: 7.2f,
             length: 7.015f,
             exposedEnd: 2.19f,
-            tieZ: -6.9078365f,
-            normalZ: -0.49779987f
+            tieZ: -6.907887f,
+            normalZ: -0.49781494f
         );
         Console.WriteLine("Checking Mk.D and Mk.DR gaffs");
         CheckPair(
@@ -54,9 +58,54 @@ internal static class TopsailGaffChecks
             gaffLength: 7.5f,
             length: 7.315f,
             exposedEnd: 7.29f,
-            tieZ: -7.1863615f,
-            normalZ: -0.48220856f
+            tieZ: -7.186414f,
+            normalZ: -0.48222345f
         );
+    }
+
+    private static void CheckUpperSeats()
+    {
+        var sections = new List<StayShaftGeometry>
+        {
+            new StayShaftGeometry(
+                bottom: new Vector3(-0.3f, 9, 0),
+                top: new Vector3(-0.3f, 15, 0),
+                radius: 0.06f
+            ),
+            new StayShaftGeometry(
+                bottom: new Vector3(0.2f, 4, 0.15f),
+                top: new Vector3(0.5f, 10, 0.15f),
+                radius: 0.10f
+            ),
+        };
+        var swing = new Quaternion(0, 0.70710678f, 0, 0.70710678f);
+        (Vector3 center, Vector3 axis, float radius) Seat(float height) =>
+            TopsailGaffFittingGeometry.UpperSeat(
+                sections: sections,
+                baseHead: 5,
+                height: height,
+                swing: swing,
+                baseRadius: 0.2f
+            );
+        var lower = Seat(5);
+        var upper = Seat(7);
+        var next = Seat(12);
+        if (
+            lower.radius != 0.2f
+            || lower.center != Vector3.up * 5
+            || upper.radius != 0.10f
+            || (upper.center - new Vector3(0.15f, 7, -0.35f)).magnitude > 0.00001f
+            || (upper.axis - new Vector3(0, 1, -0.05f).normalized).magnitude > 0.00001f
+            || Seat(9.5f).radius != 0.10f
+            || next.radius != 0.06f
+            || (next.center - new Vector3(0, 12, 0.3f)).magnitude > 0.00001f
+        )
+            throw new Exception(
+                "Upper fittings left their supporting section during sail rotation."
+            );
+        sections.Clear();
+        if (Seat(7).center != Vector3.up * 7 || Seat(7).radius != 0.2f)
+            throw new Exception("Removing a topmast left a stale fitting offset.");
     }
 
     private static void CheckPair(
@@ -78,6 +127,7 @@ internal static class TopsailGaffChecks
         var standard = create();
         foreach (var cut in new[] { standard, ringtail })
         {
+            CheckDetails(data: cut);
             CheckInitialSize(data: cut);
             CheckStruckHardware(data: cut, length: gaffLength);
             CheckRoll(
@@ -134,7 +184,7 @@ internal static class TopsailGaffChecks
             Math.Abs(Z(roll.BoundsMax.z) + 0.395f) > 5e-6f
             || Math.Abs(data.StruckLength - length) > 5e-6f
             || Math.Abs(Z(roll.BoundsMin.z) - bottom.z - exposedEnd) > 5e-6f
-            || Math.Abs(roll.BoundsMin.y - bottom.y - 0.00856486f) > 5e-6f
+            || Math.Abs(roll.BoundsMin.y - bottom.y - 0.01022744f) > 5e-6f
             || Math.Abs(Z(roll.Vertices[tie].z) - tieZ) > 5e-6f
             || Math.Abs(normal.normalized.z - normalZ) > 1e-6f
         )
@@ -217,8 +267,8 @@ internal static class TopsailGaffChecks
                 TopsailGaffStruckBakedAsset.Jaws,
             }
         )
-            CheckWoodAtlas(part: part);
-        Console.WriteLine("PASS: gaff wood stays inside the unpainted area of medi_small_paint.");
+            CheckWood(part: part);
+        Console.WriteLine("PASS: gaff spars and jaws retain wood faces and finite UVs.");
         foreach (float scale in new[] { 0.2f, 1f, 3f })
         {
             CheckRigging(data: data, radius: 0.1641f, height: scale, width: scale);
@@ -472,8 +522,8 @@ internal static class TopsailGaffChecks
         CheckWindCenters(data: data);
         CheckGatheredCloth(data: data);
         CheckRingtailPlayback(data: data);
-        CheckWoodAtlas(part: data.RingtailClub);
-        CheckWoodAtlas(part: data.RingtailBoom);
+        CheckWood(part: data.RingtailClub);
+        CheckWood(part: data.RingtailBoom);
         var triangles = data.Sail.SubmeshTriangles[0];
         if (
             !data.HasRingtail
@@ -621,17 +671,176 @@ internal static class TopsailGaffChecks
         }
     }
 
-    private static void CheckWoodAtlas(TopsailGaffMeshPart part)
+    private static void CheckDetails(TopsailGaffAssetData data)
     {
-        // The Full Gaff boom uses a painted atlas. Reserve a margin around its plain wood.
+        foreach (var material in Enum.GetValues<TopsailGaffMaterial>())
+        {
+            var finish = Array.Find(data.Palette, f => f.Material == material);
+            if (
+                finish.Color.sqrMagnitude <= 0
+                || Math.Abs(finish.Smoothness - 0.35f) > 1e-5f
+                || finish.Metallic != (material == TopsailGaffMaterial.Metal ? 0.5f : 0)
+            )
+                throw new Exception($"Missing or changed Blender finish for {material}.");
+        }
+        foreach (
+            var part in new[]
+            {
+                data.GaffJaws,
+                data.BoomJaws,
+                data.BoomFittings,
+                data.GaffSpar,
+                data.TopBlock,
+                data.SheetBlock,
+                TopsailGaffStruckBakedAsset.Jaws,
+                TopsailGaffStruckBakedAsset.Fittings,
+                TopsailGaffStruckBakedAsset.ThroatBlock,
+                TopsailGaffStruckBakedAsset.PeakBlock,
+                TopsailGaffStruckBakedAsset.TopsailBlock,
+                TopsailGaffStruckBakedAsset.PinRails,
+            }
+        )
+        foreach (
+            var material in new[]
+            {
+                TopsailGaffMaterial.Ash,
+                TopsailGaffMaterial.Metal,
+                TopsailGaffMaterial.Black,
+            }
+        )
+            if (Array.IndexOf(part.Materials, material) < 0)
+                throw new Exception($"Missing {material} fittings.");
+        // The cheeks flare sideways around the mast, staying in line with the spar in profile.
+        var jaws = data.GaffJaws;
+        int wood = Array.IndexOf(array: jaws.Materials, value: TopsailGaffMaterial.DarkWood);
+        foreach (int index in jaws.SubmeshTriangles[wood])
+            if (Math.Abs(jaws.Vertices[index].y) > 0.085f)
+                throw new Exception("Gaff jaw bends away from the spar axis.");
+        foreach (var sample in data.ReefPoses)
+        {
+            var rotation = TopsailGaffTransform.Rotation(matrix: sample.GaffSparTransform);
+            foreach (var vertex in jaws.Vertices)
+            {
+                var point = rotation * vertex;
+                if (
+                    point.x * point.x + point.z * point.z
+                    < data.ReferenceMastRadius * data.ReferenceMastRadius
+                )
+                    throw new Exception(
+                        "Rigid gaff jaws or parrel intersect the mast while reefing."
+                    );
+            }
+        }
+        CheckClothEdges(data: data);
+        if (
+            data.SheetPath.Length != 8
+            || data.Routes.Length != 5
+            || TopsailGaffStruckBakedAsset.Routes.Length != 5
+        )
+            throw new Exception("Missing sheeting or halyard paths.");
+        for (int i = 0; i < data.Routes.Length; i++)
+        {
+            var route = data.Routes[i];
+            var struck = TopsailGaffStruckBakedAsset.Routes[i];
+            var blocks = new[]
+            {
+                TopsailGaffStruckBakedAsset.ThroatBlock,
+                TopsailGaffStruckBakedAsset.PeakBlock,
+                TopsailGaffStruckBakedAsset.TopsailBlock,
+            };
+            foreach (var path in new[] { route, struck })
+            {
+                if (path.Anchors.Contains('M') != (i < blocks.Length))
+                    throw new Exception("A halyard lost its mast block.");
+                for (int j = 0; j < path.Anchors.Length; j++)
+                {
+                    if (path.Anchors[j] != 'M')
+                        continue;
+                    var block = blocks[i];
+                    var lead = path.Points[j] - Vector3.up * block.RestTransform.m13;
+                    if (
+                        lead.x < block.BoundsMin.x
+                        || lead.x > block.BoundsMax.x
+                        || lead.y < block.BoundsMin.y
+                        || lead.y > block.BoundsMax.y
+                        || lead.z < block.BoundsMin.z
+                        || lead.z > block.BoundsMax.z
+                    )
+                        throw new Exception($"Misaligned {path.Name} upper block.");
+                }
+            }
+            CheckPin(route: route);
+            CheckPin(route: struck);
+            if (
+                route.Name != struck.Name
+                || route.Points.Length != struck.Points.Length
+                || route.Points.Length != route.Anchors.Length
+                || struck.Anchors.Contains('C')
+            )
+                throw new Exception("Rigging cannot switch to the struck spar.");
+        }
+    }
+
+    private static void CheckClothEdges(TopsailGaffAssetData data)
+    {
+        // Interior edges occur twice. Only the panel boundaries remain after pairing.
+        var boundary = new HashSet<(int a, int b)>();
+        var triangles = data.Sail.SubmeshTriangles[0];
+        for (int i = 0; i < triangles.Length; i += 3)
+        for (int j = 0; j < 3; j++)
+        {
+            int a = triangles[i + j];
+            int b = triangles[i + (j + 1) % 3];
+            var edge = a < b ? (a, b) : (b, a);
+            if (!boundary.Add(edge))
+                boundary.Remove(edge);
+        }
+        if (data.HoopVertices.Length != 6)
+            throw new Exception("Expected three mast hoops per panel.");
+        int topEnd = data.HasRingtail ? data.RingtailVertexStart : data.Sail.Vertices.Length;
+        for (int i = 0; i < data.HoopVertices.Length; i++)
+        {
+            int v = data.HoopVertices[i];
+            if (
+                (i < 3 ? v >= data.TopsailVertexStart : v < data.TopsailVertexStart)
+                || v >= topEnd
+                || !boundary.Any(e => e.a == v || e.b == v)
+            )
+                throw new Exception("Hoop must meet its sail hem.");
+        }
+    }
+
+    private static void CheckPin(TopsailGaffRoute route)
+    {
+        var rails = TopsailGaffStruckBakedAsset.PinRails;
+        var end = route.Points[^1];
+        // The ash pins extend through the dark wood rails. Require a pin directly
+        // above and below each fall, even if the rail itself spans the endpoint.
+        int ash = Array.IndexOf(rails.Materials, TopsailGaffMaterial.Ash);
+        bool above = false,
+            below = false;
+        foreach (int index in rails.SubmeshTriangles[ash])
+        {
+            var delta = rails.Vertices[index] - end;
+            if (delta.x * delta.x + delta.z * delta.z > 0.016f * 0.016f)
+                continue;
+            above |= delta.y > 0.09f;
+            below |= delta.y < -0.09f;
+        }
+        if (route.Anchors[^1] != 'P' || !above || !below)
+            throw new Exception($"{route.Name} must terminate on a lower mast belaying pin.");
+    }
+
+    private static void CheckWood(TopsailGaffMeshPart part)
+    {
         int wood = Array.IndexOf(array: part.Materials, value: TopsailGaffMaterial.DarkWood);
         if (wood < 0 || part.SubmeshTriangles[wood].Length == 0)
             throw new Exception("Missing gaff wood faces.");
         foreach (int index in part.SubmeshTriangles[wood])
         {
             var uv = part.UV[index];
-            if (!(uv.x >= 0.81f && uv.x <= 0.844f && uv.y >= 0.4f && uv.y <= 0.6f))
-                throw new Exception("Gaff wood UVs reach outside the plain wood region.");
+            if (!float.IsFinite(uv.x) || !float.IsFinite(uv.y))
+                throw new Exception("Gaff wood has invalid texture coordinates.");
         }
     }
 
@@ -819,9 +1028,9 @@ internal static class TopsailGaffChecks
 
     private static void CheckBoomWrap(TopsailGaffMeshPart jaws, Matrix4x4 pose, float radius)
     {
-        // Check the visible outside of the wrap, including the bridge ahead of the mast.
+        // The bolt ends span 0.454 m on the 0.3 m reference mast. The parrel crosses in front.
         float halfWidth = (jaws.BoundsMax.x - jaws.BoundsMin.x) * pose.m00 / 2;
-        if (halfWidth < 1.2f * radius || halfWidth > 1.35f * radius)
+        if (halfWidth < 1.50f * radius || halfWidth > 1.53f * radius)
             throw new Exception("Boom jaws lost their authored width relative to the mast.");
         foreach (var triangles in jaws.SubmeshTriangles)
             for (int i = 0; i < triangles.Length; i += 3)

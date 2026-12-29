@@ -19,21 +19,23 @@ namespace MoreSailwindSails.Sails.Utils.Ropes
             return circle;
         }
 
-        internal static int[] Triangles(int count)
+        internal static int[] Triangles(int count, bool closed = false)
         {
-            var triangles = new int[(count - 1) * Sides * 6];
+            int segments = closed ? count : count - 1;
+            var triangles = new int[segments * Sides * 6];
             int index = 0;
-            for (int ring = 0; ring < count - 1; ring++)
+            for (int ring = 0; ring < segments; ring++)
             for (int side = 0; side < Sides; side++)
             {
                 int a = ring * Sides + side;
                 int b = ring * Sides + (side + 1) % Sides;
+                int step = ring + 1 == count ? -(count - 1) * Sides : Sides;
                 triangles[index++] = a;
                 triangles[index++] = b;
-                triangles[index++] = a + Sides;
+                triangles[index++] = a + step;
                 triangles[index++] = b;
-                triangles[index++] = b + Sides;
-                triangles[index++] = a + Sides;
+                triangles[index++] = b + step;
+                triangles[index++] = a + step;
             }
             return triangles;
         }
@@ -42,10 +44,11 @@ namespace MoreSailwindSails.Sails.Utils.Ropes
             Vector3[] points,
             float diameter,
             Vector3[] vertices,
-            Vector3[] normals
+            Vector3[] normals,
+            bool closed = false
         )
         {
-            if (points.Length < 2 || !Finite(value: diameter) || diameter <= 0)
+            if (points.Length < (closed ? 3 : 2) || !Finite(value: diameter) || diameter <= 0)
                 return false;
             foreach (var point in points)
                 if (!Finite(value: (point - points[0]).sqrMagnitude))
@@ -58,27 +61,24 @@ namespace MoreSailwindSails.Sails.Utils.Ropes
                 return false;
             previous.Normalize();
             var normal = Perpendicular(direction: previous);
+            var firstTangent = Vector3.zero;
             for (int ring = 0; ring < points.Length; ring++)
             {
-                var before = ring > 0 ? points[ring] - points[ring - 1] : Vector3.zero;
+                var before =
+                    ring > 0 ? points[ring] - points[ring - 1]
+                    : closed ? points[0] - points[points.Length - 1]
+                    : Vector3.zero;
                 var after =
-                    ring + 1 < points.Length ? points[ring + 1] - points[ring] : Vector3.zero;
+                    ring + 1 < points.Length ? points[ring + 1] - points[ring]
+                    : closed ? points[0] - points[ring]
+                    : Vector3.zero;
                 var tangent = before.normalized + after.normalized;
                 if (tangent.sqrMagnitude < 1e-10f)
                     tangent = after.sqrMagnitude > 1e-10f ? after : previous;
                 tangent.Normalize();
-                // Parallel transport without engine-only Quaternion calls; an exact reversal
-                // keeps the normal as its half-turn axis instead of dividing by zero.
-                var turn = Vector3.Cross(lhs: previous, rhs: tangent);
-                float cosine = Vector3.Dot(lhs: previous, rhs: tangent);
-                if (cosine > -0.9999f)
-                    normal +=
-                        Vector3.Cross(lhs: turn, rhs: normal)
-                        + Vector3.Cross(lhs: turn, rhs: Vector3.Cross(lhs: turn, rhs: normal))
-                            / (1 + cosine);
-                normal = Vector3.ProjectOnPlane(vector: normal, planeNormal: tangent).normalized;
-                if (normal.sqrMagnitude < 1e-10f)
-                    normal = Perpendicular(direction: tangent);
+                if (ring == 0)
+                    firstTangent = tangent;
+                normal = Transport(previous: previous, tangent: tangent, normal: normal);
                 var binormal = Vector3.Cross(lhs: tangent, rhs: normal);
                 for (int side = 0; side < Sides; side++)
                 {
@@ -90,7 +90,49 @@ namespace MoreSailwindSails.Sails.Utils.Ropes
                 }
                 previous = tangent;
             }
+            if (closed)
+            {
+                // Parallel transport around a folded hem can return with a twist.
+                // Spread the correction around the loop to keep the seam aligned.
+                var end = Transport(previous: previous, tangent: firstTangent, normal: normal);
+                float angle = Mathf.Atan2(
+                    Vector3.Dot(firstTangent, Vector3.Cross(end, normals[0])),
+                    Vector3.Dot(end, normals[0])
+                );
+                for (int ring = 1; ring < points.Length; ring++)
+                {
+                    int start = ring * Sides;
+                    var axis = Vector3.Cross(normals[start], normals[start + 1]).normalized;
+                    float phase = angle * ring / points.Length;
+                    float c = Mathf.Cos(phase),
+                        s = Mathf.Sin(phase);
+                    for (int index = start; index < start + Sides; index++)
+                    {
+                        var radial = normals[index];
+                        normals[index] = radial * c + Vector3.Cross(axis, radial) * s;
+                        vertices[index] =
+                            points[ring] - points[0] + normals[index] * (diameter * 0.5f);
+                    }
+                }
+            }
             return true;
+        }
+
+        private static Vector3 Transport(Vector3 previous, Vector3 tangent, Vector3 normal)
+        {
+            // Parallel transport without engine-only Quaternion calls; an exact reversal
+            // keeps the normal as its half-turn axis instead of dividing by zero.
+            var turn = Vector3.Cross(lhs: previous, rhs: tangent);
+            float cosine = Vector3.Dot(lhs: previous, rhs: tangent);
+            if (cosine > -0.9999f)
+                normal +=
+                    Vector3.Cross(lhs: turn, rhs: normal)
+                    + Vector3.Cross(lhs: turn, rhs: Vector3.Cross(lhs: turn, rhs: normal))
+                        / (1 + cosine);
+            normal = Vector3.ProjectOnPlane(vector: normal, planeNormal: tangent).normalized;
+            if (normal.sqrMagnitude < 1e-10f)
+                normal = Perpendicular(direction: tangent);
+            return normal;
         }
 
         private static Vector3 Perpendicular(Vector3 direction) =>

@@ -54,6 +54,10 @@
     />
   </ItemGroup>
   <ItemGroup>
+    <Compile
+      Include="../../src/Sails/Utils/Ropes/LocalRopeRoute.cs"
+      Link="Ropes/LocalRopeRoute.cs"
+    />
     <Compile Include="../../src/Sails/Utils/Ropes/LuffTie.cs" Link="Ropes/LuffTie.cs" />
     <Compile
       Include="../../src/Sails/Utils/Ropes/RoutedRopeGeometry.cs"

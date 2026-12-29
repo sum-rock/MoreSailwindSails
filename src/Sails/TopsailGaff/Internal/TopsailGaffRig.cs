@@ -46,6 +46,30 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal Transform Boom;
 
         [SerializeField]
+        internal Transform[] MastFittings;
+
+        [SerializeField]
+        internal Transform PinRails;
+
+        [SerializeField]
+        internal Transform StruckFittings;
+
+        [SerializeField]
+        internal Transform StowedHoops;
+
+        [SerializeField]
+        internal Transform[] Hoops;
+
+        [SerializeField]
+        internal Transform TopBlock;
+
+        [SerializeField]
+        internal Transform SheetBlock;
+
+        [SerializeField]
+        internal Material Cord;
+
+        [SerializeField]
         internal Transform RingtailRoot;
 
         [SerializeField]
@@ -134,7 +158,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             ropes = new TopsailGaffRopes(rig: this, connections: connections);
             checker = connections.colChecker;
             clothRenderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
-            clothMotion = new TopsailGaffCloth(rig: this, renderer: clothRenderer);
+            clothMotion = new TopsailGaffCloth(rig: this, renderer: clothRenderer, ropes: ropes);
         }
 
         private void OnEnable()
@@ -384,6 +408,14 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 data: Data,
                 radius: seats.gaff
             );
+            ropes.MastFittings.Fit(origin: neutralPosition);
+            PinRails.localScale = new Vector3(
+                BoomJaws.localScale.x,
+                pose.m11,
+                BoomJaws.localScale.z
+            );
+            PinRails.localPosition = Vector3.up * pose.m13;
+            SheetBlock.localScale = Vector3.one * pose.m11;
             FitSpar(
                 node: Boom,
                 spar: Data.Boom.RestTransform,

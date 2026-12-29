@@ -62,12 +62,17 @@ def bake(*, data, cut):
             for name in (
                 "Sail",
                 "Boom",
+                "BoomFittings",
+                "TopBlock",
+                "SheetBlock",
                 "GaffSpar",
                 "BoomJaws",
                 "GaffJaws",
                 *ringtail_parts,
             )
         },
+        palette=data["Palette"],
+        routes=data["Routes"],
         poses=data["ReefPoses"],
         radius=number(data["ReferenceMastRadius"]),
         gaff_jaw_reach=number(data["GaffJawReach"]),

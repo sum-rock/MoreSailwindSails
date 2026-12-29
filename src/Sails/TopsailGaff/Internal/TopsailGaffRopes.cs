@@ -1,31 +1,38 @@
-// Draws the sheet, halyard and sliding luff ties with the native rope materials.
+// Routes native control ropes and fits the authored lines and hoops to the rendered cloth.
 using System.Collections.Generic;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
+using Struck = MoreSailwindSails.Sails.TopsailGaff.Bakes.TopsailGaffStruckBakedAsset;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
 {
     internal sealed class TopsailGaffRopes
     {
         private readonly TopsailGaffRig rig;
+        internal readonly TopsailGaffMastFittings MastFittings;
+        private Vector3[] lastCloth;
         private readonly SailConnections connections;
         private readonly RoutedRope sheet;
         private readonly RoutedRope halyard;
         private readonly RoutedRope ringtailHalyard;
         private readonly RoutedRope forwardHalyard;
         private readonly RoutedRope ringtailClewTie;
-        private readonly RoutedRope[] ties = new RoutedRope[3];
+        private readonly LocalRopeRoute[] routes;
+        private readonly List<RoutedRope> details = new List<RoutedRope>();
+        private readonly LocalRopeRoute[] seizings;
 
         internal TopsailGaffRopes(TopsailGaffRig rig, SailConnections connections)
         {
             this.rig = rig;
+            MastFittings = new TopsailGaffMastFittings(rig: rig);
             this.connections = connections;
             var reefRope = connections.reefController.GetComponent<RopeEffect>();
             sheet = Create(
                 parent: rig.transform,
                 name: "Gaff sheet",
                 source: connections.angleControllerMid.GetComponent<RopeEffect>(),
-                count: 3
+                count: rig.Data.SheetPath.Length + 1
             );
             halyard = Create(
                 parent: rig.transform,
@@ -55,13 +62,34 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     count: 2
                 );
             }
-            for (int i = 0; i < ties.Length; i++)
-                ties[i] = Create(
-                    parent: rig.transform,
-                    name: "Gaff luff tie " + i,
-                    source: reefRope,
-                    count: LuffTie.PointCount
+            routes = new LocalRopeRoute[rig.Data.Routes.Length];
+            for (int i = 0; i < routes.Length; i++)
+            {
+                var route = rig.Data.Routes[i];
+                routes[i] = Detail(
+                    name: route.Name,
+                    count: route.Points.Length,
+                    width: route.Width
                 );
+            }
+            seizings = new LocalRopeRoute[rig.Hoops.Length];
+            for (int i = 0; i < seizings.Length; i++)
+                seizings[i] = Detail(name: "Hoop seizing " + i, count: 2, width: 0.018f);
+        }
+
+        private LocalRopeRoute Detail(string name, int count, float width)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent: rig.Frame, worldPositionStays: false);
+            var line = root.AddComponent<LineRenderer>();
+            line.sharedMaterial = rig.Cord;
+            line.generateLightingData = true;
+            line.positionCount = count;
+            line.numCornerVertices = 2;
+            lines.Add(item: (line, width));
+            var rope = RoutedRope.AttachLocal(line: line);
+            details.Add(item: rope);
+            return rope.Local;
         }
 
         private readonly List<(LineRenderer line, float width)> lines =
@@ -94,18 +122,30 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
         internal void Draw()
         {
+            // The sail can swing past the fixed pins even with no cloth flutter.
+            if (lastCloth != null && rig.Mast && MastFittings.Refresh())
+                DrawDetails(cloth: lastCloth, geometry: rig.ClothGeometry);
+            foreach (var detail in details)
+                detail.RefreshLocal();
             var geometry = rig.ClothGeometry;
             bool drawSheet = geometry != null && Bound(controller: connections.angleControllerMid);
+            rig.SheetBlock.gameObject.SetActive(value: drawSheet);
             if (drawSheet)
             {
                 var start = connections.angleControllerMid.transform.position;
                 var end = rig.SheetLineAttachment.position;
-                sheet.SetPosition(index: 0, position: start);
-                sheet.SetPosition(
-                    index: 1,
-                    position: Guide(node: connections.midRopeAttachment, start: start, end: end)
+                rig.SheetBlock.position = Guide(
+                    node: connections.midRopeAttachment,
+                    start: start,
+                    end: end
                 );
-                sheet.SetPosition(index: 2, position: end);
+                var path = rig.Data.SheetPath;
+                for (int i = 0; i < path.Length; i++)
+                {
+                    var parent = i >= 1 && i <= 3 ? rig.Boom : rig.SheetBlock;
+                    sheet.SetPosition(index: i, position: parent.TransformPoint(position: path[i]));
+                }
+                sheet.SetPosition(index: path.Length, position: start);
             }
             sheet.SetVisible(visible: drawSheet);
 
@@ -149,20 +189,69 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     forwardHalyard.SetVisible(visible: sample.HasValue);
                 ringtailClewTie.SetVisible(visible: sample.HasValue);
             }
-            if (geometry == null)
-                return;
-            for (int i = 0; i < ties.Length; i++)
+        }
+
+        internal void DrawDetails(Vector3[] cloth, TopsailGaffClothGeometry geometry)
+        {
+            bool struck = rig.IsStruck;
+            var paths = struck ? Struck.Routes : rig.Data.Routes;
+            // Keep the detail lines in the mast frame so ship motion needs no vertex updates.
+            var spar = MastMeasurement.RelativeMatrix(
+                node: struck ? rig.StruckFittings : rig.GaffSpar,
+                parent: rig.Frame
+            );
+            lastCloth = cloth;
+            MastFittings.Refresh();
+            var pins = MastMeasurement.RelativeMatrix(node: rig.PinRails, parent: rig.Frame);
+            var sail = MastMeasurement.RelativeMatrix(node: rig.AssemblyRoot, parent: rig.Frame);
+            for (int i = 0; i < routes.Length; i++)
             {
-                if (rig.IsStruck)
-                {
-                    ties[i].SetVisible(visible: false);
+                var path = paths[i];
+                var line = routes[i];
+                line.Visible = struck || path.Corner < 0 || geometry.TopsailVisible;
+                if (!line.Visible)
                     continue;
+                for (int j = 0; j < path.Points.Length; j++)
+                {
+                    var anchor = path.Anchors[j];
+                    var point =
+                        anchor == 'C'
+                            ? sail.MultiplyPoint3x4(
+                                point: cloth[rig.Data.TopsailVertexStart + path.Corner]
+                            )
+                        : anchor == 'M' ? MastFittings.Lead(route: i, point: path.Points[j])
+                        : (anchor == 'P' ? pins : spar).MultiplyPoint3x4(point: path.Points[j]);
+                    line.SetPosition(index: j, position: point);
                 }
-                var corner =
-                    i == 0 ? geometry.Throat
-                    : i == 1 ? geometry.MiddleLuffTie
-                    : geometry.Tack;
-                ties[i].DrawLuffTie(anchor: rig.Frame, corner: corner);
+            }
+            for (int i = 0; i < seizings.Length; i++)
+            {
+                int index = rig.Data.HoopVertices[i];
+                var hoop = rig.Hoops[i];
+                var line = seizings[i];
+                line.Visible = !struck && index < geometry.VisibleVertexCount;
+                hoop.gameObject.SetActive(value: line.Visible);
+                if (!line.Visible)
+                    continue;
+                var point = sail.MultiplyPoint3x4(point: cloth[index]);
+                if (index < rig.Data.TopsailVertexStart)
+                {
+                    hoop.localPosition = Vector3.up * point.y;
+                    hoop.localScale = rig.BoomJaws.localScale;
+                }
+                else
+                    MastFittings.Place(node: hoop, height: point.y, verticalScale: 0);
+                var direction = Vector3
+                    .ProjectOnPlane(
+                        vector: point - hoop.localPosition,
+                        planeNormal: hoop.localRotation * Vector3.up
+                    )
+                    .normalized;
+                line.SetPosition(
+                    index: 0,
+                    position: hoop.localPosition + direction * (0.177f * hoop.localScale.x)
+                );
+                line.SetPosition(index: 1, position: point);
             }
         }
 
