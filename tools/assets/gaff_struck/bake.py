@@ -22,6 +22,7 @@ def bake(*, data, cut):
                 "Heel",
                 "Tip",
                 "Mast",
+                "PinRails",
                 "Hoop",
                 "StowedHoops",
                 "Fittings",

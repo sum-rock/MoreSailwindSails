@@ -30,12 +30,35 @@ def collect():
     hoop = objects["MastHoop00"]
     center = mast.copy()
     center.translation.z = hoop.matrix_world.translation.z
+    # The port and starboard rails live in different Blender collections.
+    # Split the lower fittings by mast parent so both sides fit the boom seat.
+    rails = [
+        o.name
+        for o in objects["StruckMast"].children
+        if o.name.startswith(
+            (
+                "PinRail",
+                "BelayingPin",
+                "PinHead",
+                "FallCoil",
+                "PortPin",
+                "PortBracket",
+                "StarboardBracket",
+            )
+        )
+    ]
     data = dict(
         Palette=list(rigging.palette()),
         Routes=list(rigging.routes(CONVERSION, scale, struck=True)),
         Mast=part(
-            [o.name for o in bpy.data.collections["Mast fittings"].objects], mast
+            [
+                o.name
+                for o in bpy.data.collections["Mast fittings"].objects
+                if o.name not in rails
+            ],
+            mast,
         ),
+        PinRails=part(rails, mast),
         Hoop=part([hoop.name], center),
         StowedHoops=part(
             [

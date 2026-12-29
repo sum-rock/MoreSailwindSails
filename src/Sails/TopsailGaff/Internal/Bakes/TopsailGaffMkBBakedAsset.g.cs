@@ -12,7 +12,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
             new TopsailGaffRoute
             {
                 Name = "ThroatHalyard",
-                Anchors = "MGGGMMMM",
+                Anchors = "MGGGMMMP",
                 Corner = -1,
                 Width = 0.0280000009f,
                 Points = new Vector3[]
@@ -30,7 +30,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
             new TopsailGaffRoute
             {
                 Name = "PeakHalyard",
-                Anchors = "MGGGMMMM",
+                Anchors = "MGGGMMMP",
                 Corner = -1,
                 Width = 0.0280000009f,
                 Points = new Vector3[]
@@ -48,7 +48,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
             new TopsailGaffRoute
             {
                 Name = "TopsailHalyard",
-                Anchors = "CMMMM",
+                Anchors = "CMMMP",
                 Corner = 1,
                 Width = 0.0240000002f,
                 Points = new Vector3[]
@@ -63,7 +63,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
             new TopsailGaffRoute
             {
                 Name = "TopsailSheet",
-                Anchors = "CGGGGM",
+                Anchors = "CGGGGP",
                 Corner = 0,
                 Width = 0.0240000002f,
                 Points = new Vector3[]
@@ -79,7 +79,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
             new TopsailGaffRoute
             {
                 Name = "TopsailDownhaul",
-                Anchors = "CM",
+                Anchors = "CP",
                 Corner = 2,
                 Width = 0.0240000002f,
                 Points = new Vector3[]

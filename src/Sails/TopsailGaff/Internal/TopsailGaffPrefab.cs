@@ -172,10 +172,16 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     parent: rig.Frame,
                     owner: shared
                 );
+                rig.PinRails = Hardware(
+                    name: "Pinrails",
+                    part: Struck.PinRails,
+                    parent: rig.Frame,
+                    owner: shared
+                );
                 rig.StowedHoops = Hardware(
                     name: "Stowed hoops",
                     part: Struck.StowedHoops,
-                    parent: rig.Frame,
+                    parent: rig.PinRails,
                     owner: shared
                 );
                 rig.Hoops = new Transform[data.HoopVertices.Length];

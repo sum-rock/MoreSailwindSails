@@ -646,6 +646,7 @@ internal static class TopsailGaffChecks
                 TopsailGaffStruckBakedAsset.Jaws,
                 TopsailGaffStruckBakedAsset.Fittings,
                 TopsailGaffStruckBakedAsset.Mast,
+                TopsailGaffStruckBakedAsset.PinRails,
             }
         )
         foreach (
@@ -695,6 +696,8 @@ internal static class TopsailGaffChecks
         {
             var route = data.Routes[i];
             var struck = TopsailGaffStruckBakedAsset.Routes[i];
+            CheckPin(route: route);
+            CheckPin(route: struck);
             if (
                 route.Name != struck.Name
                 || route.Points.Length != struck.Points.Length
@@ -703,6 +706,27 @@ internal static class TopsailGaffChecks
             )
                 throw new Exception("Rigging cannot switch to the struck spar.");
         }
+    }
+
+    private static void CheckPin(TopsailGaffRoute route)
+    {
+        var rails = TopsailGaffStruckBakedAsset.PinRails;
+        var end = route.Points[^1];
+        // The ash pins extend through the dark wood rails. Require a pin directly
+        // above and below each fall, even if the rail itself spans the endpoint.
+        int ash = Array.IndexOf(rails.Materials, TopsailGaffMaterial.Ash);
+        bool above = false,
+            below = false;
+        foreach (int index in rails.SubmeshTriangles[ash])
+        {
+            var delta = rails.Vertices[index] - end;
+            if (delta.x * delta.x + delta.z * delta.z > 0.016f * 0.016f)
+                continue;
+            above |= delta.y > 0.09f;
+            below |= delta.y < -0.09f;
+        }
+        if (route.Anchors[^1] != 'P' || !above || !below)
+            throw new Exception($"{route.Name} must terminate on a lower mast belaying pin.");
     }
 
     private static void CheckWood(TopsailGaffMeshPart part)

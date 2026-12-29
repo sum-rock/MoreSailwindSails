@@ -49,6 +49,9 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal Transform MastFittings;
 
         [SerializeField]
+        internal Transform PinRails;
+
+        [SerializeField]
         internal Transform StruckFittings;
 
         [SerializeField]
@@ -417,12 +420,12 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 pose.m11,
                 GaffJaws.localScale.z
             );
-            StowedHoops.localScale = new Vector3(
+            PinRails.localScale = new Vector3(
                 BoomJaws.localScale.x,
                 pose.m11,
                 BoomJaws.localScale.z
             );
-            StowedHoops.localPosition = MastFittings.localPosition;
+            PinRails.localPosition = MastFittings.localPosition;
             SheetBlock.localScale = Vector3.one * pose.m11;
             FitSpar(
                 node: Boom,

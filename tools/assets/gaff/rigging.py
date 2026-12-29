@@ -23,14 +23,16 @@ def mast_frame():
 def routes(conversion, scale, *, struck=False):
     objects = bpy.data.objects
     spar = objects["StruckGaff" if struck else "Gaff"]
-    frames = {"M": mast_frame(), "G": spar.matrix_world}
-    # Each letter selects the fitting that carries that bend. C is a cloth corner.
+    mast = mast_frame()
+    frames = {"M": mast, "P": mast, "G": spar.matrix_world}
+    # P follows the pinrails and stowed hoops at the lower mast radius.
+    # M follows the upper mast, G the gaff and C a cloth corner.
     for name, path, corner in (
-        ("ThroatHalyard", "MGGGMMMM", None),
-        ("PeakHalyard", "MGGGMMMM", None),
-        ("TopsailHalyard", "MMMMM" if struck else "CMMMM", 1),
-        ("TopsailSheet", "GGGGGM" if struck else "CGGGGM", 0),
-        ("TopsailDownhaul", "MM" if struck else "CM", 2),
+        ("ThroatHalyard", "MGGGMMMP", None),
+        ("PeakHalyard", "MGGGMMMP", None),
+        ("TopsailHalyard", "PMMMP" if struck else "CMMMP", 1),
+        ("TopsailSheet", "GGGGGP" if struck else "CGGGGP", 0),
+        ("TopsailDownhaul", "PP" if struck else "CP", 2),
     ):
         curve = objects[name]
         points = []

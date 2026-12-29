@@ -218,6 +218,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 node: struck ? rig.StruckFittings : rig.GaffSpar,
                 parent: rig.Frame
             );
+            var pins = MastMeasurement.RelativeMatrix(node: rig.PinRails, parent: rig.Frame);
             var mast = MastMeasurement.RelativeMatrix(node: rig.MastFittings, parent: rig.Frame);
             var sail = MastMeasurement.RelativeMatrix(node: rig.AssemblyRoot, parent: rig.Frame);
             for (int i = 0; i < routes.Length; i++)
@@ -229,14 +230,17 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     continue;
                 for (int j = 0; j < path.Points.Length; j++)
                 {
+                    var anchor = path.Anchors[j];
+                    var fitting =
+                        anchor == 'P' ? pins
+                        : anchor == 'M' ? mast
+                        : spar;
                     var point =
-                        path.Anchors[j] == 'C'
+                        anchor == 'C'
                             ? sail.MultiplyPoint3x4(
                                 point: cloth[rig.Data.TopsailVertexStart + path.Corner]
                             )
-                            : (path.Anchors[j] == 'M' ? mast : spar).MultiplyPoint3x4(
-                                point: path.Points[j]
-                            );
+                            : fitting.MultiplyPoint3x4(point: path.Points[j]);
                     line.SetPosition(index: j, position: point);
                 }
             }
