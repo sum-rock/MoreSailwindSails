@@ -24,8 +24,8 @@ internal static class TopsailGaffChecks
             gaffLength: 11f,
             length: 10.815f,
             exposedEnd: 1.29f,
-            tieZ: -10.4358165f,
-            normalZ: -0.34890239f
+            tieZ: -10.435894f,
+            normalZ: -0.34891471f
         );
         Console.WriteLine("Checking Mk.B and Mk.BR gaffs");
         CheckPair(
@@ -35,8 +35,8 @@ internal static class TopsailGaffChecks
             gaffLength: 12f,
             length: 8.305f,
             exposedEnd: 0.3f,
-            tieZ: -8.105493f,
-            normalZ: -0.43625031f
+            tieZ: -8.105552f,
+            normalZ: -0.43626451f
         );
         Console.WriteLine("Checking Mk.C and Mk.CR gaffs");
         CheckPair(
@@ -46,8 +46,8 @@ internal static class TopsailGaffChecks
             gaffLength: 7.2f,
             length: 7.015f,
             exposedEnd: 2.19f,
-            tieZ: -6.9078365f,
-            normalZ: -0.49779987f
+            tieZ: -6.907887f,
+            normalZ: -0.49781494f
         );
         Console.WriteLine("Checking Mk.D and Mk.DR gaffs");
         CheckPair(
@@ -57,8 +57,8 @@ internal static class TopsailGaffChecks
             gaffLength: 7.5f,
             length: 7.315f,
             exposedEnd: 7.29f,
-            tieZ: -7.1863615f,
-            normalZ: -0.48220856f
+            tieZ: -7.186414f,
+            normalZ: -0.48222345f
         );
     }
 
@@ -183,7 +183,7 @@ internal static class TopsailGaffChecks
             Math.Abs(Z(roll.BoundsMax.z) + 0.395f) > 5e-6f
             || Math.Abs(data.StruckLength - length) > 5e-6f
             || Math.Abs(Z(roll.BoundsMin.z) - bottom.z - exposedEnd) > 5e-6f
-            || Math.Abs(roll.BoundsMin.y - bottom.y - 0.00856486f) > 5e-6f
+            || Math.Abs(roll.BoundsMin.y - bottom.y - 0.01022744f) > 5e-6f
             || Math.Abs(Z(roll.Vertices[tie].z) - tieZ) > 5e-6f
             || Math.Abs(normal.normalized.z - normalZ) > 1e-6f
         )

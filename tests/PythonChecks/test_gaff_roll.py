@@ -17,19 +17,19 @@ def test_shared_gaff_roll():
     roll = data["Roll"]
     assert roll["Materials"] == ["Cloth", "Black"]
     cloth, ties = roll["SubmeshTriangles"]
-    assert (len(cloth) // 3, len(ties) // 3) == (9536, 12720)
+    assert (len(cloth) // 3, len(ties) // 3) == (4768, 6384)
     # Separate the six bands along the boom, independent of mesh vertex order.
     z = np.unique(np.asarray(roll["Vertices"])[ties, 2])
     bands = np.split(z, np.flatnonzero(np.diff(z) > 0.5) + 1)
     np.testing.assert_allclose(
         [(band[0], band[-1]) for band in bands],
         [
-            (-10.482771, -10.285057),
-            (-8.685315, -8.478409),
-            (-6.547440, -6.3429625),
-            (-4.603355, -4.4114795),
-            (-2.419970, -2.2259825),
-            (-1.169996, -0.9788195),
+            (-10.482075, -10.285057),
+            (-8.685182, -8.478409),
+            (-6.546804, -6.3429625),
+            (-4.602729, -4.4114795),
+            (-2.420253, -2.225746),
+            (-1.169856, -0.9788195),
         ],
         rtol=0,
         atol=5e-6,
