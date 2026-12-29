@@ -64,7 +64,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
         internal const int CanvasSize = 1024;
 
-        internal static byte[] Pixels(TopsailGaffAssetData data)
+        internal static Color32[] Pixels(TopsailGaffAssetData data)
         {
             var pixels = new byte[CanvasSize * CanvasSize * 3];
             using (var output = new MemoryStream(pixels))
@@ -80,7 +80,10 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                         image.CopyTo(output);
                 }
             }
-            return pixels;
+            var colors = new Color32[CanvasSize * CanvasSize];
+            for (int i = 0, j = 0; i < colors.Length; i++, j += 3)
+                colors[i] = new Color32(pixels[j], pixels[j + 1], pixels[j + 2], 255);
+            return colors;
         }
     }
 

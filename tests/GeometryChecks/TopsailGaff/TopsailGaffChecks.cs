@@ -147,11 +147,13 @@ internal static class TopsailGaffChecks
     {
         var pixels = TopsailGaffReefGeometry.Pixels(data: data);
         const int size = TopsailGaffReefGeometry.CanvasSize;
+        if (pixels.Length != size * size || pixels.Any(p => p.a != 255))
+            throw new Exception("Expected one opaque base level for the gaff canvas.");
         bool Shaded(int x0, int y0, int width, int height)
         {
             for (int y = y0; y < y0 + height; y++)
             for (int x = x0; x < x0 + width; x++)
-                if (pixels[(y * size + x) * 3] < 240)
+                if (pixels[y * size + x].r < 240)
                     return true;
             return false;
         }

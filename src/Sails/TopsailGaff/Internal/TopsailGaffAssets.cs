@@ -22,7 +22,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             canvas = new Texture2D(
                 width: size,
                 height: size,
-                textureFormat: TextureFormat.RGB24,
+                textureFormat: TextureFormat.RGBA32,
                 mipChain: true,
                 linear: true
             )
@@ -30,7 +30,8 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 name = "Gaff canvas",
                 wrapMode = TextureWrapMode.Clamp,
             };
-            canvas.LoadRawTextureData(data: TopsailGaffReefGeometry.Pixels(data: data));
+            // The bake contains only the base image. Apply generates the smaller levels.
+            canvas.SetPixels32(TopsailGaffReefGeometry.Pixels(data: data), 0);
             canvas.Apply(updateMipmaps: true, makeNoLongerReadable: true);
             return canvas;
         }
