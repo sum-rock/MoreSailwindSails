@@ -2,12 +2,13 @@ using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Utils.Ropes
 {
-    // Renders a family-owned route as a native-material tube or the original flat line.
+    // Switches between flat lines and tubes for live world routes and cached local details.
     // Meshes are allocated lazily per live instance, never shared through prefab cloning.
     internal sealed class RoutedRope : MonoBehaviour
     {
         [SerializeField]
         private LineRenderer Line;
+        internal LocalRopeRoute Local { get; private set; }
         private Mesh mesh;
         private MeshRenderer tube;
         private Vector3[] points;
@@ -79,6 +80,21 @@ namespace MoreSailwindSails.Sails.Utils.Ropes
             return rope;
         }
 
+        // Local routes use the line's own material and a fixed topology in both modes.
+        internal static RoutedRope AttachLocal(LineRenderer line)
+        {
+            line.useWorldSpace = false;
+            var rope = Attach(line: line);
+            rope.Local = new LocalRopeRoute(count: line.positionCount, closed: line.loop);
+            return rope;
+        }
+
+        internal void RefreshLocal()
+        {
+            if (isActiveAndEnabled && Local.Refresh(useTubes: Settings.clothRopes, width: Width))
+                SetVisible(visible: Local.Visible);
+        }
+
         internal void SetPosition(int index, Vector3 position)
         {
             Line.SetPosition(index: index, position: position);
@@ -100,40 +116,57 @@ namespace MoreSailwindSails.Sails.Utils.Ropes
                 return;
             if (!Settings.clothRopes || !EnsureTube())
             {
+                if (Local != null)
+                    Line.SetPositions(positions: Local.Points);
                 Line.enabled = true;
                 return;
             }
 
+            if (Local != null && Local.TubeCurrent)
+            {
+                tube.enabled = true;
+                return;
+            }
             int count = Line.positionCount;
             if (count < 2)
                 return;
             bool resize = points == null || points.Length != count;
             if (resize)
             {
-                points = new Vector3[count];
+                points = Local?.Points ?? new Vector3[count];
                 vertices = new Vector3[count * RoutedRopeGeometry.Sides];
                 normals = new Vector3[vertices.Length];
             }
-            Line.GetPositions(positions: points);
+            if (Local == null)
+                Line.GetPositions(positions: points);
             if (
                 !RoutedRopeGeometry.Pose(
                     points: points,
                     diameter: Width,
                     vertices: vertices,
-                    normals: normals
+                    normals: normals,
+                    closed: Local?.Closed ?? false
                 )
             )
                 return;
 
-            // Compensate for the complete parent transform, including nonuniform sail scaling.
-            // The line's coordinates and diameter are world-space, as in the native fallback.
-            var worldToLocal = tube.transform.worldToLocalMatrix;
-            var normalToLocal = tube.transform.localToWorldMatrix.transpose;
-            var origin = points[0];
-            for (int i = 0; i < vertices.Length; i++)
+            if (Local != null)
             {
-                vertices[i] = worldToLocal.MultiplyPoint3x4(point: origin + vertices[i]);
-                normals[i] = normalToLocal.MultiplyVector(vector: normals[i]).normalized;
+                // Pose returns vertices relative to the first point. The parent supplies motion.
+                tube.transform.localPosition = points[0];
+            }
+            else
+            {
+                // Compensate for the complete parent transform, including nonuniform sail scaling.
+                // The line's coordinates and diameter are world-space, as in the native fallback.
+                var worldToLocal = tube.transform.worldToLocalMatrix;
+                var normalToLocal = tube.transform.localToWorldMatrix.transpose;
+                var origin = points[0];
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    vertices[i] = worldToLocal.MultiplyPoint3x4(point: origin + vertices[i]);
+                    normals[i] = normalToLocal.MultiplyVector(vector: normals[i]).normalized;
+                }
             }
             // A failed pose may already have resized the buffers. Decide topology from
             // the last uploaded mesh so a later successful retry still installs indices.
@@ -143,8 +176,13 @@ namespace MoreSailwindSails.Sails.Utils.Ropes
             mesh.vertices = vertices;
             mesh.normals = normals;
             if (topologyChanged)
-                mesh.triangles = RoutedRopeGeometry.Triangles(count: count);
+                mesh.triangles = RoutedRopeGeometry.Triangles(
+                    count: count,
+                    closed: Local?.Closed ?? false
+                );
             mesh.RecalculateBounds();
+            if (Local != null)
+                Local.TubeCurrent = true;
             tube.enabled = true;
             posedTube = true;
         }
@@ -153,12 +191,17 @@ namespace MoreSailwindSails.Sails.Utils.Ropes
         {
             if (tube)
                 return true;
-            var directory = RefsDirectory.instance;
-            var prefab = directory ? directory.clothRopePrefab : null;
-            var native = prefab ? prefab.GetComponent<ClothRope>() : null;
-            var renderer = native ? native.skinned : null;
+            Renderer renderer = Line;
+            if (Local == null)
+            {
+                var directory = RefsDirectory.instance;
+                var prefab = directory ? directory.clothRopePrefab : null;
+                var native = prefab ? prefab.GetComponent<ClothRope>() : null;
+                renderer = native ? native.skinned : null;
+            }
             if (!renderer || !renderer.sharedMaterial)
             {
+                Local?.Hide(); // Retry on the next refresh while the material is unavailable.
                 if (!warnedMissingMaterial)
                 {
                     warnedMissingMaterial = true;
@@ -182,7 +225,11 @@ namespace MoreSailwindSails.Sails.Utils.Ropes
             return true;
         }
 
-        private void OnDisable() => SetVisible(visible: false);
+        private void OnDisable()
+        {
+            Local?.Hide();
+            SetVisible(visible: false);
+        }
 
         private void OnDestroy()
         {

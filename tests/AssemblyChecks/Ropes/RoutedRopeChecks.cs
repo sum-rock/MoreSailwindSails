@@ -87,6 +87,18 @@ internal static class RoutedRopeChecks
             if (family == "TopsailGaff")
             {
                 var details = owner.GetMethod(name: "DrawDetails", bindingAttr: flags);
+                var detailFactory = owner.GetMethod(name: "Detail", bindingAttr: flags);
+                Require(
+                    value: CalledMethods(detailFactory)
+                        .Any(m => m.DeclaringType == rope && m.Name == "AttachLocal")
+                        && draw.Any(m => m.DeclaringType == rope && m.Name == "RefreshLocal")
+                        && CalledMethods(details)
+                            .Any(m =>
+                                m.DeclaringType.Name == "LocalRopeRoute" && m.Name == "SetPosition"
+                            )
+                        && !CalledMethods(details).Any(m => m.DeclaringType.Name == "LineRenderer"),
+                    message: "Gaff details must use shared local rope caching and check graphics changes independently of cloth updates."
+                );
                 var cloth = assembly.GetType(
                     name: "MoreSailwindSails.Sails.TopsailGaff.TopsailGaffCloth",
                     throwOnError: true
@@ -96,8 +108,7 @@ internal static class RoutedRopeChecks
                         .Contains(details)
                         && CalledMethods(cloth.GetMethod(name: "Refresh", bindingAttr: flags))
                             .Contains(details)
-                        && CalledMethods(details).Any(m => m.Name == "set_localPosition")
-                        && CalledMethods(details).Any(m => m.Name == "SetPosition"),
+                        && CalledMethods(details).Any(m => m.Name == "set_localPosition"),
                     message: "Gaff hoops and lashings must follow the moving cloth."
                 );
                 continue;

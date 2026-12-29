@@ -11,6 +11,19 @@ internal static class RoutedRopeChecks
     internal static void Run()
     {
         CheckLuffTie();
+        CheckLocalRoute();
+        CheckRoute(
+            points: new[]
+            {
+                Vector3.zero,
+                Vector3.right * 2,
+                new Vector3(3, 1, 1),
+                new Vector3(2, 3, -1),
+                new Vector3(0, 2, 0),
+            },
+            diameter: 0.028f,
+            closed: true
+        );
         foreach (
             var axis in new[] { Vector3.up, Vector3.forward, new Vector3(2, -3, 4).normalized }
         )
@@ -58,6 +71,63 @@ internal static class RoutedRopeChecks
             );
         Console.WriteLine(
             "PASS: round rope diameters, outward triangle winding, unit normals, coils, bends, translation, repeated/reversed nodes and invalid routes; rendering remains an in-game check."
+        );
+    }
+
+    private static void CheckLocalRoute()
+    {
+        var route = new LocalRopeRoute(count: 3, closed: true) { Visible = true };
+        route.SetPosition(index: 1, position: Vector3.right);
+        route.SetPosition(index: 2, position: Vector3.up);
+        Require(
+            value: route.Refresh(useTubes: true, width: 0.02f) && !route.TubeCurrent,
+            message: "First display must build the tube."
+        );
+        route.TubeCurrent = true;
+        for (int frame = 0; frame < 600; frame++)
+        {
+            route.SetPosition(index: 1, position: Vector3.right);
+            Require(
+                value: !route.Refresh(useTubes: true, width: 0.02f),
+                message: "Unchanged local route requested another upload."
+            );
+        }
+        Require(
+            value: route.Refresh(useTubes: false, width: 0.02f)
+                && route.Refresh(useTubes: true, width: 0.02f)
+                && route.TubeCurrent,
+            message: "A graphics toggle must reuse a current mesh."
+        );
+        route.Visible = false;
+        Require(
+            value: route.Refresh(useTubes: true, width: 0.02f)
+                && !route.Refresh(useTubes: true, width: 0.02f),
+            message: "Hide only once."
+        );
+        route.Visible = true;
+        Require(
+            value: route.Refresh(useTubes: true, width: 0.02f) && route.TubeCurrent,
+            message: "A hidden mesh should be reusable."
+        );
+        route.Hide();
+        Require(
+            value: route.Refresh(useTubes: true, width: 0.02f) && route.TubeCurrent,
+            message: "Restore the visual after disable."
+        );
+        Require(
+            value: route.Refresh(useTubes: true, width: 0.03f) && !route.TubeCurrent,
+            message: "Resizing must invalidate the tube."
+        );
+        route.TubeCurrent = true;
+        route.SetPosition(index: 1, position: Vector3.forward);
+        Require(
+            value: route.Refresh(useTubes: false, width: 0.03f)
+                && route.Refresh(useTubes: true, width: 0.03f)
+                && !route.TubeCurrent,
+            message: "Do not reuse a stale tube after flat-line motion."
+        );
+        Console.WriteLine(
+            "PASS: 600 unchanged local rope frames without refresh, live mode switches, hiding, resizing and movement."
         );
     }
 
@@ -134,7 +204,12 @@ internal static class RoutedRopeChecks
             normals: new Vector3[points.Length * RoutedRopeGeometry.Sides]
         );
 
-    private static void CheckRoute(Vector3[] points, float diameter, bool checkFaces = true)
+    private static void CheckRoute(
+        Vector3[] points,
+        float diameter,
+        bool checkFaces = true,
+        bool closed = false
+    )
     {
         int sides = RoutedRopeGeometry.Sides;
         var vertices = new Vector3[points.Length * sides];
@@ -143,6 +218,7 @@ internal static class RoutedRopeChecks
             value: RoutedRopeGeometry.Pose(
                 points: points,
                 diameter: diameter,
+                closed: closed,
                 vertices: vertices,
                 normals: normals
             ),
@@ -172,11 +248,20 @@ internal static class RoutedRopeChecks
                 message: "Rope moved off its authored route."
             );
         }
-        var triangles = RoutedRopeGeometry.Triangles(count: points.Length);
+        var triangles = RoutedRopeGeometry.Triangles(count: points.Length, closed: closed);
         Require(
-            value: triangles.Length == (points.Length - 1) * sides * 6,
+            value: triangles.Length == (closed ? points.Length : points.Length - 1) * sides * 6,
             message: "Rope segment topology changed."
         );
+        if (closed)
+        {
+            int last = vertices.Length - sides;
+            var seam = triangles.Skip(triangles.Length - sides * 6).Distinct().ToArray();
+            Require(
+                value: seam.Length == sides * 2 && seam.All(i => i < sides || i >= last),
+                message: "A closed rope must connect every last-ring vertex to the first ring."
+            );
+        }
         for (int i = 0; i < triangles.Length; i += 3)
         {
             int a = triangles[i],
@@ -204,6 +289,7 @@ internal static class RoutedRopeChecks
             value: RoutedRopeGeometry.Pose(
                 points: points.Select(p => p + shift).ToArray(),
                 diameter: diameter,
+                closed: closed,
                 vertices: translated,
                 normals: new Vector3[vertices.Length]
             ),
