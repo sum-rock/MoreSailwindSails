@@ -42,6 +42,7 @@ def main():
             "staysail",
             "stay",
             "loose_foot_spritsail",
+            "loose_foot_spritsail_struck",
             "gaff",
             "gaff_struck",
         ),

@@ -2,6 +2,7 @@
 using System;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
+using Struck = MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailStruckBakedAsset;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 {
@@ -115,6 +116,10 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             var from = restRotation * Vector3.Scale(a: reference, b: sparScale);
             var sparRotation =
                 LooseFootedSpritsailTransform.FromTo(from: from, to: target) * restRotation;
+            // The bundle includes canvas beyond the tip. Match the two wooden
+            // spars along local -Z and keep the fitted thickness on both axes.
+            var struckScale = sparScale;
+            struckScale.z *= -data.Sprit.BoundsMin.z / Struck.SpritLength;
             return new LooseFootedSpritsailPose
             {
                 Sail = cloth * data.Sail.RestTransform,
@@ -122,8 +127,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 // and relative cloth/tie placement come directly from the struck asset.
                 Struck = LooseFootedSpritsailTransform.TRS(
                     pos: hinge,
-                    q: LooseFootedSpritsailTransform.Rotation(matrix: data.Struck.RestTransform),
-                    s: sparScale
+                    q: LooseFootedSpritsailTransform.Rotation(matrix: Struck.Mesh.RestTransform),
+                    s: struckScale
                 ),
                 Sprit = LooseFootedSpritsailTransform.TRS(
                     pos: hinge,

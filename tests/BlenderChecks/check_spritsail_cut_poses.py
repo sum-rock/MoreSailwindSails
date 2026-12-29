@@ -114,7 +114,7 @@ for frame in range(definition.reef_frames[-1] + 1):
             offset += len(mesh.vertices)
         finally:
             evaluated.to_mesh_clear()
-assert data["Struck"]["Vertices"]
+assert "Struck" not in data and "Struck" not in bpy.data.collections
 assert hashlib.sha256(asset.read_bytes()).digest() == before
 print(
     f"PASS: Mk.{cut} deterministic bake, exact animation samples and source preservation"

@@ -4,12 +4,10 @@ from pathlib import Path
 from tools.assets.loose_foot_spritsail.authoring import get_cut
 from tools.assets.rendering import render
 
-PARTS = ("Sail", "Sprit", "SnotterAssembly", "RotationPlate", "Struck")
+PARTS = ("Sail", "Sprit", "SnotterAssembly", "RotationPlate")
 ATTACHMENTS = (
     "ReefLineAttachment",
     "SheetLineAttachment",
-    "StruckReefLineAttachment",
-    "StruckSheetLineAttachment",
 )
 CORNERS = ("Tack", "Throat", "Peak", "Clew", "SheetVertex")
 

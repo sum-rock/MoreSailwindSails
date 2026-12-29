@@ -26,7 +26,6 @@ internal static class BakedAssetChecks
         var b = LooseFootedSpritsailMkBBakedAsset.Create();
         var bOther = LooseFootedSpritsailMkBBakedAsset.Create();
         Check(part: b.Sail, other: bOther.Sail);
-        Check(part: b.Struck, other: bOther.Struck, folded: true);
         Check(part: b.Sprit, other: bOther.Sprit);
         Check(part: b.SnotterAssembly, other: bOther.SnotterAssembly);
         Check(part: b.RotationPlate, other: bOther.RotationPlate);
@@ -35,13 +34,14 @@ internal static class BakedAssetChecks
         Near(actual: b.SheetLineAttachment, expected: b.Sail.Vertices[b.Clew]);
         var asset = LooseFootedSpritsailMkABakedAsset.Create();
         var other = LooseFootedSpritsailMkABakedAsset.Create();
-        Check(part: asset.Struck, other: other.Struck, folded: true);
-        if (asset.Struck.Materials.Length != 4)
+        var bundle = LooseFootedSpritsailStruckBakedAsset.Mesh;
+        Check(part: bundle, other: default, folded: true);
+        if (bundle.Materials.Length != 4)
             throw new Exception(
                 "Struck cloth, wood, metal and black ties require separate materials."
             );
         Near(
-            actual: asset.Struck.RestTransform.MultiplyPoint3x4(Vector3.zero),
+            actual: bundle.RestTransform.MultiplyPoint3x4(Vector3.zero),
             expected: asset.Sprit.RestTransform.MultiplyPoint3x4(Vector3.zero)
         );
         Check(part: asset.Sail, other: other.Sail);
@@ -148,7 +148,7 @@ internal static class BakedAssetChecks
             if (
                 triangles.Length == 0
                 || triangles.Length % 3 != 0
-                || ReferenceEquals(triangles, other.SubmeshTriangles[submesh])
+                || ReferenceEquals(triangles, other.SubmeshTriangles?[submesh])
             )
                 throw new Exception("Incomplete or shared spritsail submesh.");
             foreach (int index in triangles)

@@ -5,6 +5,7 @@ using System.Linq;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using Struck = MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailStruckBakedAsset;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 {
@@ -215,11 +216,11 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 rig.Struck.gameObject.AddComponent<MeshFilter>().sharedMesh = CreateMesh(
                     assets: assets,
                     name: "Struck spritsail",
-                    data: data.Struck
+                    data: Struck.Mesh
                 );
                 rig.StruckRenderer = rig.Struck.gameObject.AddComponent<MeshRenderer>();
-                rig.StruckRenderer.sharedMaterials = data
-                    .Struck.Materials.Select(m =>
+                rig.StruckRenderer.sharedMaterials = Struck
+                    .Mesh.Materials.Select(m =>
                         m == LooseFootedSpritsailMaterial.Cloth ? clothMaterial
                         : m == LooseFootedSpritsailMaterial.Metal ? metal
                         : m == LooseFootedSpritsailMaterial.Black ? black
@@ -227,7 +228,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     )
                     .ToArray();
                 rig.StruckClothMaterialIndex = Array.IndexOf(
-                    array: data.Struck.Materials,
+                    array: Struck.Mesh.Materials,
                     value: LooseFootedSpritsailMaterial.Cloth
                 );
                 rig.StruckRenderer.enabled = false;

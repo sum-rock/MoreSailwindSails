@@ -433,23 +433,6 @@ def collect(
     corners = cloth_grid(sail)
     data = {name: extract_part(name, sources) for name, sources in PARTS.items()}
     data.update(windcenters)
-    data["Struck"] = extract_part("Struck", STRUCK_PARTS)
-    alignment = (
-        object_named("Mast", "MESH").matrix_world
-        @ object_named("Mast.struck", "MESH").matrix_world.inverted()
-    )
-    data["Struck"]["RestTransform"] = (
-        CONVERSION @ alignment @ CONVERSION @ data["Struck"]["RestTransform"]
-    )
-    for field in ("ReefLineAttachment", "SheetLineAttachment"):
-        obj = object_named(field + ".struck", "EMPTY")
-        data["Struck" + field] = tuple(
-            CONVERSION
-            @ (
-                bpy.data.objects["Sprit.struck"].matrix_world.inverted()
-                @ obj.matrix_world.translation
-            )
-        )
     # The mounting rod may extend inside the collar radius; it must not drive mast fitting.
     collar = extract_part("Snotter", ("Snotter",))
     points = [collar["RestTransform"] @ Vector(v) for v in collar["Vertices"]]

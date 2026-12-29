@@ -18,9 +18,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         internal bool HasTopsail => TopsailVertexStart > 0;
         internal LooseFootedSpritsailReefPose[] ReefPoses;
         internal LooseFootedSpritsailMeshPart Sail;
-        internal LooseFootedSpritsailMeshPart Struck;
-        internal Vector3 StruckReefLineAttachment;
-        internal Vector3 StruckSheetLineAttachment;
         internal LooseFootedSpritsailMeshPart Spar;
         internal LooseFootedSpritsailMeshPart Sprit;
         internal LooseFootedSpritsailMeshPart SnotterAssembly;
