@@ -15,6 +15,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         private readonly SkinnedMeshRenderer renderer;
         private readonly Mesh mesh;
         private readonly Vector3[] localVertices;
+        private readonly TopsailGaffRopes ropes;
         private readonly int[] mainTriangles;
         private readonly int[] mainTopTriangles;
         private int[] visibleTriangles;
@@ -33,9 +34,14 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         private float lastSet = -1;
         internal TopsailGaffClothGeometry Geometry { get; private set; }
 
-        internal TopsailGaffCloth(TopsailGaffRig rig, SkinnedMeshRenderer renderer)
+        internal TopsailGaffCloth(
+            TopsailGaffRig rig,
+            SkinnedMeshRenderer renderer,
+            TopsailGaffRopes ropes
+        )
         {
             this.rig = rig;
+            this.ropes = ropes;
             this.renderer = renderer;
             mesh = Object.Instantiate(original: renderer.sharedMesh);
             mesh.name = "Gaff instance cloth";
@@ -78,6 +84,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             rig.StruckGaffSpar.gameObject.SetActive(value: struck);
             rig.GaffSpar.gameObject.SetActive(value: !struck);
             rig.StruckRenderer.enabled = struck;
+            rig.StowedHoops.gameObject.SetActive(value: struck);
             rig.GaffJaws.gameObject.SetActive(value: !struck);
             rig.StruckGaffJaws.gameObject.SetActive(value: struck);
             if (struck)
@@ -85,6 +92,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 if (lastSet != 0)
                 {
                     Geometry.Pose(deployment: 0);
+                    ropes.DrawDetails(cloth: localVertices, geometry: Geometry);
                     lastSet = 0;
                 }
                 rig.PositionRingtail(pose: null);
@@ -105,6 +113,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 return;
             lastSet = set;
             Geometry.Pose(deployment: set);
+            rig.TopBlock.gameObject.SetActive(value: Geometry.TopsailVisible);
             rig.PositionRingtail(pose: Geometry.Ringtail);
             rig.PositionGaff(spar: Geometry.GaffSparPose(deployment: set));
             rig.HalyardRoute.position = rig.GaffSpar.TransformPoint(
@@ -211,6 +220,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     : mainTopTriangles ?? rig.Data.Sail.SubmeshTriangles[0];
                 mesh.SetTriangles(triangles: visibleTriangles, submesh: 0);
             }
+            ropes.DrawDetails(cloth: localVertices, geometry: Geometry);
             mesh.vertices = localVertices;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();

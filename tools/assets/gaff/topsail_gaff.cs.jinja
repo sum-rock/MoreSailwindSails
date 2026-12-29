@@ -46,6 +46,30 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
 {
     internal static class TopsailGaff{{ mark }}BakedAsset
     {
+        internal static readonly TopsailGaffRoute[] Routes = new TopsailGaffRoute[]
+        {
+        {% for route in routes %}
+            new TopsailGaffRoute
+            {
+                Name = "{{ route.name }}",
+                Anchors = "{{ route.path }}",
+                Corner = {{ route.corner if route.corner is not none else -1 }},
+                Width = {{ number(route.width) }},
+                Points = new Vector3[]
+                {
+                {% for point in route.points %}
+                    {{ vector(point) }},
+                {% endfor %}
+                },
+            },
+        {% endfor %}
+        };
+        internal static readonly TopsailGaffFinish[] Palette = new TopsailGaffFinish[]
+        {
+        {% for m in palette %}
+            new TopsailGaffFinish { Material = TopsailGaffMaterial.{{ m.name }}, Color = {{ vector(m.color) }}, Metallic = {{ number(m.metallic) }}, Smoothness = {{ number(m.smoothness) }} },
+        {% endfor %}
+        };
     {% if struck %}
         internal const float GaffLength = {{ gaff_length }};
         internal static readonly Vector3 HalyardRoute = {{ halyard_route }};
@@ -104,6 +128,22 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
                         {% endfor %}
                         }),
                     },
+                {% endfor %}
+                },
+                Routes = Routes,
+                Palette = Palette,
+                SheetPath = new Vector3[]
+                {
+                {% for point in topsail.SheetPath %}
+                    {{ vector(point) }},
+                {% endfor %}
+                },
+                HeelIndices = new int[] { {{ topsail.GaffJaws.HeelIndices | join(", ") }} },
+                HoopVertices = new int[] { {{ topsail.HoopVertices | join(", ") }} },
+                Hems = new int[][]
+                {
+                {% for hem in topsail.Hems %}
+                    new int[] { {{ hem | join(", ") }} },
                 {% endfor %}
                 },
                 GaffLength = {{ gaff_length }},

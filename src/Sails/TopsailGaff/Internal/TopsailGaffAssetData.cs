@@ -60,6 +60,15 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
         internal TopsailGaffMeshPart GaffSpar;
         internal TopsailGaffMeshPart Boom;
+        internal TopsailGaffMeshPart BoomFittings;
+        internal TopsailGaffMeshPart TopBlock;
+        internal TopsailGaffMeshPart SheetBlock;
+        internal Vector3[] SheetPath;
+        internal TopsailGaffFinish[] Palette;
+        internal TopsailGaffRoute[] Routes;
+        internal int[] HeelIndices;
+        internal int[] HoopVertices;
+        internal int[][] Hems;
         internal TopsailGaffMeshPart BoomJaws;
         internal TopsailGaffMeshPart GaffJaws;
 
@@ -120,11 +129,30 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal int[][] SubmeshTriangles;
     }
 
+    internal struct TopsailGaffFinish
+    {
+        internal TopsailGaffMaterial Material;
+        internal Vector3 Color;
+        internal float Metallic;
+        internal float Smoothness;
+    }
+
+    internal struct TopsailGaffRoute
+    {
+        internal string Name;
+        internal string Anchors;
+        internal int Corner;
+        internal float Width;
+        internal Vector3[] Points;
+    }
+
     internal enum TopsailGaffMaterial
     {
         Cloth,
         Metal,
         DarkWood,
         Black,
+        Ash,
+        Hemp,
     }
 }

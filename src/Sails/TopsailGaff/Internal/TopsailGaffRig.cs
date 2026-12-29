@@ -46,6 +46,33 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal Transform Boom;
 
         [SerializeField]
+        internal Transform MastFittings;
+
+        [SerializeField]
+        internal Transform StruckFittings;
+
+        [SerializeField]
+        internal Transform StowedHoops;
+
+        [SerializeField]
+        internal Transform[] Hoops;
+
+        [SerializeField]
+        internal Transform TopBlock;
+
+        [SerializeField]
+        internal Transform SheetBlock;
+
+        [SerializeField]
+        internal Transform JawBearing;
+
+        [SerializeField]
+        internal Material Cord;
+
+        [SerializeField]
+        internal Material Hemp;
+
+        [SerializeField]
         internal Transform RingtailRoot;
 
         [SerializeField]
@@ -134,7 +161,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             ropes = new TopsailGaffRopes(rig: this, connections: connections);
             checker = connections.colChecker;
             clothRenderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
-            clothMotion = new TopsailGaffCloth(rig: this, renderer: clothRenderer);
+            clothMotion = new TopsailGaffCloth(rig: this, renderer: clothRenderer, ropes: ropes);
         }
 
         private void OnEnable()
@@ -384,6 +411,19 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 data: Data,
                 radius: seats.gaff
             );
+            MastFittings.localPosition = Vector3.up * pose.m13;
+            MastFittings.localScale = new Vector3(
+                GaffJaws.localScale.x,
+                pose.m11,
+                GaffJaws.localScale.z
+            );
+            StowedHoops.localScale = new Vector3(
+                BoomJaws.localScale.x,
+                pose.m11,
+                BoomJaws.localScale.z
+            );
+            StowedHoops.localPosition = MastFittings.localPosition;
+            SheetBlock.localScale = Vector3.one * pose.m11;
             FitSpar(
                 node: Boom,
                 spar: Data.Boom.RestTransform,
@@ -469,6 +509,9 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         {
             FitSpar(node: GaffSpar, spar: spar, jaws: GaffJaws, reach: Data.GaffJawReach);
             GaffJaws.localRotation = GaffSpar.localRotation;
+            // Only the heel follows the spar pitch. The bearing slides level on the mast.
+            JawBearing.localRotation =
+                Quaternion.Inverse(GaffJaws.localRotation) * Data.GaffJaws.RestTransform.rotation;
             GaffJaws.localPosition = TopsailGaffFittingGeometry.GaffJawPosition(
                 heelHeight: AssemblyRoot.localPosition.y
                     + GaffSpar.localPosition.y * AssemblyRoot.localScale.y,

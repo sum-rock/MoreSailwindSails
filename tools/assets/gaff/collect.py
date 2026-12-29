@@ -1,7 +1,8 @@
 """Sample the cloth simulations and moving spars in one forward pass."""
 
 import bpy
-from mathutils import Matrix
+from tools.assets.gaff import rigging
+from mathutils import Matrix, Vector
 from tools.assets.gaff.authoring import (
     RINGTAIL_FRAMES,
     has_ringtail,
@@ -35,10 +36,12 @@ def scale_parts(data, scale):
 
 def part(names, origin, cloth=False):
     vertices, normals, uv, groups = [], [], [], {}
+    heel_indices = []
     graph = bpy.context.evaluated_depsgraph_get()
     for name in names:
         obj = bpy.data.objects[name].evaluated_get(graph)
         mesh = obj.to_mesh()
+        sliding = set(obj.modifiers[0].vertex_indices) if name == "GaffJaws" else None
         try:
             transform = CONVERSION @ origin.inverted() @ obj.matrix_world
             normal = transform.to_3x3().inverted().transposed()
@@ -83,6 +86,8 @@ def part(names, origin, cloth=False):
                     )
                     key = (point, direction, tex)
                     if key not in indices:
+                        if sliding is not None and vi not in sliding:
+                            heel_indices.append(len(vertices))
                         indices[key] = len(vertices)
                         vertices.append(point)
                         normals.append(direction)
@@ -92,6 +97,7 @@ def part(names, origin, cloth=False):
             obj.to_mesh_clear()
     return dict(
         RestTransform=CONVERSION @ origin @ CONVERSION,
+        HeelIndices=heel_indices,
         Vertices=vertices,
         Normals=normals,
         UV=uv,
@@ -139,12 +145,22 @@ def collect_cut(*, cut):
         GaffLength=objects["Gaff"].dimensions.y,
         BoomLength=objects["Boom"].dimensions.y,
         ReferenceMastRadius=objects["Mast"].dimensions.x / 2,
-        Boom=part(
+        Boom=part(["Boom", "BoomCap01", "BoomCap02", "HalyardTie"], boom_rest),
+        BoomFittings=part(
             [
                 o.name
-                for o in scene.objects
-                if (o.name.startswith("Boom") and o.name != "BoomJaws")
-                or o.name in {"SheetingControl", "HalyardTie"}
+                for o in objects["Boom"].children
+                if o.name.startswith(
+                    (
+                        "BoomIron",
+                        "BoomRivet",
+                        "BoomServing",
+                        "BoomSheet",
+                        "LowerSheetBlock",
+                        "BoomGasket",
+                        "BoomFootLashing",
+                    )
+                )
             ],
             boom_rest,
         ),
@@ -153,15 +169,54 @@ def collect_cut(*, cut):
                 o.name
                 for o in scene.objects
                 if (
-                    o.name.startswith("Gaff")
+                    o.name.startswith(("Gaff", "ThroatLowerBlock", "PeakLowerBlock"))
                     and o.name not in ("GaffJaws", "GaffAssembly")
                 )
                 or o.name == "HalyardRout"
             ],
             gaff_rest,
         ),
-        BoomJaws=part(("BoomJaws",), boom),
-        GaffJaws=part(("GaffJaws",), gaff),
+        TopBlock=part(
+            [
+                o.name
+                for o in objects["Gaff"].children
+                if o.name.startswith("TopsailSheet")
+            ],
+            gaff_rest,
+        ),
+        BoomJaws=part(rigging.jaw_parts("Boom"), boom),
+        GaffJaws=part(rigging.jaw_parts("Gaff"), gaff),
+        Palette=list(rigging.palette()),
+        SheetBlock=part(
+            [
+                o.name
+                for o in scene.objects
+                if o.name.startswith(("SheetTailBlock", "SheetDeck"))
+            ],
+            rigging.sheet_frame(),
+        ),
+        SheetPath=rigging.sheet_path(CONVERSION, scale),
+        Routes=list(rigging.routes(CONVERSION, scale)),
+        Hems=list(rigging.hems(cloth)),
+        HoopVertices=[
+            min(
+                range(len(sail["Vertices"])),
+                key=lambda i: (
+                    (
+                        CONVERSION @ objects[n].matrix_world.translation
+                        - Vector(sail["Vertices"][i])
+                    ).length
+                ),
+            )
+            for n in (
+                "MainSailLuffControl03",
+                "MainSailLuffControl02",
+                "MainSailLuffControl01",
+                "TopsailLuffControl01",
+                "TopsailLuffControl02",
+                "TopsailLuffControl03",
+            )
+        ],
         TopsailVertexStart=len(objects["MainSail"].data.vertices),
         TopsailTriangleStart=len(objects["MainSail"].data.polygons) * 6,
         Tack=0,

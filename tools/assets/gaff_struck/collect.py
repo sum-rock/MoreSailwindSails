@@ -1,6 +1,7 @@
 """Extract one roll and rigid fittings in the struck assembly's local frame."""
 
 import bpy
+from tools.assets.gaff import rigging
 from mathutils import Matrix
 from tools.assets.gaff.collect import CONVERSION, part, scale_parts, simulation_scale
 
@@ -19,13 +20,41 @@ def collect():
     roll = part([o.name for o in objects if o.name.startswith("StruckSail")], origin)
     roll["RestTransform"] = Matrix.Identity(4)
     shaft = part(("StruckGaff",), spar)
-    jaw_mesh = part(("StruckGaffJaws",), jaws)
+    jaw_mesh = part(rigging.jaw_parts("Gaff", struck=True), jaws)
     shaft["RestTransform"] = CONVERSION @ origin.inverted() @ spar @ CONVERSION
     jaw_mesh["RestTransform"] = CONVERSION @ origin.inverted() @ jaws @ CONVERSION
     heel = part(("StruckGaffCap01",), spar)
     tip = part(("StruckGaffCap02", "StruckHalyardRout"), spar)
     heel["RestTransform"] = tip["RestTransform"] = Matrix.Identity(4)
+    mast = rigging.mast_frame()
+    hoop = objects["MastHoop00"]
+    center = mast.copy()
+    center.translation.z = hoop.matrix_world.translation.z
     data = dict(
+        Palette=list(rigging.palette()),
+        Routes=list(rigging.routes(CONVERSION, scale, struck=True)),
+        Mast=part(
+            [o.name for o in bpy.data.collections["Mast fittings"].objects], mast
+        ),
+        Hoop=part([hoop.name], center),
+        StowedHoops=part(
+            [
+                o.name
+                for o in objects
+                if o.name.startswith(("MastHoop", "TopmastHoop", "HoopSeizing"))
+            ],
+            mast,
+        ),
+        Fittings=part(
+            [
+                o.name
+                for o in objects["StruckGaff"].children
+                if o.name.startswith(
+                    ("Gaff", "ThroatLowerBlock", "PeakLowerBlock", "TopsailSheet")
+                )
+            ],
+            spar,
+        ),
         Roll=roll,
         Shaft=shaft,
         Jaws=jaw_mesh,

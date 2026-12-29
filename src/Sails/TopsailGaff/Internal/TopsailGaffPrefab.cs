@@ -43,13 +43,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 var fullGaff = directory.sails[FullGaffIndex].GetComponent<Sail>();
                 if (fullGaff.prefabIndex != FullGaffIndex || !fullGaff.cloth)
                     throw new InvalidOperationException("Expected native Full Gaff donor.");
-                var wood = fullGaff
-                    .GetComponentsInChildren<MeshRenderer>(includeInactive: true)
-                    .First(r => r.name == "boom_gaff")
-                    .sharedMaterial;
-                var metal = Resources
-                    .FindObjectsOfTypeAll<Material>()
-                    .First(m => m.name == "metal2");
                 var data = definition.CreateAsset();
                 float scale = TopsailGaffFittingGeometry.BaseScale(data: data);
                 container = new GameObject(name: definition.DisplayName + " Prefabs");
@@ -107,7 +100,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 );
                 clothMaterial.name = definition.DisplayName + " Plain Cloth";
                 clothMaterial.mainTexture = Texture2D.whiteTexture;
-                clothMaterial.color = directory.sailColors[11];
                 sail.activeColor = 11;
                 rig.TemplateMaterial = clothMaterial;
                 rig.Frame = NewNode(name: "Mast fitting frame", parent: sail.transform);
@@ -130,26 +122,81 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 sail.cloth = renderer.gameObject.AddComponent<Cloth>();
                 sail.cloth.enabled = false;
                 sail.cloth.coefficients = new ClothSkinningCoefficient[clothMesh.vertexCount];
-                var black = assets.Own(material: new Material(clothMaterial));
-                black.name = "Gaff black ties";
-                black.color = Color.black;
-                black.mainTexture = Texture2D.whiteTexture;
+                var finishes = new Dictionary<TopsailGaffMaterial, Material>();
+                var shader = Shader.Find("Standard") ?? clothMaterial.shader;
+                foreach (var finish in data.Palette)
+                {
+                    bool cloth = finish.Material == TopsailGaffMaterial.Cloth;
+                    var material = cloth
+                        ? clothMaterial
+                        : assets.Own(material: new Material(shader));
+                    if (!cloth)
+                        material.name = "Gaff " + finish.Material;
+                    // Blender stores linear RGB. Native dye changes still replace the cloth color.
+                    var rgb = finish.Color;
+                    material.color = new Color(r: rgb.x, g: rgb.y, b: rgb.z).gamma;
+                    if (material.HasProperty("_Metallic"))
+                        material.SetFloat("_Metallic", finish.Metallic);
+                    if (material.HasProperty("_Glossiness"))
+                        material.SetFloat("_Glossiness", finish.Smoothness);
+                    finishes.Add(key: finish.Material, value: material);
+                }
+                rig.Cord = finishes[TopsailGaffMaterial.Black];
+                rig.Hemp = finishes[TopsailGaffMaterial.Hemp];
                 rig.Boom = Hardware(name: "Boom", part: data.Boom, parent: rig.AssemblyRoot);
                 rig.GaffSpar = Hardware(
                     name: "Gaff",
                     part: data.GaffSpar,
                     parent: rig.AssemblyRoot
                 );
+                Hardware(name: "Boom fittings", part: data.BoomFittings, parent: rig.Boom);
+                rig.TopBlock = Hardware(
+                    name: "Topsail sheet block",
+                    part: data.TopBlock,
+                    parent: rig.GaffSpar
+                );
+                rig.SheetBlock = Hardware(
+                    name: "Sheet tail block",
+                    part: data.SheetBlock,
+                    parent: rig.Frame
+                );
+                rig.SheetBlock.gameObject.SetActive(value: false);
                 // Directory ownership keeps the common meshes alive across individual
                 // cut registration failures and prefab teardown.
                 var shared = directory.GetComponent<TopsailGaffAssets>();
                 if (!shared)
                     shared = directory.gameObject.AddComponent<TopsailGaffAssets>();
+                rig.MastFittings = Hardware(
+                    name: "Mast fittings",
+                    part: Struck.Mast,
+                    parent: rig.Frame,
+                    owner: shared
+                );
+                rig.StowedHoops = Hardware(
+                    name: "Stowed hoops",
+                    part: Struck.StowedHoops,
+                    parent: rig.Frame,
+                    owner: shared
+                );
+                rig.Hoops = new Transform[data.HoopVertices.Length];
+                for (int i = 0; i < rig.Hoops.Length; i++)
+                    rig.Hoops[i] = Hardware(
+                        name: "Mast hoop " + i,
+                        part: Struck.Hoop,
+                        parent: rig.Frame,
+                        owner: shared
+                    );
                 rig.StruckGaffSpar = NewNode(name: "Struck gaff", parent: rig.AssemblyRoot);
                 var shaft = Hardware(
                     name: "Shaft",
                     part: Struck.Shaft,
                     parent: rig.StruckGaffSpar,
+                    owner: shared
+                );
+                rig.StruckFittings = Hardware(
+                    name: "Struck fittings",
+                    part: Struck.Fittings,
+                    parent: shaft,
                     owner: shared
                 );
                 shaft.localScale = new Vector3(x: 1, y: 1, z: data.StruckShaftScale);
@@ -169,7 +216,26 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 var struck = NewNode(name: "Struck sail", parent: rig.AssemblyRoot);
                 // Jaws follow the mast diameter independently of shipyard resizing.
                 rig.BoomJaws = Hardware(name: "Boom jaws", part: data.BoomJaws, parent: rig.Frame);
-                rig.GaffJaws = Hardware(name: "Gaff jaws", part: data.GaffJaws, parent: rig.Frame);
+                rig.GaffJaws = NewNode(name: "Gaff jaws", parent: rig.Frame);
+                rig.JawBearing = NewNode(name: "Sliding bearing", parent: rig.GaffJaws);
+                var jawMesh = assets.GetMesh(name: "Gaff jaws", data: data.GaffJaws);
+                var jawWeights = new BoneWeight[jawMesh.vertexCount];
+                for (int i = 0; i < jawWeights.Length; i++)
+                    jawWeights[i] = new BoneWeight { boneIndex0 = 1, weight0 = 1 };
+                foreach (int i in data.HeelIndices)
+                    jawWeights[i].boneIndex0 = 0;
+                jawMesh.boneWeights = jawWeights;
+                jawMesh.bindposes = new[] { Matrix4x4.identity, Matrix4x4.identity };
+                var jaws = rig.GaffJaws.gameObject.AddComponent<SkinnedMeshRenderer>();
+                jaws.bones = new[] { rig.GaffJaws, rig.JawBearing };
+                jaws.rootBone = rig.GaffJaws;
+                jaws.sharedMesh = jawMesh;
+                jaws.sharedMaterials = Materials(data.GaffJaws);
+                jaws.localBounds = new Bounds(
+                    Vector3.zero,
+                    Vector3.one * (data.GaffJawReach + 0.5f) * 2
+                );
+
                 rig.StruckGaffJaws = Hardware(
                     name: "Struck gaff jaws",
                     part: Struck.Jaws,
@@ -185,16 +251,15 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 )
                 {
                     var node = NewNode(name: name, parent: parent);
-                    AddHardware(
-                        assets: owner ?? assets,
-                        node: node,
-                        data: part,
-                        wood: wood,
-                        metal: metal,
-                        black: black
-                    );
+                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = (
+                        owner ?? assets
+                    ).GetMesh(name: name, data: part);
+                    node.gameObject.AddComponent<MeshRenderer>().sharedMaterials = Materials(part);
                     return node;
                 }
+
+                Material[] Materials(TopsailGaffMeshPart part) =>
+                    part.Materials.Select(m => finishes[m]).ToArray();
 
                 if (data.HasRingtail)
                 {
@@ -234,14 +299,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     data: roll
                 );
                 rig.StruckRenderer = struck.gameObject.AddComponent<MeshRenderer>();
-                rig.StruckRenderer.sharedMaterials = roll
-                    .Materials.Select(m =>
-                        m == TopsailGaffMaterial.Cloth ? clothMaterial
-                        : m == TopsailGaffMaterial.Metal ? metal
-                        : m == TopsailGaffMaterial.Black ? black
-                        : wood
-                    )
-                    .ToArray();
+                rig.StruckRenderer.sharedMaterials = Materials(roll);
                 rig.StruckClothMaterialIndex = Array.IndexOf(
                     array: roll.Materials,
                     value: TopsailGaffMaterial.Cloth
@@ -318,30 +376,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             var node = new GameObject(name: name).transform;
             node.SetParent(parent: parent, worldPositionStays: false);
             return node;
-        }
-
-        private static void AddHardware(
-            TopsailGaffAssets assets,
-            Transform node,
-            TopsailGaffMeshPart data,
-            Material wood,
-            Material metal,
-            Material black
-        )
-        {
-            if (data.Vertices == null)
-                return;
-            node.gameObject.AddComponent<MeshFilter>().sharedMesh = assets.GetMesh(
-                name: node.name,
-                data: data
-            );
-            node.gameObject.AddComponent<MeshRenderer>().sharedMaterials = data
-                .Materials.Select(m =>
-                    m == TopsailGaffMaterial.Metal ? metal
-                    : m == TopsailGaffMaterial.Black ? black
-                    : wood
-                )
-                .ToArray();
         }
 
         private static void ConfigureCollision(TopsailGaffRig rig)

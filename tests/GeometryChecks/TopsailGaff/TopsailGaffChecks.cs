@@ -78,6 +78,7 @@ internal static class TopsailGaffChecks
         var standard = create();
         foreach (var cut in new[] { standard, ringtail })
         {
+            CheckDetails(data: cut);
             CheckInitialSize(data: cut);
             CheckStruckHardware(data: cut, length: gaffLength);
             CheckRoll(
@@ -217,8 +218,8 @@ internal static class TopsailGaffChecks
                 TopsailGaffStruckBakedAsset.Jaws,
             }
         )
-            CheckWoodAtlas(part: part);
-        Console.WriteLine("PASS: gaff wood stays inside the unpainted area of medi_small_paint.");
+            CheckWood(part: part);
+        Console.WriteLine("PASS: gaff spars and jaws retain wood faces and finite UVs.");
         foreach (float scale in new[] { 0.2f, 1f, 3f })
         {
             CheckRigging(data: data, radius: 0.1641f, height: scale, width: scale);
@@ -472,8 +473,8 @@ internal static class TopsailGaffChecks
         CheckWindCenters(data: data);
         CheckGatheredCloth(data: data);
         CheckRingtailPlayback(data: data);
-        CheckWoodAtlas(part: data.RingtailClub);
-        CheckWoodAtlas(part: data.RingtailBoom);
+        CheckWood(part: data.RingtailClub);
+        CheckWood(part: data.RingtailBoom);
         var triangles = data.Sail.SubmeshTriangles[0];
         if (
             !data.HasRingtail
@@ -621,17 +622,99 @@ internal static class TopsailGaffChecks
         }
     }
 
-    private static void CheckWoodAtlas(TopsailGaffMeshPart part)
+    private static void CheckDetails(TopsailGaffAssetData data)
     {
-        // The Full Gaff boom uses a painted atlas. Reserve a margin around its plain wood.
+        foreach (var material in Enum.GetValues<TopsailGaffMaterial>())
+        {
+            var finish = Array.Find(data.Palette, f => f.Material == material);
+            if (
+                finish.Color.sqrMagnitude <= 0
+                || Math.Abs(finish.Smoothness - 0.35f) > 1e-5f
+                || finish.Metallic != (material == TopsailGaffMaterial.Metal ? 0.5f : 0)
+            )
+                throw new Exception($"Missing or changed Blender finish for {material}.");
+        }
+        foreach (
+            var part in new[]
+            {
+                data.GaffJaws,
+                data.BoomJaws,
+                data.BoomFittings,
+                data.GaffSpar,
+                data.TopBlock,
+                data.SheetBlock,
+                TopsailGaffStruckBakedAsset.Jaws,
+                TopsailGaffStruckBakedAsset.Fittings,
+                TopsailGaffStruckBakedAsset.Mast,
+            }
+        )
+        foreach (
+            var material in new[]
+            {
+                TopsailGaffMaterial.Ash,
+                TopsailGaffMaterial.Metal,
+                TopsailGaffMaterial.Black,
+            }
+        )
+            if (Array.IndexOf(part.Materials, material) < 0)
+                throw new Exception($"Missing {material} fittings.");
+        if (
+            data.HeelIndices.Length == 0
+            || data.HeelIndices.Length >= data.GaffJaws.Vertices.Length
+            || Array.Exists(data.HeelIndices, i => i < 0 || i >= data.GaffJaws.Vertices.Length)
+        )
+            throw new Exception("Gaff heel and sliding bearing must have separate weights.");
+        if (data.Hems.Length != (data.HasRingtail ? 3 : 2) || data.HoopVertices.Length != 6)
+            throw new Exception("Missing bolt ropes or mast hoops.");
+        for (int i = 0; i < data.Hems.Length; i++)
+        {
+            int start =
+                i == 0 ? 0
+                : i == 1 ? data.TopsailVertexStart
+                : data.RingtailVertexStart;
+            int end =
+                i == 0 ? data.TopsailVertexStart
+                : i == 1 && data.HasRingtail ? data.RingtailVertexStart
+                : data.Sail.Vertices.Length;
+            if (
+                data.Hems[i].Length != (i == 1 ? 24 : 32)
+                || Array.Exists(data.Hems[i], v => v < start || v >= end)
+            )
+                throw new Exception("Bolt rope leaves its cloth panel.");
+        }
+        for (int i = 0; i < 6; i++)
+            if (Array.IndexOf(data.Hems[i / 3], data.HoopVertices[i]) < 0)
+                throw new Exception("Hoop must meet its sail hem.");
+        if (
+            data.SheetPath.Length != 8
+            || data.Routes.Length != 5
+            || TopsailGaffStruckBakedAsset.Routes.Length != 5
+        )
+            throw new Exception("Missing sheeting or halyard paths.");
+        for (int i = 0; i < data.Routes.Length; i++)
+        {
+            var route = data.Routes[i];
+            var struck = TopsailGaffStruckBakedAsset.Routes[i];
+            if (
+                route.Name != struck.Name
+                || route.Points.Length != struck.Points.Length
+                || route.Points.Length != route.Anchors.Length
+                || struck.Anchors.Contains('C')
+            )
+                throw new Exception("Rigging cannot switch to the struck spar.");
+        }
+    }
+
+    private static void CheckWood(TopsailGaffMeshPart part)
+    {
         int wood = Array.IndexOf(array: part.Materials, value: TopsailGaffMaterial.DarkWood);
         if (wood < 0 || part.SubmeshTriangles[wood].Length == 0)
             throw new Exception("Missing gaff wood faces.");
         foreach (int index in part.SubmeshTriangles[wood])
         {
             var uv = part.UV[index];
-            if (!(uv.x >= 0.81f && uv.x <= 0.844f && uv.y >= 0.4f && uv.y <= 0.6f))
-                throw new Exception("Gaff wood UVs reach outside the plain wood region.");
+            if (!float.IsFinite(uv.x) || !float.IsFinite(uv.y))
+                throw new Exception("Gaff wood has invalid texture coordinates.");
         }
     }
 
@@ -819,9 +902,9 @@ internal static class TopsailGaffChecks
 
     private static void CheckBoomWrap(TopsailGaffMeshPart jaws, Matrix4x4 pose, float radius)
     {
-        // Check the visible outside of the wrap, including the bridge ahead of the mast.
+        // The bolt ends span 0.454 m on the 0.3 m reference mast. The parrel crosses in front.
         float halfWidth = (jaws.BoundsMax.x - jaws.BoundsMin.x) * pose.m00 / 2;
-        if (halfWidth < 1.2f * radius || halfWidth > 1.35f * radius)
+        if (halfWidth < 1.50f * radius || halfWidth > 1.53f * radius)
             throw new Exception("Boom jaws lost their authored width relative to the mast.");
         foreach (var triangles in jaws.SubmeshTriangles)
             for (int i = 0; i < triangles.Length; i += 3)
