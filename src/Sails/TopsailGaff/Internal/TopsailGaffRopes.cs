@@ -146,7 +146,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
         internal void Draw()
         {
-            // The sail can swing around an offset section even with no cloth flutter.
+            // The sail can swing past the fixed pins even with no cloth flutter.
             if (lastCloth != null && rig.Mast && MastFittings.Refresh())
                 DrawDetails(cloth: lastCloth, geometry: rig.ClothGeometry);
             foreach (var detail in details)
@@ -224,9 +224,9 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 node: struck ? rig.StruckFittings : rig.GaffSpar,
                 parent: rig.Frame
             );
-            var pins = MastMeasurement.RelativeMatrix(node: rig.PinRails, parent: rig.Frame);
             lastCloth = cloth;
             MastFittings.Refresh();
+            var pins = MastMeasurement.RelativeMatrix(node: rig.PinRails, parent: rig.Frame);
             var sail = MastMeasurement.RelativeMatrix(node: rig.AssemblyRoot, parent: rig.Frame);
             for (int i = 0; i < routes.Length; i++)
             {

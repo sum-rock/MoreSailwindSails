@@ -1,4 +1,4 @@
-// Fits the blocks and sliding hoops to connected shafts without moving the sail hinge.
+// Fits the pinrails, blocks and sliding hoops to the mast without moving the sail hinge.
 using System.Collections.Generic;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.Utils.Fitting;
@@ -110,13 +110,16 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 }
             }
             var rotation = rig.transform.localRotation;
-            if (!refit && (sections.Count == 0 || rotation == lastRotation))
+            if (!refit && rotation == lastRotation)
                 return false;
-            refit = false;
             lastRotation = rotation;
-            // Express a boat-fixed offset in the swinging sail's local axes.
+            // The rails stay aligned with the lower mast even without a topmast.
             var frame = rig.Frame.localRotation;
             swing = Quaternion.Inverse(frame) * Quaternion.Inverse(rotation) * frame;
+            rig.PinRails.localRotation = swing;
+            if (!refit && sections.Count == 0)
+                return true;
+            refit = false;
             float scale = rig.AssemblyRoot.localScale.y;
             float ceiling = highest;
             for (int i = Blocks.Length - 1; i >= 0; i--)
