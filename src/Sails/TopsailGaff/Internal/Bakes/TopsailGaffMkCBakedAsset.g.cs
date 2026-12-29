@@ -95,7 +95,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
             new TopsailGaffFinish { Material = TopsailGaffMaterial.Black, Color = new Vector3(0.155000001f, 0.112000003f, 0.0670000017f), Metallic = 0f, Smoothness = 0.350000024f },
             new TopsailGaffFinish { Material = TopsailGaffMaterial.Cloth, Color = new Vector3(0.720000029f, 0.680000007f, 0.578999996f), Metallic = 0f, Smoothness = 0.350000024f },
             new TopsailGaffFinish { Material = TopsailGaffMaterial.DarkWood, Color = new Vector3(0.215000004f, 0.0920000002f, 0.0379999988f), Metallic = 0f, Smoothness = 0.350000024f },
-            new TopsailGaffFinish { Material = TopsailGaffMaterial.Hemp, Color = new Vector3(0.414999992f, 0.298000008f, 0.159999996f), Metallic = 0f, Smoothness = 0.350000024f },
             new TopsailGaffFinish { Material = TopsailGaffMaterial.Metal, Color = new Vector3(0.0949999988f, 0.118000001f, 0.135000005f), Metallic = 0.5f, Smoothness = 0.350000024f },
         };
         internal static TopsailGaffAssetData Create() =>
@@ -1461,11 +1460,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
                     new Vector3(0.0350000001f, 0f, -0.0719995499f),
                 },
                 HoopVertices = new int[] { 13, 4, 9, 109, 106, 117 },
-                Hems = new int[][]
-                {
-                    new int[] { 0, 27, 11, 39, 6, 31, 15, 43, 2, 42, 14, 30, 5, 38, 10, 26, 3, 28, 12, 40, 7, 32, 16, 44, 1, 25, 9, 37, 4, 29, 13, 41 },
-                    new int[] { 81, 89, 108, 105, 114, 125, 116, 121, 83, 122, 109, 98, 106, 119, 117, 110, 82, 118, 92, 101, 120, 93, 115, 100 },
-                },
                 GaffLength = 7.19999981f,
                 BoomLength = 9.60000038f,
                 Sail = new TopsailGaffMeshPart

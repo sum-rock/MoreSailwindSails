@@ -14,16 +14,6 @@ from tools.assets.gaff.authoring import (
 CONVERSION = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 
 
-def simulation_scale():
-    # Run the cloth solver in its original units in this unsaved worker.
-    # Apply the assembly scale to lengths only, preserving UVs and spar axes.
-    root = bpy.data.objects["GaffAssembly"]
-    scale = root.scale.x
-    root.scale = (1, 1, 1)
-    bpy.context.view_layer.update()
-    return scale
-
-
 def scale_parts(data, scale):
     for mesh in data.values():
         if isinstance(mesh, dict) and "Vertices" in mesh:
@@ -114,10 +104,14 @@ def spar_part(spar, *, exclude):
 
 
 def collect_cut(*, cut):
-    scale = simulation_scale()
     ringtail = has_ringtail(cut=cut)
     scene = bpy.context.scene
     objects = bpy.data.objects
+    # Scaling the parent breaks cloth pins during Blender playback. Keep the
+    # solver in authored units and convert lengths to metres only on export.
+    if tuple(objects["GaffAssembly"].scale) != (1, 1, 1):
+        raise ValueError("Keep GaffAssembly at unit scale and set the scene unit scale")
+    scale = scene.unit_settings.scale_length
     scene.frame_set(0)
     origin = Matrix.Identity(4)
     cloth = ["MainSail", "TopSail"]
@@ -192,7 +186,6 @@ def collect_cut(*, cut):
         ),
         SheetPath=rigging.sheet_path(CONVERSION, scale),
         Routes=list(rigging.routes(CONVERSION, scale)),
-        Hems=list(rigging.hems(cloth)),
         HoopVertices=[
             min(
                 range(len(sail["Vertices"])),
@@ -242,8 +235,10 @@ def collect_cut(*, cut):
         club = objects["RingtailClub"]
         extension = objects["RingtailBoom"]
         ties = [o.name for o in scene.objects if o.name.startswith("RingtailClubTie")]
+        start = sum(len(objects[n].data.vertices) for n in cloth[:2])
         data.update(
-            RingtailVertexStart=sum(len(objects[n].data.vertices) for n in cloth[:2]),
+            RingtailVertexStart=start,
+            RingtailHem=rigging.ringtail_hem(offset=start),
             RingtailTriangleStart=sum(
                 len(objects[n].data.loop_triangles) * 3 for n in cloth[:2]
             ),

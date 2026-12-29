@@ -51,16 +51,12 @@ def routes(conversion, scale, *, struck=False):
         )
 
 
-def hems(panels):
-    offset = 0
-    for panel in panels:
-        curve = bpy.data.objects[panel + "BoltRope"]
-        hooks = sorted(curve.modifiers, key=lambda hook: hook.vertex_indices[0])
-        indices = [offset + hook.object.parent_vertices[0] for hook in hooks]
-        if len(indices) != len(curve.data.splines[0].points):
-            raise ValueError(f"Incomplete hem for {panel}")
-        yield indices
-        offset += len(bpy.data.objects[panel].data.vertices)
+def ringtail_hem(offset):
+    curve = bpy.data.objects["RingtailSailBoltRope"]
+    hooks = sorted(curve.modifiers, key=lambda hook: hook.vertex_indices[0])
+    if len(hooks) != len(curve.data.splines[0].points):
+        raise ValueError("Incomplete ringtail hem")
+    return [offset + hook.object.parent_vertices[0] for hook in hooks]
 
 
 def palette():

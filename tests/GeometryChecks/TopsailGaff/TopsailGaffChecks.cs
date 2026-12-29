@@ -1,6 +1,7 @@
 // Exercises fitted gaff reefing against the baked gaff poses.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.TopsailGaff;
 using MoreSailwindSails.Sails.TopsailGaff.Bakes;
@@ -674,6 +675,8 @@ internal static class TopsailGaffChecks
     {
         foreach (var material in Enum.GetValues<TopsailGaffMaterial>())
         {
+            if (material == TopsailGaffMaterial.Hemp && !data.HasRingtail)
+                continue;
             var finish = Array.Find(data.Palette, f => f.Material == material);
             if (
                 finish.Color.sqrMagnitude <= 0
@@ -730,27 +733,7 @@ internal static class TopsailGaffChecks
                     );
             }
         }
-        if (data.Hems.Length != (data.HasRingtail ? 3 : 2) || data.HoopVertices.Length != 6)
-            throw new Exception("Missing bolt ropes or mast hoops.");
-        for (int i = 0; i < data.Hems.Length; i++)
-        {
-            int start =
-                i == 0 ? 0
-                : i == 1 ? data.TopsailVertexStart
-                : data.RingtailVertexStart;
-            int end =
-                i == 0 ? data.TopsailVertexStart
-                : i == 1 && data.HasRingtail ? data.RingtailVertexStart
-                : data.Sail.Vertices.Length;
-            if (
-                data.Hems[i].Length != (i == 1 ? 24 : 32)
-                || Array.Exists(data.Hems[i], v => v < start || v >= end)
-            )
-                throw new Exception("Bolt rope leaves its cloth panel.");
-        }
-        for (int i = 0; i < 6; i++)
-            if (Array.IndexOf(data.Hems[i / 3], data.HoopVertices[i]) < 0)
-                throw new Exception("Hoop must meet its sail hem.");
+        CheckClothEdges(data: data);
         if (
             data.SheetPath.Length != 8
             || data.Routes.Length != 5
@@ -797,6 +780,51 @@ internal static class TopsailGaffChecks
                 || struck.Anchors.Contains('C')
             )
                 throw new Exception("Rigging cannot switch to the struck spar.");
+        }
+    }
+
+    private static void CheckClothEdges(TopsailGaffAssetData data)
+    {
+        // Interior edges occur twice. Only the panel boundaries remain after pairing.
+        var boundary = new HashSet<(int a, int b)>();
+        var triangles = data.Sail.SubmeshTriangles[0];
+        for (int i = 0; i < triangles.Length; i += 3)
+        for (int j = 0; j < 3; j++)
+        {
+            int a = triangles[i + j];
+            int b = triangles[i + (j + 1) % 3];
+            var edge = a < b ? (a, b) : (b, a);
+            if (!boundary.Add(edge))
+                boundary.Remove(edge);
+        }
+        if (data.HoopVertices.Length != 6)
+            throw new Exception("Expected three mast hoops per panel.");
+        int topEnd = data.HasRingtail ? data.RingtailVertexStart : data.Sail.Vertices.Length;
+        for (int i = 0; i < data.HoopVertices.Length; i++)
+        {
+            int v = data.HoopVertices[i];
+            if (
+                (i < 3 ? v >= data.TopsailVertexStart : v < data.TopsailVertexStart)
+                || v >= topEnd
+                || !boundary.Any(e => e.a == v || e.b == v)
+            )
+                throw new Exception("Hoop must meet its sail hem.");
+        }
+        var hem = data.RingtailHem;
+        if (!data.HasRingtail)
+        {
+            if (hem != null)
+                throw new Exception("Unexpected bolt rope on a standard gaff.");
+            return;
+        }
+        if (hem == null || hem.Length != 32)
+            throw new Exception("Missing ringtail bolt rope.");
+        for (int i = 0; i < hem.Length; i++)
+        {
+            int a = hem[i];
+            int b = hem[(i + 1) % hem.Length];
+            if (a < topEnd || !boundary.Contains(a < b ? (a, b) : (b, a)))
+                throw new Exception("Bolt rope leaves the ringtail edge.");
         }
     }
 

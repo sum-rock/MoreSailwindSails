@@ -142,7 +142,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     finishes.Add(key: finish.Material, value: material);
                 }
                 rig.Cord = finishes[TopsailGaffMaterial.Black];
-                rig.Hemp = finishes[TopsailGaffMaterial.Hemp];
                 rig.Boom = Hardware(name: "Boom", part: data.Boom, parent: rig.AssemblyRoot);
                 rig.GaffSpar = Hardware(
                     name: "Gaff",
@@ -253,6 +252,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
                 if (data.HasRingtail)
                 {
+                    rig.Hemp = finishes[TopsailGaffMaterial.Hemp];
                     var root = NewNode(name: "Ringtail", parent: rig.AssemblyRoot);
                     rig.RingtailRoot = root;
                     rig.RingtailBoom = Hardware(

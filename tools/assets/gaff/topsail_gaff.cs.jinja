@@ -92,6 +92,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
                 TopsailVertexStart = {{ topsail.TopsailVertexStart }},
                 TopsailTriangleStart = {{ topsail.TopsailTriangleStart }},
             {% if ringtail %}
+                RingtailHem = new int[] { {{ topsail.RingtailHem | join(", ") }} },
                 RingtailVertexStart = {{ topsail.RingtailVertexStart }},
                 RingtailTriangleStart = {{ topsail.RingtailTriangleStart }},
                 RingtailStrikeFraction = {{ number(strikes.RingtailSail) }},
@@ -139,12 +140,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
                 {% endfor %}
                 },
                 HoopVertices = new int[] { {{ topsail.HoopVertices | join(", ") }} },
-                Hems = new int[][]
-                {
-                {% for hem in topsail.Hems %}
-                    new int[] { {{ hem | join(", ") }} },
-                {% endfor %}
-                },
                 GaffLength = {{ gaff_length }},
                 BoomLength = {{ boom_length }},
             {% for name, part in parts.items() %}

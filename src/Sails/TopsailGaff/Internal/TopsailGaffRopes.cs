@@ -19,7 +19,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         private readonly RoutedRope forwardHalyard;
         private readonly RoutedRope ringtailClewTie;
         private readonly LocalRopeRoute[] routes;
-        private readonly LocalRopeRoute[] hems;
+        private readonly LocalRopeRoute ringtailHem;
         private readonly List<RoutedRope> details = new List<RoutedRope>();
         private readonly LocalRopeRoute[] seizings;
 
@@ -74,16 +74,13 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     material: rig.Cord
                 );
             }
-            hems = new LocalRopeRoute[rig.Data.Hems.Length];
-            for (int i = 0; i < hems.Length; i++)
-            {
-                hems[i] = Detail(
-                    name: "Bolt rope " + i,
-                    count: rig.Data.Hems[i].Length,
+            if (rig.Data.HasRingtail)
+                ringtailHem = Detail(
+                    name: "Ringtail bolt rope",
+                    count: rig.Data.RingtailHem.Length,
                     width: 0.028f,
                     material: rig.Hemp
                 );
-            }
             seizings = new LocalRopeRoute[rig.Hoops.Length];
             for (int i = 0; i < seizings.Length; i++)
                 seizings[i] = Detail(
@@ -248,18 +245,15 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     line.SetPosition(index: j, position: point);
                 }
             }
-            for (int i = 0; i < hems.Length; i++)
+            if (ringtailHem != null)
             {
-                var indices = rig.Data.Hems[i];
-                var line = hems[i];
-                line.Visible = !struck && indices[0] < geometry.VisibleVertexCount;
-                if (!line.Visible)
-                    continue;
-                for (int j = 0; j < indices.Length; j++)
-                    line.SetPosition(
-                        index: j,
-                        position: sail.MultiplyPoint3x4(point: cloth[indices[j]])
-                    );
+                ringtailHem.Visible = !struck && geometry.Ringtail.HasValue;
+                if (ringtailHem.Visible)
+                    for (int j = 0; j < rig.Data.RingtailHem.Length; j++)
+                        ringtailHem.SetPosition(
+                            index: j,
+                            position: sail.MultiplyPoint3x4(point: cloth[rig.Data.RingtailHem[j]])
+                        );
             }
             for (int i = 0; i < seizings.Length; i++)
             {

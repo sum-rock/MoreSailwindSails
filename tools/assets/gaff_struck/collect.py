@@ -3,7 +3,7 @@
 import bpy
 from tools.assets.gaff import rigging
 from mathutils import Matrix
-from tools.assets.gaff.collect import CONVERSION, part, scale_parts, simulation_scale
+from tools.assets.gaff.collect import CONVERSION, part, scale_parts
 
 
 def upper_block(name, index, mast):
@@ -29,7 +29,10 @@ def upper_block(name, index, mast):
 
 
 def collect():
-    scale = simulation_scale()
+    root = bpy.data.objects["GaffAssembly"]
+    scale = root.scale.x
+    root.scale = (1, 1, 1)
+    bpy.context.view_layer.update()
     scene = bpy.context.scene
     scene.frame_set(0)
     objects = scene.objects
