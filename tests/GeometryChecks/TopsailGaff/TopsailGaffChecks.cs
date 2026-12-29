@@ -80,7 +80,7 @@ internal static class TopsailGaffChecks
         };
         var swing = new Quaternion(0, 0.70710678f, 0, 0.70710678f);
         (Vector3 center, Vector3 axis, float radius) Seat(float height) =>
-            TopsailGaffFittingGeometry.UpperSeat(
+            MastFittingGeometry.UpperSeat(
                 sections: sections,
                 baseHead: 5,
                 height: height,

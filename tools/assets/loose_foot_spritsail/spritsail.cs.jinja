@@ -8,9 +8,56 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 {
     internal static class {{ definition.class_name }}
     {
+{% include "fittings.cs.jinja" %}
+
+        private static readonly SpritsailRoute[] Routes = new SpritsailRoute[]
+        {
+        {% for route in visuals.Routes %}
+            new SpritsailRoute
+            {
+                Name = "{{ route.name }}",
+                Material = LooseFootedSpritsailMaterial.{{ route.material }},
+                Width = {{ number(route.width) }},
+                Closed = {{ route.closed | lower }},
+                Topsail = {{ route.top | lower }},
+                Anchors = new int[] { {{ route.points | map(attribute=0) | join(", ") }} },
+                Points = new Vector3[]
+                {
+                {% for anchor,point in route.points %}
+                    {{ vector(point) }},
+                {% endfor %}
+                },
+            },
+        {% endfor %}
+        };
+        private static readonly Vector2[] Canvas = new Vector2[]
+        {
+        {% for point in visuals.Canvas %}
+            {{ vector(point, "Vector2") }},
+        {% endfor %}
+        };
+        private static readonly SpritsailFinish[] Palette = new SpritsailFinish[]
+        {
+        {% for finish in visuals.Palette %}
+            new SpritsailFinish { Material = LooseFootedSpritsailMaterial.{{ finish.name }}, Color = {{ vector(finish.color) }}, Metallic = {{ number(finish.metallic) }}, Smoothness = {{ number(finish.smoothness) }} },
+        {% endfor %}
+        };
+
         internal static LooseFootedSpritsailAssetData Create() =>
             new LooseFootedSpritsailAssetData
             {
+                Fittings = Fittings,
+                Routes = Routes,
+                Canvas = Canvas,
+                MastRadius = {{ number(visuals.MastRadius) }},
+                Panel = new SpritsailPanel
+                {
+                    Seam = {{ number(visuals.Panel.seam) }},
+                    Doubler = {{ number(visuals.Panel.doubler) }},
+                    Cringle = {{ number(visuals.Panel.cringle) }},
+                    Darkening = {{ vector(visuals.Panel.darkening) }},
+                },
+                Palette = Palette,
             {% for name, pose in windcenters.items() %}
                 {{ name }} = new LooseFootedSpritsailWindCenter
                 {

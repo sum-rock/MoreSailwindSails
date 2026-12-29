@@ -598,10 +598,14 @@ def collect_cut(*, cut="A"):
     from tools.assets.loose_foot_spritsail.authoring import get_cut
 
     definition = get_cut(cut)
-    return collect(
+    from tools.assets.loose_foot_spritsail import rigging
+
+    data = collect(
         reef_frames=definition.reef_frames,
         generate_cloth_uv=definition.generate_cloth_uv,
         topsail=definition.topsail,
         spar=definition.spar,
         topsail_hide_frame=definition.topsail_hide_frame,
     )
+    rigging.collect(data)
+    return data

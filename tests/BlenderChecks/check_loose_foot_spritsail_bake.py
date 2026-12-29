@@ -275,8 +275,14 @@ with tempfile.TemporaryDirectory(prefix="mss-spritsail-") as directory:
             )
             bpy.context.view_layer.update()
             assert len(collect()["Sail"]["Vertices"]) == 20
-            second_data = tool["collect_cut"](cut="B")
-            assert len(second_data["Sail"]["Vertices"]) == 20
+            # The cut-independent cloth baker accepts this grid, but the original
+            # brails still refer to vertices removed by the topology change.
+            try:
+                tool["collect_cut"](cut="B")
+            except ValueError as error:
+                assert "invalid cloth anchor" in str(error), str(error)
+            else:
+                raise AssertionError("Accepted stale brail anchors")
     finally:
         del CUTS["B"]
 

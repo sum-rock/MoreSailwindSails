@@ -113,9 +113,24 @@ internal static class RoutedRopeChecks
                 );
                 continue;
             }
+            var fittings = assembly.GetType(
+                name: "MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailFittings",
+                throwOnError: true
+            );
+            var constructor = fittings.GetConstructors(bindingAttr: flags).Single();
+            var refresh = fittings.GetMethod(name: "Refresh", bindingAttr: flags);
+            var rig = assembly.GetType(
+                name: "MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailRig",
+                throwOnError: true
+            );
             Require(
-                value: draw.Any(m => m.DeclaringType == rope && m.Name == "DrawLuffTie"),
-                message: family + " must cache mast loops."
+                value: CalledMethods(constructor)
+                    .Any(m => m.DeclaringType == rope && m.Name == "AttachLocal")
+                    && CalledMethods(refresh)
+                        .Any(m => m.DeclaringType == rope && m.Name == "RefreshLocal")
+                    && CalledMethods(rig.GetMethod(name: "LateUpdate", bindingAttr: flags))
+                        .Contains(refresh),
+                message: "Spritsail brails and purchases must follow the sail and refresh local rope graphics."
             );
         }
         foreach (var method in rope.GetMethods(bindingAttr: flags))

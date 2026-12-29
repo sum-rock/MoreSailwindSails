@@ -63,6 +63,23 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         internal Material TemplateMaterial;
 
         [SerializeField]
+        internal Texture2D Canvas;
+
+        [SerializeField]
+        internal Material Cord;
+
+        [SerializeField]
+        internal Material Hemp;
+
+        [SerializeField]
+        internal Transform[] Fittings;
+
+        [SerializeField]
+        internal Transform[] Stowed;
+
+        private LooseFootedSpritsailFittings details;
+
+        [SerializeField]
         internal BoxCollider CollisionBox;
 
         [SerializeField]
@@ -134,6 +151,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             checker = Sail.GetComponent<SailConnections>().colChecker;
             clothRenderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
             Data = LooseFootedSpritsailPrefab.CreateAsset(prefabIndex: Sail.prefabIndex);
+            details = new LooseFootedSpritsailFittings(rig: this);
             clothMotion = new LooseFootedSpritsailCloth(rig: this, renderer: clothRenderer);
         }
 
@@ -173,6 +191,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             clothMotion.Refresh();
             UpdateWindCenter();
             clothMotion.Render();
+            if (fitted)
+                details.Refresh(cloth: clothMotion);
             rigging.Draw();
             UpdatePlate();
         }
@@ -425,6 +445,12 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 width: width,
                 mastRadius: radius
             );
+            details.Fit(
+                origin: neutralPosition,
+                radius: radius,
+                height: height,
+                scale: pose.Sprit.GetColumn(0).magnitude
+            );
             Apply(node: ClothBone, pose: pose.Sail);
             Apply(node: Sprit, pose: pose.Sprit);
             Apply(node: Struck, pose: pose.Struck);
@@ -574,7 +600,9 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         {
             var renderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
             var material = renderer.sharedMaterial;
-            material.mainTexture = Texture2D.whiteTexture;
+            material.mainTextureScale = Vector2.one;
+            material.mainTextureOffset = Vector2.zero;
+            material.mainTexture = Canvas ? Canvas : Texture2D.whiteTexture;
             var previous = ColorReference.sharedMaterial;
             if (previous && previous != material && previous != TemplateMaterial)
                 Destroy(obj: previous);

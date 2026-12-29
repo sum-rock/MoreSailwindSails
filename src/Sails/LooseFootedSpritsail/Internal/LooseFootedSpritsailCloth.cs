@@ -16,6 +16,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         private readonly SkinnedMeshRenderer renderer;
         private readonly Mesh mesh;
         private readonly Vector3[] localVertices;
+        internal readonly Vector3[] VisualVertices;
+        internal int Revision { get; private set; }
         private readonly int[] mainTriangles;
         private bool topsailVisible = true;
         private Matrix4x4 restCloth;
@@ -46,6 +48,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             mesh.MarkDynamic();
             renderer.sharedMesh = mesh;
             localVertices = new Vector3[mesh.vertexCount];
+            VisualVertices = new Vector3[mesh.vertexCount];
             if (rig.Data.HasTopsail)
             {
                 mainTriangles = new int[rig.Data.TopsailTriangleStart];
@@ -202,6 +205,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             for (int i = 0; i < localVertices.Length; i++)
             {
                 var point = Geometry.VisualVertex(index: i, flutter: flutter, foldSide: foldSide);
+                VisualVertices[i] = point;
                 localVertices[i] = inverseRestCloth.MultiplyPoint3x4(point: point);
                 var renderedPoint = frameToRenderer.MultiplyPoint3x4(point: point);
                 if (i == 0)
@@ -217,6 +221,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     submesh: 0
                 );
             }
+            Revision++;
             mesh.vertices = localVertices;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();

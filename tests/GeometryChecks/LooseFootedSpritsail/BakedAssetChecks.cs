@@ -10,6 +10,7 @@ internal static class BakedAssetChecks
     internal static void Run()
     {
         CheckWindCenters();
+        FittingDetailChecks.Run();
         var d = LooseFootedSpritsailMkDBakedAsset.Create();
         var dOther = LooseFootedSpritsailMkDBakedAsset.Create();
         Check(part: d.Sail, other: dOther.Sail);

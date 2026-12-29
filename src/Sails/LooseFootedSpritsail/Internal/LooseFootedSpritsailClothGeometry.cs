@@ -29,7 +29,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         internal Vector3 Tack => Vertices[data.Tack];
         internal Vector3 Peak => Vertices[data.Peak];
         internal Vector3 Clew => Vertices[data.Clew];
-        internal Vector3 SnotterTie => new Vector3(x: throat.x, y: Pivot.y, z: throat.z);
 
         internal LooseFootedSpritsailClothGeometry(
             LooseFootedSpritsailAssetData data,

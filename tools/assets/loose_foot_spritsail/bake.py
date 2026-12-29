@@ -54,6 +54,8 @@ def bake(*, data, cut="A"):
             )
         },
         topsail=data,
+        visuals=data,
+        components=lambda v: ", ".join(number(n) for n in v),
         vector=vector,
         number=number,
     )

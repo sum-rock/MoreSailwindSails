@@ -145,7 +145,10 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     )
                 );
                 clothMaterial.name = definition.DisplayName + " Plain Cloth";
-                clothMaterial.mainTexture = Texture2D.whiteTexture;
+                rig.Canvas = assets.Canvas(panel: data.Panel);
+                clothMaterial.mainTexture = rig.Canvas;
+                clothMaterial.mainTextureScale = Vector2.one;
+                clothMaterial.mainTextureOffset = Vector2.zero;
                 clothMaterial.color = directory.sailColors[11];
                 sail.activeColor = 11;
                 rig.TemplateMaterial = clothMaterial;
@@ -159,6 +162,13 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     name: "Spritsail cloth",
                     data: data.Sail
                 );
+                var panelUv = new Vector2[data.Canvas.Length];
+                for (int i = 0; i < panelUv.Length; i++)
+                    panelUv[i] = new Vector2(
+                        x: data.Canvas[i].x,
+                        y: data.Canvas[i].y / SpritsailPanel.Height
+                    );
+                clothMesh.uv = panelUv;
                 var weights = new BoneWeight[clothMesh.vertexCount];
                 for (int i = 0; i < weights.Length; i++)
                     weights[i] = new BoneWeight { boneIndex0 = 0, weight0 = 1 };
@@ -208,16 +218,75 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     wood: plateWood,
                     metal: metal
                 );
+                var finishes = new Dictionary<LooseFootedSpritsailMaterial, Material>();
+                var shader = Shader.Find("Standard") ?? clothMaterial.shader;
+                foreach (var finish in data.Palette)
+                {
+                    var color = finish.Color;
+                    var material = assets.Own(material: new Material(shader));
+                    material.name = "Spritsail " + finish.Material;
+                    material.color = new Color(r: color.x, g: color.y, b: color.z).gamma;
+                    if (material.HasProperty("_Metallic"))
+                        material.SetFloat("_Metallic", finish.Metallic);
+                    if (material.HasProperty("_Glossiness"))
+                        material.SetFloat("_Glossiness", finish.Smoothness);
+                    finishes.Add(key: finish.Material, value: material);
+                }
+                rig.Cord = finishes[LooseFootedSpritsailMaterial.Black];
+                rig.Hemp = finishes[LooseFootedSpritsailMaterial.Hemp];
                 rig.Struck = NewNode(name: "Struck sail and sprit", parent: rig.Frame);
+                rig.Fittings = data.Fittings.Select(Fitting).ToArray();
+                rig.Stowed = Struck.Fittings.Select(Fitting).ToArray();
+                Transform Fitting(SpritsailFitting fitting)
+                {
+                    // Direct parenting preserves the yard's full transform under nonuniform resizing.
+                    var parent = rig.Frame;
+                    switch (fitting.Kind)
+                    {
+                        case SpritsailMount.Sprit:
+                            parent = rig.Sprit;
+                            break;
+                        case SpritsailMount.Yard:
+                            parent = rig.Spar;
+                            break;
+                        case SpritsailMount.Collar:
+                            parent = rig.SnotterAssembly;
+                            break;
+                        case SpritsailMount.Bundle:
+                            parent = rig.Struck;
+                            break;
+                    }
+                    var node = NewNode(name: fitting.Name, parent: parent);
+                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = CreateMesh(
+                        assets: assets,
+                        name: fitting.Name,
+                        data: fitting.Mesh
+                    );
+                    node.gameObject.AddComponent<MeshRenderer>().sharedMaterials = fitting
+                        .Mesh.Materials.Select(m => finishes[m])
+                        .ToArray();
+                    node.gameObject.SetActive(value: false);
+                    return node;
+                }
                 var black = assets.Own(material: new Material(clothMaterial));
                 black.name = "Spritsail black ties";
                 black.color = Color.black;
                 black.mainTexture = Texture2D.whiteTexture;
-                rig.Struck.gameObject.AddComponent<MeshFilter>().sharedMesh = CreateMesh(
+                rig.StruckClothMaterialIndex = Array.IndexOf(
+                    array: Struck.Mesh.Materials,
+                    value: LooseFootedSpritsailMaterial.Cloth
+                );
+                var bundle = CreateMesh(
                     assets: assets,
                     name: "Struck spritsail",
                     data: Struck.Mesh
                 );
+                // The struck cloth shares the dye but has no set-sail panel layout.
+                var bundleUv = Struck.Mesh.UV.ToArray();
+                foreach (int index in Struck.Mesh.SubmeshTriangles[rig.StruckClothMaterialIndex])
+                    bundleUv[index] = new Vector2(.5f, .5f);
+                bundle.uv = bundleUv;
+                rig.Struck.gameObject.AddComponent<MeshFilter>().sharedMesh = bundle;
                 rig.StruckRenderer = rig.Struck.gameObject.AddComponent<MeshRenderer>();
                 rig.StruckRenderer.sharedMaterials = Struck
                     .Mesh.Materials.Select(m =>
@@ -227,10 +296,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                         : wood
                     )
                     .ToArray();
-                rig.StruckClothMaterialIndex = Array.IndexOf(
-                    array: Struck.Mesh.Materials,
-                    value: LooseFootedSpritsailMaterial.Cloth
-                );
                 rig.StruckRenderer.enabled = false;
                 rig.SpritRenderer = rig.Sprit.GetComponent<MeshRenderer>();
                 rig.ReefLineAttachment = NewNode(name: "ReefLineAttachment", parent: rig.Sprit);
@@ -371,11 +436,13 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             var mesh = assets.Own(mesh: new Mesh { name = name });
             mesh.vertices = data.Vertices;
             mesh.normals = data.Normals;
-            mesh.uv = data.UV;
+            if (data.UV != null)
+                mesh.uv = data.UV;
             mesh.subMeshCount = data.SubmeshTriangles.Length;
             for (int i = 0; i < data.SubmeshTriangles.Length; i++)
                 mesh.SetTriangles(triangles: data.SubmeshTriangles[i], submesh: i);
-            mesh.RecalculateTangents();
+            if (data.UV != null)
+                mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             return mesh;
         }

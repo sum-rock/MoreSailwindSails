@@ -17,6 +17,14 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         internal int TopsailTriangleStart;
         internal bool HasTopsail => TopsailVertexStart > 0;
         internal LooseFootedSpritsailReefPose[] ReefPoses;
+
+        // Immutable visuals shared by instances of this cut.
+        internal SpritsailFitting[] Fittings;
+        internal SpritsailRoute[] Routes;
+        internal SpritsailFinish[] Palette;
+        internal Vector2[] Canvas;
+        internal SpritsailPanel Panel;
+        internal float MastRadius;
         internal LooseFootedSpritsailMeshPart Sail;
         internal LooseFootedSpritsailMeshPart Spar;
         internal LooseFootedSpritsailMeshPart Sprit;
@@ -72,5 +80,81 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         Metal,
         DarkWood,
         Black,
+        Ash,
+        Hemp,
+    }
+
+    internal enum SpritsailMount
+    {
+        Sprit,
+        Yard,
+        Collar,
+        Rail,
+        Truck,
+        Lead,
+        Block,
+        Hoop,
+        TopHoop,
+        Corner,
+        Bundle,
+    }
+
+    internal struct SpritsailFitting
+    {
+        internal string Name;
+        internal SpritsailMount Kind;
+        internal int Vertex;
+        internal bool Topsail;
+        internal LooseFootedSpritsailMeshPart Mesh;
+
+        // Primitive arrays keep the generated static initializers small.
+        internal static Vector3[] ReadVectors(float[] values)
+        {
+            var result = new Vector3[values.Length / 3];
+            for (int i = 0; i < result.Length; i++)
+                result[i] = new Vector3(
+                    x: values[i * 3],
+                    y: values[i * 3 + 1],
+                    z: values[i * 3 + 2]
+                );
+            return result;
+        }
+    }
+
+    internal struct SpritsailRoute
+    {
+        internal string Name;
+        internal LooseFootedSpritsailMaterial Material;
+        internal float Width;
+        internal bool Closed,
+            Topsail;
+        internal int[] Anchors;
+        internal Vector3[] Points;
+
+        // Nonnegative indices name fittings. Negative indices encode -(cloth vertex + 1).
+        internal Vector3 Point(int index, Matrix4x4[] fittings, Vector3[] cloth, float scale)
+        {
+            int anchor = Anchors[index];
+            return anchor < 0
+                ? cloth[-anchor - 1] + Points[index] * scale
+                : fittings[anchor].MultiplyPoint3x4(point: Points[index]);
+        }
+    }
+
+    internal struct SpritsailPanel
+    {
+        internal const float Height = 16;
+        internal float Seam,
+            Doubler,
+            Cringle;
+        internal Vector3 Darkening;
+    }
+
+    internal struct SpritsailFinish
+    {
+        internal LooseFootedSpritsailMaterial Material;
+        internal Vector3 Color;
+        internal float Metallic,
+            Smoothness;
     }
 }

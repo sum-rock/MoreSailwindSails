@@ -13,5 +13,7 @@ def bake(*, data, cut):
         length=number(data["SpritLength"]),
         reef=vector(data["ReefLineAttachment"]),
         sheet=vector(data["SheetLineAttachment"]),
+        visuals=data,
+        components=lambda v: ", ".join(number(n) for n in v),
         vector=vector,
     )

@@ -7,6 +7,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 {
     internal static class LooseFootedSpritsailStruckBakedAsset
     {
+{% include "fittings.cs.jinja" %}
+
         internal const float SpritLength = {{ length }};
         internal static readonly Vector3 ReefLineAttachment = {{ reef }};
         internal static readonly Vector3 SheetLineAttachment = {{ sheet }};
