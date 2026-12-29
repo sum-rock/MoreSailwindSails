@@ -92,7 +92,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
                 TopsailVertexStart = {{ topsail.TopsailVertexStart }},
                 TopsailTriangleStart = {{ topsail.TopsailTriangleStart }},
             {% if ringtail %}
-                RingtailHem = new int[] { {{ topsail.RingtailHem | join(", ") }} },
                 RingtailVertexStart = {{ topsail.RingtailVertexStart }},
                 RingtailTriangleStart = {{ topsail.RingtailTriangleStart }},
                 RingtailStrikeFraction = {{ number(strikes.RingtailSail) }},

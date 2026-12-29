@@ -252,7 +252,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
                 if (data.HasRingtail)
                 {
-                    rig.Hemp = finishes[TopsailGaffMaterial.Hemp];
                     var root = NewNode(name: "Ringtail", parent: rig.AssemblyRoot);
                     rig.RingtailRoot = root;
                     rig.RingtailBoom = Hardware(

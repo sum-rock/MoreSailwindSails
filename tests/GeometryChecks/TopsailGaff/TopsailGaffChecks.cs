@@ -675,8 +675,6 @@ internal static class TopsailGaffChecks
     {
         foreach (var material in Enum.GetValues<TopsailGaffMaterial>())
         {
-            if (material == TopsailGaffMaterial.Hemp && !data.HasRingtail)
-                continue;
             var finish = Array.Find(data.Palette, f => f.Material == material);
             if (
                 finish.Color.sqrMagnitude <= 0
@@ -809,22 +807,6 @@ internal static class TopsailGaffChecks
                 || !boundary.Any(e => e.a == v || e.b == v)
             )
                 throw new Exception("Hoop must meet its sail hem.");
-        }
-        var hem = data.RingtailHem;
-        if (!data.HasRingtail)
-        {
-            if (hem != null)
-                throw new Exception("Unexpected bolt rope on a standard gaff.");
-            return;
-        }
-        if (hem == null || hem.Length != 32)
-            throw new Exception("Missing ringtail bolt rope.");
-        for (int i = 0; i < hem.Length; i++)
-        {
-            int a = hem[i];
-            int b = hem[(i + 1) % hem.Length];
-            if (a < topEnd || !boundary.Contains(a < b ? (a, b) : (b, a)))
-                throw new Exception("Bolt rope leaves the ringtail edge.");
         }
     }
 

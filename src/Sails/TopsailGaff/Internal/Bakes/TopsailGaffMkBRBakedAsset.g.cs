@@ -95,7 +95,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
             new TopsailGaffFinish { Material = TopsailGaffMaterial.Black, Color = new Vector3(0.155000001f, 0.112000003f, 0.0670000017f), Metallic = 0f, Smoothness = 0.350000024f },
             new TopsailGaffFinish { Material = TopsailGaffMaterial.Cloth, Color = new Vector3(0.720000029f, 0.680000007f, 0.578999996f), Metallic = 0f, Smoothness = 0.350000024f },
             new TopsailGaffFinish { Material = TopsailGaffMaterial.DarkWood, Color = new Vector3(0.215000004f, 0.0920000002f, 0.0379999988f), Metallic = 0f, Smoothness = 0.350000024f },
-            new TopsailGaffFinish { Material = TopsailGaffMaterial.Hemp, Color = new Vector3(0.414999992f, 0.298000008f, 0.159999996f), Metallic = 0f, Smoothness = 0.350000024f },
             new TopsailGaffFinish { Material = TopsailGaffMaterial.Metal, Color = new Vector3(0.0949999988f, 0.118000001f, 0.135000005f), Metallic = 0.5f, Smoothness = 0.350000024f },
         };
         internal static TopsailGaffAssetData Create() =>
@@ -119,7 +118,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
                 ReefFractions = new float[] { 0f, 0.00333333333f, 0.00666666667f, 0.01f, 0.0133333333f, 0.0166666667f, 0.02f, 0.0233333333f, 0.0266666667f, 0.03f, 0.0333333333f, 0.0366666667f, 0.04f, 0.0433333333f, 0.0466666667f, 0.05f, 0.0533333333f, 0.0566666667f, 0.06f, 0.0633333333f, 0.0666666667f, 0.07f, 0.0733333333f, 0.0766666667f, 0.08f, 0.0833333333f, 0.0866666667f, 0.09f, 0.0933333333f, 0.0966666667f, 0.1f, 0.103333333f, 0.106666667f, 0.11f, 0.113333333f, 0.116666667f, 0.12f, 0.123333333f, 0.126666667f, 0.13f, 0.133333333f, 0.136666667f, 0.14f, 0.143333333f, 0.146666667f, 0.15f, 0.153333333f, 0.156666667f, 0.16f, 0.163333333f, 0.166666667f, 0.17f, 0.173333333f, 0.176666667f, 0.18f, 0.183333333f, 0.186666667f, 0.19f, 0.193333333f, 0.196666667f, 0.2f, 0.25f, 0.316666667f, 0.383333333f, 0.45f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1f },
                 TopsailVertexStart = 81,
                 TopsailTriangleStart = 384,
-                RingtailHem = new int[] { 126, 131, 136, 141, 146, 151, 156, 161, 166, 171, 176, 181, 186, 187, 188, 189, 190, 185, 180, 175, 170, 165, 160, 155, 150, 145, 140, 135, 130, 129, 128, 127 },
                 RingtailVertexStart = 126,
                 RingtailTriangleStart = 576,
                 RingtailStrikeFraction = 0.2f,

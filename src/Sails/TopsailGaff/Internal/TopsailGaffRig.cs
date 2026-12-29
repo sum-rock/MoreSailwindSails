@@ -70,9 +70,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal Material Cord;
 
         [SerializeField]
-        internal Material Hemp;
-
-        [SerializeField]
         internal Transform RingtailRoot;
 
         [SerializeField]

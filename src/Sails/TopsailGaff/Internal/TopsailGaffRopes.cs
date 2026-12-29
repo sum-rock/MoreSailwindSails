@@ -19,7 +19,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         private readonly RoutedRope forwardHalyard;
         private readonly RoutedRope ringtailClewTie;
         private readonly LocalRopeRoute[] routes;
-        private readonly LocalRopeRoute ringtailHem;
         private readonly List<RoutedRope> details = new List<RoutedRope>();
         private readonly LocalRopeRoute[] seizings;
 
@@ -70,40 +69,20 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 routes[i] = Detail(
                     name: route.Name,
                     count: route.Points.Length,
-                    width: route.Width,
-                    material: rig.Cord
+                    width: route.Width
                 );
             }
-            if (rig.Data.HasRingtail)
-                ringtailHem = Detail(
-                    name: "Ringtail bolt rope",
-                    count: rig.Data.RingtailHem.Length,
-                    width: 0.028f,
-                    material: rig.Hemp
-                );
             seizings = new LocalRopeRoute[rig.Hoops.Length];
             for (int i = 0; i < seizings.Length; i++)
-                seizings[i] = Detail(
-                    name: "Hoop seizing " + i,
-                    count: 2,
-                    width: 0.018f,
-                    material: rig.Cord
-                );
+                seizings[i] = Detail(name: "Hoop seizing " + i, count: 2, width: 0.018f);
         }
 
-        private LocalRopeRoute Detail(
-            string name,
-            int count,
-            float width,
-            Material material,
-            bool closed = false
-        )
+        private LocalRopeRoute Detail(string name, int count, float width)
         {
             var root = new GameObject(name);
             root.transform.SetParent(parent: rig.Frame, worldPositionStays: false);
             var line = root.AddComponent<LineRenderer>();
-            line.loop = closed;
-            line.sharedMaterial = material;
+            line.sharedMaterial = rig.Cord;
             line.generateLightingData = true;
             line.positionCount = count;
             line.numCornerVertices = 2;
@@ -244,16 +223,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                         : (anchor == 'P' ? pins : spar).MultiplyPoint3x4(point: path.Points[j]);
                     line.SetPosition(index: j, position: point);
                 }
-            }
-            if (ringtailHem != null)
-            {
-                ringtailHem.Visible = !struck && geometry.Ringtail.HasValue;
-                if (ringtailHem.Visible)
-                    for (int j = 0; j < rig.Data.RingtailHem.Length; j++)
-                        ringtailHem.SetPosition(
-                            index: j,
-                            position: sail.MultiplyPoint3x4(point: cloth[rig.Data.RingtailHem[j]])
-                        );
             }
             for (int i = 0; i < seizings.Length; i++)
             {

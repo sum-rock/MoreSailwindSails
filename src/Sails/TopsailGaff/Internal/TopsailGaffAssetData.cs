@@ -24,7 +24,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         // Ringtail cloth follows the topsail. Lashings stay on the main boom,
         // while the club ties release before the club starts to descend.
         internal float RingtailStrikeFraction;
-        internal int[] RingtailHem;
         internal int RingtailVertexStart;
         internal int RingtailTriangleStart;
         internal bool HasRingtail => RingtailVertexStart > 0;
@@ -152,6 +151,5 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         DarkWood,
         Black,
         Ash,
-        Hemp,
     }
 }

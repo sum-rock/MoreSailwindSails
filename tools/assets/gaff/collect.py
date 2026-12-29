@@ -238,7 +238,6 @@ def collect_cut(*, cut):
         start = sum(len(objects[n].data.vertices) for n in cloth[:2])
         data.update(
             RingtailVertexStart=start,
-            RingtailHem=rigging.ringtail_hem(offset=start),
             RingtailTriangleStart=sum(
                 len(objects[n].data.loop_triangles) * 3 for n in cloth[:2]
             ),

@@ -51,14 +51,6 @@ def routes(conversion, scale, *, struck=False):
         )
 
 
-def ringtail_hem(offset):
-    curve = bpy.data.objects["RingtailSailBoltRope"]
-    hooks = sorted(curve.modifiers, key=lambda hook: hook.vertex_indices[0])
-    if len(hooks) != len(curve.data.splines[0].points):
-        raise ValueError("Incomplete ringtail hem")
-    return [offset + hook.object.parent_vertices[0] for hook in hooks]
-
-
 def palette():
     for material in bpy.data.materials:
         inputs = material.node_tree.nodes["Principled BSDF"].inputs
