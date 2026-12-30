@@ -1,4 +1,4 @@
-// Checks optional SE preparation and the guarded prefix structure without running Unity.
+// Checks SE texture selection and canvas restoration without running Unity.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -58,6 +58,22 @@ internal static class ShipyardExpansionTextureChecks
                 "The SE prefix must allow its method to run and synchronize its selected texture field."
             );
 
+        var postfix = patch.GetMethod(name: "Postfix", bindingAttr: methods);
+        var state = prefix.GetParameters().Single(p => p.Name == "__state");
+        var restore = postfix.GetParameters().Single();
+        var sync = CalledMethods(postfix)
+            .Where(m => m.Name == "SyncColor")
+            .Select(m => m.DeclaringType.Name)
+            .OrderBy(name => name);
+        if (
+            !postfix.IsDefined(typeof(HarmonyPostfix))
+            || !state.IsOut
+            || restore.Name != "__state"
+            || state.ParameterType != restore.ParameterType.MakeByRefType()
+            || !sync.SequenceEqual(new[] { "LooseFootedSpritsailRig", "TopsailGaffRig" })
+        )
+            throw new Exception("SE material updates must restore only the two authored canvases.");
+
         // The full prefix requires Unity. Inspect the write order and catch boundary instead.
         var instructions = Instructions(method: prefix).ToArray();
         int choices = Array.FindIndex(
@@ -67,14 +83,13 @@ internal static class ShipyardExpansionTextureChecks
                 && method.DeclaringType == typeof(FieldInfo)
                 && method.Name == "SetValue"
         );
-        int selected = Array.FindIndex(
-            array: instructions,
-            match: i => i.Code == OpCodes.Stind_Ref
-        );
+        // The out state also emits stind.ref. Match the textureIndex argument specifically.
+        int selected = Array.FindIndex(instructions, i => i.Code == OpCodes.Ldarg_1);
         var catchBlock = prefix.GetMethodBody().ExceptionHandlingClauses.Single();
         if (
             choices < 0
             || selected <= choices
+            || instructions[selected + 2].Code != OpCodes.Stind_Ref
             || catchBlock.Flags != ExceptionHandlingClauseOptions.Clause
             || catchBlock.CatchType != typeof(Exception)
             || catchBlock.TryOffset != 0
@@ -141,7 +156,7 @@ internal static class ShipyardExpansionTextureChecks
                 "The optional SE patch must be discovered by PatchAll without manual installation."
             );
         Console.WriteLine(
-            "PASS: optional SE target preparation and cleanup; prefix family scope, fresh List<string>, write order and catch boundary inspected; live type-change recovery requires Unity."
+            "PASS: optional SE setup, guarded pattern selection and gaff and spritsail canvas restoration."
         );
     }
 }

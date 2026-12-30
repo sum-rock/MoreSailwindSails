@@ -1,4 +1,4 @@
-// Restricts SE material updates on custom cloth sails to its blank white texture.
+// Keep SE's blank pattern selection and restore authored canvas after its material writes.
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -72,15 +72,22 @@ namespace MoreSailwindSails.Compatibility.Patches
         }
 
         [HarmonyPrefix]
-        private static void Prefix(Component __instance, ref string ___textureIndex)
+        private static void Prefix(
+            Component __instance,
+            ref string ___textureIndex,
+            out Component __state
+        )
         {
             try
             {
+                __state = null;
+                Component canvasRig = __instance.GetComponent<TopsailGaffRig>();
+                if (!canvasRig)
+                    canvasRig = __instance.GetComponent<LooseFootedSpritsailRig>();
                 if (
-                    !__instance.GetComponent<FishermansFlyingSailRig>()
+                    !canvasRig
+                    && !__instance.GetComponent<FishermansFlyingSailRig>()
                     && !__instance.GetComponent<FishermansStaysailRig>()
-                    && !__instance.GetComponent<LooseFootedSpritsailRig>()
-                    && !__instance.GetComponent<TopsailGaffRig>()
                 )
                     return;
                 var type = __instance.GetType();
@@ -93,12 +100,26 @@ namespace MoreSailwindSails.Compatibility.Patches
                 type.GetField(name: "allowedTextures")
                     .SetValue(obj: __instance, value: new List<string> { white });
                 ___textureIndex = white;
+                __state = canvasRig;
             }
             catch (Exception exception)
             {
                 // Keep SE's own choices and selection if its API no longer matches.
                 Cleanup(exception: exception);
+                __state = null;
             }
+        }
+
+        // Checkout can refresh the pattern independently of Sail.ChangeSailColor.
+        [HarmonyPostfix]
+        private static void Postfix(Component __state)
+        {
+            if (!__state)
+                return;
+            if (__state is TopsailGaffRig gaff && gaff.Canvas)
+                gaff.SyncColor();
+            else if (__state is LooseFootedSpritsailRig sprit && sprit.Canvas)
+                sprit.SyncColor();
         }
     }
 }
