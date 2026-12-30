@@ -10,7 +10,7 @@ internal static class SailingChecks
 {
     internal static void Run()
     {
-        var data = LooseFootedSpritsailMkABakedAsset.Create();
+        var data = Utils.BakeParity.Spritsail("A").Create();
         float scale = LooseFootedSpritsailFittingGeometry.BaseScale(
             data: data,
             fullGaffHeight: 8.8f
@@ -156,10 +156,10 @@ internal static class SailingChecks
         foreach (
             var data in new[]
             {
-                LooseFootedSpritsailMkABakedAsset.Create(),
-                LooseFootedSpritsailMkBBakedAsset.Create(),
-                LooseFootedSpritsailMkCBakedAsset.Create(),
-                LooseFootedSpritsailMkDBakedAsset.Create(),
+                Utils.BakeParity.Spritsail("A").Create(),
+                Utils.BakeParity.Spritsail("B").Create(),
+                Utils.BakeParity.Spritsail("C").Create(),
+                Utils.BakeParity.Spritsail("D").Create(),
             }
         )
         {

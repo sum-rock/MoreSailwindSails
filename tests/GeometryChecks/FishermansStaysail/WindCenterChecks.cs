@@ -1,9 +1,6 @@
 // Verifies authored sensor axes and fitted marker placement independently of cloth playback.
 using System;
 using MoreSailwindSails.Sails.FishermansStaysail;
-using MoreSailwindSails.Sails.FishermansStaysail.MkA;
-using MoreSailwindSails.Sails.FishermansStaysail.MkB;
-using MoreSailwindSails.Sails.FishermansStaysail.MkC;
 using UnityEngine;
 using static MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail.BehaviorCases;
 
@@ -15,9 +12,9 @@ internal static class WindCenterChecks
     {
         var cuts = new (Func<FishermansStaysailMeshData> Bake, Vector3 BlenderCenter)[]
         {
-            (FishermansStaysailMkABakedMesh.Create, new Vector3(7.514f, 0, -6.900f)),
-            (FishermansStaysailMkBBakedMesh.Create, new Vector3(7.254f, 0, -5.580f)),
-            (FishermansStaysailMkCBakedMesh.Create, new Vector3(6.467f, 0, -6.460f)),
+            (() => FishermansStaysailReader.Create(mark: "A"), new Vector3(7.514f, 0, -6.900f)),
+            (() => FishermansStaysailReader.Create(mark: "B"), new Vector3(7.254f, 0, -5.580f)),
+            (() => FishermansStaysailReader.Create(mark: "C"), new Vector3(6.467f, 0, -6.460f)),
         };
         foreach (var cut in cuts)
         {
@@ -79,7 +76,7 @@ internal static class WindCenterChecks
             }
         }
         // An authored rotation must survive fitting, not be replaced by default axes.
-        var rotated = FishermansStaysailMkABakedMesh.Create();
+        var rotated = FishermansStaysailReader.Create(mark: "A");
         var rotation = new Quaternion(0, 0, 0.6f, 0.8f);
         rotated.WindRotation = rotation;
         if (

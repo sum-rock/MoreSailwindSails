@@ -49,7 +49,7 @@ internal static class PatchChecks
             Type("MkC.FishermansStaysailMkCShape").BaseType != Type("FishermansStaysailShape")
             || !CalledMethods(Method("MkC.FishermansStaysailMkCShape", "CreateAnimation"))
                 .Any(m =>
-                    m.DeclaringType.Name == "FishermansStaysailMkCBakedMesh"
+                    m.DeclaringType.Name == "FishermansStaysailReader"
                     && m.Name == "CreateAnimation"
                 )
         )

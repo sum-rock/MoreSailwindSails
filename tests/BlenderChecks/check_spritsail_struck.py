@@ -17,7 +17,7 @@ from tools.assets.loose_foot_spritsail_struck.authoring import SOURCE_PATH
 from tools.assets.loose_foot_spritsail_struck.collect import collect
 
 assert "Deployed" not in bpy.data.collections
-assert bake(asset="loose_foot_spritsail_struck") == SOURCE_PATH.read_text()
+assert bake(asset="loose_foot_spritsail_struck") == SOURCE_PATH.read_bytes()
 data = collect()
 
 # Preserve evaluated corner normals rather than flattening the authored smooth shading.

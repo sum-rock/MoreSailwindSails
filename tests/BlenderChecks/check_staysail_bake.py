@@ -90,7 +90,7 @@ reject_marker(
     lambda: marker.constraints.clear(),
 )
 assert collect_windcenter(span=span) == original
-assert bake() == source_path(cut=cut).read_text()
+assert bake() == source_path(cut=cut).read_bytes()
 poses = samples(cut=cut)
 assert set(poses) == set(SAMPLE_FRAMES)
 obj = bpy.data.objects[f"Fishermans Staysail Mk.{cut}"]

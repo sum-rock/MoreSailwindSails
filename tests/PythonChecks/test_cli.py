@@ -38,7 +38,7 @@ def test_asset_command_passes_cut_and_read_only_flag(
             "b",
             "--check",
             "--output",
-            str(tmp_path / "out.cs"),
+            str(tmp_path / "out.mesh"),
         ],
     )
     assert result.exit_code == 0, result.output
@@ -48,7 +48,7 @@ def test_asset_command_passes_cut_and_read_only_flag(
             asset="staysail",
             cut="B",
             check=True,
-            output=tmp_path / "out.cs",
+            output=tmp_path / "out.mesh",
         )
     ]
 
@@ -151,7 +151,7 @@ def test_halyard_search_defaults_and_overrides(
 def test_spritsail_default_and_explicit_cut(monkeypatch, tmp_path, options):
     calls = []
     monkeypatch.setattr(runner, "run", lambda **kw: calls.append(kw))
-    output = tmp_path / "spritsail.cs"
+    output = tmp_path / "spritsail.g.mesh"
     result = CliRunner().invoke(
         main,
         [
@@ -202,7 +202,7 @@ def test_gaff_cut_routes_to_distinct_assets(monkeypatch, args, cut, mark):
     assert source.parent.name == "topsail_gaff"
     assert source.name == f"topsail_gaff-mk{cut}.blend"
     assert output.parent.name == "Bakes"
-    assert output.name == f"TopsailGaff{mark}BakedAsset.g.cs"
+    assert output.name == f"TopsailGaff{mark}BakedAsset.g.mesh"
 
 
 @pytest.mark.parametrize(
@@ -223,7 +223,7 @@ def test_struck_assembly_bakes_independently(monkeypatch, asset, folder, prefix)
     assert source.parent.name == folder
     assert source.name == f"{folder}-struck.blend"
     assert output.parent.name == "Bakes"
-    assert output.name == f"{prefix}StruckBakedAsset.g.cs"
+    assert output.name == f"{prefix}StruckBakedAsset.g.mesh"
     assert cli.invoke(main, ["bake", asset, "--cut", "B"]).exit_code == 2
 
 
@@ -275,21 +275,21 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
 
     def render(**kwargs):
         assert kwargs == dict(asset=asset, cut=cut, data=data)
-        return runner.rendering.Bake("generated source", b"MSS1\x00")
+        return b"MSS2\x00"
 
     monkeypatch.setattr(runner.subprocess, "run", extract)
     monkeypatch.setattr(runner.rendering, "bake", render)
-    output = tmp_path / "out.cs"
+    output = tmp_path / "out.mesh"
     runner.run(blender="blender", asset=asset, cut=cut, output=output, check=False)
     args, kw = calls[0]
     assert kw == {"check": True} and args[0] == "/path with spaces/blender"
     assert str(runner.paths(asset=asset, cut=cut)[0]) in args
     assert args[args.index("--python") + 1].endswith("/extract.py")
     assert not Path(args[-1]).exists()
-    assert output.read_text() == "generated source"
+    assert list(tmp_path.iterdir()) == [output]
     runner.run(blender="blender", asset=asset, cut=cut, output=output, check=True)
-    mesh = output.with_suffix(".mesh")
-    assert mesh.read_bytes() == b"MSS1\x00"
+    mesh = output
+    assert mesh.read_bytes() == b"MSS2\x00"
     mesh.unlink()
     with pytest.raises(ValueError, match="out.mesh"):
         runner.run(blender="blender", asset=asset, cut=cut, output=output, check=True)
@@ -331,7 +331,7 @@ def test_failure_preserves_destination_and_cleans_handoff(
 
     monkeypatch.setattr(runner.subprocess, "run", extract)
     monkeypatch.setattr(runner.rendering, "bake", render)
-    output = tmp_path / "out.cs"
+    output = tmp_path / "out.mesh"
     output.write_text("original")
     with pytest.raises((ValueError, subprocess.CalledProcessError)):
         runner.run(blender="blender", asset="stay", cut="A", output=output, check=False)

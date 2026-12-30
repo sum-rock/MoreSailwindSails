@@ -2,7 +2,7 @@
 using HarmonyLib;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
-using Struck = MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailStruckBakedAsset;
+using Struck = MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailStruck;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 {

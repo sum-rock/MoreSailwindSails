@@ -16,7 +16,7 @@ internal static class PatchChecks
         if (
             !CalledMethods(geometry.GetMethod("Create", methods))
                 .Any(m =>
-                    m.DeclaringType.Name == "FishermansFlyingSailBakedMesh" && m.Name == "Create"
+                    m.DeclaringType.Name == "FishermansFlyingSailReader" && m.Name == "Create"
                 )
             || geometry.GetMethod("RestPoint", methods) != null
             || !CalledMethods(

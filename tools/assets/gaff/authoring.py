@@ -26,7 +26,8 @@ def asset_path(*, cut):
 def source_path(*, cut):
     mark = source_mark(cut=cut)
     return (
-        ROOT / f"src/Sails/TopsailGaff/Internal/Bakes/TopsailGaff{mark}BakedAsset.g.cs"
+        ROOT
+        / f"src/Sails/TopsailGaff/Internal/Bakes/TopsailGaff{mark}BakedAsset.g.mesh"
     )
 
 

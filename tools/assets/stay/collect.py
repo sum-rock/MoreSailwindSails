@@ -1,4 +1,4 @@
-"""Bake the authored stay into reusable C# rope/collar data without saving Blender."""
+"""Bake the authored stay into reusable rope and collar data without saving Blender."""
 
 import math
 from pathlib import Path
@@ -9,7 +9,7 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE_PATH = ROOT / "src/FishermansStay/Internal/FishermansStayBakedMesh.g.cs"
+SOURCE_PATH = ROOT / "src/FishermansStay/Internal/FishermansStayBakedMesh.g.mesh"
 OBJECT_NAMES = ("Rope", "ForestayCollar", "AftstayCollar")
 
 

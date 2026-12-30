@@ -4,13 +4,13 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.MkC
     internal sealed class FishermansStaysailMkCShape : FishermansStaysailShape
     {
         internal override FishermansStaysailAnimationData CreateAnimation() =>
-            FishermansStaysailMkCBakedMesh.CreateAnimation();
+            FishermansStaysailReader.CreateAnimation(mark: "C");
 
         internal override string ObjectPrefix => "FishermansStaysailMkC";
 
         internal override FishermansStaysailMeshData Create(float width, float headSlope) =>
             FishermansStaysailMeshFitting.Fit(
-                data: FishermansStaysailMkCBakedMesh.Create(),
+                data: FishermansStaysailReader.Create(mark: "C"),
                 width: width,
                 headSlope: headSlope
             );

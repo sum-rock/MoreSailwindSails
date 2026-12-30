@@ -22,13 +22,13 @@ namespace MoreSailwindSails.FishermansStay
 
         // Keep the authored cross-section; only the rope's length follows its mounts.
         internal static Vector3 RopeScale(float span) =>
-            new Vector3(1, 1, span / FishermansStayBakedMesh.RopeLength);
+            new Vector3(1, 1, span / FishermansStayReader.RopeLength);
 
         // Existing mast collision dimensions provide a simple, shared sizing rule.
         internal static Vector3 CollarScale(float radius) =>
             new Vector3(
-                radius / FishermansStayBakedMesh.CollarInnerRadius,
-                radius / FishermansStayBakedMesh.CollarInnerRadius,
+                radius / FishermansStayReader.CollarInnerRadius,
+                radius / FishermansStayReader.CollarInnerRadius,
                 1
             );
 

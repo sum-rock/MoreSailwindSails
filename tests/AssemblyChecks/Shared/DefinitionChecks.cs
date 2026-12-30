@@ -39,7 +39,7 @@ internal static class DefinitionChecks
         CheckValidation();
         CheckRigging();
         Console.WriteLine(
-            "PASS: embedded sail identities, typed factories, shipyard hooks, validation and gaff rigging."
+            "PASS: embedded sail identities, binary readers, shipyard hooks, validation and gaff rigging."
         );
     }
 
@@ -55,20 +55,20 @@ internal static class DefinitionChecks
         var ids = family.Cuts.Select(c => c.PrefabIndex).ToArray();
         if (!ids.SequenceEqual(ids.OrderBy(i => i)))
             throw new Exception($"Unexpected {name} ordering.");
-        var referenced = family
-            .Cuts.Select(c => c.CreateAsset.Method.DeclaringType.Name)
-            .ToHashSet();
-        if (!referenced.SetEquals(family.Factories.Keys))
-            throw new Exception($"A baked {name} cut is missing its JSON definition.");
+        foreach (var cut in family.Cuts)
+        {
+            if (cut.CreateAsset() == null)
+                throw new Exception($"Could not decode {cut.Asset}.");
+            Console.WriteLine($"Decoded {cut.PrefabIndex} {cut.DisplayName} from {cut.Asset}");
+        }
         for (int i = 0; i < marks.Length; i++)
         {
             var cut = family.Cuts.Single(c => c.PrefabIndex == first + i);
             if (
                 cut.DisplayName != $"{label} Mk.{marks[i]}"
-                || cut.CreateAsset.Method.DeclaringType.Name != $"{name}Mk{marks[i]}BakedAsset"
-                || cut.CreateAsset.Method.Name != "Create"
+                || cut.Asset != $"{name}Mk{marks[i]}BakedAsset"
             )
-                throw new Exception($"Incorrect identity or factory for {name} {marks[i]}.");
+                throw new Exception($"Incorrect identity or resource for {name} {marks[i]}.");
         }
         foreach (
             var (patch, hook, method) in new[]

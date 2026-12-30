@@ -1,4 +1,4 @@
-"""Extract assets with Blender, then render factories and meshes in the project's Python environment."""
+"""Extract assets with Blender, then pack binary resources in the project's Python environment."""
 
 import importlib
 from pathlib import Path

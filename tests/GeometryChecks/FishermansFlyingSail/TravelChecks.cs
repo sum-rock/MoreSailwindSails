@@ -8,7 +8,7 @@ internal static class TravelChecks
     internal static void Run()
     {
         float limit = FishermansFlyingSailTravel.MaximumAngle;
-        var poses = FishermansFlyingSailBakedMesh.CreateSheet();
+        var poses = FishermansFlyingSailReader.CreateSheet();
         float initial = HeadHeading(poses[0]);
         for (int i = 0; i < poses.Length; i++)
         {

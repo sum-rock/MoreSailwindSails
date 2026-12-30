@@ -29,7 +29,7 @@ asset = Path(bpy.data.filepath)
 before = hashlib.sha256(asset.read_bytes()).digest()
 source = bake()
 assert source == bake(), "Non-deterministic bake"
-assert source == CUTS["A"].source_path.read_text(), "Stale checked-in bake"
+assert source == CUTS["A"].source_path.read_bytes(), "Stale checked-in bake"
 data = collect()
 assert tool["REEF_FRAMES"] == (10, 60, 120, 180, 240)
 assert len(data["ReefPoses"]) == 5
@@ -241,11 +241,10 @@ with edit_object("Snotter") as obj:
 
 # A different cut has different dimensions, resolution and vertex order, using the same worker.
 with tempfile.TemporaryDirectory(prefix="mss-spritsail-") as directory:
-    output = Path(directory) / "MkB.cs"
+    output = Path(directory) / "MkB.g.mesh"
     CUTS["B"] = SpritsailCut(
         asset_path=Path(directory) / "MkB.blend",
         source_path=output,
-        class_name="LooseFootedSpritsailMkBBakedAsset",
     )
     try:
         with edit_object("Sail") as sail, edit_object("SheetLineAttachment") as sheet:

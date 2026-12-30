@@ -1,4 +1,4 @@
-// Keeps each registered prefab paired with its typed builder and baked asset factory.
+// Keeps each registered prefab paired with its typed builder and binary reader.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,7 +8,6 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
 {
     internal sealed class SailFamily<T>
     {
-        internal readonly Dictionary<string, Func<T>> Factories = new Dictionary<string, Func<T>>();
         internal readonly List<SailDefinition<T>> Cuts = new List<SailDefinition<T>>();
         private readonly Func<PrefabsDirectory, SailDefinition<T>, GameObject, GameObject> register;
 

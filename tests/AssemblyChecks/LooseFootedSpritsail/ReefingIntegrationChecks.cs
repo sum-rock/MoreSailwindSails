@@ -71,7 +71,7 @@ internal static class ReefingIntegrationChecks
         var refreshFields = Instructions(method: cloth.GetMethod(name: "Refresh", bindingAttr: All))
             .Select(i => i.Operand)
             .OfType<FieldInfo>()
-            .Where(f => f.DeclaringType == Family(name: "LooseFootedSpritsailStruckBakedAsset"))
+            .Where(f => f.DeclaringType == Family(name: "LooseFootedSpritsailStruck"))
             .Select(f => f.Name)
             .ToArray();
         Check(

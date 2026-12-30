@@ -6,7 +6,7 @@ import bpy
 def check(*, bake, source_path, object_name):
     source = bake()
     assert source == bake(), "Bake is not deterministic"
-    assert source == source_path.read_text(encoding="utf-8"), "Stale checked-in bake"
+    assert source == source_path.read_bytes(), "Stale checked-in bake"
     obj = bpy.data.objects[object_name]
     original = obj.data
     original_modifiers = set(obj.modifiers.keys())

@@ -4,7 +4,7 @@ using System.IO;
 using System.IO.Compression;
 using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
-using Struck = MoreSailwindSails.Sails.TopsailGaff.Bakes.TopsailGaffStruckBakedAsset;
+using Struck = MoreSailwindSails.Sails.TopsailGaff.TopsailGaffStruck;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
 {

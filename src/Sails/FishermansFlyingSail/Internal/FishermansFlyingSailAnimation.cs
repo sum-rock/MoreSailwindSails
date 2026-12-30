@@ -5,9 +5,9 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
 {
     internal static class FishermansFlyingSailAnimation
     {
-        private static readonly Vector3[][] Sheet = FishermansFlyingSailBakedMesh.CreateSheet();
-        private static readonly Vector3[][] ReefIn = FishermansFlyingSailBakedMesh.CreateReefIn();
-        private static readonly Vector3[][] ReefOut = FishermansFlyingSailBakedMesh.CreateReefOut();
+        private static readonly Vector3[][] Sheet = FishermansFlyingSailReader.CreateSheet();
+        private static readonly Vector3[][] ReefIn = FishermansFlyingSailReader.CreateReefIn();
+        private static readonly Vector3[][] ReefOut = FishermansFlyingSailReader.CreateReefOut();
 
         // The throat-to-peak heading measures rotation about the mast.
         // The foot also twists as the clew moves through the baked poses.

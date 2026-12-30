@@ -10,9 +10,9 @@ internal static class BakedMeshChecks
 {
     internal static void Run()
     {
-        var sheet = FishermansFlyingSailBakedMesh.CreateSheet();
-        var inside = FishermansFlyingSailBakedMesh.CreateReefIn();
-        var outside = FishermansFlyingSailBakedMesh.CreateReefOut();
+        var sheet = FishermansFlyingSailReader.CreateSheet();
+        var inside = FishermansFlyingSailReader.CreateReefIn();
+        var outside = FishermansFlyingSailReader.CreateReefOut();
         var surface = new Vector3[825];
         for (int sample = 0; sample < sheet.Length; sample++)
         {
@@ -34,7 +34,7 @@ internal static class BakedMeshChecks
                 );
             }
         }
-        var baked = FishermansFlyingSailBakedMesh.Create();
+        var baked = FishermansFlyingSailReader.Create();
         if (
             baked.Vertices.Length != 825
             || baked.UV.Length != 825
@@ -109,7 +109,7 @@ internal static class BakedMeshChecks
             )
                 throw new Exception("Flying Sail instances share writable mesh arrays.");
         }
-        var clean = FishermansFlyingSailBakedMesh.Create();
+        var clean = FishermansFlyingSailReader.Create();
         if (
             !clean.Vertices.SequenceEqual(baked.Vertices)
             || !clean.UV.SequenceEqual(baked.UV)

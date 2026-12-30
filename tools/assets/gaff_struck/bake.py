@@ -1,37 +1,26 @@
-"""Render the shared gaff meshes independently of the deployed cuts."""
+"""Pack the shared struck gaff assembly."""
 
-from pathlib import Path
-from tools.assets.gaff.bake import number, vector
-from tools.assets.rendering import render
+from tools.assets.gaff.bake import assembly
+from tools.assets.rendering import Writer
 
 
 def bake(*, data, cut):
-    return render(
-        template=Path(__file__).parents[1] / "gaff" / "topsail_gaff.cs.jinja",
-        struck=True,
-        canvas=data["Canvas"],
-        palette=data["Palette"],
-        routes=data["Routes"],
-        number=number,
-        mark="Struck",
-        parts={
-            name: data[name]
-            for name in (
-                "Roll",
-                "Shaft",
-                "Jaws",
-                "Heel",
-                "Tip",
-                "ThroatBlock",
-                "PeakBlock",
-                "TopsailBlock",
-                "PinRails",
-                "Hoop",
-                "StowedHoops",
-                "Fittings",
-            )
-        },
-        gaff_length=number(data["GaffLength"]),
-        halyard_route=vector(data["HalyardRoute"]),
-        vector=vector,
-    )
+    w = Writer("gaff_struck")
+    assembly(w, data)
+    w.array("Canvas", "s", data["Canvas"])
+    for name in (
+        "Roll",
+        "Shaft",
+        "Jaws",
+        "Heel",
+        "Tip",
+        "ThroatBlock",
+        "PeakBlock",
+        "TopsailBlock",
+        "PinRails",
+        "Hoop",
+        "StowedHoops",
+        "Fittings",
+    ):
+        w.part(name, data[name])
+    return w.finish()
