@@ -20,10 +20,17 @@ internal static class SpencerChecks
             calls.Count(m => m.Name == "ConfigureSheet") != 2
             || !calls.Any(m => m.Name == "ConfigureControls")
             || !calls.Any(m => m.Name == "BindCloth")
+            || !calls.Any(m => m.Name == "Finishes")
         )
             throw new Exception(
                 "Spencer requires both shared sheet controllers and the fitted cloth skin."
             );
+        var fit = CalledMethods(Spencer("SpencerRig").GetMethod("Refresh", flags)).ToArray();
+        if (
+            !fit.Any(m => m.DeclaringType.Name == "MastSurface" && m.Name == "Measure")
+            || !fit.Any(m => m.DeclaringType.Name == "MastMeasurement" && m.Name == "Rotation")
+        )
+            throw new Exception("Spencer must use the shared shaft surface and neutral frame.");
         var power = CalledMethods(Spencer("Patches.SpencerPowerPatch").GetMethod("Postfix", flags))
             .ToArray();
         if (

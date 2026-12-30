@@ -1,5 +1,6 @@
 // Interpolates the free foot and sliding hanks without moving the raised gaff.
 using System;
+using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Spencer
@@ -29,7 +30,26 @@ namespace MoreSailwindSails.Sails.Spencer
         }
 
         internal static float BaseScale(SpencerAssetData data, float height) =>
-            height / -data.Standing.BoundsMin.y;
+            // The swivel and foot of the standing jackstay bound the installation.
+            MastFittingGeometry.BaseScale(
+                throat: 0,
+                tack: data.Standing.BoundsMin.y,
+                referenceLuff: height
+            );
+
+        internal static (float truss, float bracket, float peak) CollarRadii(
+            SpencerAssetData data,
+            float verticalScale,
+            Func<float, float> sample
+        ) =>
+            (
+                sample(0),
+                sample((data.Bracket.BoundsMin.y + data.Bracket.BoundsMax.y) * .5f * verticalScale),
+                sample(data.SupportHeight * verticalScale)
+            );
+
+        internal static Vector3 CollarScale(float radius, float reference, float verticalScale) =>
+            new Vector3(x: radius / reference, y: verticalScale, z: radius / reference);
 
         internal static float Area(SpencerPart sail)
         {

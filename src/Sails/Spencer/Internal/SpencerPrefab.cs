@@ -54,13 +54,6 @@ namespace MoreSailwindSails.Sails.Spencer
                     throw new InvalidOperationException(
                         "Expected brig jib and Full Gaff native donors."
                     );
-                var wood = fullGaff
-                    .GetComponentsInChildren<MeshRenderer>(includeInactive: true)
-                    .First(r => r.name == "boom_gaff")
-                    .sharedMaterial;
-                var metal = Resources
-                    .FindObjectsOfTypeAll<Material>()
-                    .First(m => m.name == "metal2");
                 var layout = LooseFootedLayout.Spencer;
                 var data = definition.CreateAsset();
                 container = new GameObject(name: definition.DisplayName + " Prefabs");
@@ -108,39 +101,18 @@ namespace MoreSailwindSails.Sails.Spencer
                 var clothMaterial = ConfigureCanvas(
                     rig: rig,
                     assets: assets,
-                    donor: donor,
+                    donor: fullGaff,
                     directory: directory,
-                    panel: new CanvasPanel
-                    {
-                        Seam = .025f,
-                        Doubler = .4f,
-                        Cringle = .16f,
-                        Darkening = new Vector3(.07f, .07f, .07f),
-                    }
+                    panel: data.Panel
                 );
                 var clothMesh = MeshFor(name: "Spencer cloth", part: data.Sail);
-                var uv = new Vector2[data.Sail.UV.Length];
-                for (int i = 0; i < uv.Length; i++)
-                {
-                    var p = data.Sail.Vertices[i];
-                    float distance = Mathf.Min(
-                        Mathf.Min(
-                            (p - data.Sail.Vertices[SpencerGeometry.Throat]).magnitude,
-                            (p - data.Sail.Vertices[SpencerGeometry.Peak]).magnitude
-                        ),
-                        Mathf.Min(
-                            (p - data.Sail.Vertices[SpencerGeometry.Tack]).magnitude,
-                            (p - data.Sail.Vertices[SpencerGeometry.Clew]).magnitude
-                        )
-                    );
-                    uv[i] = new Vector2(data.Sail.UV[i].x * 16, distance / CanvasPanel.Height);
-                }
-                clothMesh.uv = uv;
-                BindCloth(rig: rig, clothMesh: clothMesh);
-                var rope = assets.Own(
-                    material: new Material(Shader.Find("Standard") ?? clothMaterial.shader)
+                BindCloth(rig: rig, clothMesh: clothMesh, canvas: data.Canvas);
+                var finishes = assets.Finishes(
+                    palette: data.Palette,
+                    cloth: clothMaterial,
+                    prefix: "Spencer"
                 );
-                rope.color = new Color(.155f, .112f, .067f).gamma;
+                rig.Cord = finishes[SpencerMaterial.Rope];
                 rig.Gaff = Hardware(name: "Raised gaff", part: data.Gaff, parent: rig.ClothBone);
                 rig.FixedFrame = NewNode(name: "Jackstay frame", parent: sail.transform);
                 rig.ShaftFrame = NewNode(name: "Neutral shaft", parent: sail.transform);
@@ -150,8 +122,13 @@ namespace MoreSailwindSails.Sails.Spencer
                     parent: rig.FixedFrame
                 );
                 rig.Collars = Hardware(
-                    name: "Mast collars",
+                    name: "Truss hoop",
                     part: data.Collars,
+                    parent: rig.FixedFrame
+                );
+                rig.Bracket = Hardware(
+                    name: "Jackstay collar",
+                    part: data.Bracket,
                     parent: rig.FixedFrame
                 );
                 rig.PeakCollar = Hardware(
@@ -205,11 +182,7 @@ namespace MoreSailwindSails.Sails.Spencer
                         part: part
                     );
                     node.gameObject.AddComponent<MeshRenderer>().sharedMaterials = part
-                        .Materials.Select(m =>
-                            m == SpencerMaterial.Metal ? metal
-                            : m == SpencerMaterial.Rope ? rope
-                            : wood
-                        )
+                        .Materials.Select(m => finishes[m])
                         .ToArray();
                     return node;
                 }

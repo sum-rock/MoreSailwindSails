@@ -19,6 +19,7 @@ namespace MoreSailwindSails.Sails.Spencer
             ShaftFrame,
             Standing,
             Collars,
+            Bracket,
             PeakCollar,
             Ties;
 
@@ -41,12 +42,17 @@ namespace MoreSailwindSails.Sails.Spencer
         private SpencerAssetData data;
         private SpencerGeometry geometry;
         private SpencerCloth cloth;
-        private RoutedRope[] supports;
+
+        [SerializeField]
+        internal Material Cord;
+        private (LineRenderer line, RoutedRope rope)[] supports;
         private Transform parent;
         private Collider shaft;
         private Vector3 size;
         private Rigidbody mastBody;
-        private float radius;
+        private float peakRadius;
+        private MeshFilter mastFilter;
+        private readonly MastSurface mastSurface = new MastSurface();
         private readonly MastFittingSections sections = new MastFittingSections();
         private float deployment = -1;
 
@@ -67,15 +73,17 @@ namespace MoreSailwindSails.Sails.Spencer
                 renderer: clothRenderer,
                 data: data
             );
-            supports = new RoutedRope[data.Supports.Length];
-            var source = rigging.Left.GetComponent<RopeEffect>();
+            supports = new (LineRenderer, RoutedRope)[data.Supports.Length];
             for (int i = 0; i < supports.Length; i++)
-                supports[i] = LooseFootedRopes.Create(
-                    parent: Frame,
-                    name: "Peak support " + i,
-                    source: source,
-                    count: 2
-                );
+            {
+                var root = new GameObject(name: "Peak support " + i);
+                root.transform.SetParent(parent: Frame, worldPositionStays: false);
+                var line = root.AddComponent<LineRenderer>();
+                line.sharedMaterial = Cord;
+                line.generateLightingData = true;
+                line.positionCount = 2;
+                supports[i] = (line, RoutedRope.AttachLocal(line: line));
+            }
             Sail.windcenter.SetParent(parent: ClothBone, worldPositionStays: false);
             Sail.windcenter.localRotation = Quaternion.LookRotation(
                 forward: Vector3.up,
@@ -124,31 +132,32 @@ namespace MoreSailwindSails.Sails.Spencer
                 var seat = sections.Seat(
                     height: data.SupportHeight * ClothBone.localScale.y,
                     swing: Quaternion.identity,
-                    baseRadius: radius
+                    baseRadius: peakRadius
                 );
                 PeakCollar.localPosition = seat.center;
                 PeakCollar.localRotation = Quaternion.FromToRotation(
                     fromDirection: Vector3.up,
                     toDirection: seat.axis
                 );
-                PeakCollar.localScale = new Vector3(
-                    seat.radius / data.Radius,
-                    ClothBone.localScale.y,
-                    seat.radius / data.Radius
+                PeakCollar.localScale = SpencerGeometry.CollarScale(
+                    radius: seat.radius,
+                    reference: data.Radius,
+                    verticalScale: ClothBone.localScale.y
                 );
             }
+            var start = Frame.InverseTransformPoint(
+                position: PeakCollar.TransformPoint(position: Vector3.back * data.Radius)
+            );
             for (int i = 0; i < supports.Length; i++)
             {
-                var rope = supports[i];
-                rope.SetPosition(
-                    index: 0,
-                    position: PeakCollar.TransformPoint(position: Vector3.back * data.Radius)
-                );
-                rope.SetPosition(
+                var rope = supports[i].rope;
+                rope.Local.SetPosition(index: 0, position: start);
+                rope.Local.SetPosition(
                     index: 1,
-                    position: Gaff.TransformPoint(position: data.Supports[i])
+                    position: Vector3.Scale(a: data.Supports[i], b: ClothBone.localScale)
                 );
-                rope.SetVisible(visible: true);
+                rope.Local.Visible = true;
+                rope.RefreshLocal();
             }
             cloth.Render(deployment: deployment);
             rigging.Draw();
@@ -178,6 +187,7 @@ namespace MoreSailwindSails.Sails.Spencer
             {
                 parent = transform.parent;
                 mast = parent ? parent.GetComponent<Mast>() : null;
+                mastFilter = mast ? mast.GetComponent<MeshFilter>() : null;
                 shaft = mast ? mast.GetComponent<Collider>() : null;
                 if (mast && !shaft && mast.mastCols != null)
                     foreach (var capsule in mast.mastCols)
@@ -193,6 +203,8 @@ namespace MoreSailwindSails.Sails.Spencer
             }
             if (!mast)
                 return;
+            if (mastSurface.Update(source: mastFilter ? mastFilter.sharedMesh : null))
+                dirty = true;
             var origin = new Vector3(0, 0, Sail.GetCurrentInstallHeight() - mast.mastHeight);
             if (
                 !dirty
@@ -212,22 +224,25 @@ namespace MoreSailwindSails.Sails.Spencer
                 neutralPosition: origin,
                 center: out var center,
                 axis: out var axis,
-                radius: out radius
+                radius: out float radius
             );
             if (!MastFittingGeometry.Finite(value: radius) || radius <= 0)
                 radius = data.Radius * BaseScale;
-            var aft = Boat
-                ? Quaternion.Inverse(
-                    MastMeasurement
-                        .RelativeMatrix(node: mast.transform, parent: Boat.transform)
-                        .rotation
-                ) * Vector3.back
-                : Vector3.up;
-            aft = Vector3.ProjectOnPlane(vector: aft, planeNormal: axis);
-            if (aft.sqrMagnitude < 1e-6f)
-                aft = Vector3.ProjectOnPlane(vector: Vector3.right, planeNormal: axis);
-            var rotation = Quaternion.LookRotation(forward: -aft.normalized, upwards: axis);
-            float offset = radius + (data.Pivot - data.Radius) * BaseScale;
+            var rotation = MastMeasurement.Rotation(
+                mast: mast.transform,
+                boat: Boat ? Boat.transform : null,
+                axis: axis
+            );
+            var scale = new Vector3(size.z, size.y, size.z) * BaseScale;
+            var seats = mastSurface.Measure(
+                origin: origin + center,
+                rotation: rotation,
+                fallback: radius,
+                fit: sample =>
+                    SpencerGeometry.CollarRadii(data: data, verticalScale: scale.y, sample: sample)
+            );
+            peakRadius = seats.peak;
+            float offset = seats.truss + (data.Pivot - data.Radius) * BaseScale;
             var pivot = center + rotation * Vector3.back * offset;
             transform.localPosition = origin;
             transform.localRotation = Quaternion.identity;
@@ -253,11 +268,24 @@ namespace MoreSailwindSails.Sails.Spencer
             body.inertiaTensorRotation = Quaternion.identity;
             UpdateBodyMotion();
             rigging.AngleMaster.UpdateInitialAngle();
-            var scale = new Vector3(size.z, size.y, size.z) * BaseScale;
             ClothBone.localScale = scale;
+            for (int i = 0; i < supports.Length; i++)
+            {
+                var line = supports[i].line;
+                line.startWidth = line.endWidth = data.SupportWidths[i] * scale.y;
+            }
             Standing.localScale = new Vector3(BaseScale, scale.y, BaseScale);
             Standing.localPosition = Vector3.back * offset;
-            Collars.localScale = new Vector3(radius / data.Radius, scale.y, radius / data.Radius);
+            Collars.localScale = SpencerGeometry.CollarScale(
+                radius: seats.truss,
+                reference: data.Radius,
+                verticalScale: scale.y
+            );
+            Bracket.localScale = SpencerGeometry.CollarScale(
+                radius: seats.bracket,
+                reference: data.Radius,
+                verticalScale: scale.y
+            );
 
             var rendererTransform = Sail.cloth.transform;
             rendererTransform.localPosition = Vector3.zero;

@@ -1,6 +1,9 @@
 // Checks the swivel-relative fitting and reef stroke against the embedded Mk.A bake.
 using System;
+using System.Linq;
 using MoreSailwindSails.Sails.Spencer;
+using MoreSailwindSails.Sails.Utils.Fitting;
+using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks;
 
@@ -17,10 +20,14 @@ internal static class SpencerChecks
             Math.Abs(data.Standing.BoundsMin.y * scale + 8.8f) > .001f
             || data.PeakCollar.BoundsMax.y <= 0
             || data.SupportHeight < data.Gaff.BoundsMax.y
+            || data.SupportWidths.Length != data.Supports.Length
+            || data.SupportWidths.Any(w => !(w > 0))
             || data.Pivot <= data.Radius
             || SpencerGeometry.Area(data.Sail) < 80
         )
             throw new Exception("Invalid Spencer fitting");
+        CheckFinishes(data);
+        CheckCollars(data, scale);
         float previous = 1,
             clew = float.MinValue;
         for (int i = 0; i <= 100; i++)
@@ -85,7 +92,109 @@ internal static class SpencerChecks
             }
         }
         Console.WriteLine(
-            "PASS: Spencer fitted height, supported gaff, reef poses, sliding hanks, wind center and projected area."
+            "PASS: Spencer canvas, hardware palette, tapered collars, fitted height, supported gaff, reef poses, sliding hanks, wind center and projected area."
         );
+    }
+
+    private static void CheckFinishes(SpencerAssetData data)
+    {
+        if (
+            data.Canvas.Length != data.Sail.Vertices.Length
+            || data.Panel.Doubler <= data.Panel.Cringle
+            || data.Panel.Cringle <= 0
+            || data.Panel.Seam <= 0
+            || data.Panel.Darkening.x <= 0
+            || data.Canvas.Any(p => !float.IsFinite(p.x) || !float.IsFinite(p.y) || p.y < 0)
+            || data.Canvas[SpencerGeometry.Clew].x < 2
+            || data.Sail.UV[SpencerGeometry.Clew].x != 1
+        )
+            throw new Exception("Spencer needs independent canvas and flutter coordinates.");
+        foreach (
+            int corner in new[]
+            {
+                SpencerGeometry.Throat,
+                SpencerGeometry.Tack,
+                SpencerGeometry.Peak,
+                SpencerGeometry.Clew,
+            }
+        )
+            if (data.Canvas[corner].y != 0)
+                throw new Exception("Missing reinforced Spencer corner.");
+        var finishes = data.Palette.ToDictionary(f => f.Material);
+        foreach (
+            var part in new[]
+            {
+                data.Gaff,
+                data.Standing,
+                data.Collars,
+                data.Bracket,
+                data.PeakCollar,
+                data.Hank,
+                data.Ties,
+            }
+        )
+        foreach (var material in part.Materials)
+            if (!finishes.ContainsKey(material))
+                throw new Exception($"Missing Spencer finish for {material}.");
+        if (
+            finishes[SpencerMaterial.Metal].Metallic <= 0
+            || finishes[SpencerMaterial.DarkWood].Metallic != 0
+            || finishes[SpencerMaterial.Rope].Metallic != 0
+        )
+            throw new Exception("Invalid Spencer hardware finish.");
+    }
+
+    private static void CheckCollars(SpencerAssetData data, float scale)
+    {
+        // A tapered shaft edge running from radius .24 at -2 to .12 at +10.
+        var vertices = new[]
+        {
+            new Vector3(.24f, -2, 0),
+            new Vector3(.12f, 10, 0),
+            new Vector3(0, -2, .24f),
+        };
+        var triangles = new[] { 0, 1, 2 };
+        float Sample(float height) =>
+            MastFittingGeometry.MastRadius(
+                vertices: vertices,
+                triangles: triangles,
+                matrix: Matrix4x4.identity,
+                center: Vector3.up * height,
+                axis: Vector3.up
+            );
+        foreach (float vertical in new[] { scale * .5f, scale, scale * 1.5f })
+        {
+            var seats = SpencerGeometry.CollarRadii(
+                data: data,
+                verticalScale: vertical,
+                sample: Sample
+            );
+            if (
+                Math.Abs(seats.truss - .22f) > 1e-5f
+                || Math.Abs(seats.bracket - (.22f + .0029f * vertical)) > 1e-5f
+                || Math.Abs(seats.peak - (.22f - data.SupportHeight * vertical * .01f)) > 1e-5f
+            )
+                throw new Exception("Spencer must measure each collar at its own fitted height.");
+            foreach (
+                var (part, radius) in new[]
+                {
+                    (data.Collars, seats.truss),
+                    (data.Bracket, seats.bracket),
+                    (data.PeakCollar, seats.peak),
+                }
+            )
+            {
+                var fit = SpencerGeometry.CollarScale(
+                    radius: radius,
+                    reference: data.Radius,
+                    verticalScale: vertical
+                );
+                float inner = part.Vertices.Min(p =>
+                    new Vector3(p.x * fit.x, 0, p.z * fit.z).magnitude
+                );
+                if (inner < radius || inner > radius + .003f || fit.y != vertical)
+                    throw new Exception("Spencer collar must clear and closely follow the shaft.");
+            }
+        }
     }
 }

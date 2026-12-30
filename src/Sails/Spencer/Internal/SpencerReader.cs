@@ -1,5 +1,6 @@
 // Reads immutable cloth poses and rigid fittings in the gaff swivel frame.
 using System;
+using MoreSailwindSails.Sails.Utils.LooseFooted;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Spencer
@@ -34,13 +35,18 @@ namespace MoreSailwindSails.Sails.Spencer
         internal SpencerPart Sail,
             Gaff,
             Collars,
+            Bracket,
             PeakCollar,
             Standing,
             Ties,
             Hank;
+        internal HardwareFinish<SpencerMaterial>[] Palette;
+        internal CanvasPanel Panel;
+        internal Vector2[] Canvas;
         internal SpencerPose[] Poses;
         internal Vector3[] Wind,
             Supports;
+        internal float[] SupportWidths;
         internal Vector3 Reef;
         internal float Radius,
             Pivot,
@@ -84,6 +90,10 @@ namespace MoreSailwindSails.Sails.Spencer
             var result = new SpencerAssetData
             {
                 Sail = sail,
+                Bracket = Part("Bracket"),
+                Palette = HardwareFinish<SpencerMaterial>.Read(r),
+                Canvas = r.UVs("Canvas", sail.Vertices.Length),
+                Panel = CanvasPanel.Read(r),
                 Gaff = Part("Gaff"),
                 Collars = Part("Collars"),
                 PeakCollar = Part("PeakCollar"),
@@ -95,6 +105,7 @@ namespace MoreSailwindSails.Sails.Spencer
                 SupportHeight = r.Float("supportHeight"),
                 Reef = r.Vector("reef"),
                 Wind = r.Vectors("wind", 2),
+                SupportWidths = r.Floats("SupportWidths", 2),
                 Supports = r.Vectors("supports", 2),
                 Poses = r.Records(
                     name: "ReefPoses",

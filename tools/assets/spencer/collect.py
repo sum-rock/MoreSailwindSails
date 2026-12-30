@@ -3,6 +3,7 @@
 import bpy
 from mathutils import Matrix, Vector
 
+from tools.assets.cloth import canvas, palette, panel
 from tools.assets.mesh import CONVERSION, part
 
 
@@ -32,12 +33,12 @@ def collect():
     collars = ["TrussHoop", "JackstayBracketCollar", "PeakSupportCollar"]
     standing = [n for n in names("Standing Rigging") if n not in collars + ["Mast"]]
     gaff = names("Gaff") + ["SupportBand00", "SupportBand01"]
+    shaft = Matrix.Translation((0, 0, origin.translation.z))
     parts = {
         "Gaff": hardware(gaff),
         "Standing": hardware(standing),
-        "Collars": hardware(
-            collars[:2], Matrix.Translation((0, 0, origin.translation.z))
-        ),
+        "Collars": hardware(["TrussHoop"], shaft),
+        "Bracket": hardware(["JackstayBracketCollar"], shaft),
         "PeakCollar": hardware(
             ["PeakSupportCollar"],
             Matrix.Translation(objects["PeakSupportCollar"].matrix_world.translation),
@@ -77,14 +78,20 @@ def collect():
             # Use one UV per vertex across all reef poses, including the bundle.
             uv = [None] * len(vertices)
             for loop in mesh.loops:
-                uv[loop.vertex_index] = tuple(mesh.uv_layers.active.data[loop.index].uv)
+                uv[loop.vertex_index] = tuple(
+                    mesh.uv_layers["ClothUV"].data[loop.index].uv
+                )
             cloth["UV"] = uv
         poses.append(dict(vertices=vertices, hanks=hanks))
     return dict(
         parts=parts,
+        Canvas=canvas(objects["Sail"]),
+        Panel=panel(objects["Sail"]),
+        Palette=list(palette(("Metal", "DarkWood", "Rope"))),
         poses=poses,
         reef=point("ReefLineAttachment"),
         wind=[point("WindCenter"), point("WindCenter.partial")],
+        widths=[objects[f"PeakSupport{i:02}"].data.bevel_depth * 2 for i in range(2)],
         supports=[point(f"PeakSupportControl{i:02}") for i in range(2)],
         pivot=-origin.translation.y,
         radius=objects["Mast"].dimensions.x / 2,

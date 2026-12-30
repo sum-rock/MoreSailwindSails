@@ -17,7 +17,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 resource.Read(r => new LooseFootedSpritsailAssetData
                 {
                     Routes = Routes(r),
-                    Palette = Palette(r),
+                    Palette = HardwareFinish<LooseFootedSpritsailMaterial>.Read(r),
                     Canvas = r.UVs("Canvas"),
                     Fittings = Fittings(r),
                 })
@@ -47,18 +47,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 SubmeshTriangles = triangles,
             };
         }
-
-        internal static SpritsailFinish[] Palette(BakeReader r) =>
-            r.Records(
-                name: "Palette",
-                read: p => new SpritsailFinish
-                {
-                    Material = r.Label<LooseFootedSpritsailMaterial>(p + "name"),
-                    Color = r.Vector(p + "color"),
-                    Metallic = r.Float(p + "metallic"),
-                    Smoothness = r.Float(p + "smoothness"),
-                }
-            );
 
         private static LooseFootedSpritsailWindCenter Wind(BakeReader r, string name) =>
             new LooseFootedSpritsailWindCenter
@@ -125,13 +113,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 SheetLineAttachment = r.Vector("SheetLineAttachment"),
 
                 Fittings = visuals.Fittings,
-                Panel = new CanvasPanel
-                {
-                    Seam = r.Float("Panel.seam"),
-                    Doubler = r.Float("Panel.doubler"),
-                    Cringle = r.Float("Panel.cringle"),
-                    Darkening = r.Vector("Panel.darkening"),
-                },
+                Panel = CanvasPanel.Read(r),
                 ReefFractions = r.Has("ReefFractions") ? r.Floats("ReefFractions") : null,
             };
             bool spar = r.Has("Spar.Vertices");

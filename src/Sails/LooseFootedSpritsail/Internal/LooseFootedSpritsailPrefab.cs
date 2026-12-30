@@ -139,14 +139,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     name: "Spritsail cloth",
                     data: data.Sail
                 );
-                var panelUv = new Vector2[data.Canvas.Length];
-                for (int i = 0; i < panelUv.Length; i++)
-                    panelUv[i] = new Vector2(
-                        x: data.Canvas[i].x,
-                        y: data.Canvas[i].y / CanvasPanel.Height
-                    );
-                clothMesh.uv = panelUv;
-                BindCloth(rig: rig, clothMesh: clothMesh);
+                BindCloth(rig: rig, clothMesh: clothMesh, canvas: data.Canvas);
                 if (data.Spar.Vertices != null)
                 {
                     rig.Spar = NewNode(name: "Topsail spar", parent: rig.ClothBone);
@@ -179,20 +172,11 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     wood: plateWood,
                     metal: metal
                 );
-                var finishes = new Dictionary<LooseFootedSpritsailMaterial, Material>();
-                var shader = Shader.Find("Standard") ?? clothMaterial.shader;
-                foreach (var finish in data.Palette)
-                {
-                    var color = finish.Color;
-                    var material = assets.Own(material: new Material(shader));
-                    material.name = "Spritsail " + finish.Material;
-                    material.color = new Color(r: color.x, g: color.y, b: color.z).gamma;
-                    if (material.HasProperty("_Metallic"))
-                        material.SetFloat("_Metallic", finish.Metallic);
-                    if (material.HasProperty("_Glossiness"))
-                        material.SetFloat("_Glossiness", finish.Smoothness);
-                    finishes.Add(key: finish.Material, value: material);
-                }
+                var finishes = assets.Finishes(
+                    palette: data.Palette,
+                    cloth: clothMaterial,
+                    prefix: "Spritsail"
+                );
                 rig.Cord = finishes[LooseFootedSpritsailMaterial.Black];
                 rig.Hemp = finishes[LooseFootedSpritsailMaterial.Hemp];
                 rig.Struck = NewNode(name: "Struck sail and sprit", parent: rig.Frame);

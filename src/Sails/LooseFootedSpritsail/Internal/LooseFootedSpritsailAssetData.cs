@@ -22,7 +22,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         // Immutable visuals shared by instances of this cut.
         internal SpritsailFitting[] Fittings;
         internal SpritsailRoute[] Routes;
-        internal SpritsailFinish[] Palette;
+        internal HardwareFinish<LooseFootedSpritsailMaterial>[] Palette;
         internal Vector2[] Canvas;
         internal CanvasPanel Panel;
         internal float MastRadius;
@@ -127,13 +127,5 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 ? cloth[-anchor - 1] + Points[index] * scale
                 : fittings[anchor].MultiplyPoint3x4(point: Points[index]);
         }
-    }
-
-    internal struct SpritsailFinish
-    {
-        internal LooseFootedSpritsailMaterial Material;
-        internal Vector3 Color;
-        internal float Metallic,
-            Smoothness;
     }
 }

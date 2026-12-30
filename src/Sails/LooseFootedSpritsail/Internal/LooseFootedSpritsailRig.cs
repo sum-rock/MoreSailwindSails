@@ -250,20 +250,11 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             neutralWorld =
                 mast.transform.localToWorldMatrix * Matrix4x4.Translate(vector: neutralPosition);
             MeasureMast(out var center, out var axis, out float radius);
-            var boat = Boat ? Boat.transform : mast.transform.parent;
-            var aft = boat
-                ? Quaternion.Inverse(
-                    rotation: MastMeasurement
-                        .RelativeMatrix(node: mast.transform, parent: boat)
-                        .rotation
-                ) * Vector3.back
-                : Vector3.up;
-            aft = Vector3.ProjectOnPlane(vector: aft, planeNormal: axis);
-            if (aft.sqrMagnitude < 1e-6f)
-                aft = Vector3.ProjectOnPlane(vector: Vector3.up, planeNormal: axis);
-            if (aft.sqrMagnitude < 1e-6f)
-                aft = Vector3.ProjectOnPlane(vector: Vector3.right, planeNormal: axis);
-            var rotation = Quaternion.LookRotation(forward: -aft.normalized, upwards: axis);
+            var rotation = MastMeasurement.Rotation(
+                mast: mast.transform,
+                boat: Boat ? Boat.transform : null,
+                axis: axis
+            );
             float height = MastFittingGeometry.ClampScale(value: ScaleRoot.localScale.y);
             float width = MastFittingGeometry.ClampScale(value: ScaleRoot.localScale.z);
             if (
