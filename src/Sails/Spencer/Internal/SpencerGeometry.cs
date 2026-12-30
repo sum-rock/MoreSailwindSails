@@ -33,9 +33,34 @@ namespace MoreSailwindSails.Sails.Spencer
             // The swivel and foot of the standing jackstay bound the installation.
             MastFittingGeometry.BaseScale(
                 throat: 0,
-                tack: data.Standing.BoundsMin.y,
+                tack: data.Deck.BoundsMin.y - data.DeckDrop,
                 referenceLuff: height
             );
+
+        // Keep the upper line through every hank. Only the run below the
+        // lowest deployed hank changes direction toward an offset mast foot.
+        internal static (Vector3 head, Vector3 hank, Vector3 foot, float hardwareScale) JackstayFit(
+            SpencerAssetData data,
+            Vector3 swivel,
+            Vector3 deck,
+            float verticalScale,
+            float baseScale
+        )
+        {
+            var head =
+                swivel
+                + Vector3.up
+                    * ((data.LineFoot + data.Jackstay.BoundsMax.y - data.DeckDrop) * verticalScale);
+            var hanks = data.Poses[0].Hanks;
+            var hank = swivel + Vector3.up * (hanks[hanks.Length - 1].y * verticalScale);
+            // Short installations can leave less room than the full deadeye assembly.
+            float room = hank.y - deck.y;
+            float hardwareScale = Math.Min(
+                baseScale,
+                Math.Max(0, room) / (data.DeckDrop + hanks[hanks.Length - 1].y)
+            );
+            return (head, hank, deck + Vector3.up * (data.LineFoot * hardwareScale), hardwareScale);
+        }
 
         internal static (float truss, float bracket, float peak) CollarRadii(
             SpencerAssetData data,

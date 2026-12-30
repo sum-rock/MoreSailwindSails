@@ -15,7 +15,11 @@ def bake(*, data, cut):
     writer.array("Canvas", "2f", data["Canvas"])
     for name, part in data["parts"].items():
         writer.part(name, part)
-    writer.fields(data, floats=("radius", "pivot", "supportHeight"), vectors=("reef",))
+    writer.fields(
+        data,
+        floats=("radius", "pivot", "supportHeight", "deckDrop", "lineFoot"),
+        vectors=("reef",),
+    )
     writer.array("SupportWidths", "f", data["widths"])
     for name in ("wind", "supports"):
         writer.array(name, "3f", data[name])

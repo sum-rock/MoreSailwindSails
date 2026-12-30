@@ -17,7 +17,7 @@ internal static class SpencerChecks
         var geometry = new SpencerGeometry(data: data);
         float scale = SpencerGeometry.BaseScale(data: data, height: 8.8f);
         if (
-            Math.Abs(data.Standing.BoundsMin.y * scale + 8.8f) > .001f
+            Math.Abs((data.Deck.BoundsMin.y - data.DeckDrop) * scale + 8.8f) > .001f
             || data.PeakCollar.BoundsMax.y <= 0
             || data.SupportHeight < data.Gaff.BoundsMax.y
             || data.SupportWidths.Length != data.Supports.Length
@@ -26,6 +26,7 @@ internal static class SpencerChecks
             || SpencerGeometry.Area(data.Sail) < 80
         )
             throw new Exception("Invalid Spencer fitting");
+        CheckJackstay(data);
         CheckFinishes(data);
         CheckCollars(data, scale);
         float previous = 1,
@@ -92,8 +93,53 @@ internal static class SpencerChecks
             }
         }
         Console.WriteLine(
-            "PASS: Spencer canvas, hardware palette, tapered collars, fitted height, supported gaff, reef poses, sliding hanks, wind center and projected area."
+            "PASS: Spencer canvas, hardware palette, tapered collars, deck jackstay, fitted height, supported gaff, reef poses, sliding hanks, wind center and projected area."
         );
+    }
+
+    private static void CheckJackstay(SpencerAssetData data)
+    {
+        var swivel = new Vector3(0, 0, -data.Pivot);
+        var deck = swivel - Vector3.up * data.DeckDrop;
+        var rest = SpencerGeometry.JackstayFit(
+            data: data,
+            swivel: swivel,
+            deck: deck,
+            verticalScale: 1,
+            baseScale: 1
+        );
+        if (
+            Math.Abs((rest.head - rest.foot).magnitude - data.Jackstay.BoundsMax.y) > .0001f
+            || Math.Abs(rest.hardwareScale - 1) > .0001f
+            || data.Deck.BoundsMin.y >= 0
+            || data.Deck.BoundsMax.y < data.LineFoot
+        )
+            throw new Exception("Jackstay must match the authored deck bolt and strop.");
+        foreach (float scale in new[] { .2f, 1f, 2f })
+        foreach (float lift in new[] { 0f, 6f })
+        {
+            var anchor = new Vector3(.12f, -data.DeckDrop * scale - lift, -.55f);
+            var fit = SpencerGeometry.JackstayFit(
+                data: data,
+                swivel: swivel,
+                deck: anchor,
+                verticalScale: scale,
+                baseScale: 1
+            );
+            if (
+                (fit.head - swivel - (rest.head - swivel) * scale).magnitude > .0001f
+                || (fit.hank - swivel - (rest.hank - swivel) * scale).magnitude > .0001f
+                || (fit.foot - Vector3.up * (data.LineFoot * fit.hardwareScale) - anchor).magnitude
+                    > .0001f
+                || fit.hardwareScale <= 0
+                || fit.hardwareScale > 1
+                || fit.foot.y >= fit.hank.y
+                || (lift > 0 && fit.hardwareScale != 1)
+            )
+                throw new Exception(
+                    "Offset deck fitting moved the hanks or stretched the deadeyes."
+                );
+        }
     }
 
     private static void CheckFinishes(SpencerAssetData data)
@@ -126,6 +172,8 @@ internal static class SpencerChecks
             {
                 data.Gaff,
                 data.Standing,
+                data.Deck,
+                data.Jackstay,
                 data.Collars,
                 data.Bracket,
                 data.PeakCollar,

@@ -31,6 +31,14 @@ internal static class SpencerChecks
             || !fit.Any(m => m.DeclaringType.Name == "MastMeasurement" && m.Name == "Rotation")
         )
             throw new Exception("Spencer must use the shared shaft surface and neutral frame.");
+        var masts = assembly.GetType("MoreSailwindSails.Boats.Rigging.FittedMasts", true);
+        if (
+            !CalledMethods(masts.GetMethod("BasePoint", flags)).Any(m => m.Name == "BaseOf")
+            || !CalledMethods(masts.GetMethod("DeckPoint", flags)).Any(m => m.Name == "Raycast")
+            || !CalledMethods(Spencer("SpencerRig").GetMethod("FitJackstay", flags))
+                .Any(m => m.Name == "get_DeckPoint")
+        )
+            throw new Exception("Spencer must use the connected mast base and walking deck.");
         var power = CalledMethods(Spencer("Patches.SpencerPowerPatch").GetMethod("Postfix", flags))
             .ToArray();
         if (

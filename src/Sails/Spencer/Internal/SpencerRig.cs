@@ -18,6 +18,9 @@ namespace MoreSailwindSails.Sails.Spencer
             FixedFrame,
             ShaftFrame,
             Standing,
+            Deck,
+            Jackstay,
+            Tail,
             Collars,
             Bracket,
             PeakCollar,
@@ -127,8 +130,16 @@ namespace MoreSailwindSails.Sails.Spencer
                 ),
                 rotation: mast.transform.rotation * Frame.localRotation
             );
-            if (sections.Refresh(vessel: Boat, lower: mast, frame: ShaftFrame))
+            if (
+                sections.Refresh(
+                    vessel: Boat,
+                    lower: mast,
+                    frame: ShaftFrame,
+                    deckClearance: (data.Pivot - data.Radius) * BaseScale
+                )
+            )
             {
+                FitJackstay();
                 var seat = sections.Seat(
                     height: data.SupportHeight * ClothBone.localScale.y,
                     swing: Quaternion.identity,
@@ -161,6 +172,38 @@ namespace MoreSailwindSails.Sails.Spencer
             }
             cloth.Render(deployment: deployment);
             rigging.Draw();
+        }
+
+        private void FitJackstay()
+        {
+            var swivel = Standing.localPosition;
+            var deck = sections.DeckPoint ?? swivel + Vector3.down * Sail.GetCurrentInstallHeight();
+            var fit = SpencerGeometry.JackstayFit(
+                data: data,
+                swivel: swivel,
+                deck: deck,
+                verticalScale: Standing.localScale.y,
+                baseScale: BaseScale
+            );
+            Deck.localPosition = deck;
+            Deck.localScale = Vector3.one * fit.hardwareScale;
+            FitLine(line: Jackstay, bottom: fit.hank, top: fit.head);
+            FitLine(line: Tail, bottom: fit.foot, top: fit.hank);
+        }
+
+        private void FitLine(Transform line, Vector3 bottom, Vector3 top)
+        {
+            var span = top - bottom;
+            line.localPosition = bottom;
+            line.localRotation = Quaternion.FromToRotation(
+                fromDirection: Vector3.up,
+                toDirection: span
+            );
+            line.localScale = new Vector3(
+                x: BaseScale,
+                y: span.magnitude / data.Jackstay.BoundsMax.y,
+                z: BaseScale
+            );
         }
 
         protected override void RefreshPose()

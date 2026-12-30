@@ -24,5 +24,15 @@ def test_spencer_bake(tmp_path):
     for i in range(3):
         assert len(fields[f"ReefPoses.{i}.Vertices"][1]) == 272 * 12
         assert len(fields[f"ReefPoses.{i}.Hanks"][1]) == 8 * 12
-    for part in ("Sail", "Gaff", "Standing", "Collars", "PeakCollar", "Hank", "Ties"):
+    for part in (
+        "Sail",
+        "Gaff",
+        "Standing",
+        "Deck",
+        "Jackstay",
+        "Collars",
+        "PeakCollar",
+        "Hank",
+        "Ties",
+    ):
         assert fields[f"{part}.Vertices"][1]

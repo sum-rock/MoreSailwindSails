@@ -31,12 +31,33 @@ def collect():
     # Keep the mast axis separate from the swivel axis. Only the collars
     # need to expand radially with the mast.
     collars = ["TrussHoop", "JackstayBracketCollar", "PeakSupportCollar"]
-    standing = [n for n in names("Standing Rigging") if n not in collars + ["Mast"]]
+    deck = [
+        "DeckBolt",
+        "DeckEyebolt",
+        "UpperDeadeye",
+        "LowerDeadeye",
+        "UpperStrop",
+        "LowerStrop",
+        "Lanyard",
+        "Seizing00",
+        "Seizing01",
+        "Seizing02",
+    ]
+    standing = [
+        n
+        for n in names("Standing Rigging")
+        if n not in collars + deck + ["Mast", "Jackstay"]
+    ]
+    # The deck is Blender Z=0. Keep the bolt's buried end below that plane.
+    deck_frame = Matrix.Translation((origin.translation.x, origin.translation.y, 0))
+    line_frame = Matrix.Translation(objects["Jackstay"].matrix_world.translation)
     gaff = names("Gaff") + ["SupportBand00", "SupportBand01"]
     shaft = Matrix.Translation((0, 0, origin.translation.z))
     parts = {
         "Gaff": hardware(gaff),
         "Standing": hardware(standing),
+        "Deck": hardware(deck, deck_frame),
+        "Jackstay": hardware(["Jackstay"], line_frame),
         "Collars": hardware(["TrussHoop"], shaft),
         "Bracket": hardware(["JackstayBracketCollar"], shaft),
         "PeakCollar": hardware(
@@ -50,8 +71,8 @@ def collect():
         "Ties": hardware([f"Tie{i:02}.struck" for i in range(1, 6)]),
     }
     # Evaluated deadeye UVs vary by a few float bits across Blender runs.
-    standing_part = parts["Standing"]
-    standing_part["UV"] = [(round(u, 5), round(v, 5)) for u, v in standing_part["UV"]]
+    deck_part = parts["Deck"]
+    deck_part["UV"] = [(round(u, 5), round(v, 5)) for u, v in deck_part["UV"]]
     poses = []
     topology = [tuple(p.vertices) for p in objects["Sail"].data.polygons]
     for suffix in ("", ".partial", ".struck"):
@@ -94,6 +115,8 @@ def collect():
         widths=[objects[f"PeakSupport{i:02}"].data.bevel_depth * 2 for i in range(2)],
         supports=[point(f"PeakSupportControl{i:02}") for i in range(2)],
         pivot=-origin.translation.y,
+        deckDrop=origin.translation.z,
+        lineFoot=line_frame.translation.z,
         radius=objects["Mast"].dimensions.x / 2,
         supportHeight=point("PeakSupportCollar").y,
     )

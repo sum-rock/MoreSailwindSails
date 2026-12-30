@@ -38,6 +38,8 @@ namespace MoreSailwindSails.Sails.Spencer
             Bracket,
             PeakCollar,
             Standing,
+            Deck,
+            Jackstay,
             Ties,
             Hank;
         internal HardwareFinish<SpencerMaterial>[] Palette;
@@ -50,7 +52,9 @@ namespace MoreSailwindSails.Sails.Spencer
         internal Vector3 Reef;
         internal float Radius,
             Pivot,
-            SupportHeight;
+            SupportHeight,
+            DeckDrop,
+            LineFoot;
     }
 
     internal sealed class SpencerReader
@@ -98,6 +102,10 @@ namespace MoreSailwindSails.Sails.Spencer
                 Collars = Part("Collars"),
                 PeakCollar = Part("PeakCollar"),
                 Standing = Part("Standing"),
+                Deck = Part("Deck"),
+                Jackstay = Part("Jackstay"),
+                DeckDrop = r.Float("deckDrop"),
+                LineFoot = r.Float("lineFoot"),
                 Hank = Part("Hank"),
                 Ties = Part("Ties"),
                 Radius = r.Float("radius"),
@@ -119,6 +127,9 @@ namespace MoreSailwindSails.Sails.Spencer
             };
             r.Require(
                 result.Radius > 0
+                    && result.DeckDrop > result.LineFoot
+                    && result.LineFoot > 0
+                    && result.Jackstay.BoundsMax.y > 0
                     && result.Pivot > result.Radius
                     && result.SupportHeight > result.Reef.y,
                 "Invalid Spencer mast fittings"

@@ -121,6 +121,22 @@ namespace MoreSailwindSails.Sails.Spencer
                     part: data.Standing,
                     parent: rig.FixedFrame
                 );
+                rig.Deck = Hardware(
+                    name: "Jackstay deadeyes",
+                    part: data.Deck,
+                    parent: rig.FixedFrame
+                );
+                rig.Jackstay = Hardware(
+                    name: "Jackstay",
+                    part: data.Jackstay,
+                    parent: rig.FixedFrame
+                );
+                rig.Tail = Object.Instantiate(
+                    original: rig.Jackstay,
+                    parent: rig.FixedFrame,
+                    worldPositionStays: false
+                );
+                rig.Tail.name = "Jackstay to deadeyes";
                 rig.Collars = Hardware(
                     name: "Truss hoop",
                     part: data.Collars,
