@@ -5,7 +5,7 @@ using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
-using Struck = MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailStruckBakedAsset;
+using Struck = MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailStruck;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.LooseFootedSpritsail;
 
@@ -80,15 +80,15 @@ internal static class FittingChecks
         foreach (
             var data in new[]
             {
-                LooseFootedSpritsailMkABakedAsset.Create(),
-                LooseFootedSpritsailMkBBakedAsset.Create(),
+                Utils.BakeParity.Spritsail("A").Create(),
+                Utils.BakeParity.Spritsail("B").Create(),
             }
         )
             Near(
                 actual: LooseFootedSpritsailFittingGeometry.TopsailRise(data: data, scale: 2),
                 expected: 0
             );
-        var cut = LooseFootedSpritsailMkCBakedAsset.Create();
+        var cut = Utils.BakeParity.Spritsail("C").Create();
         float rise = LooseFootedSpritsailFittingGeometry.TopsailRise(data: cut, scale: 1);
         if (rise <= 0)
             throw new Exception("Mk.C requires topsail support above the throat.");
@@ -119,9 +119,9 @@ internal static class FittingChecks
         foreach (
             var data in new[]
             {
-                LooseFootedSpritsailMkABakedAsset.Create(),
-                LooseFootedSpritsailMkBBakedAsset.Create(),
-                LooseFootedSpritsailMkCBakedAsset.Create(),
+                Utils.BakeParity.Spritsail("A").Create(),
+                Utils.BakeParity.Spritsail("B").Create(),
+                Utils.BakeParity.Spritsail("C").Create(),
             }
         )
         foreach (float size in new[] { 0.5f, 1f, 2f })
@@ -173,10 +173,10 @@ internal static class FittingChecks
         foreach (
             var cut in new[]
             {
-                LooseFootedSpritsailMkABakedAsset.Create(),
-                LooseFootedSpritsailMkBBakedAsset.Create(),
-                LooseFootedSpritsailMkCBakedAsset.Create(),
-                LooseFootedSpritsailMkDBakedAsset.Create(),
+                Utils.BakeParity.Spritsail("A").Create(),
+                Utils.BakeParity.Spritsail("B").Create(),
+                Utils.BakeParity.Spritsail("C").Create(),
+                Utils.BakeParity.Spritsail("D").Create(),
             }
         )
         {
@@ -218,7 +218,7 @@ internal static class FittingChecks
         }
         CheckTopsailFit();
         CheckConnectedSections();
-        var data = LooseFootedSpritsailMkABakedAsset.Create();
+        var data = Utils.BakeParity.Spritsail("A").Create();
         float scale = LooseFootedSpritsailFittingGeometry.BaseScale(
             data: data,
             fullGaffHeight: 8.8f

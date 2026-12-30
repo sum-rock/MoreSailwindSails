@@ -7,6 +7,7 @@ internal static class Program
 {
     private static void Main(string[] args)
     {
+        Utils.BakeParity.Run();
         FlutterAudioChecks.Run();
         Utils.BakedMeshResourceChecks.Run();
         LooseFootedSpritsail.BakedAssetChecks.Run();

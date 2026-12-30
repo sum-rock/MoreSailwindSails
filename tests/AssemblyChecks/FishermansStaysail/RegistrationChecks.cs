@@ -38,7 +38,7 @@ internal static class RegistrationChecks
         {
             var definition = Type(mark + ".FishermansStaysail" + mark);
             var shape = Type(mark + ".FishermansStaysail" + mark + "Shape");
-            var baked = Type(mark + ".FishermansStaysail" + mark + "BakedMesh");
+            var baked = Type("FishermansStaysailReader");
             var registrationCalls = CalledMethods(definition.GetMethod("Register", all)).ToArray();
             var factoryCall = registrationCalls.Single(m =>
                 m.DeclaringType == prefab && m.Name == "Register"

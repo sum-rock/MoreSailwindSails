@@ -1,4 +1,4 @@
-// Checks the emitted C# data's coordinate conversion, channels and independent factory ownership.
+// Checks decoded coordinate conversion, channels and independent mesh ownership.
 using System;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using UnityEngine;
@@ -11,8 +11,8 @@ internal static class BakedAssetChecks
     {
         CheckWindCenters();
         FittingDetailChecks.Run();
-        var d = LooseFootedSpritsailMkDBakedAsset.Create();
-        var dOther = LooseFootedSpritsailMkDBakedAsset.Create();
+        var d = Utils.BakeParity.Spritsail("D").Create();
+        var dOther = Utils.BakeParity.Spritsail("D").Create();
         Check(part: d.Sail, other: dOther.Sail);
         Check(part: d.Spar, other: dOther.Spar);
         if (
@@ -24,8 +24,8 @@ internal static class BakedAssetChecks
             throw new Exception("Mk.D lost its staged topsail reefing.");
         for (int i = 0; i < d.Sail.Vertices.Length; i++)
             Near(actual: d.ReefPoses[4].Vertices[i], expected: d.ReefPoses[5].Vertices[i]);
-        var b = LooseFootedSpritsailMkBBakedAsset.Create();
-        var bOther = LooseFootedSpritsailMkBBakedAsset.Create();
+        var b = Utils.BakeParity.Spritsail("B").Create();
+        var bOther = Utils.BakeParity.Spritsail("B").Create();
         Check(part: b.Sail, other: bOther.Sail);
         Check(part: b.Sprit, other: bOther.Sprit);
         Check(part: b.SnotterAssembly, other: bOther.SnotterAssembly);
@@ -33,9 +33,9 @@ internal static class BakedAssetChecks
         if (b.ReefPoses.Length != 5 || b.Sail.Vertices.Length != 272)
             throw new Exception("Mk.B lost its authored mesh or reef poses.");
         Near(actual: b.SheetLineAttachment, expected: b.Sail.Vertices[b.Clew]);
-        var asset = LooseFootedSpritsailMkABakedAsset.Create();
-        var other = LooseFootedSpritsailMkABakedAsset.Create();
-        var bundle = LooseFootedSpritsailStruckBakedAsset.Mesh;
+        var asset = Utils.BakeParity.Spritsail("A").Create();
+        var other = Utils.BakeParity.Spritsail("A").Create();
+        var bundle = LooseFootedSpritsailStruck.Mesh;
         Check(part: bundle, other: default, folded: true);
         if (bundle.Materials.Length != 4)
             throw new Exception(
@@ -77,10 +77,10 @@ internal static class BakedAssetChecks
     {
         var cuts = new[]
         {
-            LooseFootedSpritsailMkABakedAsset.Create(),
-            LooseFootedSpritsailMkBBakedAsset.Create(),
-            LooseFootedSpritsailMkCBakedAsset.Create(),
-            LooseFootedSpritsailMkDBakedAsset.Create(),
+            Utils.BakeParity.Spritsail("A").Create(),
+            Utils.BakeParity.Spritsail("B").Create(),
+            Utils.BakeParity.Spritsail("C").Create(),
+            Utils.BakeParity.Spritsail("D").Create(),
         };
         var centers = new[]
         {

@@ -2,9 +2,6 @@
 using System;
 using System.Linq;
 using MoreSailwindSails.Sails.FishermansStaysail;
-using MoreSailwindSails.Sails.FishermansStaysail.MkA;
-using MoreSailwindSails.Sails.FishermansStaysail.MkB;
-using MoreSailwindSails.Sails.FishermansStaysail.MkC;
 using UnityEngine;
 using static MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail.MkA.CutChecks;
 
@@ -16,21 +13,21 @@ internal static class BakedMeshChecks
     {
         Check(
             cut: "A",
-            bake: FishermansStaysailMkABakedMesh.Create,
+            bake: () => FishermansStaysailReader.Create(mark: "A"),
             create: BehaviorCases.CreateA,
             luffRatio: 1,
             footSlope: -20
         );
         Check(
             cut: "B",
-            bake: FishermansStaysailMkBBakedMesh.Create,
+            bake: () => FishermansStaysailReader.Create(mark: "B"),
             create: BehaviorCases.CreateB,
             luffRatio: 1,
             footSlope: 0
         );
         Check(
             cut: "C",
-            bake: FishermansStaysailMkCBakedMesh.Create,
+            bake: () => FishermansStaysailReader.Create(mark: "C"),
             create: BehaviorCases.CreateC,
             luffRatio: 1.5f,
             footSlope: 40

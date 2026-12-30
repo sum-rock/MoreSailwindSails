@@ -1,7 +1,7 @@
 // Fits the pinrails, blocks and sliding hoops to the mast without moving the sail hinge.
 using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
-using Struck = MoreSailwindSails.Sails.TopsailGaff.Bakes.TopsailGaffStruckBakedAsset;
+using Struck = MoreSailwindSails.Sails.TopsailGaff.TopsailGaffStruck;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
 {

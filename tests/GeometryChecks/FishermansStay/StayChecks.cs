@@ -139,7 +139,7 @@ internal static class StayChecks
                 float span = FishermansStayGeometry.Span(aft, fore);
                 var scale = FishermansStayGeometry.RopeScale(span: span);
                 var bakedFore =
-                    aft - (aft - fore).normalized * (FishermansStayBakedMesh.RopeLength * scale.z);
+                    aft - (aft - fore).normalized * (FishermansStayReader.RopeLength * scale.z);
                 Check(
                     scale.x == 1 && scale.y == 1 && (bakedFore - fore).magnitude < 0.00001f,
                     "Baked rope must retain its diameter and meet both authored endpoints."

@@ -1,81 +1,185 @@
+// Index MSS2 resources once. Each decode gets an independent stream over the embedded bytes.
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-using UnityEngine;
 
 namespace MoreSailwindSails
 {
-    // Validates each factory's embedded mesh once and reads fresh arrays without retaining a byte copy.
+    internal enum BakeKind
+    {
+        Gaff,
+        GaffStruck,
+        Spritsail,
+        SpritsailStruck,
+        Staysail,
+        FlyingSail,
+        Stay,
+    }
+
+    internal enum SectionType : byte
+    {
+        Text,
+        Integer,
+        Short,
+        Float,
+        UV,
+        Vector,
+        Rotation,
+        Matrix,
+    }
+
+    internal struct MeshSection
+    {
+        internal SectionType Type;
+        internal int Offset,
+            Count;
+    }
+
     internal sealed class BakedMeshResource
     {
+        // MSS2 magic, 32-byte digest of the remaining bytes, then three Int32 fields.
+        // Directory entries have a 14-byte prefix and a variable-length UTF-8 key.
+        private const int HeaderSize = 48;
+        private const int EntrySize = 14;
+        private static readonly int[] Strides = { 1, 4, 2, 4, 8, 12, 16, 64 };
+        private static readonly Dictionary<string, BakedMeshResource> Resources =
+            new Dictionary<string, BakedMeshResource>();
+        private readonly Dictionary<string, MeshSection> sections =
+            new Dictionary<string, MeshSection>();
+        private readonly Func<Stream> open;
         private readonly string name;
+        private readonly BakeKind kind;
+        internal readonly long PayloadStart;
 
-        internal BakedMeshResource(string asset, string hash)
+        internal static BakedMeshResource Load(string asset, BakeKind expected)
         {
-            name = asset + ".g.mesh";
-            using (var reader = new BinaryReader(Open()))
+            lock (Resources)
+            {
+                if (!Resources.TryGetValue(asset, out var resource))
+                {
+                    string name = asset + ".g.mesh";
+                    resource = new BakedMeshResource(
+                        name: name,
+                        expected: expected,
+                        open: () =>
+                            typeof(BakedMeshResource).Assembly.GetManifestResourceStream(name)
+                    );
+                    Resources.Add(asset, resource);
+                }
+                resource.Expect(expected);
+                return resource;
+            }
+        }
+
+        internal BakedMeshResource(string name, BakeKind expected, Func<Stream> open)
+        {
+            this.name = name;
+            this.open = open;
+            using (
+                var reader = new BinaryReader(open() ?? throw Error("missing embedded resource"))
+            )
             using (var sha = SHA256.Create())
             {
-                var version = Encoding.ASCII.GetString(reader.ReadBytes(4));
-                reader.BaseStream.Position = 0;
-                var actual = BitConverter
-                    .ToString(sha.ComputeHash(reader.BaseStream))
-                    .Replace("-", "");
-                if (version != "MSS1" || actual != hash)
-                    throw new InvalidDataException(
-                        $"Incompatible baked mesh {name} (expected MSS1 and matching factory hash)."
+                var stream = reader.BaseStream;
+                Require(stream.Length >= HeaderSize, "truncated header");
+                Require(
+                    Encoding.ASCII.GetString(reader.ReadBytes(4)) == "MSS2",
+                    "unsupported version or magic (expected MSS2)"
+                );
+                var hash = reader.ReadBytes(32);
+                kind = (BakeKind)reader.ReadInt32();
+                Expect(expected);
+                Require(
+                    reader.ReadInt32() == stream.Length,
+                    "incorrect file length or truncated resource"
+                );
+                int entries = reader.ReadInt32();
+                Require(
+                    entries > 0 && entries <= (stream.Length - HeaderSize) / (EntrySize + 1),
+                    "invalid section count"
+                );
+                long offset = 0;
+                for (int i = 0; i < entries; i++)
+                {
+                    Require(
+                        stream.Length - stream.Position >= EntrySize,
+                        "truncated section directory"
                     );
+                    int size = reader.ReadByte();
+                    int type = reader.ReadByte();
+                    int position = reader.ReadInt32();
+                    int length = reader.ReadInt32();
+                    int count = reader.ReadInt32();
+                    Require(
+                        size > 0 && size <= stream.Length - stream.Position,
+                        "invalid section name length"
+                    );
+                    string key = Encoding.UTF8.GetString(reader.ReadBytes(size));
+                    Require(!sections.ContainsKey(key), $"duplicate section {key}");
+                    Require(
+                        type < Strides.Length
+                            && count >= 0
+                            && length == (long)count * Strides[type],
+                        $"{key}: invalid type, length or count"
+                    );
+                    Require(
+                        position == offset && offset + length <= stream.Length,
+                        $"{key}: invalid offset or range"
+                    );
+                    sections.Add(
+                        key,
+                        new MeshSection
+                        {
+                            Type = (SectionType)type,
+                            Offset = position,
+                            Count = count,
+                        }
+                    );
+                    offset += length;
+                }
+                PayloadStart = stream.Position;
+                Require(
+                    PayloadStart + offset == stream.Length,
+                    "section ranges do not match payload length"
+                );
+                stream.Position = 36;
+                Require(hash.SequenceEqual(sha.ComputeHash(stream)), "SHA-256 integrity failure");
             }
         }
 
-        private Stream Open() =>
-            typeof(BakedMeshResource).Assembly.GetManifestResourceStream(name)
-            ?? throw new InvalidDataException($"Missing embedded baked mesh {name}.");
+        private void Expect(BakeKind expected) =>
+            Require(kind == expected, $"wrong asset kind {kind}, expected {expected}");
 
-        private T[] Read<T>(int offset, int count, int stride, Func<BinaryReader, T> read)
+        internal InvalidDataException Error(string reason) =>
+            new InvalidDataException($"{name}: {reason}.");
+
+        internal void Require(bool valid, string reason)
         {
-            using (var reader = new BinaryReader(Open()))
-            {
-                if (
-                    offset < 4
-                    || count < 0
-                    || offset + (long)count * stride > reader.BaseStream.Length
-                )
-                    throw new InvalidDataException(
-                        $"Invalid array in baked mesh {name} at offset {offset}."
-                    );
-                reader.BaseStream.Position = offset;
-                var result = new T[count];
-                for (int i = 0; i < count; i++)
-                    result[i] = read(reader);
-                return result;
-            }
+            if (!valid)
+                throw Error(reason);
         }
 
-        internal Vector3[] Vectors(int offset, int count) =>
-            Read(
-                offset: offset,
-                count: count,
-                stride: 12,
-                read: r => new Vector3(x: r.ReadSingle(), y: r.ReadSingle(), z: r.ReadSingle())
-            );
+        internal bool Has(string key) => sections.ContainsKey(key);
 
-        internal Vector2[] UVs(int offset, int count) =>
-            Read(
-                offset: offset,
-                count: count,
-                stride: 8,
-                read: r => new Vector2(x: r.ReadSingle(), y: r.ReadSingle())
-            );
+        internal MeshSection Section(string key)
+        {
+            if (!sections.TryGetValue(key, out var section))
+                throw Error($"missing section {key}");
+            return section;
+        }
 
-        internal int[] ShortIndices(int offset, int count) =>
-            Read<int>(offset: offset, count: count, stride: 2, read: r => r.ReadUInt16());
+        internal int SectionCount => sections.Count;
 
-        internal int[] Indices(int offset, int count) =>
-            Read(offset: offset, count: count, stride: 4, read: r => r.ReadInt32());
+        internal BakeReader Open() =>
+            new BakeReader(resource: this, input: new BinaryReader(open()));
 
-        internal float[] Floats(int offset, int count) =>
-            Read(offset: offset, count: count, stride: 4, read: r => r.ReadSingle());
+        internal T Read<T>(Func<BakeReader, T> decode)
+        {
+            using (var reader = Open())
+                return decode(reader);
+        }
     }
 }

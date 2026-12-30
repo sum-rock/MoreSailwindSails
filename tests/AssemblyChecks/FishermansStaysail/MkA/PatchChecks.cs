@@ -294,7 +294,7 @@ internal static class PatchChecks
                         )
                     )
                     .Any(m =>
-                        m.DeclaringType.Name == "FishermansStaysailMk" + cut + "BakedMesh"
+                        m.DeclaringType.Name == "FishermansStaysailReader"
                         && m.Name == "CreateAnimation"
                     )
             )

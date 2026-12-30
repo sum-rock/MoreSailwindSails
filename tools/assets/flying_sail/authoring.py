@@ -6,7 +6,8 @@ ROOT = Path(__file__).resolve().parents[3]
 OBJECT_NAME = "Fishermans Flying Sail"
 ASSET_PATH = ROOT / "assets/flying_sail/fishermans_flying_sail.blend"
 SOURCE_PATH = (
-    ROOT / "src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailBakedMesh.g.cs"
+    ROOT
+    / "src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailBakedMesh.g.mesh"
 )
 
 # Both reef channels run from set to struck, so setting plays in reverse.

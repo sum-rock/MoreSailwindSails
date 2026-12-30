@@ -6,6 +6,7 @@
       >$(HOME)/.local/share/Steam/steamapps/common/Sailwind</SailwindDir>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/Utils/BakeReader.cs;../../src/Sails/*/Internal/*Reader.cs;../../src/Sails/*/Internal/*Struck.cs;../../src/FishermansStay/Internal/FishermansStayReader.cs" />
     <Compile Include="../../src/Utils/BakedMeshResource.cs" Link="Utils/BakedMeshResource.cs" />
     <EmbeddedResource Include="../../src/**/*.g.mesh" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
@@ -22,7 +23,7 @@
       Link="Sails/Utils/Flutter/%(Filename)%(Extension)"
     />
     <Compile
-      Include="../../src/Sails/TopsailGaff/Internal/Bakes/*BakedAsset.g.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffReefGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffAssetData.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffFittingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffSailingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffClothGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffTransform.cs"
+      Include="../../src/Sails/TopsailGaff/Internal/TopsailGaffReefGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffAssetData.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffFittingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffSailingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffClothGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffTransform.cs"
       Link="TopsailGaff/%(Filename)%(Extension)"
     />
     <Compile
@@ -46,7 +47,7 @@
       Link="LooseFootedSpritsail/%(Filename)%(Extension)"
     />
     <Compile
-      Include="../../src/Sails/LooseFootedSpritsail/Internal/Bakes/*BakedAsset.g.cs;../../src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailAssetData.cs;../../src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailFittingGeometry.cs;../../src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailTransform.cs"
+      Include="../../src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailAssetData.cs;../../src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailFittingGeometry.cs;../../src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailTransform.cs"
       Link="LooseFootedSpritsail/%(RecursiveDir)%(Filename)%(Extension)"
     />
     <Compile
@@ -70,10 +71,6 @@
     <Compile
       Include="../../src/FishermansStay/Internal/FishermansStayMeshData.cs"
       Link="FishermansStay/FishermansStayMeshData.cs"
-    />
-    <Compile
-      Include="../../src/FishermansStay/Internal/FishermansStayBakedMesh.g.cs"
-      Link="FishermansStay/FishermansStayBakedMesh.g.cs"
     />
 
     <Compile
@@ -210,24 +207,12 @@
       Link="FishermansStaysail/FishermansStaysailInstallationGeometry.cs"
     />
     <Compile
-      Include="../../src/Sails/FishermansStaysail/Internal/Bakes/FishermansStaysailMkABakedMesh.g.cs"
-      Link="FishermansStaysail/Bakes/FishermansStaysailMkABakedMesh.g.cs"
-    />
-    <Compile
       Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailMeshData.cs"
       Link="FishermansStaysail/FishermansStaysailMeshData.cs"
     />
     <Compile
       Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailMeshFitting.cs"
       Link="FishermansStaysail/FishermansStaysailMeshFitting.cs"
-    />
-    <Compile
-      Include="../../src/Sails/FishermansStaysail/Internal/Bakes/FishermansStaysailMkBBakedMesh.g.cs"
-      Link="FishermansStaysail/Bakes/FishermansStaysailMkBBakedMesh.g.cs"
-    />
-    <Compile
-      Include="../../src/Sails/FishermansStaysail/Internal/Bakes/FishermansStaysailMkCBakedMesh.g.cs"
-      Link="FishermansStaysail/Bakes/FishermansStaysailMkCBakedMesh.g.cs"
     />
     <Compile
       Include="../../src/Sails/FishermansStaysail/Internal/FishermansStaysailFixedHead.cs"
@@ -240,10 +225,6 @@
     <Compile
       Include="../../src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailMeshData.cs"
       Link="FishermansFlyingSail/FishermansFlyingSailMeshData.cs"
-    />
-    <Compile
-      Include="../../src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailBakedMesh.g.cs"
-      Link="FishermansFlyingSail/FishermansFlyingSailBakedMesh.g.cs"
     />
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(SailwindDir)/Sailwind_Data/Managed/UnityEngine.CoreModule.dll</HintPath>

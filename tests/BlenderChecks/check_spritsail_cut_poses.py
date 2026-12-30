@@ -32,7 +32,7 @@ reopen()
 assert source == bake_json(asset="loose_foot_spritsail", cut=cut), (
     "Non-deterministic bake"
 )
-assert source == definition.source_path.read_text(), "Stale bake"
+assert source == definition.source_path.read_bytes(), "Stale bake"
 reopen()
 data = tool["collect"](
     reef_frames=definition.reef_frames,

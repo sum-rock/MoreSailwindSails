@@ -1,9 +1,6 @@
 // Checks low-capture motion and preservation of authored attachments across all cuts.
 using System;
 using MoreSailwindSails.Sails.FishermansStaysail;
-using MoreSailwindSails.Sails.FishermansStaysail.MkA;
-using MoreSailwindSails.Sails.FishermansStaysail.MkB;
-using MoreSailwindSails.Sails.FishermansStaysail.MkC;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
@@ -57,9 +54,9 @@ internal static class FlutterChecks
         foreach (
             var data in new[]
             {
-                FishermansStaysailMkABakedMesh.CreateAnimation(),
-                FishermansStaysailMkBBakedMesh.CreateAnimation(),
-                FishermansStaysailMkCBakedMesh.CreateAnimation(),
+                FishermansStaysailReader.CreateAnimation(mark: "A"),
+                FishermansStaysailReader.CreateAnimation(mark: "B"),
+                FishermansStaysailReader.CreateAnimation(mark: "C"),
             }
         )
             CheckCut(data: data);

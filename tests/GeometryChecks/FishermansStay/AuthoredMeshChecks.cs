@@ -11,17 +11,17 @@ internal static class AuthoredMeshChecks
 {
     internal static void Run()
     {
-        var rope = Check(create: FishermansStayBakedMesh.CreateRope);
-        var collar = Check(create: FishermansStayBakedMesh.CreateCollar);
-        Near(actual: FishermansStayBakedMesh.RopeLength, expected: 1);
-        Near(actual: FishermansStayBakedMesh.RopeRadius, expected: 0.02f);
-        Near(actual: FishermansStayBakedMesh.CollarInnerRadius, expected: 0.2037f);
-        Near(actual: FishermansStayBakedMesh.CollarOuterRadius, expected: 0.21f);
-        Near(actual: FishermansStayBakedMesh.CollarHalfHeight, expected: 0.05f);
+        var rope = Check(create: FishermansStayReader.CreateRope);
+        var collar = Check(create: FishermansStayReader.CreateCollar);
+        Near(actual: FishermansStayReader.RopeLength, expected: 1);
+        Near(actual: FishermansStayReader.RopeRadius, expected: 0.02f);
+        Near(actual: FishermansStayReader.CollarInnerRadius, expected: 0.2037f);
+        Near(actual: FishermansStayReader.CollarOuterRadius, expected: 0.21f);
+        Near(actual: FishermansStayReader.CollarHalfHeight, expected: 0.05f);
         foreach (float radius in new[] { 0.05f, 0.1f, 0.25f, 0.6f })
         {
             var scale = FishermansStayGeometry.CollarScale(radius: radius);
-            Near(actual: FishermansStayBakedMesh.CollarInnerRadius * scale.x, expected: radius);
+            Near(actual: FishermansStayReader.CollarInnerRadius * scale.x, expected: radius);
             Near(actual: scale.y, expected: scale.x);
             Near(actual: scale.z, expected: 1);
         }
@@ -33,37 +33,31 @@ internal static class AuthoredMeshChecks
         Near(actual: seated.y, expected: -0.00352f);
         Near(actual: seated.z, expected: 0.616f);
         var fitted = FishermansStayGeometry.CollarScale(radius: dhow.AftCollarRadius);
-        Near(actual: FishermansStayBakedMesh.CollarInnerRadius * fitted.x, expected: 0.08083f);
+        Near(actual: FishermansStayReader.CollarInnerRadius * fitted.x, expected: 0.08083f);
         // Brig's fallback endpoint sits above the rendered tip (2.94751 m).
         // Seat the complete band on the wood without changing the rope endpoint.
         var brig = BrigStays.Definition.Stays[0].Variants[1];
         if (
             brig.ForePoint.z < 3.08f
-            || brig.ForePoint.z + brig.ForeCollarOffset.z + FishermansStayBakedMesh.CollarHalfHeight
+            || brig.ForePoint.z + brig.ForeCollarOffset.z + FishermansStayReader.CollarHalfHeight
                 > 2.94751f
         )
             throw new Exception(
                 "Masthead collar floats above the wood or moved the stay endpoint."
             );
-        Near(actual: rope.Vertices.Min(v => v.z), expected: -FishermansStayBakedMesh.RopeLength);
+        Near(actual: rope.Vertices.Min(v => v.z), expected: -FishermansStayReader.RopeLength);
         Near(actual: rope.Vertices.Max(v => v.z), expected: 0);
         foreach (var vertex in rope.Vertices)
-            Near(actual: Radius(vertex), expected: FishermansStayBakedMesh.RopeRadius);
-        Near(
-            actual: collar.Vertices.Min(Radius),
-            expected: FishermansStayBakedMesh.CollarInnerRadius
-        );
-        Near(
-            actual: collar.Vertices.Max(Radius),
-            expected: FishermansStayBakedMesh.CollarOuterRadius
-        );
+            Near(actual: Radius(vertex), expected: FishermansStayReader.RopeRadius);
+        Near(actual: collar.Vertices.Min(Radius), expected: FishermansStayReader.CollarInnerRadius);
+        Near(actual: collar.Vertices.Max(Radius), expected: FishermansStayReader.CollarOuterRadius);
         Near(
             actual: collar.Vertices.Min(v => v.z),
-            expected: -FishermansStayBakedMesh.CollarHalfHeight
+            expected: -FishermansStayReader.CollarHalfHeight
         );
         Near(
             actual: collar.Vertices.Max(v => v.z),
-            expected: FishermansStayBakedMesh.CollarHalfHeight
+            expected: FishermansStayReader.CollarHalfHeight
         );
         Console.WriteLine(
             "PASS: authored stay dimensions, mesh channels, outward winding and independent arrays."
@@ -130,7 +124,7 @@ internal static class AuthoredMeshChecks
             || !mesh.UV.SequenceEqual(fresh.UV)
             || !mesh.Triangles.SequenceEqual(fresh.Triangles)
         )
-            throw new Exception("Authored stay factory data was mutated.");
+            throw new Exception("Decoded stay data was mutated.");
         return mesh;
     }
 

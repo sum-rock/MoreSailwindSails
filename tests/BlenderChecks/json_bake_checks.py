@@ -17,15 +17,14 @@ def bake(*, asset, cut="A"):
             [
                 str(ROOT / ".venv/bin/python"),
                 "-c",
-                "import json, pathlib, sys; from tools.assets.rendering import bake; result=bake(asset=sys.argv[1], data=json.loads(pathlib.Path(sys.argv[2]).read_text()), cut=sys.argv[3]); print(result.source, end='')",
+                "import json, pathlib, sys; from tools.assets.rendering import bake; result=bake(asset=sys.argv[1], data=json.loads(pathlib.Path(sys.argv[2]).read_text()), cut=sys.argv[3]); sys.stdout.buffer.write(result)",
                 asset,
                 str(path),
                 cut,
             ],
             cwd=ROOT,
             capture_output=True,
-            text=True,
         )
         if result.returncode:
-            raise ValueError(result.stderr)
+            raise ValueError(result.stderr.decode())
         return result.stdout

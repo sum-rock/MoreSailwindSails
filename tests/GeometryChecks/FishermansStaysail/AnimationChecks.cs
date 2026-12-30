@@ -1,9 +1,6 @@
 // Verifies the authored control surface at samples, between samples and across tacks.
 using System;
 using MoreSailwindSails.Sails.FishermansStaysail;
-using MoreSailwindSails.Sails.FishermansStaysail.MkA;
-using MoreSailwindSails.Sails.FishermansStaysail.MkB;
-using MoreSailwindSails.Sails.FishermansStaysail.MkC;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail;
 
@@ -22,20 +19,20 @@ internal static class AnimationChecks
         }
         if (!FishermansStaysailGeometry.IsFurled(unroll: -0.001f))
             throw new Exception("Negative deployment must remain furled.");
-        Check(FishermansStaysailMkABakedMesh.CreateAnimation());
+        Check(FishermansStaysailReader.CreateAnimation(mark: "A"));
         CheckFitting(
-            FishermansStaysailMkABakedMesh.CreateAnimation(),
-            FishermansStaysailMkABakedMesh.Create
+            FishermansStaysailReader.CreateAnimation(mark: "A"),
+            () => FishermansStaysailReader.Create(mark: "A")
         );
-        Check(FishermansStaysailMkBBakedMesh.CreateAnimation());
+        Check(FishermansStaysailReader.CreateAnimation(mark: "B"));
         CheckFitting(
-            FishermansStaysailMkBBakedMesh.CreateAnimation(),
-            FishermansStaysailMkBBakedMesh.Create
+            FishermansStaysailReader.CreateAnimation(mark: "B"),
+            () => FishermansStaysailReader.Create(mark: "B")
         );
-        Check(FishermansStaysailMkCBakedMesh.CreateAnimation());
+        Check(FishermansStaysailReader.CreateAnimation(mark: "C"));
         CheckFitting(
-            FishermansStaysailMkCBakedMesh.CreateAnimation(),
-            FishermansStaysailMkCBakedMesh.Create
+            FishermansStaysailReader.CreateAnimation(mark: "C"),
+            () => FishermansStaysailReader.Create(mark: "C")
         );
     }
 

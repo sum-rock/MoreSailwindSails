@@ -24,9 +24,7 @@ asset = Path(bpy.data.filepath)
 before = hashlib.sha256(asset.read_bytes()).digest()
 source = bake()
 assert source == bake(), "Bake is not deterministic"
-assert source == tool["SOURCE_PATH"].read_text(encoding="utf-8"), (
-    "Stale checked-in bake"
-)
+assert source == tool["SOURCE_PATH"].read_bytes(), "Stale checked-in bake"
 
 
 def near(actual, expected):

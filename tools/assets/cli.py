@@ -15,7 +15,7 @@ import click
 )
 @click.pass_context
 def assets(context: click.Context, blender: str) -> None:
-    """Bake authored Blender assets into C# factories and embedded mesh resources."""
+    """Bake authored Blender assets into embedded mesh resources."""
     context.ensure_object(dict)
     context.obj["blender"] = blender
 
@@ -25,7 +25,7 @@ def asset_command(*, asset: str):
     @click.option(
         "--output",
         type=click.Path(path_type=Path, dir_okay=False),
-        help="C# output path. A sibling .mesh file holds the binary data.",
+        help="Binary output path (.g.mesh).",
     )
     @click.pass_context
     def command(
@@ -73,7 +73,7 @@ def asset_command(*, asset: str):
 @assets.group()
 @click.pass_context
 def bake(context: click.Context) -> None:
-    """Bake an authored asset into a deterministic C# and mesh pair."""
+    """Bake an authored asset into a deterministic binary resource."""
     context.ensure_object(dict)
     context.obj.setdefault("blender", "blender")
 
@@ -88,3 +88,15 @@ for asset in (
     "gaff_struck",
 ):
     bake.add_command(asset_command(asset=asset))
+
+
+@assets.command()
+@click.argument("file", type=click.Path(path_type=Path, dir_okay=False, exists=True))
+def inspect(file: Path) -> None:
+    """Validate a baked file and print parts, transforms, materials and attachments."""
+    from tools.assets.inspection import describe
+
+    try:
+        click.echo("\n".join(describe(file.read_bytes())))
+    except (OSError, ValueError) as error:
+        raise click.ClickException(f"{file}: {error}") from error

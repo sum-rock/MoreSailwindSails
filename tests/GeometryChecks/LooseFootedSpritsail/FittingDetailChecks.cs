@@ -11,7 +11,7 @@ internal static class FittingDetailChecks
 {
     internal static void Run()
     {
-        var stowed = LooseFootedSpritsailStruckBakedAsset.Fittings;
+        var stowed = LooseFootedSpritsailStruck.Fittings;
         if (
             !stowed.Any(f => f.Kind == SpritsailMount.Bundle)
             || !stowed.Any(f => f.Kind == SpritsailMount.Rail)
@@ -20,10 +20,10 @@ internal static class FittingDetailChecks
         foreach (
             var data in new[]
             {
-                LooseFootedSpritsailMkABakedAsset.Create(),
-                LooseFootedSpritsailMkBBakedAsset.Create(),
-                LooseFootedSpritsailMkCBakedAsset.Create(),
-                LooseFootedSpritsailMkDBakedAsset.Create(),
+                Utils.BakeParity.Spritsail("A").Create(),
+                Utils.BakeParity.Spritsail("B").Create(),
+                Utils.BakeParity.Spritsail("C").Create(),
+                Utils.BakeParity.Spritsail("D").Create(),
             }
         )
         {

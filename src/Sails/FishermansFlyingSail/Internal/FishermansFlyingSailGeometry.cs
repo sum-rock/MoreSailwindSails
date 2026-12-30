@@ -19,7 +19,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 throw new ArgumentException(
                     "Expected a finite sail width between 0.25 and 100 metres."
                 );
-            var data = FishermansFlyingSailBakedMesh.Create();
+            var data = FishermansFlyingSailReader.Create();
             for (int i = 0; i < data.Vertices.Length; i++)
                 data.Vertices[i] *= width;
             for (int i = 0; i < data.Corners.Length; i++)

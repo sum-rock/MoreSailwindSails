@@ -32,7 +32,7 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
         public string Asset;
     }
 
-    internal static partial class SailRegistry
+    internal static class SailRegistry
     {
         internal static readonly SailFamily<TopsailGaffAssetData> Gaffs =
             new SailFamily<TopsailGaffAssetData>(register: TopsailGaffPrefab.Register);
@@ -43,7 +43,6 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
 
         static SailRegistry()
         {
-            AddFactories();
             var resources = typeof(SailRegistry).Assembly.GetManifestResourceNames();
             var records = new Dictionary<string, SailRecord>();
             foreach (
@@ -71,14 +70,14 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
                     Gaffs.Cuts.Add(
                         new SailDefinition<TopsailGaffAssetData>(
                             record: record,
-                            factory: Gaffs.Factories[record.Asset]
+                            factory: new TopsailGaffReader(Resource(record)).Create
                         )
                     );
                 else
                     Spritsails.Cuts.Add(
                         new SailDefinition<LooseFootedSpritsailAssetData>(
                             record: record,
-                            factory: Spritsails.Factories[record.Asset]
+                            factory: new LooseFootedSpritsailReader(Resource(record)).Create
                         )
                     );
             }
@@ -127,18 +126,23 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
                 return "Missing displayName.";
             if (cut.Family != "TopsailGaff" && cut.Family != "LooseFootedSpritsail")
                 return $"Unknown family '{cut.Family}'.";
-            if (
-                string.IsNullOrEmpty(cut.Asset)
-                || !(
-                    cut.Family == "TopsailGaff"
-                        ? Gaffs.Factories.ContainsKey(cut.Asset)
-                        : Spritsails.Factories.ContainsKey(cut.Asset)
-                )
-            )
-                return $"Unknown asset '{cut.Asset}' for {cut.Family}.";
-            if (!resources.Contains(cut.Asset + ".g.mesh"))
+            if (string.IsNullOrWhiteSpace(cut.Asset) || !resources.Contains(cut.Asset + ".g.mesh"))
                 return $"Missing asset {cut.Asset}.g.mesh.";
-            return null;
+            try
+            {
+                Resource(cut);
+                return null;
+            }
+            catch (InvalidDataException error)
+            {
+                return error.Message;
+            }
         }
+
+        private static BakedMeshResource Resource(SailRecord cut) =>
+            BakedMeshResource.Load(
+                asset: cut.Asset,
+                expected: cut.Family == "TopsailGaff" ? BakeKind.Gaff : BakeKind.Spritsail
+            );
     }
 }

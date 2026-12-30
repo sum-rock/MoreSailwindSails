@@ -1,36 +1,44 @@
+// Verify the deployed DLL contains only the expected shared and cut-specific resources.
 using System;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.CompilerServices;
+using MoreSailwindSails.Sails.Utils.Definitions;
 
 namespace MoreSailwindSails.Tests.AssemblyChecks.Shared;
 
-// Exercise the actual DLL's resource names, versions and hashes independently of GeometryChecks.
 internal static class BakedMeshChecks
 {
     internal static void Run(Assembly assembly)
     {
-        var factories = assembly
-            .GetTypes()
-            .Where(t =>
-                t.Name.EndsWith("BakedAsset", StringComparison.Ordinal)
-                || t.Name.EndsWith("BakedMesh", StringComparison.Ordinal)
-            )
-            .ToArray();
+        var keys = SailRegistry
+            .Gaffs.Cuts.Select(c => c.Asset)
+            .Concat(SailRegistry.Spritsails.Cuts.Select(c => c.Asset))
+            .ToHashSet();
+        foreach (
+            var (asset, kind) in new[]
+            {
+                ("FishermansStayBakedMesh", BakeKind.Stay),
+                ("FishermansFlyingSailBakedMesh", BakeKind.FlyingSail),
+                ("FishermansStaysailMkABakedMesh", BakeKind.Staysail),
+                ("FishermansStaysailMkBBakedMesh", BakeKind.Staysail),
+                ("FishermansStaysailMkCBakedMesh", BakeKind.Staysail),
+                ("TopsailGaffStruckBakedAsset", BakeKind.GaffStruck),
+                ("LooseFootedSpritsailStruckBakedAsset", BakeKind.SpritsailStruck),
+            }
+        )
+        {
+            BakedMeshResource.Load(asset: asset, expected: kind);
+            keys.Add(asset);
+        }
         var resources = assembly
             .GetManifestResourceNames()
-            .Where(name => name.EndsWith(".g.mesh", StringComparison.Ordinal))
+            .Where(n => n.EndsWith(".g.mesh", StringComparison.Ordinal))
             .ToHashSet();
-        foreach (var factory in factories)
-        {
-            if (!resources.Remove(factory.Name + ".g.mesh"))
-                throw new Exception($"Missing embedded mesh for {factory.Name}.");
-            RuntimeHelpers.RunClassConstructor(factory.TypeHandle);
-        }
-        if (factories.Length < 19 || resources.Count != 0)
-            throw new Exception(
-                $"Expected at least 19 mesh factories, found {factories.Length}. Unused resources: {string.Join(", ", resources)}."
-            );
-        Console.WriteLine($"PASS: {factories.Length} embedded meshes match their factories.");
+        if (
+            !resources.SetEquals(keys.Select(k => k + ".g.mesh"))
+            || assembly.GetTypes().Any(t => keys.Contains(t.Name))
+        )
+            throw new Exception("Unexpected embedded bake or obsolete generated factory.");
+        Console.WriteLine($"PASS: {keys.Count} self-contained embedded assets.");
     }
 }

@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.TopsailGaff;
-using MoreSailwindSails.Sails.TopsailGaff.Bakes;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
@@ -19,8 +18,8 @@ internal static class TopsailGaffChecks
         CheckUpperSeats();
         Console.WriteLine("Checking Mk.A and Mk.AR gaffs");
         CheckPair(
-            create: TopsailGaffMkABakedAsset.Create,
-            ringtail: TopsailGaffMkARBakedAsset.Create(),
+            create: Utils.BakeParity.Gaff("A").Create,
+            ringtail: Utils.BakeParity.Gaff("AR").Create(),
             suspended: true,
             gaffLength: 11f,
             length: 10.815f,
@@ -30,8 +29,8 @@ internal static class TopsailGaffChecks
         );
         Console.WriteLine("Checking Mk.B and Mk.BR gaffs");
         CheckPair(
-            create: TopsailGaffMkBBakedAsset.Create,
-            ringtail: TopsailGaffMkBRBakedAsset.Create(),
+            create: Utils.BakeParity.Gaff("B").Create,
+            ringtail: Utils.BakeParity.Gaff("BR").Create(),
             suspended: true,
             gaffLength: 12f,
             length: 8.305f,
@@ -41,8 +40,8 @@ internal static class TopsailGaffChecks
         );
         Console.WriteLine("Checking Mk.C and Mk.CR gaffs");
         CheckPair(
-            create: TopsailGaffMkCBakedAsset.Create,
-            ringtail: TopsailGaffMkCRBakedAsset.Create(),
+            create: Utils.BakeParity.Gaff("C").Create,
+            ringtail: Utils.BakeParity.Gaff("CR").Create(),
             suspended: false,
             gaffLength: 7.2f,
             length: 7.015f,
@@ -52,8 +51,8 @@ internal static class TopsailGaffChecks
         );
         Console.WriteLine("Checking Mk.D and Mk.DR gaffs");
         CheckPair(
-            create: TopsailGaffMkDBakedAsset.Create,
-            ringtail: TopsailGaffMkDRBakedAsset.Create(),
+            create: Utils.BakeParity.Gaff("D").Create,
+            ringtail: Utils.BakeParity.Gaff("DR").Create(),
             suspended: false,
             gaffLength: 7.5f,
             length: 7.315f,
@@ -119,11 +118,6 @@ internal static class TopsailGaffChecks
         float normalZ
     )
     {
-        // A literal constructor per mesh vertex makes the startup factory expensive to JIT.
-        int ilBytes = create.Method.GetMethodBody().GetILAsByteArray().Length;
-        if (ilBytes > 16384)
-            throw new Exception($"Gaff startup factory grew to {ilBytes:N0} bytes of IL.");
-        Console.WriteLine($"PASS: gaff startup factory is {ilBytes:N0} bytes of IL.");
         var standard = create();
         foreach (var cut in new[] { standard, ringtail })
         {
@@ -223,9 +217,9 @@ internal static class TopsailGaffChecks
 
     private static void CheckStruckHardware(TopsailGaffAssetData data, float length)
     {
-        var shaft = TopsailGaffStruckBakedAsset.Shaft;
-        var heel = TopsailGaffStruckBakedAsset.Heel;
-        var tip = TopsailGaffStruckBakedAsset.Tip;
+        var shaft = TopsailGaffStruck.Shaft;
+        var heel = TopsailGaffStruck.Heel;
+        var tip = TopsailGaffStruck.Tip;
         var offset = data.StruckTipOffset;
         var route = new Vector3(x: 0, y: -0.018199f, z: -length - 0.103073f);
         if (
@@ -250,7 +244,7 @@ internal static class TopsailGaffChecks
         float normalZ
     )
     {
-        var roll = TopsailGaffStruckBakedAsset.Roll;
+        var roll = TopsailGaffStruck.Roll;
         float Z(float z) => data.StruckOffset + z * data.StruckScale;
         var boom = data.Boom;
         var bottom = boom.RestTransform.MultiplyPoint3x4(boom.BoundsMin);
@@ -274,7 +268,7 @@ internal static class TopsailGaffChecks
 
     private static void CheckPreviewPlacement()
     {
-        var data = TopsailGaffMkDRBakedAsset.Create();
+        var data = Utils.BakeParity.Gaff("DR").Create();
         foreach (float topRadius in new[] { 0.2f, 0.1f })
         {
             // The shaft continues below the usable 40 m installation range.
@@ -340,10 +334,10 @@ internal static class TopsailGaffChecks
             {
                 data.Boom,
                 data.GaffSpar,
-                TopsailGaffStruckBakedAsset.Shaft,
+                TopsailGaffStruck.Shaft,
                 data.BoomJaws,
                 data.GaffJaws,
-                TopsailGaffStruckBakedAsset.Jaws,
+                TopsailGaffStruck.Jaws,
             }
         )
             CheckWood(part: part);
@@ -771,12 +765,12 @@ internal static class TopsailGaffChecks
                 data.GaffSpar,
                 data.TopBlock,
                 data.SheetBlock,
-                TopsailGaffStruckBakedAsset.Jaws,
-                TopsailGaffStruckBakedAsset.Fittings,
-                TopsailGaffStruckBakedAsset.ThroatBlock,
-                TopsailGaffStruckBakedAsset.PeakBlock,
-                TopsailGaffStruckBakedAsset.TopsailBlock,
-                TopsailGaffStruckBakedAsset.PinRails,
+                TopsailGaffStruck.Jaws,
+                TopsailGaffStruck.Fittings,
+                TopsailGaffStruck.ThroatBlock,
+                TopsailGaffStruck.PeakBlock,
+                TopsailGaffStruck.TopsailBlock,
+                TopsailGaffStruck.PinRails,
             }
         )
         foreach (
@@ -814,18 +808,18 @@ internal static class TopsailGaffChecks
         if (
             data.SheetPath.Length != 8
             || data.Routes.Length != 5
-            || TopsailGaffStruckBakedAsset.Routes.Length != 5
+            || TopsailGaffStruck.Routes.Length != 5
         )
             throw new Exception("Missing sheeting or halyard paths.");
         for (int i = 0; i < data.Routes.Length; i++)
         {
             var route = data.Routes[i];
-            var struck = TopsailGaffStruckBakedAsset.Routes[i];
+            var struck = TopsailGaffStruck.Routes[i];
             var blocks = new[]
             {
-                TopsailGaffStruckBakedAsset.ThroatBlock,
-                TopsailGaffStruckBakedAsset.PeakBlock,
-                TopsailGaffStruckBakedAsset.TopsailBlock,
+                TopsailGaffStruck.ThroatBlock,
+                TopsailGaffStruck.PeakBlock,
+                TopsailGaffStruck.TopsailBlock,
             };
             foreach (var path in new[] { route, struck })
             {
@@ -891,7 +885,7 @@ internal static class TopsailGaffChecks
 
     private static void CheckPin(TopsailGaffRoute route)
     {
-        var rails = TopsailGaffStruckBakedAsset.PinRails;
+        var rails = TopsailGaffStruck.PinRails;
         var end = route.Points[^1];
         // The ash pins extend through the dark wood rails. Require a pin directly
         // above and below each fall, even if the rail itself spans the endpoint.
@@ -940,7 +934,7 @@ internal static class TopsailGaffChecks
         var resize = new Vector3(x: height, y: height, z: width);
         if ((TopsailGaffTransform.Scale(matrix: fit) - resize * baseScale).magnitude > 1e-5f)
             throw new Exception("Cloth must follow the mainsail scale and shipyard percentages.");
-        foreach (var part in new[] { data.Boom, data.GaffSpar, TopsailGaffStruckBakedAsset.Shaft })
+        foreach (var part in new[] { data.Boom, data.GaffSpar, TopsailGaffStruck.Shaft })
         {
             var spar = part.RestTransform;
             var local = TopsailGaffTransform.Scale(matrix: spar);
@@ -1051,10 +1045,9 @@ internal static class TopsailGaffChecks
         var upperScale = TopsailGaffFittingGeometry.JawScale(data: data, radius: upperRadius);
         float gaffScale = upperRadius / data.ReferenceMastRadius;
         CheckRigidScale(
-            jaws: TopsailGaffStruckBakedAsset.Jaws,
+            jaws: TopsailGaffStruck.Jaws,
             pose: TopsailGaffTransform.TRS(
-                pos: Vector3.up
-                    * (fit.m13 + TopsailGaffStruckBakedAsset.Jaws.RestTransform.m13 * fit.m11),
+                pos: Vector3.up * (fit.m13 + TopsailGaffStruck.Jaws.RestTransform.m13 * fit.m11),
                 q: Quaternion.identity,
                 s: upperScale
             ),

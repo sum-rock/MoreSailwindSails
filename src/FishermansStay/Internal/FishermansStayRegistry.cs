@@ -147,9 +147,9 @@ namespace MoreSailwindSails.FishermansStay
 
             // Record ownership before populating channels so rollback covers partial builds.
             ropeMesh = new Mesh { name = "FishermansStay rope" };
-            PopulateMesh(mesh: ropeMesh, data: FishermansStayBakedMesh.CreateRope());
+            PopulateMesh(mesh: ropeMesh, data: FishermansStayReader.CreateRope());
             collarMesh = new Mesh { name = "FishermansStay collar" };
-            PopulateMesh(mesh: collarMesh, data: FishermansStayBakedMesh.CreateCollar());
+            PopulateMesh(mesh: collarMesh, data: FishermansStayReader.CreateCollar());
         }
 
         private static void PopulateMesh(Mesh mesh, FishermansStayMeshData data)

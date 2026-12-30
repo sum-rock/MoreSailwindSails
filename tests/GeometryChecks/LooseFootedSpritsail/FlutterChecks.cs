@@ -10,8 +10,8 @@ internal static class FlutterChecks
 {
     internal static void Run()
     {
-        CheckTopsail(data: LooseFootedSpritsailMkCBakedAsset.Create(), hasSpar: false);
-        CheckTopsail(data: LooseFootedSpritsailMkDBakedAsset.Create(), hasSpar: true);
+        CheckTopsail(data: Utils.BakeParity.Spritsail("C").Create(), hasSpar: false);
+        CheckTopsail(data: Utils.BakeParity.Spritsail("D").Create(), hasSpar: true);
         Console.WriteLine("PASS: Mk.C and Mk.D topsails flutter with fixed mast and spar edges.");
         foreach (bool sailing in new[] { false, true })
         foreach (bool preview in new[] { false, true })
@@ -77,7 +77,7 @@ internal static class FlutterChecks
         Check(smooth == 0, "Settled flutter must reach exact zero to stop mesh uploads.");
         Near(actual: Ramp(fps: 30), expected: Ramp(fps: 120));
 
-        var data = LooseFootedSpritsailMkABakedAsset.Create();
+        var data = Utils.BakeParity.Spritsail("A").Create();
         float scale = LooseFootedSpritsailFittingGeometry.BaseScale(
             data: data,
             fullGaffHeight: 8.8f
@@ -200,7 +200,7 @@ internal static class FlutterChecks
 
     private static void CheckMirroredFolds()
     {
-        var data = LooseFootedSpritsailMkABakedAsset.Create();
+        var data = Utils.BakeParity.Spritsail("A").Create();
         var rest = LooseFootedSpritsailFittingGeometry.Pose(
             data: data,
             baseScale: 1,

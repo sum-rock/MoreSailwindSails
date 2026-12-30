@@ -11,14 +11,14 @@ internal static class ClothChecks
 {
     internal static void Run()
     {
-        var data = LooseFootedSpritsailMkABakedAsset.Create();
+        var data = Utils.BakeParity.Spritsail("A").Create();
         Check(data.ReefPoses.Length == 5, "Expected exactly five authored poses.");
         CheckMkC();
         CheckClearancesAndRoutes();
         CheckTimeline();
         CheckFurlTransitions();
         CheckSamples(data: data);
-        CheckSamples(data: LooseFootedSpritsailMkBBakedAsset.Create());
+        CheckSamples(data: Utils.BakeParity.Spritsail("B").Create());
         float scale = LooseFootedSpritsailFittingGeometry.BaseScale(
             data: data,
             fullGaffHeight: 8.8f
@@ -119,10 +119,10 @@ internal static class ClothChecks
         foreach (
             var data in new[]
             {
-                LooseFootedSpritsailMkABakedAsset.Create(),
-                LooseFootedSpritsailMkBBakedAsset.Create(),
-                LooseFootedSpritsailMkCBakedAsset.Create(),
-                LooseFootedSpritsailMkDBakedAsset.Create(),
+                Utils.BakeParity.Spritsail("A").Create(),
+                Utils.BakeParity.Spritsail("B").Create(),
+                Utils.BakeParity.Spritsail("C").Create(),
+                Utils.BakeParity.Spritsail("D").Create(),
             }
         )
         {
@@ -164,7 +164,7 @@ internal static class ClothChecks
 
     private static void CheckMkC()
     {
-        var data = LooseFootedSpritsailMkCBakedAsset.Create();
+        var data = Utils.BakeParity.Spritsail("C").Create();
         CheckSamples(data: data);
         Check(
             data.HasTopsail && data.Sail.Vertices.Length == 366,
@@ -216,7 +216,7 @@ internal static class ClothChecks
 
     private static void CheckTimeline()
     {
-        var data = LooseFootedSpritsailMkABakedAsset.Create();
+        var data = Utils.BakeParity.Spritsail("A").Create();
         var original = data.ReefPoses;
         data.ReefPoses = new[]
         {
@@ -328,10 +328,10 @@ internal static class ClothChecks
         foreach (
             var data in new[]
             {
-                LooseFootedSpritsailMkABakedAsset.Create(),
-                LooseFootedSpritsailMkBBakedAsset.Create(),
-                LooseFootedSpritsailMkCBakedAsset.Create(),
-                LooseFootedSpritsailMkDBakedAsset.Create(),
+                Utils.BakeParity.Spritsail("A").Create(),
+                Utils.BakeParity.Spritsail("B").Create(),
+                Utils.BakeParity.Spritsail("C").Create(),
+                Utils.BakeParity.Spritsail("D").Create(),
             }
         )
         foreach (float radius in new[] { 0.1f, 0.3f, 0.6f })
