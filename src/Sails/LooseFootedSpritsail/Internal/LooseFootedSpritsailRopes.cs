@@ -1,4 +1,4 @@
-// Draws the family-owned halyard route and three sliding luff ties with native rope materials.
+// Draws the family-owned halyard route with native rope materials.
 using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
 
@@ -8,7 +8,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
     {
         private readonly LooseFootedSpritsailRig rig;
         private readonly RoutedRope halyard;
-        private readonly RoutedRope[] ties = new RoutedRope[3];
 
         internal LooseFootedSpritsailRopes(LooseFootedSpritsailRig rig, RopeEffect source)
         {
@@ -19,13 +18,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 source: source,
                 count: 3
             );
-            for (int i = 0; i < ties.Length; i++)
-                ties[i] = Create(
-                    parent: rig.transform,
-                    name: "Spritsail luff tie " + i,
-                    source: source,
-                    count: LuffTie.PointCount
-                );
         }
 
         private static RoutedRope Create(
@@ -62,29 +54,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 halyard.SetPosition(index: 2, position: rig.ReefLineAttachment.position);
             }
             halyard.SetVisible(visible: routed);
-            var geometry = rig.ClothGeometry;
-            if (geometry == null)
-                return;
-            for (int i = 0; i < ties.Length; i++)
-            {
-                if (rig.IsStruck)
-                {
-                    ties[i].SetVisible(visible: false);
-                    continue;
-                }
-                var corner =
-                    i == 0 ? geometry.Throat
-                    : i == 1 ? geometry.SnotterTie
-                    : geometry.Tack;
-                ties[i].DrawLuffTie(anchor: rig.Frame, corner: corner);
-            }
         }
 
-        internal void Hide()
-        {
-            halyard.SetVisible(visible: false);
-            foreach (var tie in ties)
-                tie.SetVisible(visible: false);
-        }
+        internal void Hide() => halyard.SetVisible(visible: false);
     }
 }

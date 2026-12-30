@@ -205,19 +205,26 @@ def test_gaff_cut_routes_to_distinct_assets(monkeypatch, args, cut, mark):
     assert output.name == f"TopsailGaff{mark}BakedAsset.g.cs"
 
 
-def test_struck_gaff_bakes_independently(monkeypatch):
+@pytest.mark.parametrize(
+    "asset,folder,prefix",
+    [
+        ("gaff_struck", "topsail_gaff", "TopsailGaff"),
+        ("loose_foot_spritsail_struck", "loose_foot_spritsail", "LooseFootedSpritsail"),
+    ],
+)
+def test_struck_assembly_bakes_independently(monkeypatch, asset, folder, prefix):
     calls = []
     monkeypatch.setattr(runner, "run", lambda **kw: calls.append(kw))
     cli = CliRunner()
-    result = cli.invoke(main, ["assets", "bake", "gaff_struck", "--check"])
+    result = cli.invoke(main, ["assets", "bake", asset, "--check"])
     assert result.exit_code == 0, result.output
-    assert calls[0]["asset"] == "gaff_struck" and calls[0]["check"]
-    source, output = runner.paths(asset="gaff_struck", cut="A")
-    assert source.parent.name == "topsail_gaff"
-    assert source.name == "topsail_gaff-struck.blend"
+    assert calls[0]["asset"] == asset and calls[0]["check"]
+    source, output = runner.paths(asset=asset, cut="A")
+    assert source.parent.name == folder
+    assert source.name == f"{folder}-struck.blend"
     assert output.parent.name == "Bakes"
-    assert output.name == "TopsailGaffStruckBakedAsset.g.cs"
-    assert cli.invoke(main, ["bake", "gaff_struck", "--cut", "B"]).exit_code == 2
+    assert output.name == f"{prefix}StruckBakedAsset.g.cs"
+    assert cli.invoke(main, ["bake", asset, "--cut", "B"]).exit_code == 2
 
 
 def test_spritsail_rejects_unauthored_cuts():
@@ -241,7 +248,12 @@ def test_asset_generation_is_removed():
 
 
 CASES = (
-    [("flying_sail", "A"), ("stay", "A"), ("gaff_struck", "A")]
+    [
+        ("flying_sail", "A"),
+        ("stay", "A"),
+        ("gaff_struck", "A"),
+        ("loose_foot_spritsail_struck", "A"),
+    ]
     + [("gaff", c) for c in ("A", "AR", "B", "BR", "C", "CR", "D", "DR")]
     + [("staysail", c) for c in "ABC"]
     + [("loose_foot_spritsail", c) for c in "ABCD"]

@@ -10,7 +10,6 @@ internal static class RoutedRopeChecks
 {
     internal static void Run()
     {
-        CheckLuffTie();
         CheckLocalRoute();
         CheckRoute(
             points: new[]
@@ -128,71 +127,6 @@ internal static class RoutedRopeChecks
         );
         Console.WriteLine(
             "PASS: 600 unchanged local rope frames without refresh, live mode switches, hiding, resizing and movement."
-        );
-    }
-
-    private static void CheckLuffTie()
-    {
-        var tie = new LuffTie();
-        foreach (
-            var corner in new[]
-            {
-                Vector3.zero,
-                new Vector3(0, 2, -0.18f),
-                new Vector3(0, 3, -0.18f),
-                new Vector3(0, 3, -0.3f),
-            }
-        )
-        {
-            Require(
-                value: tie.Update(corner: corner) && !tie.Update(corner: corner),
-                message: "Only a changed luff attachment should rebuild its loop."
-            );
-            var points = tie.Points;
-            Require(
-                value: points.Length == 19
-                    && points[0].Equals(corner)
-                    && points[18].Equals(corner)
-                    && points[1].Equals(points[17]),
-                message: "The mast loop must close and return to the sail."
-            );
-            for (int i = 1; i <= 16; i++)
-            {
-                var midpoint = (points[i] + points[i + 1]) * 0.5f;
-                midpoint.y = 0;
-                Require(
-                    value: points[i].y == corner.y
-                        && Math.Abs(midpoint.magnitude - Math.Max(0.01f, -corner.z)) < 1e-6f,
-                    message: "The luff tie must slide at the corner height and circumscribe the mast."
-                );
-            }
-            CheckRoute(points: points, diameter: 0.02f, checkFaces: false);
-        }
-
-        var motion = Matrix4x4.identity;
-        motion.m00 = motion.m22 = 0;
-        motion.m02 = 1;
-        motion.m20 = -1;
-        motion.m03 = 2000;
-        Require(
-            value: LuffTie.IsRigid(motion: motion),
-            message: "Boat rotation and translation should reuse the tube."
-        );
-        motion.m20 = 1;
-        Require(
-            value: !LuffTie.IsRigid(motion: motion),
-            message: "Mirroring must invalidate winding."
-        );
-        motion.m20 = -2;
-        Require(
-            value: !LuffTie.IsRigid(motion: motion),
-            message: "Scaling must invalidate rope diameter."
-        );
-        motion.m20 = -1;
-        motion.m01 = 0.2f;
-        Require(
-            value: !LuffTie.IsRigid(motion: motion),
-            message: "Shear must invalidate rope diameter."
         );
     }
 

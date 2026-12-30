@@ -17,7 +17,7 @@
       Link="Sails/Utils/Flutter/%(Filename)%(Extension)"
     />
     <Compile
-      Include="../../src/Sails/TopsailGaff/Internal/Bakes/*BakedAsset.g.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffAssetData.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffFittingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffSailingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffClothGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffTransform.cs"
+      Include="../../src/Sails/TopsailGaff/Internal/Bakes/*BakedAsset.g.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffReefGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffAssetData.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffFittingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffSailingGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffClothGeometry.cs;../../src/Sails/TopsailGaff/Internal/TopsailGaffTransform.cs"
       Link="TopsailGaff/%(Filename)%(Extension)"
     />
     <Compile
@@ -58,7 +58,6 @@
       Include="../../src/Sails/Utils/Ropes/LocalRopeRoute.cs"
       Link="Ropes/LocalRopeRoute.cs"
     />
-    <Compile Include="../../src/Sails/Utils/Ropes/LuffTie.cs" Link="Ropes/LuffTie.cs" />
     <Compile
       Include="../../src/Sails/Utils/Ropes/RoutedRopeGeometry.cs"
       Link="Ropes/RoutedRopeGeometry.cs"

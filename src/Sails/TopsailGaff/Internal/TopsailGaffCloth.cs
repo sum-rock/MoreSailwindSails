@@ -14,6 +14,8 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         private readonly TopsailGaffRig rig;
         private readonly SkinnedMeshRenderer renderer;
         private readonly Mesh mesh;
+        private readonly Transform[] reefBones;
+        private readonly Vector3[] reefOffsets;
         private readonly Vector3[] localVertices;
         private readonly TopsailGaffRopes ropes;
         private readonly int[] mainTriangles;
@@ -43,6 +45,8 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             this.rig = rig;
             this.ropes = ropes;
             this.renderer = renderer;
+            reefBones = rig.ReefGear.bones;
+            reefOffsets = new Vector3[rig.Data.ReefAnchors.Length];
             mesh = Object.Instantiate(original: renderer.sharedMesh);
             mesh.name = "Gaff instance cloth";
             mesh.MarkDynamic();
@@ -81,6 +85,8 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 return;
             bool struck = rig.IsStruck;
             renderer.enabled = !struck;
+            if (struck)
+                rig.ReefGear.enabled = false;
             rig.StruckGaffSpar.gameObject.SetActive(value: struck);
             rig.GaffSpar.gameObject.SetActive(value: !struck);
             rig.StruckRenderer.enabled = struck;
@@ -225,6 +231,32 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             UpdateBounds(bounds: bounds);
+            UpdateReefGear();
+        }
+
+        // Clones share a single immutable mesh. Only cloth-local displacements
+        // drive the bones. The existing boom transform supplies the last bone.
+        private void UpdateReefGear()
+        {
+            var data = rig.Data;
+            bool moved = false;
+            for (int i = 0; i < reefOffsets.Length; i++)
+            {
+                int anchor = data.ReefAnchors[i];
+                var offset = localVertices[anchor] - data.Sail.Vertices[anchor];
+                if (reefOffsets[i].Equals(offset))
+                    continue;
+                reefOffsets[i] = offset;
+                reefBones[i].localPosition = offset;
+                moved = true;
+            }
+            if (moved || !rig.ReefGear.enabled)
+            {
+                var bounds = mesh.bounds;
+                bounds.Expand(amount: 1f);
+                rig.ReefGear.localBounds = bounds;
+                rig.ReefGear.enabled = true;
+            }
         }
 
         private void UpdateBounds(Bounds bounds)

@@ -5,6 +5,7 @@ using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
+using Struck = MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailStruckBakedAsset;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.LooseFootedSpritsail;
 
@@ -184,6 +185,7 @@ internal static class FittingChecks
                 fullGaffHeight: 8.8f
             );
             foreach (float height in new[] { 0.2f, 1f, 3f })
+            {
                 Near(
                     actual: (
                         LooseFootedSpritsailFittingGeometry.Corner(data: cut, index: cut.Throat).y
@@ -193,6 +195,26 @@ internal static class FittingChecks
                         * height,
                     expected: 8.8f * height
                 );
+                var pose = LooseFootedSpritsailFittingGeometry.Pose(
+                    data: cut,
+                    baseScale: baseScale,
+                    height: height,
+                    width: 1.4f,
+                    mastRadius: 0.3f
+                );
+                var set = LooseFootedSpritsailTransform.Scale(matrix: pose.Sprit);
+                var struck = LooseFootedSpritsailTransform.Scale(matrix: pose.Struck);
+                Near(
+                    actual: pose.Struck.MultiplyPoint3x4(point: Vector3.zero),
+                    expected: pose.Sprit.MultiplyPoint3x4(point: Vector3.zero)
+                );
+                Near(actual: struck.x, expected: set.x);
+                Near(actual: struck.y, expected: set.y);
+                Near(
+                    actual: struck.z * Struck.SpritLength,
+                    expected: -set.z * cut.Sprit.BoundsMin.z
+                );
+            }
         }
         CheckTopsailFit();
         CheckConnectedSections();

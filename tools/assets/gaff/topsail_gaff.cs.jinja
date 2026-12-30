@@ -70,6 +70,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
             new TopsailGaffFinish { Material = TopsailGaffMaterial.{{ m.name }}, Color = {{ vector(m.color) }}, Metallic = {{ number(m.metallic) }}, Smoothness = {{ number(m.smoothness) }} },
         {% endfor %}
         };
+        internal const string CanvasImage = "{{ canvas }}";
     {% if struck %}
         internal const float GaffLength = {{ gaff_length }};
         internal static readonly Vector3 HalyardRoute = {{ halyard_route }};
@@ -81,6 +82,25 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
         internal static TopsailGaffAssetData Create() =>
             new TopsailGaffAssetData
             {
+                Canvas = CanvasImage,
+                CanvasUV = ReadVector2(new float[]
+                {
+                {% for point in topsail.Canvas.UV %}
+                    {{ components(point) }},
+                {% endfor %}
+                }),
+                ReefAnchors = new int[] { {{ topsail.ReefLines.anchors | join(", ") }} },
+                ReefLines = new TopsailGaffReefLine[]
+                {
+                {% for line in topsail.ReefLines.lines %}
+                    new TopsailGaffReefLine(diameter: {{ number(line.diameter) }}, closed: {{ line.closed | lower }}, samples: new float[]
+                    {
+                    {% for point in line.points %}
+                        {{ components(point) }},
+                    {% endfor %}
+                    }),
+                {% endfor %}
+                },
             {% for name, pose in windcenters.items() %}
                 {{ name }} = new TopsailGaffWindCenter
                 {

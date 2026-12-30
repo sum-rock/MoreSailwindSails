@@ -69,12 +69,14 @@ internal static class ReefingIntegrationChecks
             "Struck visuals must switch in refresh and skip deployed mesh uploads."
         );
         var refreshFields = Instructions(method: cloth.GetMethod(name: "Refresh", bindingAttr: All))
-            .Where(i => i.Operand is FieldInfo)
-            .Select(i => ((FieldInfo)i.Operand).Name)
+            .Select(i => i.Operand)
+            .OfType<FieldInfo>()
+            .Where(f => f.DeclaringType == Family(name: "LooseFootedSpritsailStruckBakedAsset"))
+            .Select(f => f.Name)
             .ToArray();
         Check(
-            refreshFields.Contains("StruckReefLineAttachment")
-                && refreshFields.Contains("StruckSheetLineAttachment"),
+            refreshFields.Contains("ReefLineAttachment")
+                && refreshFields.Contains("SheetLineAttachment"),
             "Struck rope endpoints must use both authored attachments."
         );
         Check(

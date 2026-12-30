@@ -80,7 +80,7 @@ internal static class TopsailGaffChecks
         };
         var swing = new Quaternion(0, 0.70710678f, 0, 0.70710678f);
         (Vector3 center, Vector3 axis, float radius) Seat(float height) =>
-            TopsailGaffFittingGeometry.UpperSeat(
+            MastFittingGeometry.UpperSeat(
                 sections: sections,
                 baseHead: 5,
                 height: height,
@@ -128,6 +128,7 @@ internal static class TopsailGaffChecks
         foreach (var cut in new[] { standard, ringtail })
         {
             CheckDetails(data: cut);
+            CheckReefGear(data: cut);
             CheckInitialSize(data: cut);
             CheckStruckHardware(data: cut, length: gaffLength);
             CheckRoll(
@@ -140,6 +141,84 @@ internal static class TopsailGaffChecks
         }
         CheckTopsail(data: standard);
         CheckRingtail(data: ringtail, suspended: suspended);
+    }
+
+    private static void CheckReefGear(TopsailGaffAssetData data)
+    {
+        var pixels = TopsailGaffReefGeometry.Pixels(data: data);
+        const int size = TopsailGaffReefGeometry.CanvasSize;
+        if (pixels.Length != size * size || pixels.Any(p => p.a != 255))
+            throw new Exception("Expected one opaque base level for the gaff canvas.");
+        bool Shaded(int x0, int y0, int width, int height)
+        {
+            for (int y = y0; y < y0 + height; y++)
+            for (int x = x0; x < x0 + width; x++)
+                if (pixels[y * size + x].r < 240)
+                    return true;
+            return false;
+        }
+        if (
+            data.CanvasUV.Length != data.Sail.Vertices.Length
+            || data.CanvasUV.Any(p => !(p.x > 0 && p.x < 1 && p.y > 32f / size && p.y < 1))
+            || !Shaded(0, 0, size, 32)
+            || !Shaded(0, 32, size, 512)
+            || !Shaded(0, 544, 512, 480)
+            || Shaded(512, 544, 512, 480) != data.HasRingtail
+        )
+            throw new Exception(
+                "Gaff canvas panels and roll must each have their own shaded UV region."
+            );
+
+        var mesh = new TopsailGaffReefGeometry(data: data);
+        int boom = data.ReefAnchors.Length;
+        if (
+            data.ReefAnchors.Any(i => i < 0 || i >= data.TopsailVertexStart)
+            || data.ReefLines.Count(l => l.Closed) < 16
+            || mesh.Vertices.Length == 0
+            || mesh.Vertices.Length >= 65536
+            || mesh.Triangles.Any(i => i < 0 || i >= mesh.Vertices.Length)
+            || mesh.Normals.Any(n => !(Math.Abs(n.sqrMagnitude - 1) < .001f))
+            || !mesh.Weights.Any(w => w.boneIndex0 == boom && w.weight0 == 1)
+        )
+            throw new Exception("Expected closed cringles and boom turns in one finite reef mesh.");
+        foreach (var w in mesh.Weights)
+        {
+            if (
+                w.boneIndex0 > boom
+                || w.boneIndex1 > boom
+                || w.boneIndex2 > boom
+                || w.boneIndex3 > boom
+                || !(
+                    w.weight0 >= w.weight1
+                    && w.weight1 >= w.weight2
+                    && w.weight2 >= w.weight3
+                    && w.weight3 >= 0
+                )
+                || Math.Abs(w.weight0 + w.weight1 + w.weight2 + w.weight3 - 1) > 1e-5f
+            )
+                throw new Exception("Invalid reef attachment weights.");
+        }
+        // Each free reef point should sit just off the surface reconstructed
+        // from its three cloth bones. The fourth bone belongs to the boom.
+        foreach (var line in data.ReefLines)
+            for (int i = 0; i < line.Count; i++)
+            {
+                var w = line.Weight(index: i);
+                if (w.weight3 > 0 || w.boneIndex0 == boom)
+                    continue;
+                Vector3 Rest(int bone) => data.Sail.Vertices[data.ReefAnchors[bone]];
+                var p = Rest(w.boneIndex0) * w.weight0;
+                if (w.weight1 > 0)
+                    p += Rest(w.boneIndex1) * w.weight1;
+                if (w.weight2 > 0)
+                    p += Rest(w.boneIndex2) * w.weight2;
+                var d = line.Point(index: i) - p;
+                if (!(Math.Abs(d.x) < .1f && Math.Abs(d.y) < .0001f && Math.Abs(d.z) < .0001f))
+                    throw new Exception($"Reef point detached from its sail triangle by {d}.");
+            }
+        Console.WriteLine(
+            $"PASS: canvas atlas and shared reef mesh with {boom} cloth anchors and {mesh.Vertices.Length} vertices."
+        );
     }
 
     private static void CheckStruckHardware(TopsailGaffAssetData data, float length)

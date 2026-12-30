@@ -1,7 +1,5 @@
 // Computes cut-independent neutral fitting, boom and cloth poses in a Y-up assembly frame.
 using System;
-using System.Collections.Generic;
-using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
@@ -58,39 +56,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             if (!MastFittingGeometry.Finite(radius) || radius <= 0)
                 throw new ArgumentException("Expected a positive authored mast radius.");
             return radius;
-        }
-
-        // Keep a fitting on its current section through the overlap at a masthead.
-        internal static (Vector3 center, Vector3 axis, float radius) UpperSeat(
-            List<StayShaftGeometry> sections,
-            float baseHead,
-            float height,
-            Quaternion swing,
-            float baseRadius
-        )
-        {
-            if (height > baseHead)
-            {
-                StayShaftGeometry best = default;
-                float top = float.PositiveInfinity;
-                foreach (var section in sections)
-                    if (
-                        section.Bottom.y <= height
-                        && section.Top.y >= height
-                        && section.Top.y < top
-                    )
-                    {
-                        best = section;
-                        top = section.Top.y;
-                    }
-                if (best.Radius > 0)
-                {
-                    var delta = best.Top - best.Bottom;
-                    var center = best.Bottom + delta * ((height - best.Bottom.y) / delta.y);
-                    return (swing * center, swing * delta.normalized, best.Radius);
-                }
-            }
-            return (Vector3.up * height, Vector3.up, baseRadius);
         }
 
         internal static Vector3 JawScale(TopsailGaffAssetData data, float radius) =>

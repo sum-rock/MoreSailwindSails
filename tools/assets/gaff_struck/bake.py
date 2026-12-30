@@ -9,6 +9,7 @@ def bake(*, data, cut):
     return render(
         template=Path(__file__).parents[1] / "gaff" / "topsail_gaff.cs.jinja",
         struck=True,
+        canvas=data["Canvas"],
         palette=data["Palette"],
         routes=data["Routes"],
         number=number,

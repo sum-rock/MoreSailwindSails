@@ -1,0 +1,42 @@
+        internal static readonly SpritsailFitting[] Fittings = new SpritsailFitting[]
+        {
+        {% for f in visuals.Fittings %}
+            new SpritsailFitting
+            {
+                Name = "{{ f.name }}",
+                Kind = SpritsailMount.{{ f.kind }},
+                Vertex = {{ f.vertex }},
+                Topsail = {{ f.top | lower }},
+                Mesh = new LooseFootedSpritsailMeshPart
+                {
+                    RestTransform = new Matrix4x4({% for col in f.mesh.RestTransform %}{{ vector(col,"Vector4") }}{{ ", " if not loop.last }}{% endfor %}),
+                    BoundsMin = {{ vector(f.mesh.BoundsMin) }},
+                    BoundsMax = {{ vector(f.mesh.BoundsMax) }},
+                    Vertices = SpritsailFitting.ReadVectors(new float[]
+                    {
+                    {% for row in f.mesh.Vertices | batch(4) %}
+                        {{ components(row | sum(start=[])) }},
+                    {% endfor %}
+                    }),
+                    Normals = SpritsailFitting.ReadVectors(new float[]
+                    {
+                    {% for row in f.mesh.Normals | batch(4) %}
+                        {{ components(row | sum(start=[])) }},
+                    {% endfor %}
+                    }),
+                    Materials = new LooseFootedSpritsailMaterial[] { {% for m in f.mesh.Materials %}LooseFootedSpritsailMaterial.{{ m }}{{ ", " if not loop.last }}{% endfor %} },
+                    SubmeshTriangles = new int[][]
+                    {
+                    {% for submesh in f.mesh.SubmeshTriangles %}
+                        new int[]
+                        {
+                        {% for row in submesh | batch(24) %}
+                            {{ row | join(", ") }},
+                        {% endfor %}
+                        },
+                    {% endfor %}
+                    },
+                },
+            },
+        {% endfor %}
+        };

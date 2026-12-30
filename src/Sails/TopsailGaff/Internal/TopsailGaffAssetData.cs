@@ -15,6 +15,11 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         // Rest-local cloth poses; null fractions retain the original evenly spaced timing.
         internal float[] ReefFractions;
 
+        internal string Canvas;
+        internal Vector2[] CanvasUV;
+        internal int[] ReefAnchors;
+        internal TopsailGaffReefLine[] ReefLines;
+
         // Optional topsail is appended to the same cloth mesh and triangle buffer.
         internal int TopsailVertexStart;
         internal int TopsailTriangleStart;

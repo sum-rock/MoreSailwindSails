@@ -4,12 +4,10 @@ from pathlib import Path
 from tools.assets.loose_foot_spritsail.authoring import get_cut
 from tools.assets.rendering import render
 
-PARTS = ("Sail", "Sprit", "SnotterAssembly", "RotationPlate", "Struck")
+PARTS = ("Sail", "Sprit", "SnotterAssembly", "RotationPlate")
 ATTACHMENTS = (
     "ReefLineAttachment",
     "SheetLineAttachment",
-    "StruckReefLineAttachment",
-    "StruckSheetLineAttachment",
 )
 CORNERS = ("Tack", "Throat", "Peak", "Clew", "SheetVertex")
 
@@ -56,6 +54,8 @@ def bake(*, data, cut="A"):
             )
         },
         topsail=data,
+        visuals=data,
+        components=lambda v: ", ".join(number(n) for n in v),
         vector=vector,
         number=number,
     )

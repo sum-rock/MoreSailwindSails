@@ -15,61 +15,6 @@ namespace MoreSailwindSails.Sails.Utils.Ropes
         private Vector3[] vertices;
         private Vector3[] normals;
         private static bool warnedMissingMaterial;
-        private LuffTie tie;
-        private Vector3[] worldPoints;
-        private Matrix4x4 worldToAnchor,
-            anchorToTube;
-        private float cachedWidth;
-        private bool posedTube;
-
-        internal void DrawLuffTie(Transform anchor, Vector3 corner)
-        {
-            if (!anchor || !Line || !isActiveAndEnabled)
-            {
-                SetVisible(visible: false);
-                return;
-            }
-            if (tie == null)
-            {
-                tie = new LuffTie();
-                worldPoints = new Vector3[LuffTie.PointCount];
-            }
-            var toWorld = anchor.localToWorldMatrix;
-            if (
-                tie.Update(corner: corner)
-                || !posedTube
-                || !tube
-                || !Settings.clothRopes
-                || cachedWidth != Width
-                || !LuffTie.IsRigid(motion: toWorld * worldToAnchor)
-            )
-            {
-                // Flat lines need current world points every frame, including material retries.
-                for (int i = 0; i < worldPoints.Length; i++)
-                    worldPoints[i] = toWorld.MultiplyPoint3x4(point: tie.Points[i]);
-                Line.SetPositions(positions: worldPoints);
-                SetVisible(visible: true);
-                if (!posedTube)
-                    return;
-                cachedWidth = Width;
-                worldToAnchor = anchor.worldToLocalMatrix;
-                anchorToTube = worldToAnchor * tube.transform.localToWorldMatrix;
-                tube.enabled = false;
-            }
-            Graphics.DrawMesh(
-                mesh: mesh,
-                matrix: toWorld * anchorToTube,
-                material: tube.sharedMaterial,
-                layer: gameObject.layer,
-                camera: null,
-                submeshIndex: 0,
-                properties: null,
-                castShadows: tube.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off,
-                receiveShadows: tube.receiveShadows,
-                useLightProbes: true
-            );
-        }
-
         internal float Width => Line.startWidth;
 
         internal static RoutedRope Attach(LineRenderer line)
@@ -107,7 +52,6 @@ namespace MoreSailwindSails.Sails.Utils.Ropes
 
         internal void SetVisible(bool visible)
         {
-            posedTube = false;
             if (Line)
                 Line.enabled = false;
             if (tube)
@@ -184,7 +128,6 @@ namespace MoreSailwindSails.Sails.Utils.Ropes
             if (Local != null)
                 Local.TubeCurrent = true;
             tube.enabled = true;
-            posedTube = true;
         }
 
         private bool EnsureTube()
