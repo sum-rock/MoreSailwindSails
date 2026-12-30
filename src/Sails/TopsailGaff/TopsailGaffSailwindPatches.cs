@@ -66,20 +66,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Patches
             __instance.GetComponent<TopsailGaffRig>()?.Refresh();
     }
 
-    [HarmonyPatch(typeof(Sail), "GetScaledHeight")]
-    internal static class TopsailGaffHeightPatch
-    {
-        [HarmonyPrefix]
-        private static bool Prefix(Sail __instance, ref float __result)
-        {
-            var rig = __instance.GetComponent<TopsailGaffRig>();
-            if (!rig)
-                return true;
-            __result = TopsailGaffFittingGeometry.BaseLuff * rig.ScaleRoot.localScale.y;
-            return false;
-        }
-    }
-
     [HarmonyPatch(typeof(Sail), "ChangeScale")]
     internal static class TopsailGaffScalePatch
     {
@@ -90,20 +76,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Patches
             if (!rig)
                 return true;
             rig.ChangeScale(height: changeY, width: changeZ);
-            return false;
-        }
-    }
-
-    [HarmonyPatch(typeof(Sail), "GetSailArea")]
-    internal static class TopsailGaffAreaPatch
-    {
-        [HarmonyPrefix]
-        private static bool Prefix(Sail __instance, ref float __result)
-        {
-            var rig = __instance.GetComponent<TopsailGaffRig>();
-            if (!rig)
-                return true;
-            __result = rig.BaseArea * rig.ScaleRoot.localScale.y * rig.ScaleRoot.localScale.z;
             return false;
         }
     }
@@ -223,7 +195,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Patches
         {
             var rig = __instance.GetComponent<TopsailGaffRig>();
             if (rig)
-                __result *= rig.ReefPowerMultiplier;
+                __result *= rig.Family.PowerFactor * rig.ReefPowerMultiplier;
         }
     }
 }

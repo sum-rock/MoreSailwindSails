@@ -1,21 +1,19 @@
 // Shared prefab references and control contract for mast sails with paired sheets.
 using MoreSailwindSails.Controls;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Utils.LooseFooted
 {
-    internal abstract class LooseFootedRig : MonoBehaviour, INativeSailControlRig
+    internal abstract class LooseFootedRig : FamilySailRig, INativeSailControlRig
     {
         [SerializeField]
         internal Sail Sail;
 
         [SerializeField]
         internal SailFlutterAudio FlutterAudio;
-
-        [SerializeField]
-        internal Transform ScaleRoot;
 
         [SerializeField]
         internal Transform Frame;
@@ -31,12 +29,6 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
 
         [SerializeField]
         internal float BaseScale;
-
-        [SerializeField]
-        internal float BaseLuff;
-
-        [SerializeField]
-        internal float BaseArea;
 
         [SerializeField]
         internal Texture2D Canvas;

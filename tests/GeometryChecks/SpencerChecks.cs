@@ -19,7 +19,6 @@ internal static class SpencerChecks
             || data.SupportHeight < data.Gaff.BoundsMax.y
             || data.Pivot <= data.Radius
             || SpencerGeometry.Area(data.Sail) < 80
-            || SpencerGeometry.Travel != 70
         )
             throw new Exception("Invalid Spencer fitting");
         float previous = 1,

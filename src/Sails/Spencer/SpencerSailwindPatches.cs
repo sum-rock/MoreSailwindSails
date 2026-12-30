@@ -45,7 +45,7 @@ namespace MoreSailwindSails.Sails.Spencer.Patches
         {
             var rig = __instance.GetComponent<SpencerRig>();
             if (rig)
-                __result *= rig.ReefPowerMultiplier;
+                __result *= rig.Family.PowerFactor * rig.ReefPowerMultiplier;
         }
     }
 }

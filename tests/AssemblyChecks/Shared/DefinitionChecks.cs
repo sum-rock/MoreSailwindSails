@@ -57,6 +57,7 @@ internal static class DefinitionChecks
             != embedded
         )
             throw new Exception("An embedded cut failed registration.");
+        FamilyBalanceChecks.Run();
         CheckValidation();
         CheckRigging();
         CheckSpritsailRigging();

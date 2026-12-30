@@ -63,7 +63,6 @@ namespace MoreSailwindSails.Sails.Spencer
                     .First(m => m.name == "metal2");
                 var layout = LooseFootedLayout.Spencer;
                 var data = definition.CreateAsset();
-                float scale = SpencerGeometry.BaseScale(data: data, height: fullGaff.installHeight);
                 container = new GameObject(name: definition.DisplayName + " Prefabs");
                 // Activate the asset owner before making its template container inactive.
                 // Unity only sends OnDestroy to components that have been active.
@@ -84,17 +83,15 @@ namespace MoreSailwindSails.Sails.Spencer
                 var sail = clone.GetComponent<Sail>();
                 sail.prefabIndex = definition.PrefabIndex;
                 sail.sailName = definition.DisplayName;
-                sail.category = SailCategory.gaff;
+                var rig = clone.AddComponent<SpencerRig>();
+                rig.Family.Apply(sail: sail, donor: fullGaff);
                 sail.obsolete = false;
                 sail.squareSail = false;
                 sail.junkType = false;
-                sail.installHeight = fullGaff.installHeight;
-                sail.upwindEfficiency = fullGaff.upwindEfficiency;
+                float scale = SpencerGeometry.BaseScale(data: data, height: sail.installHeight);
                 sail.currentUnroll = 0;
-                var rig = clone.AddComponent<SpencerRig>();
                 var rigging = ConfigureControls(rig: rig, sail: sail);
                 rig.BaseScale = scale;
-                rig.BaseLuff = fullGaff.installHeight;
                 rig.BaseArea = SpencerGeometry.Area(sail: data.Sail) * scale * scale;
                 rig.SupportRise = (data.SupportHeight + data.PeakCollar.BoundsMax.y) * scale;
                 rig.ScaleRoot = sail.cloth.transform.parent;
@@ -252,8 +249,7 @@ namespace MoreSailwindSails.Sails.Spencer
         {
             var root = NewNode(name: "Spencer installation clearance", parent: rig.transform);
             var checker = root.gameObject.AddComponent<ShipyardSailColChecker>();
-            checker.startMinAngle = -SpencerGeometry.Travel;
-            checker.startMaxAngle = SpencerGeometry.Travel;
+            rig.Family.ConfigureTravel(checker: checker);
             rig.Sail.GetComponent<SailConnections>().colChecker = checker;
             rig.Clearance = new BoxCollider[SpencerGeometry.Columns - 1];
             for (int i = 0; i < rig.Clearance.Length; i++)

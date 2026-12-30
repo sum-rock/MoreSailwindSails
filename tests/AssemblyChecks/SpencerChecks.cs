@@ -2,8 +2,6 @@
 using System;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
-using HarmonyLib;
 using static MoreSailwindSails.Tests.AssemblyChecks.Shared.IlReader;
 
 namespace MoreSailwindSails.Tests.AssemblyChecks;
@@ -17,20 +15,6 @@ internal static class SpencerChecks
         Type Spencer(string name) =>
             assembly.GetType("MoreSailwindSails.Sails.Spencer." + name, true);
         var register = Spencer("SpencerPrefab").GetMethod("Register", flags);
-        var instructions = Instructions(register).ToArray();
-        int category = Array.FindIndex(
-            instructions,
-            i => i.Code == OpCodes.Stfld && i.Operand is FieldInfo field && field.Name == "category"
-        );
-        if (
-            category <= 0
-            || !new CodeInstruction(instructions[category - 1].Code).LoadsConstant(
-                Convert.ToInt64(
-                    Enum.Parse(((FieldInfo)instructions[category].Operand).FieldType, "gaff")
-                )
-            )
-        )
-            throw new Exception("Spencer must retain the native Gaff category.");
         var calls = CalledMethods(register).ToArray();
         if (
             calls.Count(m => m.Name == "ConfigureSheet") != 2

@@ -1,5 +1,6 @@
 // Fits the stationary jackstay and rotating gaff about the same swivel pin.
 using MoreSailwindSails.Controls;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
 using MoreSailwindSails.Sails.Utils.Ropes;
@@ -10,6 +11,8 @@ namespace MoreSailwindSails.Sails.Spencer
     [DefaultExecutionOrder(100)]
     internal sealed class SpencerRig : LooseFootedRig
     {
+        internal override FamilyDefinition Family => SailRegistry.Spencers.Definition;
+
         [SerializeField]
         internal Transform Gaff,
             FixedFrame,

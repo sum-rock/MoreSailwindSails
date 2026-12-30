@@ -11,7 +11,6 @@ namespace MoreSailwindSails.Sails.Spencer
             Peak = 16,
             Tack = 255,
             Clew = 271;
-        internal const int Travel = 70;
         internal readonly Vector3[] Vertices,
             Hanks;
         internal Vector3 WindCenter { get; private set; }

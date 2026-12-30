@@ -142,11 +142,6 @@ internal static class SailingChecks
         FlutterChecks.Run();
         CheckScaledCenters();
         CheckTackPower();
-        Check(
-            LooseFootedSpritsailSailingGeometry.PowerMultiplier > 0.75f
-                && LooseFootedSpritsailSailingGeometry.PowerMultiplier < 0.85f,
-            "Equal-area spritsail power must fall between native junk and gaff power."
-        );
         Console.WriteLine(
             "PASS: spritsail travel on 135 size/rake/tack combinations, fixed mast pivot, spar/clew alignment, fixed authored sensor poses."
         );
@@ -300,16 +295,26 @@ internal static class SailingChecks
                 float expected = (flipped ? airflow < 0 : airflow > 0) ? 0.9f : 1f;
                 float multiplier = LooseFootedSpritsailSailingGeometry.TackPowerMultiplier(
                     wind: rotation.MultiplyVector(vector: Vector3.right * airflow),
-                    spritSide: side
+                    spritSide: side,
+                    badTackMultiplier: .9f
                 );
                 Near(actual: multiplier, expected: expected);
+                Near(
+                    actual: LooseFootedSpritsailSailingGeometry.TackPowerMultiplier(
+                        wind: rotation.MultiplyVector(vector: Vector3.right * airflow),
+                        spritSide: side,
+                        badTackMultiplier: .65f
+                    ),
+                    expected: expected == 1 ? 1 : .65f
+                );
                 foreach (float reef in new[] { 0f, 0.4f, 1f })
                     Near(actual: 0.8f * reef * multiplier, expected: 0.8f * reef * expected);
             }
             Near(
                 actual: LooseFootedSpritsailSailingGeometry.TackPowerMultiplier(
                     wind: Vector3.up * 8,
-                    spritSide: side
+                    spritSide: side,
+                    badTackMultiplier: .9f
                 ),
                 expected: 1
             );

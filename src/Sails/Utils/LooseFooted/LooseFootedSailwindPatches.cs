@@ -31,20 +31,6 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted.Patches
             __instance.GetComponent<LooseFootedRig>()?.Refresh();
     }
 
-    [HarmonyPatch(typeof(Sail), "GetScaledHeight")]
-    internal static class LooseFootedHeightPatch
-    {
-        [HarmonyPrefix]
-        private static bool Prefix(Sail __instance, ref float __result)
-        {
-            var rig = __instance.GetComponent<LooseFootedRig>();
-            if (!rig)
-                return true;
-            __result = rig.BaseLuff * rig.ScaleRoot.localScale.y;
-            return false;
-        }
-    }
-
     [HarmonyPatch(typeof(Sail), "ChangeScale")]
     internal static class LooseFootedScalePatch
     {
@@ -55,20 +41,6 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted.Patches
             if (!rig)
                 return true;
             rig.ChangeScale(height: changeY, width: changeZ);
-            return false;
-        }
-    }
-
-    [HarmonyPatch(typeof(Sail), "GetSailArea")]
-    internal static class LooseFootedAreaPatch
-    {
-        [HarmonyPrefix]
-        private static bool Prefix(Sail __instance, ref float __result)
-        {
-            var rig = __instance.GetComponent<LooseFootedRig>();
-            if (!rig)
-                return true;
-            __result = rig.BaseArea * rig.ScaleRoot.localScale.y * rig.ScaleRoot.localScale.z;
             return false;
         }
     }

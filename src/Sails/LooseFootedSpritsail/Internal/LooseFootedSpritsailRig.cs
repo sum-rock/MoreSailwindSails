@@ -1,5 +1,6 @@
 // Fits the sail in a neutral mast frame while allowing the native hinge to drive sailing motion.
 using MoreSailwindSails.Controls;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
 using MoreSailwindSails.Utils;
@@ -10,6 +11,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
     [DefaultExecutionOrder(100)]
     internal sealed class LooseFootedSpritsailRig : LooseFootedRig
     {
+        internal override FamilyDefinition Family => SailRegistry.Spritsails.Definition;
+
         [SerializeField]
         internal Transform Spar;
 
@@ -126,7 +129,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         internal float TackPowerMultiplier =>
             LooseFootedSpritsailSailingGeometry.TackPowerMultiplier(
                 wind: Sail.apparentWind,
-                spritSide: Frame.TransformVector(vector: Vector3.right)
+                spritSide: Frame.TransformVector(vector: Vector3.right),
+                badTackMultiplier: Family.BadTackMultiplier
             );
 
         private void LateUpdate()

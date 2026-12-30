@@ -36,14 +36,18 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
     internal static class SailRegistry
     {
         internal static readonly SailFamily<TopsailGaffAssetData> Gaffs =
-            new SailFamily<TopsailGaffAssetData>(register: TopsailGaffPrefab.Register);
+            new SailFamily<TopsailGaffAssetData>(
+                family: "TopsailGaff",
+                register: TopsailGaffPrefab.Register
+            );
         internal static readonly SailFamily<LooseFootedSpritsailAssetData> Spritsails =
             new SailFamily<LooseFootedSpritsailAssetData>(
+                family: "LooseFootedSpritsail",
                 register: LooseFootedSpritsailPrefab.Register
             );
 
         internal static readonly SailFamily<SpencerAssetData> Spencers =
-            new SailFamily<SpencerAssetData>(register: SpencerPrefab.Register);
+            new SailFamily<SpencerAssetData>(family: "Spencer", register: SpencerPrefab.Register);
 
         static SailRegistry()
         {

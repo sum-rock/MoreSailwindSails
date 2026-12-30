@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "family": "TopsailGaff",
+  "category": "gaff",
+  "balance": {
+    "priceMultiplier": 1.25,
+    "powerMultiplier": 0.85,
+    "upwindEfficiencyMultiplier": 1.0,
+    "massPerSquareMeter": 40.0
+  },
+  "fitting": {
+    "baseHeightMultiplier": 1.0,
+    "maximumSheetAngle": 85
+  }
+}

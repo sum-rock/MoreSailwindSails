@@ -135,8 +135,10 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
         )
         {
             controller.jibAngleMaster = rigging.AngleMaster;
-            // Start 20% pulled in to avoid the fully eased deployment reported with Sail Damage.
-            controller.currentLength = 0.8f;
+            // Only initialize the prefab. Native winch loading restores the player's trim.
+            controller.currentLength = rigging.Rig.Family.InitialSheetLength(
+                donorLength: controller.currentLength
+            );
             controller.enabled = true;
             var rope = controller.GetComponent<RopeEffect>();
             // RopeEffect rotates its endpoint to draw slack. Give each sheet its own

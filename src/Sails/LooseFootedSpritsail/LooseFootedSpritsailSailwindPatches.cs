@@ -46,9 +46,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
             var rig = __instance.GetComponent<LooseFootedSpritsailRig>();
             if (rig)
                 __result *=
-                    LooseFootedSpritsailSailingGeometry.PowerMultiplier
-                    * rig.ReefPowerMultiplier
-                    * rig.TackPowerMultiplier;
+                    rig.Family.PowerFactor * rig.ReefPowerMultiplier * rig.TackPowerMultiplier;
         }
     }
 }

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "family": "LooseFootedSpritsail",
+  "category": "other",
+  "balance": {
+    "priceMultiplier": 1.0,
+    "powerMultiplier": 0.8,
+    "upwindEfficiencyMultiplier": 1.0,
+    "badTackMultiplier": 0.9,
+    "massPerSquareMeter": 24.0
+  },
+  "fitting": {
+    "baseHeightMultiplier": 1.0,
+    "maximumSheetAngle": 85
+  },
+  "controls": {
+    "initialSheetTrim": 0.2
+  }
+}

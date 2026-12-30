@@ -54,10 +54,9 @@ internal static class IntegrationChecks
         );
         if (
             lengthStore <= 0
-            || sheetInstructions[lengthStore - 1].Code != OpCodes.Ldc_R4
-            || !Equals(sheetInstructions[lengthStore - 1].Operand, 0.8f)
+            || !CalledMethods(configureSheet).Any(m => m.Name == "InitialSheetLength")
         )
-            throw new Exception("Spritsail sheets must start 20% pulled in, not fully eased.");
+            throw new Exception("Spritsail sheets must use the family trim.");
         var registerCalls = CalledMethods(method: register).ToArray();
         if (
             registerCalls.Count(m => m == configureSheet) != 2
@@ -93,9 +92,7 @@ internal static class IntegrationChecks
         foreach (
             string patch in new[]
             {
-                "LooseFootedHeightPatch",
                 "LooseFootedScalePatch",
-                "LooseFootedAreaPatch",
                 "LooseFootedClothRefreshPatch",
                 "LooseFootedUpdatePatch",
                 "LooseFootedPhysicsPatch",
@@ -129,26 +126,6 @@ internal static class IntegrationChecks
                 )
         )
             throw new Exception("Spritsails must use native mast compatibility restrictions.");
-        int categoryStore = Array.FindIndex(
-            array: instructions,
-            match: i =>
-                i.Code == OpCodes.Stfld
-                && i.Operand is FieldInfo f
-                && f.DeclaringType.Name == "Sail"
-                && f.Name == "category"
-        );
-        if (
-            categoryStore <= 0
-            || !new CodeInstruction(opcode: instructions[categoryStore - 1].Code).LoadsConstant(
-                Convert.ToInt64(
-                    Enum.Parse(
-                        enumType: ((FieldInfo)instructions[categoryStore].Operand).FieldType,
-                        value: "other"
-                    )
-                )
-            )
-        )
-            throw new Exception("Spritsails must retain the native Other sail category.");
         foreach (
             var type in assembly
                 .GetTypes()

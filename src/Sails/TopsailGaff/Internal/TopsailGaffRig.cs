@@ -1,4 +1,5 @@
 // Fits the sail in a neutral mast frame while allowing the native hinge to drive sailing motion.
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
@@ -7,16 +8,15 @@ using Struck = MoreSailwindSails.Sails.TopsailGaff.TopsailGaffStruck;
 namespace MoreSailwindSails.Sails.TopsailGaff
 {
     [DefaultExecutionOrder(100)]
-    internal sealed class TopsailGaffRig : MonoBehaviour
+    internal sealed class TopsailGaffRig : FamilySailRig
     {
+        internal override FamilyDefinition Family => SailRegistry.Gaffs.Definition;
+
         [SerializeField]
         internal Sail Sail;
 
         [SerializeField]
         internal SailFlutterAudio FlutterAudio;
-
-        [SerializeField]
-        internal Transform ScaleRoot;
 
         [SerializeField]
         internal Transform Frame;
@@ -114,9 +114,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
         [SerializeField]
         internal float BaseScale;
-
-        [SerializeField]
-        internal float BaseArea;
 
         internal TopsailGaffAssetData Data;
         internal float TopsailRise =>
@@ -395,6 +392,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             var seats = MeasureJawSeats(verticalScale: BaseScale * height, fallback: radius);
             var pose = TopsailGaffFittingGeometry.Pose(
                 data: Data,
+                baseScale: BaseScale,
                 height: height,
                 width: width,
                 mastRadius: Mathf.Max(a: seats.boom, b: seats.gaff)

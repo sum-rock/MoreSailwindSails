@@ -66,10 +66,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     .First(m => m.name == "metal2");
                 var layout = LooseFootedLayout.Spritsail;
                 var data = definition.CreateAsset();
-                float scale = LooseFootedSpritsailFittingGeometry.BaseScale(
-                    data: data,
-                    fullGaffHeight: fullGaff.installHeight
-                );
                 container = new GameObject(name: definition.DisplayName + " Prefabs");
                 // Activate the asset owner before making its template container inactive.
                 // Unity only sends OnDestroy to components that have been active.
@@ -103,17 +99,18 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 var sail = clone.GetComponent<Sail>();
                 sail.prefabIndex = definition.PrefabIndex;
                 sail.sailName = definition.DisplayName;
-                sail.category = SailCategory.other;
+                var rig = clone.AddComponent<LooseFootedSpritsailRig>();
+                rig.Family.Apply(sail: sail, donor: fullGaff);
                 sail.obsolete = false;
                 sail.squareSail = false;
                 sail.junkType = false;
-                sail.installHeight = fullGaff.installHeight;
-                sail.upwindEfficiency = fullGaff.upwindEfficiency;
+                float scale = LooseFootedSpritsailFittingGeometry.BaseScale(
+                    data: data,
+                    fullGaffHeight: sail.installHeight
+                );
                 sail.currentUnroll = 0;
-                var rig = clone.AddComponent<LooseFootedSpritsailRig>();
                 var rigging = ConfigureControls(rig: rig, sail: sail);
                 rig.BaseScale = scale;
-                rig.BaseLuff = fullGaff.installHeight;
                 rig.BaseArea = Area(data: data) * scale * scale;
                 rig.Data = data;
                 rig.ScaleRoot = sail.cloth.transform.parent;
@@ -376,8 +373,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         {
             var root = NewNode(name: "Spritsail installation clearance", parent: rig.transform);
             var checker = root.gameObject.AddComponent<ShipyardSailColChecker>();
-            checker.startMinAngle = -85;
-            checker.startMaxAngle = 85;
+            rig.Family.ConfigureTravel(checker: checker);
             rig.Sail.GetComponent<SailConnections>().colChecker = checker;
             var node = NewNode(name: "Sprit clearance", parent: root);
             rig.CollisionBox = node.gameObject.AddComponent<BoxCollider>();
