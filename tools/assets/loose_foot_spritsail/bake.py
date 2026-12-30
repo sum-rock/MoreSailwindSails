@@ -29,7 +29,7 @@ def bake(*, data, cut="A"):
         spar = pose[2] if definition.spar else None
         poses.append(
             {
-                "points": [vector(p) for p in points],
+                "points": points,
                 "rotation": vector(rotation, "Quaternion"),
                 "spar": ", ".join(vector(column, "Vector4") for column in spar)
                 if spar is not None
@@ -55,7 +55,6 @@ def bake(*, data, cut="A"):
         },
         topsail=data,
         visuals=data,
-        components=lambda v: ", ".join(number(n) for n in v),
         vector=vector,
         number=number,
     )

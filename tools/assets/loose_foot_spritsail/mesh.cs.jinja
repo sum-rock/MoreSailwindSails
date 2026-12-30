@@ -9,12 +9,7 @@ new LooseFootedSpritsailMeshPart
     BoundsMin = {{ vector(part.BoundsMin) }},
     BoundsMax = {{ vector(part.BoundsMax) }},
 {% for field, kind in [("Vertices", "Vector3"), ("Normals", "Vector3"), ("UV", "Vector2")] %}
-    {{ field }} = new {{ kind }}[]
-    {
-        {% for value in part[field] %}
-        {{ vector(value, kind) }},
-        {% endfor %}
-    },
+    {{ field }} = {{ array(kind, part[field]) }},
 {% endfor %}
     Materials = new LooseFootedSpritsailMaterial[]
     {
@@ -25,12 +20,7 @@ new LooseFootedSpritsailMeshPart
     SubmeshTriangles = new int[][]
     {
     {% for triangles in part.SubmeshTriangles %}
-        new int[]
-        {
-        {% for index in triangles %}
-            {{ index }},
-        {% endfor %}
-        },
+        {{ array("int", triangles) }},
     {% endfor %}
     },
 }

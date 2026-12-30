@@ -8,12 +8,7 @@
                     BoundsMin = {{ vector(part.BoundsMin) }},
                     BoundsMax = {{ vector(part.BoundsMax) }},
                 {% for field, kind in [("Vertices", "Vector3"), ("Normals", "Vector3"), ("UV", "Vector2")] %}
-                    {{ field }} = Read{{ kind }}(new float[]
-                    {
-                        {% for value in part[field] %}
-                        {{ components(value) }},
-                        {% endfor %}
-                    }),
+                    {{ field }} = {{ array(kind, part[field]) }},
                 {% endfor %}
                     Materials = new TopsailGaffMaterial[]
                     {
@@ -24,12 +19,7 @@
                     SubmeshTriangles = new int[][]
                     {
                     {% for triangles in part.SubmeshTriangles %}
-                        new int[]
-                        {
-                        {% for index in triangles %}
-                            {{ index }},
-                        {% endfor %}
-                        },
+                        {{ array("int", triangles) }},
                     {% endfor %}
                     },
                 }{% endmacro %}
@@ -46,6 +36,10 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
 {
     internal static class TopsailGaff{{ mark }}BakedAsset
     {
+        private static readonly BakedMeshResource MeshData = new BakedMeshResource(
+            asset: nameof(TopsailGaff{{ mark }}BakedAsset), hash: "@MESH_HASH@"
+        );
+
         internal static readonly TopsailGaffRoute[] Routes = new TopsailGaffRoute[]
         {
         {% for route in routes %}
@@ -83,22 +77,12 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
             new TopsailGaffAssetData
             {
                 Canvas = CanvasImage,
-                CanvasUV = ReadVector2(new float[]
-                {
-                {% for point in topsail.Canvas.UV %}
-                    {{ components(point) }},
-                {% endfor %}
-                }),
+                CanvasUV = {{ array("Vector2", topsail.Canvas.UV) }},
                 ReefAnchors = new int[] { {{ topsail.ReefLines.anchors | join(", ") }} },
                 ReefLines = new TopsailGaffReefLine[]
                 {
                 {% for line in topsail.ReefLines.lines %}
-                    new TopsailGaffReefLine(diameter: {{ number(line.diameter) }}, closed: {{ line.closed | lower }}, samples: new float[]
-                    {
-                    {% for point in line.points %}
-                        {{ components(point) }},
-                    {% endfor %}
-                    }),
+                    new TopsailGaffReefLine(diameter: {{ number(line.diameter) }}, closed: {{ line.closed | lower }}, samples: {{ array("float", line.points | sum(start=[])) }}),
                 {% endfor %}
                 },
             {% for name, pose in windcenters.items() %}
@@ -141,12 +125,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
                             ClewTieEnd = {{ vector(pose.ClewTie[1]) }},
                         },
                     {% endif %}
-                        Vertices = ReadVector3(new float[]
-                        {
-                        {% for point in pose.points %}
-                            {{ components(point) }},
-                        {% endfor %}
-                        }),
+                        Vertices = {{ array("Vector3", pose.points) }},
                     },
                 {% endfor %}
                 },
@@ -174,22 +153,5 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Bakes
             {% endfor %}
             };
     {% endif %}
-
-        // Primitive array initializers are emitted as static data; only these loops are JIT compiled.
-        private static Vector3[] ReadVector3(float[] components)
-        {
-            var result = new Vector3[components.Length / 3];
-            for (int i = 0; i < result.Length; i++)
-                result[i] = new Vector3(components[3 * i], components[3 * i + 1], components[3 * i + 2]);
-            return result;
-        }
-
-        private static Vector2[] ReadVector2(float[] components)
-        {
-            var result = new Vector2[components.Length / 2];
-            for (int i = 0; i < result.Length; i++)
-                result[i] = new Vector2(components[2 * i], components[2 * i + 1]);
-            return result;
-        }
     }
 }

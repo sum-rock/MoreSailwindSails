@@ -7,21 +7,20 @@ namespace MoreSailwindSails.FishermansStay
 {
     internal static class FishermansStayBakedMesh
     {
+        private static readonly BakedMeshResource MeshData = new BakedMeshResource(
+            asset: nameof(FishermansStayBakedMesh), hash: "@MESH_HASH@"
+        );
+
     {% for name, value in dimensions.items() %}
         internal const float {{ name }} = {{ value }};
     {% endfor %}
 
-    {% for method, arrays in meshes %}
+    {% for method, mesh in meshes %}
         internal static FishermansStayMeshData {{ method }}() =>
             new FishermansStayMeshData
             {
-            {% for name, kind, values in arrays %}
-                {{ name }} = new {{ kind }}[]
-                {
-                    {% for value in values %}
-                    {{ value }},
-                    {% endfor %}
-                },
+            {% for name, kind in [("Vertices", "Vector3"), ("Normals", "Vector3"), ("UV", "Vector2"), ("Triangles", "int")] %}
+                {{ name }} = {{ array(kind, mesh[name], epsilon=1e-9) }},
             {% endfor %}
             };
         {% if not loop.last %}

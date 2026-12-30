@@ -275,7 +275,7 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
 
     def render(**kwargs):
         assert kwargs == dict(asset=asset, cut=cut, data=data)
-        return "generated source"
+        return runner.rendering.Bake("generated source", b"MSS1\x00")
 
     monkeypatch.setattr(runner.subprocess, "run", extract)
     monkeypatch.setattr(runner.rendering, "bake", render)
@@ -288,6 +288,16 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
     assert not Path(args[-1]).exists()
     assert output.read_text() == "generated source"
     runner.run(blender="blender", asset=asset, cut=cut, output=output, check=True)
+    mesh = output.with_suffix(".mesh")
+    assert mesh.read_bytes() == b"MSS1\x00"
+    mesh.unlink()
+    with pytest.raises(ValueError, match="out.mesh"):
+        runner.run(blender="blender", asset=asset, cut=cut, output=output, check=True)
+    assert not mesh.exists()
+    mesh.write_bytes(b"stale")
+    with pytest.raises(ValueError, match="out.mesh"):
+        runner.run(blender="blender", asset=asset, cut=cut, output=output, check=True)
+    assert mesh.read_bytes() == b"stale"
     output.write_text("stale")
     with pytest.raises(ValueError, match="Stale"):
         runner.run(blender="blender", asset=asset, cut=cut, output=output, check=True)

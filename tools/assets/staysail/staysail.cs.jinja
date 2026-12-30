@@ -7,18 +7,17 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Mk{{ cut }}
 {
     internal static class FishermansStaysailMk{{ cut }}BakedMesh
     {
+        private static readonly BakedMeshResource MeshData = new BakedMeshResource(
+            asset: nameof(FishermansStaysailMk{{ cut }}BakedMesh), hash: "@MESH_HASH@"
+        );
+
         internal static FishermansStaysailMeshData Create() =>
             new FishermansStaysailMeshData
             {
                 Center = {{ center }},
                 WindRotation = {{ wind_rotation }},
             {% for name, kind, values in arrays %}
-                {{ name }} = new {{ kind }}[]
-                {
-                    {% for value in values %}
-                    {{ value }},
-                    {% endfor %}
-                },
+                {{ name }} = {{ array(kind, values) }},
             {% endfor %}
             };
         internal static FishermansStaysailAnimationData CreateAnimation() =>
@@ -33,12 +32,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Mk{{ cut }}
                 {
                 {% for frame in frames %}
                     // Blender frame {{ frame }}.
-                    new Vector3[]
-                    {
-                    {% for point in poses[frame] %}
-                        {{ point }},
-                    {% endfor %}
-                    },
+                    {{ array("Vector3", poses[frame], epsilon=1e-10) }},
                 {% endfor %}
                 },
             {% endfor %}

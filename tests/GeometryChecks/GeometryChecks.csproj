@@ -6,6 +6,11 @@
       >$(HOME)/.local/share/Steam/steamapps/common/Sailwind</SailwindDir>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/Utils/BakedMeshResource.cs" Link="Utils/BakedMeshResource.cs" />
+    <EmbeddedResource Include="../../src/**/*.g.mesh" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile
       Include="../../src/Sails/Utils/Fitting/MastFittingGeometry.cs"
       Link="Fitting/MastFittingGeometry.cs"

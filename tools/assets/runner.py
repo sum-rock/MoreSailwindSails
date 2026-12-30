@@ -1,4 +1,4 @@
-"""Extract assets with Blender, then render C# in the project's Python environment."""
+"""Extract assets with Blender, then render factories and meshes in the project's Python environment."""
 
 import importlib
 from pathlib import Path
@@ -44,7 +44,7 @@ def run(
     data = extract(blender=blender, source=source, asset=asset, cut=cut)
     result = rendering.bake(asset=asset, cut=cut, data=data)
     rendering.write(
-        source=result,
+        result=result,
         output=output if output is not None else default_output,
         check=check,
     )

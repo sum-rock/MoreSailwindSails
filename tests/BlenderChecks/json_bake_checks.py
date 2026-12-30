@@ -17,7 +17,7 @@ def bake(*, asset, cut="A"):
             [
                 str(ROOT / ".venv/bin/python"),
                 "-c",
-                "import json, pathlib, sys; from tools.assets.rendering import bake; print(bake(asset=sys.argv[1], data=json.loads(pathlib.Path(sys.argv[2]).read_text()), cut=sys.argv[3]), end='')",
+                "import json, pathlib, sys; from tools.assets.rendering import bake; result=bake(asset=sys.argv[1], data=json.loads(pathlib.Path(sys.argv[2]).read_text()), cut=sys.argv[3]); print(result.source, end='')",
                 asset,
                 str(path),
                 cut,

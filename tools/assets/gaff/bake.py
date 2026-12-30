@@ -82,6 +82,5 @@ def bake(*, data, cut):
         windcenters={name: data[name] for name in wind_centers(cut=cut)},
         topsail=data,
         vector=vector,
-        components=components,
         number=number,
     )
