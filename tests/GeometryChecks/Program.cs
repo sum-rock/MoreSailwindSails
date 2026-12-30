@@ -8,6 +8,7 @@ internal static class Program
     private static void Main(string[] args)
     {
         FlutterAudioChecks.Run();
+        Utils.BakedMeshResourceChecks.Run();
         LooseFootedSpritsail.BakedAssetChecks.Run();
         TopsailGaff.TopsailGaffChecks.Run();
         LooseFootedSpritsail.FittingChecks.Run();

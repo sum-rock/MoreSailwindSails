@@ -106,19 +106,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         internal int Vertex;
         internal bool Topsail;
         internal LooseFootedSpritsailMeshPart Mesh;
-
-        // Primitive arrays keep the generated static initializers small.
-        internal static Vector3[] ReadVectors(float[] values)
-        {
-            var result = new Vector3[values.Length / 3];
-            for (int i = 0; i < result.Length; i++)
-                result[i] = new Vector3(
-                    x: values[i * 3],
-                    y: values[i * 3 + 1],
-                    z: values[i * 3 + 2]
-                );
-            return result;
-        }
     }
 
     internal struct SpritsailRoute

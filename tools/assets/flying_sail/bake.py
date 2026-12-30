@@ -17,17 +17,14 @@ def bake(*, data, cut="A"):
         center=vector(data["Center"], "Vector3"),
         rotation=vector(data["WindRotation"], "Quaternion"),
         channels=CHANNELS,
-        poses={
-            frame: [vector(p, "Vector3") for p in points]
-            for frame, points in data["Poses"]
-        },
+        poses=dict(data["Poses"]),
         arrays=(
             (
                 "Corners",
                 "Vector3",
-                [vector(data["Vertices"][i], "Vector3") for i in (0, 24, 800, 824)],
+                [data["Vertices"][i] for i in (0, 24, 800, 824)],
             ),
-            ("UV", "Vector2", [vector(p, "Vector2") for p in data["UV"]]),
+            ("UV", "Vector2", data["UV"]),
             ("Triangles", "int", data["Triangles"]),
         ),
     )

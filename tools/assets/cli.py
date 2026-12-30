@@ -15,14 +15,18 @@ import click
 )
 @click.pass_context
 def assets(context: click.Context, blender: str) -> None:
-    """Bake authored Blender assets into C#."""
+    """Bake authored Blender assets into C# factories and embedded mesh resources."""
     context.ensure_object(dict)
     context.obj["blender"] = blender
 
 
 def asset_command(*, asset: str):
     @click.command(name=asset)
-    @click.option("--output", type=click.Path(path_type=Path, dir_okay=False))
+    @click.option(
+        "--output",
+        type=click.Path(path_type=Path, dir_okay=False),
+        help="C# output path. A sibling .mesh file holds the binary data.",
+    )
     @click.pass_context
     def command(
         context: click.Context, output: Path | None, cut: str = "A", check: bool = False
@@ -69,7 +73,7 @@ def asset_command(*, asset: str):
 @assets.group()
 @click.pass_context
 def bake(context: click.Context) -> None:
-    """Bake an authored asset into deterministic C# mesh data."""
+    """Bake an authored asset into a deterministic C# and mesh pair."""
     context.ensure_object(dict)
     context.obj.setdefault("blender", "blender")
 

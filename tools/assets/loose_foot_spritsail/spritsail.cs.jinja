@@ -8,6 +8,10 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 {
     internal static class {{ definition.class_name }}
     {
+        private static readonly BakedMeshResource MeshData = new BakedMeshResource(
+            asset: nameof({{ definition.class_name }}), hash: "@MESH_HASH@"
+        );
+
 {% include "fittings.cs.jinja" %}
 
         private static readonly SpritsailRoute[] Routes = new SpritsailRoute[]
@@ -30,12 +34,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             },
         {% endfor %}
         };
-        private static readonly Vector2[] Canvas = new Vector2[]
-        {
-        {% for point in visuals.Canvas %}
-            {{ vector(point, "Vector2") }},
-        {% endfor %}
-        };
+        private static readonly Vector2[] Canvas = {{ array("Vector2", visuals.Canvas) }};
         private static readonly SpritsailFinish[] Palette = new SpritsailFinish[]
         {
         {% for finish in visuals.Palette %}
@@ -79,12 +78,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     {% if pose.spar is not none %}
                         SparTransform = new Matrix4x4({{ pose.spar }}),
                     {% endif %}
-                        Vertices = new Vector3[]
-                        {
-                        {% for point in pose.points %}
-                            {{ point }},
-                        {% endfor %}
-                        },
+                        Vertices = {{ array("Vector3", pose.points) }},
                     },
                 {% endfor %}
                 },

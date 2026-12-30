@@ -7,6 +7,10 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
 {
     internal static class FishermansFlyingSailBakedMesh
     {
+        private static readonly BakedMeshResource MeshData = new BakedMeshResource(
+            asset: nameof(FishermansFlyingSailBakedMesh), hash: "@MESH_HASH@"
+        );
+
         internal static FishermansFlyingSailMeshData Create() =>
             new FishermansFlyingSailMeshData
             {
@@ -14,22 +18,12 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 WindCenter = {{ center }},
                 WindRotation = {{ rotation }},
             {% for name, kind, values in arrays %}
-                {{ name }} = new {{ kind }}[]
-                {
-                    {% for value in values %}
-                    {{ value }},
-                    {% endfor %}
-                },
+                {{ name }} = {{ array(kind, values) }},
             {% endfor %}
             };
         // Frame 100 supplies both the prefab surface and the first sheet sample.
         private static Vector3[] CreateSetVertices() =>
-            new Vector3[]
-            {
-                {% for point in poses[100] %}
-                {{ point }},
-                {% endfor %}
-            };
+            {{ array("Vector3", poses[100]) }};
         {% for name, frames in channels %}
 
         internal static Vector3[][] Create{{ name }}() =>
@@ -40,12 +34,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 CreateSetVertices(),
                 {% else %}
                 // Blender frame {{ frame }}.
-                new Vector3[]
-                {
-                    {% for point in poses[frame] %}
-                    {{ point }},
-                    {% endfor %}
-                },
+                {{ array("Vector3", poses[frame]) }},
                 {% endif %}
                 {% endfor %}
             };

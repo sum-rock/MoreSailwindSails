@@ -21,8 +21,8 @@ def bake(*, data, cut="A"):
         foot_fore=number(data["Vertices"][800][0]),
         foot_aft=number(data["Vertices"][824][0]),
         arrays=(
-            ("Vertices", "Vector3", [vector(p) for p in data["Vertices"]]),
-            ("UV", "Vector2", [vector(p, kind="Vector2") for p in data["UV"]]),
+            ("Vertices", "Vector3", data["Vertices"]),
+            ("UV", "Vector2", data["UV"]),
             ("Triangles", "int", data["Triangles"]),
         ),
         reef_fractions=", ".join(
@@ -33,8 +33,5 @@ def bake(*, data, cut="A"):
             ("ReefIn", REEF_FRAMES),
             ("ReefOut", EASED_FRAMES),
         ),
-        poses={
-            frame: [vector(p, animated=True) for p in points]
-            for frame, points in data["Poses"]
-        },
+        poses=dict(data["Poses"]),
     )
