@@ -1,4 +1,5 @@
 // Draws the family-owned halyard route with native rope materials.
+using System;
 using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
 
@@ -7,17 +8,47 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
     internal sealed class LooseFootedSpritsailRopes
     {
         private readonly LooseFootedSpritsailRig rig;
-        private readonly RoutedRope halyard;
+        private readonly BoundRope halyard;
+        private Transform winch;
+        private Transform guide;
+        internal readonly bool UsesGuide;
 
-        internal LooseFootedSpritsailRopes(LooseFootedSpritsailRig rig, RopeEffect source)
+        internal LooseFootedSpritsailRopes(
+            LooseFootedSpritsailRig rig,
+            LooseFootedSpritsailLayout layout,
+            RopeEffect source
+        )
         {
             this.rig = rig;
-            halyard = Create(
-                parent: rig.transform,
-                name: "Spritsail halyard",
-                source: source,
-                count: 3
+            UsesGuide = layout.UsesGuide;
+            var line = layout.Halyard;
+            halyard = new BoundRope(
+                rope: Create(
+                    parent: rig.transform,
+                    name: line.Name,
+                    source: source,
+                    count: line.Anchors.Length
+                ),
+                definition: line,
+                resolve: Resolve,
+                visible: () => winch && (!UsesGuide || guide),
+                prepare: null
             );
+        }
+
+        private Func<Vector3> Resolve(string anchor, int index)
+        {
+            switch (anchor)
+            {
+                case "ReefController":
+                    return () => winch.position;
+                case "MastGuide":
+                    return () => guide.position;
+                case "ReefAttachment":
+                    return () => rig.ReefLineAttachment.position;
+                default:
+                    throw new ArgumentException($"Unknown halyard anchor {anchor} at {index}.");
+            }
         }
 
         private static RoutedRope Create(
@@ -46,16 +77,11 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
         internal void Draw(Transform winch, Transform guide)
         {
-            bool routed = winch && guide;
-            if (routed)
-            {
-                halyard.SetPosition(index: 0, position: winch.position);
-                halyard.SetPosition(index: 1, position: guide.position);
-                halyard.SetPosition(index: 2, position: rig.ReefLineAttachment.position);
-            }
-            halyard.SetVisible(visible: routed);
+            this.winch = winch;
+            this.guide = guide;
+            halyard.Draw();
         }
 
-        internal void Hide() => halyard.SetVisible(visible: false);
+        internal void Hide() => Draw(winch: null, guide: null);
     }
 }

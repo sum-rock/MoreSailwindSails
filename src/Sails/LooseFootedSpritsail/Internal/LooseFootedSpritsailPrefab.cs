@@ -62,6 +62,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 var metal = Resources
                     .FindObjectsOfTypeAll<Material>()
                     .First(m => m.name == "metal2");
+                var layout = LooseFootedSpritsailLayout.Shared;
                 var data = definition.CreateAsset();
                 float scale = LooseFootedSpritsailFittingGeometry.BaseScale(
                     data: data,
@@ -301,11 +302,15 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     .ToArray();
                 rig.StruckRenderer.enabled = false;
                 rig.SpritRenderer = rig.Sprit.GetComponent<MeshRenderer>();
-                rig.ReefLineAttachment = NewNode(name: "ReefLineAttachment", parent: rig.Sprit);
+                var hardware = layout.Hardware;
+                rig.ReefLineAttachment = NewNode(
+                    name: hardware.ReefAttachment.Name,
+                    parent: AttachmentParent(rig: rig, parent: hardware.ReefAttachment.Parent)
+                );
                 rig.ReefLineAttachment.localPosition = data.ReefLineAttachment;
                 rig.SheetLineAttachment = NewNode(
-                    name: "SheetLineAttachment",
-                    parent: rig.ClothBone
+                    name: hardware.SheetAttachment.Name,
+                    parent: AttachmentParent(rig: rig, parent: hardware.SheetAttachment.Parent)
                 );
                 rig.SheetLineAttachment.localPosition = data.SheetLineAttachment;
                 ConfigureSheet(controller: rigging.Left, rigging: rigging);
@@ -401,6 +406,21 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             body.isKinematic = true;
         }
 
+        private static Transform AttachmentParent(LooseFootedSpritsailRig rig, string parent)
+        {
+            switch (parent)
+            {
+                case "Sprit":
+                    return rig.Sprit;
+                case "ClothBone":
+                    return rig.ClothBone;
+                case "SheetAttachment":
+                    return rig.SheetLineAttachment;
+                default:
+                    throw new ArgumentException($"Unknown spritsail attachment parent '{parent}'.");
+            }
+        }
+
         private static void ConfigureSheet(
             RopeControllerSailAngleJib controller,
             LooseFootedSpritsailRigging rigging
@@ -413,9 +433,10 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             var rope = controller.GetComponent<RopeEffect>();
             // RopeEffect rotates its endpoint to draw slack. Give each sheet its own
             // endpoint at the clew so neither changes the other's rope frame.
+            var sheet = LooseFootedSpritsailLayout.Shared.Sheet;
             rope.attachment = NewNode(
-                name: controller.side + " clew tie",
-                parent: rigging.Rig.SheetLineAttachment
+                name: controller.side + " " + sheet.Name,
+                parent: AttachmentParent(rig: rigging.Rig, parent: sheet.Parent)
             );
             rope.sheet = false;
             rope.jibSheet = true;

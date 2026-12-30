@@ -73,6 +73,15 @@ internal static class RoutedRopeChecks
                 && Call(name: "set_triangles") > Call(name: "Clear"),
             message: "After a failed pose, retry topology must follow the uploaded mesh count, not already-resized buffers; clear/upload only after successful posing."
         );
+        var bound = assembly.GetType("MoreSailwindSails.Sails.Utils.Ropes.BoundRope", true);
+        var boundDraw = bound.GetMethod("Draw", flags);
+        Require(
+            value: CalledMethods(boundDraw)
+                .Any(m => m.DeclaringType == rope && m.Name == "SetPosition")
+                && CalledMethods(boundDraw)
+                    .Any(m => m.DeclaringType == rope && m.Name == "SetVisible"),
+            message: "Bound routes must update positions and visibility."
+        );
         foreach (string family in new[] { "TopsailGaff", "LooseFootedSpritsail" })
         {
             var owner = assembly.GetType(
@@ -81,7 +90,7 @@ internal static class RoutedRopeChecks
             );
             var draw = CalledMethods(owner.GetMethod(name: "Draw", bindingAttr: flags)).ToArray();
             Require(
-                value: draw.Any(m => m.DeclaringType == rope && m.Name == "SetPosition"),
+                value: draw.Contains(boundDraw),
                 message: family + " must keep its halyard live."
             );
             if (family == "TopsailGaff")

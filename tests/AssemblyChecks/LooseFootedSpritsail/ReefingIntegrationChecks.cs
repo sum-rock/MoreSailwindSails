@@ -168,6 +168,11 @@ internal static class ReefingIntegrationChecks
                 && Calls(
                     type: Family(name: "LooseFootedSpritsailRopes"),
                     method: "Draw",
+                    name: "Draw"
+                )
+                && Calls(
+                    type: assembly.GetType("MoreSailwindSails.Sails.Utils.Ropes.BoundRope", true),
+                    method: "Draw",
                     name: "SetVisible"
                 )
                 && Instructions(route)
