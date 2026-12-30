@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.Serialization;
 using System.Text;
+using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.TopsailGaff;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Ropes;
@@ -38,8 +39,9 @@ internal static class DefinitionChecks
             throw new Exception("An embedded cut failed registration.");
         CheckValidation();
         CheckRigging();
+        CheckSpritsailRigging();
         Console.WriteLine(
-            "PASS: embedded sail identities, binary readers, shipyard hooks, validation and gaff rigging."
+            "PASS: embedded sail identities, binary readers, shipyard hooks, validation and both rig layouts."
         );
     }
 
@@ -139,9 +141,61 @@ internal static class DefinitionChecks
         catch (SerializationException) { }
     }
 
+    private static void CheckSpritsailRigging()
+    {
+        const string resource = LooseFootedSpritsailLayout.Resource;
+        var layout = LooseFootedSpritsailLayout.Shared;
+        if (
+            layout.Hardware.SheetAttachment.Name != "SheetLineAttachment"
+            || layout.Hardware.SheetAttachment.Parent != "ClothBone"
+            || layout.Hardware.ReefAttachment.Name != "ReefLineAttachment"
+            || layout.Hardware.ReefAttachment.Parent != "Sprit"
+            || layout.Sheet.Name != "clew tie"
+            || layout.Sheet.Parent != "SheetAttachment"
+            || layout.Halyard.Name != "Spritsail halyard"
+            || layout.Halyard.Material != "Reef"
+            || layout.Halyard.Visibility != "ReefBound"
+            || !layout.UsesGuide
+            || !layout.Halyard.Anchors.SequenceEqual(
+                new[] { "ReefController", "MastGuide", "ReefAttachment" }
+            )
+        )
+            throw new Exception("Spritsail control layout changed.");
+
+        void Reject(Action<LooseFootedSpritsailLayout> change, string field)
+        {
+            var bad = DefinitionReader.Read<LooseFootedSpritsailLayout>(resource: resource);
+            change(bad);
+            try
+            {
+                bad.Validate();
+            }
+            catch (InvalidDataException error)
+                when (error.Message.Contains(resource) && error.Message.Contains(field))
+            {
+                return;
+            }
+            throw new Exception($"Invalid spritsail {field} accepted.");
+        }
+        Reject(r => r.Version = 2, "version");
+        Reject(r => r.Hardware.ReefAttachment.Parent = "ClothBone", "hardware.reefAttachment");
+        Reject(r => r.Hardware.SheetAttachment.Name = " ", "hardware.sheetAttachment");
+        Reject(r => r.Sheet.Parent = "Sprit", "sheet");
+        Reject(r => r.Halyard.Material = "missing", "halyard.material");
+        Reject(r => r.Halyard.Visibility = "AngleBound", "halyard.visibility");
+        Reject(r => r.Halyard.Anchors = null, "halyard.anchors");
+        Reject(r => r.Halyard.Anchors[1] = "missing", "halyard.anchors");
+        Reject(r => r.Halyard.Anchors[2] = "MastGuide", "halyard.anchors");
+        var direct = DefinitionReader.Read<LooseFootedSpritsailLayout>(resource: resource);
+        direct.Halyard.Anchors = new[] { "ReefController", "ReefAttachment" };
+        direct.Validate();
+        if (direct.UsesGuide)
+            throw new Exception("Direct halyard unexpectedly requires a mast guide.");
+    }
+
     private static void CheckRigging()
     {
-        var rig = TopsailGaffRigging.Layout;
+        var rig = TopsailGaffLayout.Shared;
         rig.Validate(sheetPoints: 8);
         var hardware = rig.Hardware;
         if (
@@ -172,10 +226,10 @@ internal static class DefinitionChecks
             )
         )
             throw new Exception("Gaff control layout changed.");
-        void Reject(Action<TopsailGaffRigging> change, string field)
+        void Reject(Action<TopsailGaffLayout> change, string field)
         {
-            var bad = DefinitionReader.Read<TopsailGaffRigging>(
-                resource: TopsailGaffRigging.Resource
+            var bad = DefinitionReader.Read<TopsailGaffLayout>(
+                resource: TopsailGaffLayout.Resource
             );
             change(bad);
             try

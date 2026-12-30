@@ -11,7 +11,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
     internal sealed class TopsailGaffRopes
     {
         private readonly TopsailGaffRig rig;
-        internal readonly TopsailGaffMastFittings MastFittings;
+        internal readonly TopsailGaffFittings MastFittings;
         private Vector3[] lastCloth;
         private readonly SailConnections connections;
         private readonly BoundRope sheet;
@@ -26,10 +26,10 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal TopsailGaffRopes(TopsailGaffRig rig, SailConnections connections)
         {
             this.rig = rig;
-            MastFittings = new TopsailGaffMastFittings(rig: rig);
+            MastFittings = new TopsailGaffFittings(rig: rig);
             this.connections = connections;
             var reefRope = connections.reefController.GetComponent<RopeEffect>();
-            var layout = TopsailGaffRigging.Layout;
+            var layout = TopsailGaffLayout.Shared;
             sheet = Bind(line: layout.Sheet, prepare: PlaceSheetBlock);
             halyard = Bind(line: layout.Halyard);
             if (rig.Data.HasRingtail)

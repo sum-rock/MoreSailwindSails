@@ -5,7 +5,7 @@ using Struck = MoreSailwindSails.Sails.TopsailGaff.TopsailGaffStruck;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
 {
-    internal sealed class TopsailGaffMastFittings
+    internal sealed class TopsailGaffFittings
     {
         // Same order as the three halyards in the bake.
         internal static readonly TopsailGaffMeshPart[] Blocks =
@@ -20,7 +20,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         private Quaternion swing = Quaternion.identity;
         private Quaternion lastRotation;
 
-        internal TopsailGaffMastFittings(TopsailGaffRig rig) => this.rig = rig;
+        internal TopsailGaffFittings(TopsailGaffRig rig) => this.rig = rig;
 
         internal void Fit(Vector3 origin) => sections.Fit(origin: origin);
 

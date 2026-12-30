@@ -275,8 +275,9 @@ internal static class SailingIntegrationChecks
         }
         var configure = prefab.GetMethod(name: "ConfigureSheet", bindingAttr: All);
         Check(
-            Instructions(method: configure)
-                .Any(i => i.Operand is FieldInfo f && f.Name == "SheetLineAttachment")
+            CalledMethods(configure).Any(m => m.Name == "AttachmentParent")
+                && Instructions(prefab.GetMethod("AttachmentParent", All))
+                    .Any(i => i.Operand is FieldInfo f && f.Name == "SheetLineAttachment")
                 && Instructions(method: configure)
                     .Any(i => i.Operand is FieldInfo f && f.Name == "jibAngleMaster"),
             "Native sheets must terminate at the custom clew and reference the installed hinge master."

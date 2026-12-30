@@ -47,9 +47,13 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         {
             leftRope = Left.GetComponent<RopeEffect>();
             rightRope = Right.GetComponent<RopeEffect>();
+            var layout = LooseFootedSpritsailLayout.Shared;
             ropes = new LooseFootedSpritsailRopes(
                 rig: Rig,
-                source: Reef.GetComponent<RopeEffect>()
+                layout: layout,
+                source: layout.Halyard.Material == "Angle"
+                    ? leftRope
+                    : Reef.GetComponent<RopeEffect>()
             );
         }
 
@@ -168,10 +172,10 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
         internal void Draw()
         {
-            if (group != null)
+            if (group != null && ropes.UsesGuide)
                 RefreshGuide();
             ropes.Draw(
-                winch: Reef.gameObject.activeInHierarchy && reefGuide ? Reef.transform : null,
+                winch: Reef.gameObject.activeInHierarchy ? Reef.transform : null,
                 guide: reefGuide
             );
         }
