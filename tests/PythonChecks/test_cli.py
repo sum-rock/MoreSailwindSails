@@ -252,6 +252,7 @@ CASES = (
         ("flying_sail", "A"),
         ("stay", "A"),
         ("gaff_struck", "A"),
+        ("spencer", "A"),
         ("loose_foot_spritsail_struck", "A"),
     ]
     + [("gaff", c) for c in ("A", "AR", "B", "BR", "C", "CR", "D", "DR")]

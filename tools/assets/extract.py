@@ -45,6 +45,7 @@ def main():
             "loose_foot_spritsail_struck",
             "gaff",
             "gaff_struck",
+            "spencer",
         ),
         required=True,
     )

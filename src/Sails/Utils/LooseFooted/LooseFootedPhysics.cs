@@ -3,9 +3,9 @@ using System;
 using HarmonyLib;
 using UnityEngine;
 
-namespace MoreSailwindSails.Sails.LooseFootedSpritsail
+namespace MoreSailwindSails.Sails.Utils.LooseFooted
 {
-    internal static class LooseFootedSpritsailPhysics
+    internal static class LooseFootedPhysics
     {
         private static readonly Action<Sail> updateWindForce = AccessTools.MethodDelegate<
             Action<Sail>

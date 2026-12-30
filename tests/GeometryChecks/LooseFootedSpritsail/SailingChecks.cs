@@ -2,6 +2,7 @@
 using System;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.Utils.Fitting;
+using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.LooseFootedSpritsail;
@@ -115,7 +116,7 @@ internal static class SailingChecks
                 {
                     var incoming = (wind.Rotation * Vector3.up) * tackSign;
                     Near(
-                        actual: LooseFootedSpritsailSailingGeometry.ForceDirection(
+                        actual: SailBillow.ForceDirection(
                             wind: incoming,
                             normal: (wind.Rotation * Vector3.up)
                         ),

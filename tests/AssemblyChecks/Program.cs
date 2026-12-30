@@ -47,6 +47,7 @@ internal static class Program
         PluginMetadataChecks.Run(assembly: assembly);
         BakedMeshChecks.Run(assembly: assembly);
         DefinitionChecks.Run();
+        SpencerChecks.Run(assembly: assembly);
         Ropes.RoutedRopeChecks.Run(assembly: assembly);
         HarmonySignatureChecks.Run(assembly);
         TopsailGaff.TopsailGaffRegistrationChecks.Run(assembly: assembly);

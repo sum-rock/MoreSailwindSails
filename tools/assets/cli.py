@@ -86,6 +86,7 @@ for asset in (
     "loose_foot_spritsail_struck",
     "gaff",
     "gaff_struck",
+    "spencer",
 ):
     bake.add_command(asset_command(asset=asset))
 

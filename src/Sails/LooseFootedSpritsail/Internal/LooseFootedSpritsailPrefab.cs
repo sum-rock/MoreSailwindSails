@@ -4,7 +4,9 @@ using System.Collections.Generic;
 using System.Linq;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Flutter;
+using MoreSailwindSails.Sails.Utils.LooseFooted;
 using UnityEngine;
+using static MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedDonor;
 using Object = UnityEngine.Object;
 using Struck = MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailStruck;
 
@@ -29,7 +31,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         )
         {
             GameObject container = null;
-            LooseFootedSpritsailAssets assets = null;
+            LooseFootedAssets assets = null;
             try
             {
                 if (
@@ -62,7 +64,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 var metal = Resources
                     .FindObjectsOfTypeAll<Material>()
                     .First(m => m.name == "metal2");
-                var layout = LooseFootedSpritsailLayout.Shared;
+                var layout = LooseFootedLayout.Spritsail;
                 var data = definition.CreateAsset();
                 float scale = LooseFootedSpritsailFittingGeometry.BaseScale(
                     data: data,
@@ -71,7 +73,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 container = new GameObject(name: definition.DisplayName + " Prefabs");
                 // Activate the asset owner before making its template container inactive.
                 // Unity only sends OnDestroy to components that have been active.
-                assets = container.AddComponent<LooseFootedSpritsailAssets>();
+                assets = container.AddComponent<LooseFootedAssets>();
                 // Sanbuq capture: structure/mast_1 uses dhow_medium_paint. Keep the
                 // plate's authored UV islands inside clean mast wood, above the painted band.
                 var plateWood = assets.Own(
@@ -109,25 +111,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 sail.upwindEfficiency = fullGaff.upwindEfficiency;
                 sail.currentUnroll = 0;
                 var rig = clone.AddComponent<LooseFootedSpritsailRig>();
-                rig.Sail = sail;
-                var rigging = clone.AddComponent<LooseFootedSpritsailRigging>();
-                rigging.Rig = rig;
-                var connections = sail.GetComponent<SailConnections>();
-                rigging.Connections = connections;
-                rigging.AngleMaster = clone.GetComponent<JibAngleMaster>();
-                if (!rigging.Left || !rigging.Right || !rigging.Reef || !rigging.AngleMaster)
-                    throw new InvalidOperationException(
-                        "Expected native jib sheet and reef controllers."
-                    );
-                rigging.AngleMaster.sailHinge = clone.GetComponent<HingeJoint>();
-                rigging.AngleMaster.enabled = false;
-                rigging.Left.gameObject.SetActive(value: false);
-                rigging.Right.gameObject.SetActive(value: false);
-                rigging.Reef.gameObject.SetActive(value: false);
-                rigging.Reef.sail = sail;
-                rigging.Reef.reverseReefing = false;
-                rigging.Reef.enabled = true;
-                rigging.Reef.GetComponent<RopeEffect>().enabled = false;
+                var rigging = ConfigureControls(rig: rig, sail: sail);
                 rig.BaseScale = scale;
                 rig.BaseLuff = fullGaff.installHeight;
                 rig.BaseArea = Area(data: data) * scale * scale;
@@ -143,21 +127,13 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 body.mass = gaffBody.mass;
                 body.angularDrag = gaffBody.angularDrag;
                 sail.windcenter = NewNode(name: "Spritsail wind center", parent: rig.ScaleRoot);
-                var clothMaterial = assets.Own(
-                    material: new Material(
-                        donor.cloth.GetComponent<SkinnedMeshRenderer>().sharedMaterial
-                    )
+                var clothMaterial = ConfigureCanvas(
+                    rig: rig,
+                    assets: assets,
+                    donor: donor,
+                    directory: directory,
+                    panel: data.Panel
                 );
-                clothMaterial.name = definition.DisplayName + " Plain Cloth";
-                rig.Canvas = assets.Canvas(panel: data.Panel);
-                clothMaterial.mainTexture = rig.Canvas;
-                clothMaterial.mainTextureScale = Vector2.one;
-                clothMaterial.mainTextureOffset = Vector2.zero;
-                clothMaterial.color = directory.sailColors[11];
-                sail.activeColor = 11;
-                rig.TemplateMaterial = clothMaterial;
-                rig.Frame = NewNode(name: "Mast fitting frame", parent: sail.transform);
-                rig.ClothBone = NewNode(name: "Neutral cloth", parent: rig.Frame);
                 rig.Sprit = NewNode(name: "Sprit", parent: rig.Frame);
                 rig.SnotterAssembly = NewNode(name: "Snotter and mounting rod", parent: rig.Frame);
                 rig.RotationPlate = NewNode(name: "Rotation plate", parent: sail.transform);
@@ -170,26 +146,10 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 for (int i = 0; i < panelUv.Length; i++)
                     panelUv[i] = new Vector2(
                         x: data.Canvas[i].x,
-                        y: data.Canvas[i].y / SpritsailPanel.Height
+                        y: data.Canvas[i].y / CanvasPanel.Height
                     );
                 clothMesh.uv = panelUv;
-                var weights = new BoneWeight[clothMesh.vertexCount];
-                for (int i = 0; i < weights.Length; i++)
-                    weights[i] = new BoneWeight { boneIndex0 = 0, weight0 = 1 };
-                clothMesh.boneWeights = weights;
-                clothMesh.bindposes = new[] { Matrix4x4.identity };
-                var renderer = sail.cloth.GetComponent<SkinnedMeshRenderer>();
-                sail.cloth.enabled = false;
-                Object.DestroyImmediate(obj: sail.cloth);
-                renderer.sharedMesh = clothMesh;
-                renderer.bones = new[] { rig.ClothBone };
-                renderer.rootBone = rig.ClothBone;
-                renderer.sharedMaterial = clothMaterial;
-                renderer.enabled = true;
-                renderer.updateWhenOffscreen = true;
-                sail.cloth = renderer.gameObject.AddComponent<Cloth>();
-                sail.cloth.enabled = false;
-                sail.cloth.coefficients = new ClothSkinningCoefficient[clothMesh.vertexCount];
+                BindCloth(rig: rig, clothMesh: clothMesh);
                 if (data.Spar.Vertices != null)
                 {
                     rig.Spar = NewNode(name: "Topsail spar", parent: rig.ClothBone);
@@ -359,53 +319,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             return area;
         }
 
-        private static void StripDonor(Sail sail)
-        {
-            foreach (var renderer in sail.GetComponentsInChildren<Renderer>(includeInactive: true))
-                renderer.enabled = false;
-            foreach (var collider in sail.GetComponentsInChildren<Collider>(includeInactive: true))
-                collider.enabled = false;
-            foreach (var animator in sail.GetComponentsInChildren<Animator>(includeInactive: true))
-                animator.enabled = false;
-            foreach (var wind in sail.GetComponentsInChildren<WindCloth>(includeInactive: true))
-                wind.enabled = false;
-            foreach (
-                var sound in sail.GetComponentsInChildren<SailFlapAudio>(includeInactive: true)
-            )
-                Object.DestroyImmediate(obj: sound);
-            foreach (var sound in sail.GetComponentsInChildren<AudioSource>(includeInactive: true))
-                sound.enabled = false;
-            var reef = sail.GetComponent<ReefEffectAnimUniversal>();
-            reef.enabled = false;
-            var connections = sail.GetComponent<SailConnections>();
-            if (connections.angleControllerMid)
-                Object.DestroyImmediate(obj: connections.angleControllerMid.gameObject);
-            foreach (
-                var attachment in new[]
-                {
-                    connections.midRopeAttachment,
-                    connections.mastReefAttachment,
-                    connections.mastReefAttExtension,
-                }
-            )
-                if (attachment)
-                    Object.DestroyImmediate(obj: attachment.gameObject);
-            // Keep native controller identities for mast binding, save/load and SailInfo.
-            connections.angleControllerMid = null;
-            connections.midRopeAttachment =
-                connections.mastReefAttachment =
-                connections.mastReefAttExtension =
-                    null;
-            if (connections.colChecker)
-                Object.DestroyImmediate(obj: connections.colChecker.gameObject);
-            var shadow = sail.GetComponentInChildren<SailShadowCol>(includeInactive: true);
-            if (shadow)
-                shadow.gameObject.SetActive(value: false);
-            var body = sail.GetComponent<Rigidbody>();
-            body.useGravity = false;
-            body.isKinematic = true;
-        }
-
         private static Transform AttachmentParent(LooseFootedSpritsailRig rig, string parent)
         {
             switch (parent)
@@ -421,38 +334,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             }
         }
 
-        private static void ConfigureSheet(
-            RopeControllerSailAngleJib controller,
-            LooseFootedSpritsailRigging rigging
-        )
-        {
-            controller.jibAngleMaster = rigging.AngleMaster;
-            // Start 20% pulled in to avoid the fully eased deployment reported with Sail Damage.
-            controller.currentLength = 0.8f;
-            controller.enabled = true;
-            var rope = controller.GetComponent<RopeEffect>();
-            // RopeEffect rotates its endpoint to draw slack. Give each sheet its own
-            // endpoint at the clew so neither changes the other's rope frame.
-            var sheet = LooseFootedSpritsailLayout.Shared.Sheet;
-            rope.attachment = NewNode(
-                name: controller.side + " " + sheet.Name,
-                parent: AttachmentParent(rig: rigging.Rig, parent: sheet.Parent)
-            );
-            rope.sheet = false;
-            rope.jibSheet = true;
-            rope.enabled = true;
-            rope.currentRopeLength = rope.totalRopeLength = 1;
-        }
-
-        private static Transform NewNode(string name, Transform parent)
-        {
-            var node = new GameObject(name: name).transform;
-            node.SetParent(parent: parent, worldPositionStays: false);
-            return node;
-        }
-
         private static Mesh CreateMesh(
-            LooseFootedSpritsailAssets assets,
+            LooseFootedAssets assets,
             string name,
             LooseFootedSpritsailMeshPart data
         )
@@ -472,7 +355,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         }
 
         private static void AddHardware(
-            LooseFootedSpritsailAssets assets,
+            LooseFootedAssets assets,
             Transform node,
             LooseFootedSpritsailMeshPart data,
             Material wood,

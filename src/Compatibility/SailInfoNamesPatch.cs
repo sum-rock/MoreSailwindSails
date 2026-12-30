@@ -4,6 +4,7 @@ using HarmonyLib;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
+using MoreSailwindSails.Sails.Spencer;
 
 namespace MoreSailwindSails.Compatibility.Patches
 {
@@ -62,6 +63,8 @@ namespace MoreSailwindSails.Compatibility.Patches
                 __result = "Fisherman's Staysail";
             else if (___sailComponent.GetComponent<LooseFootedSpritsailRig>())
                 __result = "Loose Footed Spritsail";
+            else if (___sailComponent.GetComponent<SpencerRig>())
+                __result = "Spencer";
             else
                 return true;
             return false;

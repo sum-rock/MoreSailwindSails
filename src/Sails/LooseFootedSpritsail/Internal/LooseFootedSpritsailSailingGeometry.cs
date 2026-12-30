@@ -46,8 +46,5 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 ),
             };
         }
-
-        internal static Vector3 ForceDirection(Vector3 wind, Vector3 normal) =>
-            Vector3.Dot(lhs: wind, rhs: normal) >= 0 ? normal : -normal;
     }
 }

@@ -26,6 +26,7 @@ internal static class NativeSailControlChecks
             {
                 "FishermansFlyingSail",
                 "LooseFootedSpritsail",
+                "Spencer",
                 "FishermansStaysail",
             }
         )
@@ -36,7 +37,7 @@ internal static class NativeSailControlChecks
                 "Native handoff marker must exist on both prefab rigs."
             );
         }
-        var sprit = Find("Sails.LooseFootedSpritsail.LooseFootedSpritsailRigging");
+        var sprit = Find("Sails.Utils.LooseFooted.LooseFootedRigging");
         foreach (
             var role in new[]
             {

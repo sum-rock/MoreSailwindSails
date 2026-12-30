@@ -3,21 +3,17 @@ using System;
 using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
 
-namespace MoreSailwindSails.Sails.LooseFootedSpritsail
+namespace MoreSailwindSails.Sails.Utils.LooseFooted
 {
-    internal sealed class LooseFootedSpritsailRopes
+    internal sealed class LooseFootedRopes
     {
-        private readonly LooseFootedSpritsailRig rig;
+        private readonly LooseFootedRig rig;
         private readonly BoundRope halyard;
         private Transform winch;
         private Transform guide;
         internal readonly bool UsesGuide;
 
-        internal LooseFootedSpritsailRopes(
-            LooseFootedSpritsailRig rig,
-            LooseFootedSpritsailLayout layout,
-            RopeEffect source
-        )
+        internal LooseFootedRopes(LooseFootedRig rig, LooseFootedLayout layout, RopeEffect source)
         {
             this.rig = rig;
             UsesGuide = layout.UsesGuide;
@@ -51,7 +47,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             }
         }
 
-        private static RoutedRope Create(
+        internal static RoutedRope Create(
             Transform parent,
             string name,
             RopeEffect source,

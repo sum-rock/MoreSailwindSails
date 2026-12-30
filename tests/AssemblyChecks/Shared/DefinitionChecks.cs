@@ -9,6 +9,7 @@ using System.Text;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.TopsailGaff;
 using MoreSailwindSails.Sails.Utils.Definitions;
+using MoreSailwindSails.Sails.Utils.LooseFooted;
 using MoreSailwindSails.Sails.Utils.Ropes;
 using static MoreSailwindSails.Tests.AssemblyChecks.Shared.IlReader;
 
@@ -32,16 +33,35 @@ internal static class DefinitionChecks
             label: "Loose Footed Spritsail",
             prefix: "Spritsail"
         );
+        CheckCuts(
+            family: SailRegistry.Spencers,
+            first: 416,
+            marks: new[] { "A" },
+            label: "Spencer",
+            prefix: "Spencer"
+        );
+        var spencer = LooseFootedLayout.Spencer;
+        if (
+            !spencer.UsesGuide
+            || spencer.Hardware.ReefAttachment.Parent != "Gaff"
+            || spencer.Halyard.Name != "Spencer halyard"
+        )
+            throw new Exception("Invalid Spencer rig");
         var embedded = typeof(SailRegistry)
             .Assembly.GetManifestResourceNames()
             .Count(n => n.EndsWith(".sail.json", StringComparison.Ordinal));
-        if (SailRegistry.Gaffs.Cuts.Count + SailRegistry.Spritsails.Cuts.Count != embedded)
+        if (
+            SailRegistry.Gaffs.Cuts.Count
+                + SailRegistry.Spritsails.Cuts.Count
+                + SailRegistry.Spencers.Cuts.Count
+            != embedded
+        )
             throw new Exception("An embedded cut failed registration.");
         CheckValidation();
         CheckRigging();
         CheckSpritsailRigging();
         Console.WriteLine(
-            "PASS: embedded sail identities, binary readers, shipyard hooks, validation and both rig layouts."
+            "PASS: embedded sail identities, binary readers, shipyard hooks, validation and rig layouts."
         );
     }
 
@@ -96,7 +116,7 @@ internal static class DefinitionChecks
     private static void CheckValidation()
     {
         var sample = DefinitionReader.Read<SailRecord>(resource: "TopsailGaffMkA.sail.json");
-        sample.PrefabIndex = 416;
+        sample.PrefabIndex = 417;
         sample.DisplayName = "Example cut";
         var records = new Dictionary<string, SailRecord> { { "extra", sample } };
         var resources = typeof(SailRegistry).Assembly.GetManifestResourceNames();
@@ -105,7 +125,7 @@ internal static class DefinitionChecks
             SailRegistry
                 .Validate(records: records, resources: resources, report: errors.Add)
                 .ToArray();
-        if (Check().Single().PrefabIndex != 416 || errors.Count != 0)
+        if (Check().Single().PrefabIndex != 417 || errors.Count != 0)
             throw new Exception("Compatible additional cut rejected.");
         void Reject(SailRecord bad, string field)
         {
@@ -113,14 +133,14 @@ internal static class DefinitionChecks
             records["bad"] = bad;
             var valid = Check();
             if (
-                valid.Length != (bad.PrefabIndex == 416 ? 0 : 1)
+                valid.Length != (bad.PrefabIndex == 417 ? 0 : 1)
                 || !errors.Single().Contains(field)
                 || !errors.Single().Contains("bad")
             )
                 throw new Exception($"Expected isolated {field} error.");
         }
         Reject(sample, "Duplicate");
-        sample.PrefabIndex = 417;
+        sample.PrefabIndex = 418;
         Reject(sample with { Version = 2 }, "version");
         Reject(sample with { PrefabIndex = 400 }, "reserved");
         Reject(sample with { Family = "unknown" }, "family");
@@ -143,8 +163,8 @@ internal static class DefinitionChecks
 
     private static void CheckSpritsailRigging()
     {
-        const string resource = LooseFootedSpritsailLayout.Resource;
-        var layout = LooseFootedSpritsailLayout.Shared;
+        const string resource = LooseFootedLayout.Resource;
+        var layout = LooseFootedLayout.Spritsail;
         if (
             layout.Hardware.SheetAttachment.Name != "SheetLineAttachment"
             || layout.Hardware.SheetAttachment.Parent != "ClothBone"
@@ -162,9 +182,9 @@ internal static class DefinitionChecks
         )
             throw new Exception("Spritsail control layout changed.");
 
-        void Reject(Action<LooseFootedSpritsailLayout> change, string field)
+        void Reject(Action<LooseFootedLayout> change, string field)
         {
-            var bad = DefinitionReader.Read<LooseFootedSpritsailLayout>(resource: resource);
+            var bad = DefinitionReader.Read<LooseFootedLayout>(resource: resource);
             change(bad);
             try
             {
@@ -186,7 +206,7 @@ internal static class DefinitionChecks
         Reject(r => r.Halyard.Anchors = null, "halyard.anchors");
         Reject(r => r.Halyard.Anchors[1] = "missing", "halyard.anchors");
         Reject(r => r.Halyard.Anchors[2] = "MastGuide", "halyard.anchors");
-        var direct = DefinitionReader.Read<LooseFootedSpritsailLayout>(resource: resource);
+        var direct = DefinitionReader.Read<LooseFootedLayout>(resource: resource);
         direct.Halyard.Anchors = new[] { "ReefController", "ReefAttachment" };
         direct.Validate();
         if (direct.UsesGuide)

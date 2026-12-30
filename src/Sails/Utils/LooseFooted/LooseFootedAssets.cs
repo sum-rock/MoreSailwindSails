@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace MoreSailwindSails.Sails.LooseFootedSpritsail
+namespace MoreSailwindSails.Sails.Utils.LooseFooted
 {
-    internal sealed class LooseFootedSpritsailAssets : MonoBehaviour
+    internal sealed class LooseFootedAssets : MonoBehaviour
     {
         private readonly List<Mesh> meshes = new List<Mesh>();
         private readonly List<Material> materials = new List<Material>();
@@ -25,7 +25,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
         // Repeat one cloth width horizontally. Vertical UV stores the distance to
         // a corner in authored metres, so the two doublers follow the cloth folds.
-        internal Texture2D Canvas(SpritsailPanel panel)
+        internal Texture2D Canvas(CanvasPanel panel)
         {
             const int width = 128,
                 height = 256;
@@ -37,14 +37,14 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 linear: true
             )
             {
-                name = "Spritsail canvas",
+                name = "Loose footed canvas",
                 wrapModeV = TextureWrapMode.Clamp,
             };
             var pixels = new Color32[width * height];
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
             {
-                float distance = (y + .5f) * SpritsailPanel.Height / height;
+                float distance = (y + .5f) * CanvasPanel.Height / height;
                 int layers =
                     (x + .5f < width * panel.Seam ? 1 : 0)
                     + (distance < panel.Doubler ? 1 : 0)

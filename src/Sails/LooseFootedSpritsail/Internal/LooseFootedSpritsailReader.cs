@@ -1,5 +1,6 @@
 // Reconstruct LooseFootedSpritsail parts and share only the immutable visuals of a cut.
 using System;
+using MoreSailwindSails.Sails.Utils.LooseFooted;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
@@ -124,7 +125,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 SheetLineAttachment = r.Vector("SheetLineAttachment"),
 
                 Fittings = visuals.Fittings,
-                Panel = new SpritsailPanel
+                Panel = new CanvasPanel
                 {
                     Seam = r.Float("Panel.seam"),
                     Doubler = r.Float("Panel.doubler"),

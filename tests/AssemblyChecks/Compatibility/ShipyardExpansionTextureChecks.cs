@@ -37,7 +37,7 @@ internal static class ShipyardExpansionTextureChecks
             {
                 "FishermansFlyingSailRig",
                 "FishermansStaysailRig",
-                "LooseFootedSpritsailRig",
+                "LooseFootedRig",
                 "TopsailGaffRig",
             }
         )
@@ -70,7 +70,7 @@ internal static class ShipyardExpansionTextureChecks
             || !state.IsOut
             || restore.Name != "__state"
             || state.ParameterType != restore.ParameterType.MakeByRefType()
-            || !sync.SequenceEqual(new[] { "LooseFootedSpritsailRig", "TopsailGaffRig" })
+            || !sync.SequenceEqual(new[] { "LooseFootedRig", "TopsailGaffRig" })
         )
             throw new Exception("SE material updates must restore only the two authored canvases.");
 

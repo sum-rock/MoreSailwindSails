@@ -112,6 +112,7 @@ internal static class SailInfoNamesChecks
                 "FishermansFlyingSail.FishermansFlyingSailRig",
                 "FishermansStaysail.FishermansStaysailRig",
                 "LooseFootedSpritsail.LooseFootedSpritsailRig",
+                "Spencer.SpencerRig",
             }
         )
             if (
@@ -152,6 +153,7 @@ internal static class SailInfoNamesChecks
                     "Fisherman's Flying Sail",
                     "Fisherman's Staysail",
                     "Loose Footed Spritsail",
+                    "Spencer",
                 }
             )
         )

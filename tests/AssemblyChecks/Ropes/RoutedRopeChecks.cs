@@ -85,7 +85,9 @@ internal static class RoutedRopeChecks
         foreach (string family in new[] { "TopsailGaff", "LooseFootedSpritsail" })
         {
             var owner = assembly.GetType(
-                name: $"MoreSailwindSails.Sails.{family}.{family}Ropes",
+                name: family == "LooseFootedSpritsail"
+                    ? "MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedRopes"
+                    : $"MoreSailwindSails.Sails.{family}.{family}Ropes",
                 throwOnError: true
             );
             var draw = CalledMethods(owner.GetMethod(name: "Draw", bindingAttr: flags)).ToArray();

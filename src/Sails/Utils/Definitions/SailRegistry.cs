@@ -9,6 +9,7 @@ using MoreSailwindSails.Sails.FishermansStaysail.MkA;
 using MoreSailwindSails.Sails.FishermansStaysail.MkB;
 using MoreSailwindSails.Sails.FishermansStaysail.MkC;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
+using MoreSailwindSails.Sails.Spencer;
 using MoreSailwindSails.Sails.TopsailGaff;
 
 namespace MoreSailwindSails.Sails.Utils.Definitions
@@ -41,6 +42,9 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
                 register: LooseFootedSpritsailPrefab.Register
             );
 
+        internal static readonly SailFamily<SpencerAssetData> Spencers =
+            new SailFamily<SpencerAssetData>(register: SpencerPrefab.Register);
+
         static SailRegistry()
         {
             var resources = typeof(SailRegistry).Assembly.GetManifestResourceNames();
@@ -71,6 +75,13 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
                         new SailDefinition<TopsailGaffAssetData>(
                             record: record,
                             factory: new TopsailGaffReader(Resource(record)).Create
+                        )
+                    );
+                else if (record.Family == "Spencer")
+                    Spencers.Cuts.Add(
+                        new SailDefinition<SpencerAssetData>(
+                            record: record,
+                            factory: new SpencerReader(Resource(record)).Create
                         )
                     );
                 else
@@ -124,7 +135,11 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
                 return $"Invalid or reserved prefabIndex {cut.PrefabIndex}.";
             if (string.IsNullOrWhiteSpace(cut.DisplayName))
                 return "Missing displayName.";
-            if (cut.Family != "TopsailGaff" && cut.Family != "LooseFootedSpritsail")
+            if (
+                cut.Family != "TopsailGaff"
+                && cut.Family != "LooseFootedSpritsail"
+                && cut.Family != "Spencer"
+            )
                 return $"Unknown family '{cut.Family}'.";
             if (string.IsNullOrWhiteSpace(cut.Asset) || !resources.Contains(cut.Asset + ".g.mesh"))
                 return $"Missing asset {cut.Asset}.g.mesh.";
@@ -142,7 +157,9 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
         private static BakedMeshResource Resource(SailRecord cut) =>
             BakedMeshResource.Load(
                 asset: cut.Asset,
-                expected: cut.Family == "TopsailGaff" ? BakeKind.Gaff : BakeKind.Spritsail
+                expected: cut.Family == "TopsailGaff" ? BakeKind.Gaff
+                    : cut.Family == "Spencer" ? BakeKind.Spencer
+                    : BakeKind.Spritsail
             );
     }
 }

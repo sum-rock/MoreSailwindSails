@@ -4,15 +4,15 @@ using MoreSailwindSails.Controls;
 using MoreSailwindSails.Controls.Runtime;
 using UnityEngine;
 
-namespace MoreSailwindSails.Sails.LooseFootedSpritsail
+namespace MoreSailwindSails.Sails.Utils.LooseFooted
 {
-    internal sealed class LooseFootedSpritsailRigging : MonoBehaviour, ISailControlRig
+    internal sealed class LooseFootedRigging : MonoBehaviour, ISailControlRig
     {
         private static readonly AccessTools.FieldRef<RopeEffect, ClothRope> clothRope =
             AccessTools.FieldRefAccess<RopeEffect, ClothRope>(fieldName: "clothRope");
 
         [SerializeField]
-        internal LooseFootedSpritsailRig Rig;
+        internal LooseFootedRig Rig;
 
         [SerializeField]
         internal SailConnections Connections;
@@ -32,7 +32,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         private Transform reefGuide;
         private bool guideDirty = true;
         private bool guideWarned;
-        private LooseFootedSpritsailRopes ropes;
+        private LooseFootedRopes ropes;
         private readonly Mast[] supports = new Mast[1];
         private BoatRefs boat;
         private Mast mast;
@@ -47,8 +47,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         {
             leftRope = Left.GetComponent<RopeEffect>();
             rightRope = Right.GetComponent<RopeEffect>();
-            var layout = LooseFootedSpritsailLayout.Shared;
-            ropes = new LooseFootedSpritsailRopes(
+            var layout = Rig.Layout;
+            ropes = new LooseFootedRopes(
                 rig: Rig,
                 layout: layout,
                 source: layout.Halyard.Material == "Angle"
@@ -85,7 +85,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     owner: gameObject,
                     consumer: this,
                     donor: mast,
-                    label: "Loose Footed Spritsail"
+                    label: Rig.Sail.sailName
                 );
             Reef.gameObject.SetActive(value: Placed(control: winches.Reef, controller: Reef));
             leftRope.ReceiveSailArea(area: Rig.Sail.sailArea);
@@ -100,7 +100,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
         private void RefreshGuide()
         {
-            if (Rig.ClothGeometry == null)
+            if (!Rig.Fitted)
                 return;
             if (
                 guideDirty
@@ -124,7 +124,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             )
             {
                 Plugin.Log.LogWarning(
-                    $"No valid spritsail halyard guide. Boat={boat.name}, mast={mast.orderIndex}, sail={Rig.Sail.sailName}, mastOrder={Rig.Sail.mastOrder}. Halyard rope hidden."
+                    $"No valid halyard guide. Boat={boat.name}, mast={mast.orderIndex}, sail={Rig.Sail.sailName}, mastOrder={Rig.Sail.mastOrder}. Halyard rope hidden."
                 );
                 guideWarned = true;
             }
@@ -164,10 +164,10 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
         private bool EligibleGuide(Transform guide)
         {
-            if (!guide || !guide.gameObject.activeInHierarchy || Rig.ClothGeometry == null)
+            if (!guide || !guide.gameObject.activeInHierarchy || !Rig.Fitted)
                 return false;
             var point = Rig.Frame.InverseTransformPoint(position: guide.position);
-            return Rig.ClothGeometry.CanRoute(guide: point);
+            return Rig.CanRoute(guide: point);
         }
 
         internal void Draw()

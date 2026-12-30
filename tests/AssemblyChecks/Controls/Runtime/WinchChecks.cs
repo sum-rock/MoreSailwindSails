@@ -268,7 +268,7 @@ internal static class WinchChecks
                     true
                 ),
                 assembly.GetType(
-                    "MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailRigging",
+                    "MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedRigging",
                     true
                 ),
             }

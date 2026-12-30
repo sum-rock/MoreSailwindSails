@@ -1,0 +1,118 @@
+// Reads immutable cloth poses and rigid fittings in the gaff swivel frame.
+using System;
+using UnityEngine;
+
+namespace MoreSailwindSails.Sails.Spencer
+{
+    internal enum SpencerMaterial
+    {
+        Cloth,
+        Metal,
+        DarkWood,
+        Rope,
+    }
+
+    internal struct SpencerPart
+    {
+        internal Vector3 BoundsMin,
+            BoundsMax;
+        internal Vector3[] Vertices,
+            Normals;
+        internal Vector2[] UV;
+        internal SpencerMaterial[] Materials;
+        internal int[][] Triangles;
+    }
+
+    internal struct SpencerPose
+    {
+        internal Vector3[] Vertices,
+            Hanks;
+    }
+
+    internal sealed class SpencerAssetData
+    {
+        internal SpencerPart Sail,
+            Gaff,
+            Collars,
+            PeakCollar,
+            Standing,
+            Ties,
+            Hank;
+        internal SpencerPose[] Poses;
+        internal Vector3[] Wind,
+            Supports;
+        internal Vector3 Reef;
+        internal float Radius,
+            Pivot,
+            SupportHeight;
+    }
+
+    internal sealed class SpencerReader
+    {
+        private readonly Lazy<SpencerAssetData> data;
+
+        internal SpencerReader(BakedMeshResource resource)
+        {
+            data = new Lazy<SpencerAssetData>(() => resource.Read(Read));
+        }
+
+        internal SpencerAssetData Create() => data.Value;
+
+        private static SpencerAssetData Read(BakeReader r)
+        {
+            SpencerPart Part(string name)
+            {
+                var p = name + ".";
+                var vertices = r.Vectors(p + "Vertices");
+                var triangles = r.Submeshes<SpencerMaterial>(p, vertices.Length, out var materials);
+                return new SpencerPart
+                {
+                    BoundsMin = r.Vector(p + "BoundsMin"),
+                    BoundsMax = r.Vector(p + "BoundsMax"),
+                    Vertices = vertices,
+                    Normals = r.Vectors(p + "Normals", vertices.Length),
+                    UV = r.UVs(p + "UV", vertices.Length),
+                    Triangles = triangles,
+                    Materials = materials,
+                };
+            }
+            var sail = Part("Sail");
+            r.Require(
+                sail.Vertices.Length == 272 && sail.Triangles.Length == 1,
+                "Expected one 17 by 16 cloth panel"
+            );
+            var result = new SpencerAssetData
+            {
+                Sail = sail,
+                Gaff = Part("Gaff"),
+                Collars = Part("Collars"),
+                PeakCollar = Part("PeakCollar"),
+                Standing = Part("Standing"),
+                Hank = Part("Hank"),
+                Ties = Part("Ties"),
+                Radius = r.Float("radius"),
+                Pivot = r.Float("pivot"),
+                SupportHeight = r.Float("supportHeight"),
+                Reef = r.Vector("reef"),
+                Wind = r.Vectors("wind", 2),
+                Supports = r.Vectors("supports", 2),
+                Poses = r.Records(
+                    name: "ReefPoses",
+                    expected: 3,
+                    read: p => new SpencerPose
+                    {
+                        Vertices = r.Vectors(p + "Vertices", sail.Vertices.Length),
+                        Hanks = r.Vectors(p + "Hanks", 8),
+                    }
+                ),
+            };
+            r.Require(
+                result.Radius > 0
+                    && result.Pivot > result.Radius
+                    && result.SupportHeight > result.Reef.y,
+                "Invalid Spencer mast fittings"
+            );
+            return result;
+        }
+    }
+}

@@ -5,10 +5,10 @@ using System.Runtime.Serialization;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Ropes;
 
-namespace MoreSailwindSails.Sails.LooseFootedSpritsail
+namespace MoreSailwindSails.Sails.Utils.LooseFooted
 {
     [DataContract]
-    internal struct SpritsailHardware
+    internal struct LooseFootedHardware
     {
         [DataMember(Name = "sheetAttachment", IsRequired = true)]
         public HardwareDefinition SheetAttachment;
@@ -18,25 +18,33 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
     }
 
     [DataContract]
-    internal sealed class LooseFootedSpritsailLayout
+    internal sealed class LooseFootedLayout
     {
         internal const string Resource = "LooseFootedSpritsail.rig.json";
-        private static readonly Lazy<LooseFootedSpritsailLayout> layout =
-            new Lazy<LooseFootedSpritsailLayout>(() =>
+        private static readonly Lazy<LooseFootedLayout> spritsail = Load(
+            resource: Resource,
+            spar: "Sprit"
+        );
+        private static readonly Lazy<LooseFootedLayout> spencer = Load(
+            resource: "Spencer.rig.json",
+            spar: "Gaff"
+        );
+        internal static LooseFootedLayout Spritsail => spritsail.Value;
+        internal static LooseFootedLayout Spencer => spencer.Value;
+
+        private static Lazy<LooseFootedLayout> Load(string resource, string spar) =>
+            new Lazy<LooseFootedLayout>(() =>
             {
-                var definition = DefinitionReader.Read<LooseFootedSpritsailLayout>(
-                    resource: Resource
-                );
-                definition.Validate();
-                return definition;
+                var result = DefinitionReader.Read<LooseFootedLayout>(resource: resource);
+                result.Validate(resource: resource, spar: spar);
+                return result;
             });
-        internal static LooseFootedSpritsailLayout Shared => layout.Value;
 
         [DataMember(Name = "version", IsRequired = true)]
         internal int Version;
 
         [DataMember(Name = "hardware", IsRequired = true)]
-        internal SpritsailHardware Hardware;
+        internal LooseFootedHardware Hardware;
 
         // Both native jib controllers get their own rotating endpoint at the same clew.
         [DataMember(Name = "sheet", IsRequired = true)]
@@ -47,31 +55,27 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
         internal bool UsesGuide => Halyard.Anchors.Length == 3;
 
-        internal void Validate()
+        internal void Validate(string resource = Resource, string spar = "Sprit")
         {
             if (Version != 1)
-                throw new InvalidDataException($"{Resource}: unsupported version {Version}.");
+                throw new InvalidDataException($"{resource}: unsupported version {Version}.");
             // The cloth refresh writes local coordinates in these specific baked frames.
             CheckNode(
                 key: "hardware.sheetAttachment",
                 node: Hardware.SheetAttachment,
                 parent: "ClothBone"
             );
-            CheckNode(
-                key: "hardware.reefAttachment",
-                node: Hardware.ReefAttachment,
-                parent: "Sprit"
-            );
+            CheckNode(key: "hardware.reefAttachment", node: Hardware.ReefAttachment, parent: spar);
             CheckNode(key: "sheet", node: Sheet, parent: "SheetAttachment");
             if (string.IsNullOrWhiteSpace(Halyard.Name))
-                throw new InvalidDataException($"{Resource}: missing halyard.name.");
+                throw new InvalidDataException($"{resource}: missing halyard.name.");
             if (Halyard.Material != "Reef" && Halyard.Material != "Angle")
                 throw new InvalidDataException(
-                    $"{Resource}: invalid halyard.material '{Halyard.Material}'."
+                    $"{resource}: invalid halyard.material '{Halyard.Material}'."
                 );
             if (Halyard.Visibility != "ReefBound")
                 throw new InvalidDataException(
-                    $"{Resource}: invalid halyard.visibility '{Halyard.Visibility}'."
+                    $"{resource}: invalid halyard.visibility '{Halyard.Visibility}'."
                 );
             var anchors = Halyard.Anchors;
             if (
@@ -82,16 +86,16 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 || (UsesGuide && anchors[1] != "MastGuide")
             )
                 throw new InvalidDataException(
-                    $"{Resource}: halyard.anchors must run from ReefController to ReefAttachment, optionally through MastGuide."
+                    $"{resource}: halyard.anchors must run from ReefController to ReefAttachment, optionally through MastGuide."
                 );
-        }
 
-        private static void CheckNode(string key, HardwareDefinition node, string parent)
-        {
-            if (string.IsNullOrWhiteSpace(node.Name) || node.Parent != parent)
-                throw new InvalidDataException(
-                    $"{Resource}: {key} requires a name and parent '{parent}', got '{node.Name}' and '{node.Parent}'."
-                );
+            void CheckNode(string key, HardwareDefinition node, string parent)
+            {
+                if (string.IsNullOrWhiteSpace(node.Name) || node.Parent != parent)
+                    throw new InvalidDataException(
+                        $"{resource}: {key} requires a name and parent '{parent}', got '{node.Name}' and '{node.Parent}'."
+                    );
+            }
         }
     }
 }

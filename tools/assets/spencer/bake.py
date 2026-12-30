@@ -1,0 +1,16 @@
+"""Pack Spencer hardware and corresponding reef poses in one MSS2 resource."""
+
+from tools.assets.rendering import Writer
+
+
+def bake(*, data, cut):
+    writer = Writer("spencer")
+    for name, part in data["parts"].items():
+        writer.part(name, part)
+    writer.fields(data, floats=("radius", "pivot", "supportHeight"), vectors=("reef",))
+    for name in ("wind", "supports"):
+        writer.array(name, "3f", data[name])
+    for prefix, pose in writer.records("ReefPoses", data["poses"]):
+        for key in ("vertices", "hanks"):
+            writer.array(prefix + key.capitalize(), "3f", pose[key])
+    return writer.finish()
