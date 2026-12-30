@@ -9,6 +9,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="AssemblyChecks" />
+    <EmbeddedResource
+      Include="Sails/*/Configuration/*.sail.json;Sails/*/Configuration/*.rig.json"
+      LogicalName="%(Filename)%(Extension)"
+    />
     <EmbeddedResource Include="**/*.g.mesh" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
@@ -58,6 +63,32 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+
+  <!-- Generate typed method groups from the baked files. No runtime type discovery. -->
+  <ItemGroup>
+    <Gaff Include="Sails/TopsailGaff/Internal/Bakes/*Mk*BakedAsset.g.cs">
+      <Factory>$([System.IO.Path]::GetFileNameWithoutExtension('%(Filename)'))</Factory>
+    </Gaff>
+    <Sprit Include="Sails/LooseFootedSpritsail/Internal/Bakes/*Mk*BakedAsset.g.cs">
+      <Factory>$([System.IO.Path]::GetFileNameWithoutExtension('%(Filename)'))</Factory>
+    </Sprit>
+  </ItemGroup>
+  <Target Name="GenerateSailFactories" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <FactoryLine Include="namespace MoreSailwindSails.Sails.Utils.Definitions { internal static partial class SailRegistry {" />
+      <FactoryLine Include="private static void AddFactories() {" />
+      <FactoryLine Include="Gaffs.Factories.Add(nameof(TopsailGaff.Bakes.%(Gaff.Factory)), TopsailGaff.Bakes.%(Gaff.Factory).Create)%3B" />
+      <FactoryLine Include="Spritsails.Factories.Add(nameof(LooseFootedSpritsail.%(Sprit.Factory)), LooseFootedSpritsail.%(Sprit.Factory).Create)%3B" />
+      <FactoryLine Include="} } }" />
+      <Compile Include="$(IntermediateOutputPath)SailFactories.g.cs" />
+    </ItemGroup>
+    <WriteLinesToFile
+      File="$(IntermediateOutputPath)SailFactories.g.cs"
+      Lines="@(FactoryLine)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true"
+    />
+  </Target>
 
   <Target Name="ValidateGameReferences" BeforeTargets="ResolveAssemblyReferences">
     <Error

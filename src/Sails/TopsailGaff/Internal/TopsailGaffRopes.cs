@@ -1,4 +1,5 @@
 // Routes native control ropes and fits the authored lines and hoops to the rendered cloth.
+using System;
 using System.Collections.Generic;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Ropes;
@@ -13,8 +14,8 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal readonly TopsailGaffMastFittings MastFittings;
         private Vector3[] lastCloth;
         private readonly SailConnections connections;
-        private readonly RoutedRope sheet;
-        private readonly RoutedRope halyard;
+        private readonly BoundRope sheet;
+        private readonly BoundRope halyard;
         private readonly RoutedRope ringtailHalyard;
         private readonly RoutedRope forwardHalyard;
         private readonly RoutedRope ringtailClewTie;
@@ -28,18 +29,9 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             MastFittings = new TopsailGaffMastFittings(rig: rig);
             this.connections = connections;
             var reefRope = connections.reefController.GetComponent<RopeEffect>();
-            sheet = Create(
-                parent: rig.transform,
-                name: "Gaff sheet",
-                source: connections.angleControllerMid.GetComponent<RopeEffect>(),
-                count: rig.Data.SheetPath.Length + 1
-            );
-            halyard = Create(
-                parent: rig.transform,
-                name: "Gaff halyard",
-                source: reefRope,
-                count: 4
-            );
+            var layout = TopsailGaffRigging.Layout;
+            sheet = Bind(line: layout.Sheet, prepare: PlaceSheetBlock);
+            halyard = Bind(line: layout.Halyard);
             if (rig.Data.HasRingtail)
             {
                 ringtailHalyard = Create(
@@ -120,6 +112,73 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             return RoutedRope.Attach(line: line);
         }
 
+        private BoundRope Bind(RopeDefinition line, Action<bool> prepare = null)
+        {
+            var source =
+                line.Material == "Angle"
+                    ? connections.angleControllerMid
+                    : connections.reefController;
+            bool angle = line.Visibility == "AngleBound";
+            return new BoundRope(
+                rope: Create(
+                    parent: rig.transform,
+                    name: line.Name,
+                    source: source.GetComponent<RopeEffect>(),
+                    count: line.Anchors.Length
+                ),
+                definition: line,
+                resolve: Resolve,
+                visible: () =>
+                    rig.ClothGeometry != null
+                    && Bound(
+                        controller: angle
+                            ? connections.angleControllerMid
+                            : connections.reefController
+                    ),
+                prepare: prepare
+            );
+        }
+
+        private Func<Vector3> Resolve(string anchor, int index)
+        {
+            switch (anchor)
+            {
+                case "AngleController":
+                    return () => connections.angleControllerMid.transform.position;
+                case "ReefController":
+                    return () => connections.reefController.transform.position;
+                case "MastGuide":
+                    return () =>
+                        Guide(
+                            node: connections.mastReefAttachment,
+                            start: connections.reefController.transform.position,
+                            end: rig.HalyardRoute.position
+                        );
+                case "HalyardRoute":
+                    return () => rig.HalyardRoute.position;
+                case "HalyardTie":
+                    return () => rig.HalyardTie.position;
+                case "SheetBlock":
+                case "Boom":
+                    var parent = anchor == "Boom" ? rig.Boom : rig.SheetBlock;
+                    var point = rig.Data.SheetPath[index];
+                    return () => parent.TransformPoint(position: point);
+                default:
+                    throw new ArgumentException($"Unknown gaff anchor '{anchor}'.");
+            }
+        }
+
+        private void PlaceSheetBlock(bool visible)
+        {
+            rig.SheetBlock.gameObject.SetActive(value: visible);
+            if (visible)
+                rig.SheetBlock.position = Guide(
+                    node: connections.midRopeAttachment,
+                    start: connections.angleControllerMid.transform.position,
+                    end: rig.SheetLineAttachment.position
+                );
+        }
+
         internal void Draw()
         {
             // The sail can swing past the fixed pins even with no cloth flutter.
@@ -128,41 +187,8 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             foreach (var detail in details)
                 detail.RefreshLocal();
             var geometry = rig.ClothGeometry;
-            bool drawSheet = geometry != null && Bound(controller: connections.angleControllerMid);
-            rig.SheetBlock.gameObject.SetActive(value: drawSheet);
-            if (drawSheet)
-            {
-                var start = connections.angleControllerMid.transform.position;
-                var end = rig.SheetLineAttachment.position;
-                rig.SheetBlock.position = Guide(
-                    node: connections.midRopeAttachment,
-                    start: start,
-                    end: end
-                );
-                var path = rig.Data.SheetPath;
-                for (int i = 0; i < path.Length; i++)
-                {
-                    var parent = i >= 1 && i <= 3 ? rig.Boom : rig.SheetBlock;
-                    sheet.SetPosition(index: i, position: parent.TransformPoint(position: path[i]));
-                }
-                sheet.SetPosition(index: path.Length, position: start);
-            }
-            sheet.SetVisible(visible: drawSheet);
-
-            bool drawHalyard = geometry != null && Bound(controller: connections.reefController);
-            if (drawHalyard)
-            {
-                var start = connections.reefController.transform.position;
-                var route = rig.HalyardRoute.position;
-                halyard.SetPosition(index: 0, position: start);
-                halyard.SetPosition(
-                    index: 1,
-                    position: Guide(node: connections.mastReefAttachment, start: start, end: route)
-                );
-                halyard.SetPosition(index: 2, position: route);
-                halyard.SetPosition(index: 3, position: rig.HalyardTie.position);
-            }
-            halyard.SetVisible(visible: drawHalyard);
+            sheet.Draw();
+            halyard.Draw();
             if (ringtailHalyard)
             {
                 var sample = geometry?.Ringtail;

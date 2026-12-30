@@ -1,9 +1,6 @@
 // Integrates spritsail fitting, paired sheets and native sailing physics with Sailwind.
 using HarmonyLib;
-using MoreSailwindSails.Sails.LooseFootedSpritsail.MkA;
-using MoreSailwindSails.Sails.LooseFootedSpritsail.MkB;
-using MoreSailwindSails.Sails.LooseFootedSpritsail.MkC;
-using MoreSailwindSails.Sails.LooseFootedSpritsail.MkD;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
@@ -17,10 +14,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
         [HarmonyBefore("NatoriusG.AllSailsAllShipyards")]
         private static void Postfix(PrefabsDirectory __instance)
         {
-            LooseFootedSpritsailMkA.Register(directory: __instance);
-            LooseFootedSpritsailMkB.Register(directory: __instance);
-            LooseFootedSpritsailMkC.Register(directory: __instance);
-            LooseFootedSpritsailMkD.Register(directory: __instance);
+            SailRegistry.Spritsails.Register(directory: __instance);
         }
     }
 
@@ -31,10 +25,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
         [HarmonyPriority(Priority.Last)]
         private static void Postfix(Shipyard __instance)
         {
-            LooseFootedSpritsailMkA.AddToShipyard(shipyard: __instance);
-            LooseFootedSpritsailMkB.AddToShipyard(shipyard: __instance);
-            LooseFootedSpritsailMkC.AddToShipyard(shipyard: __instance);
-            LooseFootedSpritsailMkD.AddToShipyard(shipyard: __instance);
+            SailRegistry.Spritsails.AddToShipyard(shipyard: __instance);
         }
     }
 
@@ -44,10 +35,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
         [HarmonyPrefix]
         private static void Prefix(Shipyard __instance)
         {
-            LooseFootedSpritsailMkA.AddToShipyard(shipyard: __instance);
-            LooseFootedSpritsailMkB.AddToShipyard(shipyard: __instance);
-            LooseFootedSpritsailMkC.AddToShipyard(shipyard: __instance);
-            LooseFootedSpritsailMkD.AddToShipyard(shipyard: __instance);
+            SailRegistry.Spritsails.AddToShipyard(shipyard: __instance);
         }
     }
 

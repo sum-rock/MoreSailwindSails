@@ -1,7 +1,11 @@
 """Collect gaff fittings and the moving anchors of the Blender rope paths."""
 
+import json
+
 import bpy
 from mathutils import Matrix, Vector
+
+from tools.settings import ROOT
 
 
 def jaw_parts(spar, *, struck=False):
@@ -75,8 +79,14 @@ def sheet_path(conversion, scale):
     sheet = bpy.data.objects["MainSheet"]
     deck = sheet_frame().inverted()
     boom = bpy.data.objects["Boom"].matrix_world.inverted()
+    config = ROOT / "src/Sails/TopsailGaff/Configuration/TopsailGaff.rig.json"
+    anchors = json.loads(config.read_text())["sheet"]["anchors"]
+    if anchors[-1] != "AngleController":
+        raise ValueError("The last sheet anchor must be the angle controller")
+    frames = {"Boom": boom, "SheetBlock": deck}
     return [
-        (conversion @ (boom if 1 <= i <= 3 else deck) @ sheet.matrix_world @ p.co.xyz)
-        * scale
-        for i, p in enumerate(sheet.data.splines[0].points[:-1])
+        (conversion @ frames[anchor] @ sheet.matrix_world @ point.co.xyz) * scale
+        for anchor, point in zip(
+            anchors[:-1], sheet.data.splines[0].points[:-1], strict=True
+        )
     ]
