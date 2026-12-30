@@ -195,7 +195,7 @@ internal static class DefinitionChecks
 
     private static void CheckRigging()
     {
-        var rig = TopsailGaffRigging.Layout;
+        var rig = TopsailGaffLayout.Shared;
         rig.Validate(sheetPoints: 8);
         var hardware = rig.Hardware;
         if (
@@ -226,10 +226,10 @@ internal static class DefinitionChecks
             )
         )
             throw new Exception("Gaff control layout changed.");
-        void Reject(Action<TopsailGaffRigging> change, string field)
+        void Reject(Action<TopsailGaffLayout> change, string field)
         {
-            var bad = DefinitionReader.Read<TopsailGaffRigging>(
-                resource: TopsailGaffRigging.Resource
+            var bad = DefinitionReader.Read<TopsailGaffLayout>(
+                resource: TopsailGaffLayout.Resource
             );
             change(bad);
             try

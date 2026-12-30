@@ -24,13 +24,13 @@ namespace MoreSailwindSails.Sails.TopsailGaff
     }
 
     [DataContract]
-    internal sealed class TopsailGaffRigging
+    internal sealed class TopsailGaffLayout
     {
         internal const string Resource = "TopsailGaff.rig.json";
-        private static readonly Lazy<TopsailGaffRigging> layout = new Lazy<TopsailGaffRigging>(() =>
-            DefinitionReader.Read<TopsailGaffRigging>(resource: Resource)
+        private static readonly Lazy<TopsailGaffLayout> layout = new Lazy<TopsailGaffLayout>(() =>
+            DefinitionReader.Read<TopsailGaffLayout>(resource: Resource)
         );
-        internal static TopsailGaffRigging Layout => layout.Value;
+        internal static TopsailGaffLayout Shared => layout.Value;
 
         [DataMember(Name = "version", IsRequired = true)]
         internal int Version;

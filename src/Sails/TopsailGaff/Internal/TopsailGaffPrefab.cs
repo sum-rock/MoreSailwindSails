@@ -45,7 +45,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 if (fullGaff.prefabIndex != FullGaffIndex || !fullGaff.cloth)
                     throw new InvalidOperationException("Expected native Full Gaff donor.");
                 var data = definition.CreateAsset();
-                var layout = TopsailGaffRigging.Layout;
+                var layout = TopsailGaffLayout.Shared;
                 layout.Validate(sheetPoints: data.SheetPath.Length);
                 var hardware = layout.Hardware;
                 float scale = TopsailGaffFittingGeometry.BaseScale(data: data);
@@ -188,7 +188,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 var shared = directory.GetComponent<TopsailGaffAssets>();
                 if (!shared)
                     shared = directory.gameObject.AddComponent<TopsailGaffAssets>();
-                var blocks = TopsailGaffMastFittings.Blocks;
+                var blocks = TopsailGaffFittings.Blocks;
                 rig.MastFittings = new Transform[blocks.Length];
                 for (int i = 0; i < blocks.Length; i++)
                     rig.MastFittings[i] = Hardware(
