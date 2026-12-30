@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -19,7 +20,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
         internal static GameObject Register(
             PrefabsDirectory directory,
-            TopsailGaffDefinition definition,
+            SailDefinition<TopsailGaffAssetData> definition,
             GameObject existing
         )
         {
@@ -44,6 +45,9 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 if (fullGaff.prefabIndex != FullGaffIndex || !fullGaff.cloth)
                     throw new InvalidOperationException("Expected native Full Gaff donor.");
                 var data = definition.CreateAsset();
+                var layout = TopsailGaffRigging.Layout;
+                layout.Validate(sheetPoints: data.SheetPath.Length);
+                var hardware = layout.Hardware;
                 float scale = TopsailGaffFittingGeometry.BaseScale(data: data);
                 container = new GameObject(name: definition.DisplayName + " Prefabs");
                 // Activate the asset owner before making its template container inactive.
@@ -171,10 +175,12 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     part: data.TopBlock,
                     parent: rig.GaffSpar
                 );
+                Transform Parent(string parent) => parent == "Frame" ? rig.Frame : rig.Boom;
+
                 rig.SheetBlock = Hardware(
-                    name: "Sheet tail block",
+                    name: hardware.SheetBlock.Name,
                     part: data.SheetBlock,
-                    parent: rig.Frame
+                    parent: Parent(parent: hardware.SheetBlock.Parent)
                 );
                 rig.SheetBlock.gameObject.SetActive(value: false);
                 // Directory ownership keeps the common meshes alive across individual
@@ -311,9 +317,18 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     value: TopsailGaffMaterial.Cloth
                 );
                 rig.StruckRenderer.enabled = false;
-                rig.HalyardRoute = NewNode(name: "HalyardRoute", parent: rig.Boom);
-                rig.HalyardTie = NewNode(name: "Halyard tie", parent: rig.Boom);
-                rig.SheetLineAttachment = NewNode(name: "SheetLineAttachment", parent: rig.Boom);
+                rig.HalyardRoute = NewNode(
+                    name: hardware.HalyardRoute.Name,
+                    parent: Parent(parent: hardware.HalyardRoute.Parent)
+                );
+                rig.HalyardTie = NewNode(
+                    name: hardware.HalyardTie.Name,
+                    parent: Parent(parent: hardware.HalyardTie.Parent)
+                );
+                rig.SheetLineAttachment = NewNode(
+                    name: hardware.SheetAttachment.Name,
+                    parent: Parent(parent: hardware.SheetAttachment.Parent)
+                );
                 rig.HalyardTie.localPosition = data.HalyardTie;
                 rig.SheetLineAttachment.localPosition = data.SheetLineAttachment;
                 var colorReference = NewNode(
@@ -394,23 +409,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             var node = NewNode(name: "Boom clearance", parent: root);
             rig.CollisionBox = node.gameObject.AddComponent<BoxCollider>();
             rig.CollisionBox.isTrigger = true;
-        }
-
-        internal static void AddToShipyard(Shipyard shipyard, GameObject prefab)
-        {
-            if (
-                !prefab
-                || !shipyard
-                || shipyard.sailPrefabs == null
-                || shipyard.sailPrefabs.Contains(value: prefab)
-            )
-                return;
-            int index = shipyard.sailPrefabs.Length;
-            Array.Resize(array: ref shipyard.sailPrefabs, newSize: index + 1);
-            shipyard.sailPrefabs[index] = prefab;
-            Plugin.Log.LogInfo(
-                $"Added {prefab.name} to {shipyard.name} at inventory slot {index}."
-            );
         }
     }
 }

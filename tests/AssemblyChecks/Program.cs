@@ -46,6 +46,7 @@ internal static class Program
         FlutterAudioChecks.Run(assembly: assembly);
         PluginMetadataChecks.Run(assembly: assembly);
         BakedMeshChecks.Run(assembly: assembly);
+        DefinitionChecks.Run();
         Ropes.RoutedRopeChecks.Run(assembly: assembly);
         HarmonySignatureChecks.Run(assembly);
         TopsailGaff.TopsailGaffRegistrationChecks.Run(assembly: assembly);

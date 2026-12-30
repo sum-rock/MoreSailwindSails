@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -13,15 +14,17 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
     {
         internal const int SourceIndex = 110;
         internal const int FullGaffIndex = 15;
-        private static readonly Dictionary<int, LooseFootedSpritsailDefinition> definitions =
-            new Dictionary<int, LooseFootedSpritsailDefinition>();
+        private static readonly Dictionary<
+            int,
+            SailDefinition<LooseFootedSpritsailAssetData>
+        > definitions = new Dictionary<int, SailDefinition<LooseFootedSpritsailAssetData>>();
 
         internal static LooseFootedSpritsailAssetData CreateAsset(int prefabIndex) =>
             definitions[prefabIndex].CreateAsset();
 
         internal static GameObject Register(
             PrefabsDirectory directory,
-            LooseFootedSpritsailDefinition definition,
+            SailDefinition<LooseFootedSpritsailAssetData> definition,
             GameObject existing
         )
         {
@@ -475,23 +478,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             var node = NewNode(name: "Sprit clearance", parent: root);
             rig.CollisionBox = node.gameObject.AddComponent<BoxCollider>();
             rig.CollisionBox.isTrigger = true;
-        }
-
-        internal static void AddToShipyard(Shipyard shipyard, GameObject prefab)
-        {
-            if (
-                !prefab
-                || !shipyard
-                || shipyard.sailPrefabs == null
-                || shipyard.sailPrefabs.Contains(value: prefab)
-            )
-                return;
-            int index = shipyard.sailPrefabs.Length;
-            Array.Resize(array: ref shipyard.sailPrefabs, newSize: index + 1);
-            shipyard.sailPrefabs[index] = prefab;
-            Plugin.Log.LogInfo(
-                $"Added {prefab.name} to {shipyard.name} at inventory slot {index}."
-            );
         }
     }
 }

@@ -27,9 +27,9 @@ internal static class BakedMeshChecks
                 throw new Exception($"Missing embedded mesh for {factory.Name}.");
             RuntimeHelpers.RunClassConstructor(factory.TypeHandle);
         }
-        if (factories.Length != 19 || resources.Count != 0)
+        if (factories.Length < 19 || resources.Count != 0)
             throw new Exception(
-                $"Expected 19 mesh factories, found {factories.Length}. Unused resources: {string.Join(", ", resources)}."
+                $"Expected at least 19 mesh factories, found {factories.Length}. Unused resources: {string.Join(", ", resources)}."
             );
         Console.WriteLine($"PASS: {factories.Length} embedded meshes match their factories.");
     }

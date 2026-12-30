@@ -2,7 +2,7 @@
 using HarmonyLib;
 using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
-using MoreSailwindSails.Sails.TopsailGaff.Bakes;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
@@ -16,14 +16,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Patches
         [HarmonyBefore("NatoriusG.AllSailsAllShipyards")]
         private static void Postfix(PrefabsDirectory __instance)
         {
-            TopsailGaffMkA.Register(directory: __instance);
-            TopsailGaffMkAR.Register(directory: __instance);
-            TopsailGaffMkB.Register(directory: __instance);
-            TopsailGaffMkBR.Register(directory: __instance);
-            TopsailGaffMkC.Register(directory: __instance);
-            TopsailGaffMkCR.Register(directory: __instance);
-            TopsailGaffMkD.Register(directory: __instance);
-            TopsailGaffMkDR.Register(directory: __instance);
+            SailRegistry.Gaffs.Register(directory: __instance);
         }
     }
 
@@ -34,14 +27,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Patches
         [HarmonyPriority(Priority.Last)]
         private static void Postfix(Shipyard __instance)
         {
-            TopsailGaffMkA.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkAR.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkB.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkBR.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkC.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkCR.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkD.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkDR.AddToShipyard(shipyard: __instance);
+            SailRegistry.Gaffs.AddToShipyard(shipyard: __instance);
         }
     }
 
@@ -51,14 +37,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Patches
         [HarmonyPrefix]
         private static void Prefix(Shipyard __instance)
         {
-            TopsailGaffMkA.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkAR.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkB.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkBR.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkC.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkCR.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkD.AddToShipyard(shipyard: __instance);
-            TopsailGaffMkDR.AddToShipyard(shipyard: __instance);
+            SailRegistry.Gaffs.AddToShipyard(shipyard: __instance);
         }
     }
 

@@ -1,0 +1,144 @@
+// Validates all families together before the directory or shipyard sees a cut.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.Serialization;
+using MoreSailwindSails.Sails.FishermansFlyingSail;
+using MoreSailwindSails.Sails.FishermansStaysail.MkA;
+using MoreSailwindSails.Sails.FishermansStaysail.MkB;
+using MoreSailwindSails.Sails.FishermansStaysail.MkC;
+using MoreSailwindSails.Sails.LooseFootedSpritsail;
+using MoreSailwindSails.Sails.TopsailGaff;
+
+namespace MoreSailwindSails.Sails.Utils.Definitions
+{
+    [DataContract]
+    internal struct SailRecord
+    {
+        [DataMember(Name = "version", IsRequired = true)]
+        public int Version;
+
+        [DataMember(Name = "family", IsRequired = true)]
+        public string Family;
+
+        [DataMember(Name = "prefabIndex", IsRequired = true)]
+        public int PrefabIndex;
+
+        [DataMember(Name = "displayName", IsRequired = true)]
+        public string DisplayName;
+
+        [DataMember(Name = "asset", IsRequired = true)]
+        public string Asset;
+    }
+
+    internal static partial class SailRegistry
+    {
+        internal static readonly SailFamily<TopsailGaffAssetData> Gaffs =
+            new SailFamily<TopsailGaffAssetData>(register: TopsailGaffPrefab.Register);
+        internal static readonly SailFamily<LooseFootedSpritsailAssetData> Spritsails =
+            new SailFamily<LooseFootedSpritsailAssetData>(
+                register: LooseFootedSpritsailPrefab.Register
+            );
+
+        static SailRegistry()
+        {
+            AddFactories();
+            var resources = typeof(SailRegistry).Assembly.GetManifestResourceNames();
+            var records = new Dictionary<string, SailRecord>();
+            foreach (
+                var name in resources.Where(n => n.EndsWith(".sail.json", StringComparison.Ordinal))
+            )
+            {
+                try
+                {
+                    records.Add(name, DefinitionReader.Read<SailRecord>(resource: name));
+                }
+                catch (InvalidDataException error)
+                {
+                    Plugin.Log.LogError(error.Message);
+                }
+            }
+            foreach (
+                var record in Validate(
+                    records: records,
+                    resources: resources,
+                    report: message => Plugin.Log.LogError(message)
+                )
+            )
+            {
+                if (record.Family == "TopsailGaff")
+                    Gaffs.Cuts.Add(
+                        new SailDefinition<TopsailGaffAssetData>(
+                            record: record,
+                            factory: Gaffs.Factories[record.Asset]
+                        )
+                    );
+                else
+                    Spritsails.Cuts.Add(
+                        new SailDefinition<LooseFootedSpritsailAssetData>(
+                            record: record,
+                            factory: Spritsails.Factories[record.Asset]
+                        )
+                    );
+            }
+        }
+
+        internal static IEnumerable<SailRecord> Validate(
+            Dictionary<string, SailRecord> records,
+            string[] resources,
+            Action<string> report
+        )
+        {
+            foreach (
+                var group in records.GroupBy(pair => pair.Value.PrefabIndex).OrderBy(g => g.Key)
+            )
+            {
+                if (group.Count() > 1)
+                {
+                    report(
+                        $"Duplicate prefabIndex {group.Key}: {string.Join(", ", group.Select(pair => pair.Key))}"
+                    );
+                    continue;
+                }
+                var entry = group.First();
+                var cut = entry.Value;
+                string error = Error(cut: cut, resources: resources);
+                if (error == null)
+                    yield return cut;
+                else
+                    report($"{entry.Key}: {error}");
+            }
+        }
+
+        private static string Error(SailRecord cut, string[] resources)
+        {
+            if (cut.Version != 1)
+                return $"Unsupported version {cut.Version}.";
+            if (
+                cut.PrefabIndex <= 0
+                || cut.PrefabIndex == FishermansFlyingSailPrefab.PrefabIndex
+                || cut.PrefabIndex == FishermansStaysailMkA.PrefabIndex
+                || cut.PrefabIndex == FishermansStaysailMkB.PrefabIndex
+                || cut.PrefabIndex == FishermansStaysailMkC.PrefabIndex
+            )
+                return $"Invalid or reserved prefabIndex {cut.PrefabIndex}.";
+            if (string.IsNullOrWhiteSpace(cut.DisplayName))
+                return "Missing displayName.";
+            if (cut.Family != "TopsailGaff" && cut.Family != "LooseFootedSpritsail")
+                return $"Unknown family '{cut.Family}'.";
+            if (
+                string.IsNullOrEmpty(cut.Asset)
+                || !(
+                    cut.Family == "TopsailGaff"
+                        ? Gaffs.Factories.ContainsKey(cut.Asset)
+                        : Spritsails.Factories.ContainsKey(cut.Asset)
+                )
+            )
+                return $"Unknown asset '{cut.Asset}' for {cut.Family}.";
+            if (!resources.Contains(cut.Asset + ".g.mesh"))
+                return $"Missing asset {cut.Asset}.g.mesh.";
+            return null;
+        }
+    }
+}
