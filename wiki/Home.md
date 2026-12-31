@@ -4,8 +4,10 @@ This wiki explains how to identify boat rigging, add custom stays, build sail
 shapes and physics, and connect shipyard options and controls. It is for
 Sailwind modders, with MoreSailwindSails as a working example.
 
-**Current version:** 0.6.0. See the [changelog](Changelog) for released
-features.
+This reference covers
+[source revision `0367fa3`](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Plugin.cs)
+(**0.6.0**, in development). The [changelog](Changelog) separates these changes
+from the latest tagged release, **0.5.0**.
 
 ## Find an answer
 
@@ -16,6 +18,10 @@ features.
 | Browse the sail families                                | [Sail reference](Sails)                                     |
 | Understand Staysail IDs, shape, physics, and assets     | [Fisherman's Staysails](Fishermans-Staysails)               |
 | Understand Flying Sail IDs, shape, physics, and assets  | [Fisherman's Flying Sails](Fishermans-Flying-Sails)         |
+| Compare spritsail cuts and bad tack                     | [Loose Footed Spritsails](Loose-Footed-Spritsails)          |
+| Look up ringtail reefing stages                         | [Topsail Gaffs](Topsail-Gaffs)                              |
+| Rig a loose-footed gaff with paired sheets              | [Spencer](Spencer)                                          |
+| Add a cut or diagnose a missing prefab                  | [Sail definitions and assets](Sail-definitions-and-assets)  |
 | Understand Fisherman's Stay configuration               | [Fisherman's Stay](Fishermans-Stay)                         |
 | Understand control placement and ownership              | [Controls reference](Controls)                              |
 | Look up fallback donors and mounting measurements       | [Fallback winch templates](Fallback-winch-templates)        |
@@ -23,46 +29,30 @@ features.
 | Check a mapping against my installed game               | [Boat inspection command](MSS-command#boat-inspection)      |
 | Build this mod or contribute a correction               | [Developer Guide](Developer-Guide)                          |
 
-For Loose Footed Spritsail cuts, fitting, reefing, and sailing behavior, see
-[Loose Footed Spritsails](Loose-Footed-Spritsails).
-
-For the eight [Topsail Gaffs](Topsail-Gaffs), see the cut IDs, ringtail reefing
-stages and native controls.
-
 ## Controls
 
-- [How winches are placed](How-winches-are-placed): native positions, authored
-  fallbacks, fitted sail spans, occupancy, and shared reservations for stays,
-  Flying Sails, and spritsails.
-- [Fallback winch templates](Fallback-winch-templates): donor array indexes,
-  per-pair sheet templates, halyard templates, mounting frames, and runtime
-  clones.
-- [Winch placement diagnostics](Winch-placement-diagnostics): overlay colors,
-  native-scale model previews, forced sheet fallbacks, and surface captures.
+- [How winches are placed](How-winches-are-placed) explains how stays, Flying
+  Sails, Spencers and spritsails share native and fallback positions.
+- [Fallback winch templates](Fallback-winch-templates) lists donor slots,
+  mounting measurements and clone ownership.
+- [Winch placement diagnostics](Winch-placement-diagnostics) explains the
+  overlay, model previews, forced sheet fallbacks and surface captures.
 
 ## Developer Guide
 
-- [Building and contributing](Building-and-contributing): environment setup,
-  builds, automated checks, and contributions.
-- [mss command](MSS-command): asset tools, boat inspection, fallback generation,
-  installation and removal, releases, decompilation, and logs.
+- [Building and contributing](Building-and-contributing) covers environment
+  setup, builds and automated checks.
+- [The mss command](MSS-command) covers asset tools, boat inspection, fallback
+  generation, installation, GitHub releases and Thunderstore packages.
 
 ## What the references describe
 
-The sail, control and developer references follow
-[revision `7ce7272`](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Plugin.cs)
-(plugin metadata **0.5.0**).
-
-The boat pages cover objects used by this mod's stay definitions. Each page
-separates installed object names and providers from authored parent
-relationships and custom stay mappings. They are a reference for those fittings,
-not a complete inventory of every object on a boat.
-
-The boat pages record the game and mod versions and inspection date for each
-asset inventory. Their stay definitions and control ancestry link to the source
-at `ddeb05d` (plugin **0.5.0**). Available parts can change between versions;
-the [boat inspection command](MSS-command#boat-inspection) can check supported
-boats against your installation.
+The linked code and configuration are the source of truth for fitting rules,
+saved identities and controls. The [boat reference](Boats) distinguishes
+authored mappings from historical inspections. Serialized object IDs and part
+labels belong to the installations recorded on those pages. Use
+[boat inspection](MSS-command#boat-inspection) to compare supported hulls with
+another installation.
 
 For player instructions, see the
 [project README](https://github.com/sum-rock/MoreSailwindSails#readme).

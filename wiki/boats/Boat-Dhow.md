@@ -12,7 +12,7 @@ and donor come from Shipyard Expansion.
 
 Indexes below are `Mast.orderIndex` values. Labels, providers, and asset object
 IDs were read from the installed files. Parent sections come from the
-[mast ancestry in the control profile](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/DhowControls.cs).
+[mast ancestry in the control profile](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/Configuration/Boats/DhowControls.cs).
 A parent of “base” means a physical base section; “—” means a stay-only mount.
 The use column describes this mod’s references to the object.
 
@@ -31,7 +31,7 @@ Asset keys identify the serialized file containing the **Mast component**:
 ## Stay configurations
 
 These rows describe
-[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/DhowStays.cs),
+[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/DhowStays.cs),
 not objects stored in the original boat assets. **Mount** is the new custom stay
 index. **Donor**, **Fore**, **Aft**, **Required**, and **Excluded** refer to the
 object table above. Required options must be fitted; exclusions must be absent
@@ -42,8 +42,8 @@ itself have to be fitted.
 
 | Mount | Configuration                                                                                                                                                                | Donor | Fore | Aft | Required | Excluded |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---- | --- | -------- | -------- |
-| 128   | [mainmast / mizzenmast](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/DhowStays.cs#L16) | 54    | 6    | 51  | 6, 51    | —        |
-| 128   | [mainmast / mizzenmast](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/DhowStays.cs#L33) | 54    | 7    | 51  | 7, 51    | —        |
+| 128   | [mainmast / mizzenmast](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/DhowStays.cs#L16) | 54    | 6    | 51  | 6, 51    | —        |
+| 128   | [mainmast / mizzenmast](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/DhowStays.cs#L33) | 54    | 7    | 51  | 7, 51    | —        |
 
 Attachment vectors, collar dimensions, and guide selection are linked from each
 configuration. See [Fisherman's Stay](Fishermans-Stay) for their coordinate

@@ -4,7 +4,7 @@ The Fisherman's Flying Sail is a four-corner trapezoid hoisted from the deck on
 a physical mast, with an aft mast supplying support. It appears in the
 shipyard's **Other** category and uses the physical mast's native sail slot.
 
-Source links follow revision `7ce7272` (plugin metadata **0.5.0**).
+Source links follow revision `0367fa3` (plugin metadata **0.6.0**).
 
 ## Prefab ID and fitting
 
@@ -117,16 +117,22 @@ with:
 ./mss assets bake flying_sail --check
 ```
 
-The bake writes `FishermansFlyingSailBakedMesh.g.cs`. Commit the Blender asset
-and generated C# together. The plugin uses the baked arrays without loading
-Blender files or a separate sail asset bundle.
+The
+[bake directory](https://github.com/sum-rock/MoreSailwindSails/tree/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/Bakes)
+contains `FishermansFlyingSailBakedMesh.g.mesh` and `FishermansFlyingSail.png`.
+The
+[sail record](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Configuration/FishermansFlyingSail.sail.json)
+links both to ID 400. All three animation channels belong to this one mesh.
+There is no separate struck bake.
 
 The inactive prefab container owns the template sail, wind-shadow and extracted
 knot meshes. Each fitted rig animates a private mesh copy and destroys it on
 removal. A disabled Cloth and its renderer supply the references native sizing
 and recoloring expect. The visible panel uses the native recolored material,
-initially palette **11** and plain white. Optional Shipyard Expansion texture
-handling keeps the cloth plain. [Rig][rig] · [Appearance][appearance]
+initially palette **11**, with the authored canvas texture. The
+[Shipyard Expansion integration](Sail-definitions-and-assets#shared-settings-and-struck-sails)
+restores this texture after pattern changes. [Rig][rig] ·
+[Appearance][appearance]
 
 Custom sheet routes, shared spans, and fixed ties follow the game's
 `Settings.clothRopes` option. [Routed ropes][ropes] use six-sided tubes with a
@@ -141,42 +147,42 @@ are retained.
 - [Mast frame and luff pivot][frame]
 - [Native integration: force direction, controls, fitting, and
   registration][patches]
-- [Plain cloth and recoloring][appearance]
+- [Canvas and recoloring][appearance]
 - [Corner-knot extraction][knots] and [asset paths][authoring] and [bake
   validation][collector]
 - [Fisherman's Staysails](Fishermans-Staysails) for the stay-mounted family
 
 [prefab]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailPrefab.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailPrefab.cs
 [rigging]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailRigging.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailRigging.cs
 [asset]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/assets/flying_sail/fishermans_flying_sail.blend
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/flying_sail/fishermans_flying_sail.blend
 [ropes]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/Utils/Ropes/RoutedRope.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/Ropes/RoutedRope.cs
 [rig]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailRig.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailRig.cs
 [frame]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailFrameGeometry.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailFrameGeometry.cs
 [patches]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansFlyingSail/FlyingSailSailwindPatches.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/FlyingSailSailwindPatches.cs
 [appearance]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailAppearance.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailAppearance.cs
 [knots]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailKnots.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailKnots.cs
 [authoring]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/flying_sail/authoring.py
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/flying_sail/FishermansFlyingSail.bake.json
 [handoff]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/ControlsSailwindPatches.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/ControlsSailwindPatches.cs
 [collector]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/flying_sail/collect.py
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/flying_sail/collect.py
 [selection]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailMastInstallationGeometry.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailMastInstallationGeometry.cs
 [ties]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailLuffTies.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailLuffTies.cs
 [routes]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailSupportLine.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailSupportLine.cs
 [animation]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailAnimation.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailAnimation.cs
 [square]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/Utils/Fitting/MastLuffCompatibility.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/Fitting/MastLuffCompatibility.cs

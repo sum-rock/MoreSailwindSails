@@ -40,9 +40,9 @@ endpoints, mount identities, fitting dependencies, and saved option behavior.
 Boat checks exercise stay-only and controls-only registrations. The mast
 hierarchy fixtures cover connected upper sections, ambiguous parents, and cyclic
 dependencies.
-[Boat registration checks](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/GeometryChecks/FishermansStay/ProfileChecks.cs)
+[Boat registration checks](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/FishermansStay/ProfileChecks.cs)
 ·
-[Fitted mast checks](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/GeometryChecks/LooseFootedSpritsail/FittingChecks.cs)
+[Fitted mast checks](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/LooseFootedSpritsail/FittingChecks.cs)
 
 Control checks cover neutral fitted-span projection, fallback boundaries and
 retention, donor selections and mounting depths, authored sheet/halyard
@@ -53,8 +53,19 @@ preservation, and diagnostic preview structure. Its startup configuration checks
 use temporary BepInEx files to check defaults, overrides, and isolation from
 live reloads. Sail checks also cover authored animation, wind-center fitting,
 reefing, spritsail integration and
-[Topsail Gaff registration](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/AssemblyChecks/TopsailGaff/TopsailGaffRegistrationChecks.cs).
-These suites do not run a Unity scene.
+[Topsail Gaff registration](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/AssemblyChecks/TopsailGaff/TopsailGaffRegistrationChecks.cs).
+[Spencer geometry](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/SpencerChecks.cs)
+and
+[assembly checks](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/AssemblyChecks/SpencerChecks.cs)
+cover the fifth family. These suites do not run a Unity scene.
+
+The
+[project](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/MoreSailwindSails.csproj)
+embeds checked-in JSON, binary meshes and PNGs. A normal build uses those files
+directly. After editing a Blender source or bake manifest,
+[regenerate the affected assets](MSS-command#asset-baking) before rebuilding.
+See [Sail definitions and assets](Sail-definitions-and-assets) for how the
+registry matches them to cuts.
 
 For a different game location, pass the MSBuild property to both test projects
 and pass the same directory as the AssemblyChecks runtime argument. For example:
@@ -90,7 +101,7 @@ and results in the change description.
 
 ## Code and documentation conventions
 
-[AGENTS.md](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/AGENTS.md)
+[AGENTS.md](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/AGENTS.md)
 records the repository guidance at this revision; consult the checkout's current
 file when contributing.
 
@@ -103,9 +114,9 @@ file when contributing.
 - Group patches by target at the owning module’s root. Keep cross-mod patches in
   the flat `Compatibility/` directory unless they belong to a single feature.
 - Keep sail and stay implementations in `Internal/`, with configuration in a
-  sibling `Configuration/` directory. Families with multiple cuts keep
-  registrations, generated data and cut-specific shapes together in
-  `Internal/Bakes/`.
+  sibling `Configuration/` directory. Families with multiple cuts keep meshes
+  and textures in `Internal/Bakes/`. The current sail registry reads cut records
+  from `Configuration/`.
 - Share fitting, flutter and rope code under `Sails/Utils/`. Boat registration
   and control placement have their own top-level modules.
 - Ground wiki explanations in code and link the relevant sources. Focus on
@@ -130,19 +141,19 @@ produce a local DLL without performing either.
 
 ## Source
 
-- [Pinned development environment](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/flake.nix)
-- [Plugin target and assembly references](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/MoreSailwindSails.csproj)
-- [AssemblyChecks entry point](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/AssemblyChecks/Program.cs)
-- [Fitted-span cases](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/GeometryChecks/Controls/SheetSpanChecks.cs)
-- [Authored sheet profiles](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/GeometryChecks/Controls/NativeSeatProfileChecks.cs)
+- [Pinned development environment](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/flake.nix)
+- [Plugin target and assembly references](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/MoreSailwindSails.csproj)
+- [AssemblyChecks entry point](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/AssemblyChecks/Program.cs)
+- [Fitted-span cases](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/Controls/SheetSpanChecks.cs)
+- [Authored sheet profiles](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/Controls/NativeSeatProfileChecks.cs)
   and
-  [halyard profiles](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/GeometryChecks/Controls/HalyardProfileChecks.cs)
-- [Consumer interface checks](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/AssemblyChecks/Controls/SailControlInterfaceChecks.cs)
-- [Startup configuration checks](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/AssemblyChecks/Controls/SheetFallbackConfigurationChecks.cs)
-- [Diagnostic structure checks](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/AssemblyChecks/Utils/WinchDiagnosticChecks.cs)
-- [Python tooling and test configuration](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/pyproject.toml)
+  [halyard profiles](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/Controls/HalyardProfileChecks.cs)
+- [Consumer interface checks](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/AssemblyChecks/Controls/SailControlInterfaceChecks.cs)
+- [Startup configuration checks](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/AssemblyChecks/Controls/SheetFallbackConfigurationChecks.cs)
+- [Diagnostic structure checks](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/AssemblyChecks/Utils/WinchDiagnosticChecks.cs)
+- [Python tooling and test configuration](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/pyproject.toml)
 
 For the sail checks, see the
-[geometry suite entry point](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/GeometryChecks/Program.cs)
+[geometry suite entry point](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/Program.cs)
 and
-[assembly suite entry point](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tests/AssemblyChecks/Program.cs).
+[assembly suite entry point](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/AssemblyChecks/Program.cs).

@@ -12,7 +12,7 @@ donor 6.
 
 Indexes below are `Mast.orderIndex` values. Labels, providers, and asset object
 IDs were read from the installed files. Parent sections come from the
-[mast ancestry in the control profile](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/GlorianaControls.cs).
+[mast ancestry in the control profile](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/Configuration/Boats/GlorianaControls.cs).
 A parent of “base” means a physical base section; “—” means a stay-only mount.
 The use column describes this mod’s references to the object.
 
@@ -31,11 +31,11 @@ Asset keys identify the serialized file containing the **Mast component**:
 
 ## Stay configurations
 
-Configuration checked against revision `ddeb05d` (plugin **0.5.0**). The
+Configuration checked against revision `0367fa3` (plugin **0.6.0**). The
 installed object observations above retain their original inspection date.
 
 These rows describe
-[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/GlorianaStays.cs),
+[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/GlorianaStays.cs),
 not objects stored in the original boat assets. **Mount** is the new custom stay
 index. **Donor**, **Fore**, **Aft**, **Required**, and **Excluded** refer to the
 object table above. Required options must be fitted; exclusions must be absent
@@ -46,14 +46,14 @@ itself have to be fitted.
 
 | Mount | Configuration                                                                                                                                                                  | Donor | Fore | Aft | Required | Excluded |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ---- | --- | -------- | -------- |
-| 128   | [Foremast / Mainmast](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/GlorianaStays.cs#L21) | 5     | 1    | 2   | 1, 2     | —        |
+| 128   | [Foremast / Mainmast](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/GlorianaStays.cs#L21) | 5     | 1    | 2   | 1, 2     | —        |
 
 ### Mainmast / mizzenmast
 
 | Mount | Configuration                                                                                                                                                                        | Donor | Fore | Aft | Required | Excluded |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ---- | --- | -------- | -------- |
-| 129   | [Mainmast / Mizenmast Main](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/GlorianaStays.cs#L44) | 6     | 2    | 3   | 2, 3     | —        |
-| 130   | [Mainmast / Mizenmast Top](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/GlorianaStays.cs#L60)  | 6     | 2    | 4   | 2, 3, 4  | —        |
+| 129   | [Mainmast / Mizenmast Main](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/GlorianaStays.cs#L44) | 6     | 2    | 3   | 2, 3     | —        |
+| 130   | [Mainmast / Mizenmast Top](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/GlorianaStays.cs#L60)  | 6     | 2    | 4   | 2, 3, 4  | —        |
 
 Attachment vectors, collar dimensions, and guide selection are linked from each
 configuration. See [Fisherman's Stay](Fishermans-Stay) for their coordinate

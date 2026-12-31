@@ -6,7 +6,7 @@ choose a cut under **Staysails**. The same fitting rules apply to custom
 Fisherman's Stays and to qualifying native or modded stays. A boat with a
 suitable stay can carry the sail without a catalog entry.
 
-Source links follow revision `7ce7272` (plugin metadata **0.5.0**).
+Source links follow revision `0367fa3` (plugin metadata **0.6.0**).
 
 ## Prefab IDs and fitting
 
@@ -97,9 +97,9 @@ normal toward apparent wind while native Sailwind calculates force magnitude.
 
 Reefing gathers the authored panel upward toward its head. Every positive
 `currentUnroll` uses the animated panel, including partial reefing. At zero
-deployment, the [native furled bundle][reefing] is drawn along the physical stay
-over the fitted sail span. The donor's reef animation is not sampled or played
-at runtime.
+deployment, the [authored furled bundle][reefing] is drawn along the physical
+stay over the fitted sail span. The donor's reef animation is not sampled or
+played at runtime.
 
 The halyard runs to a guide on the forward face of the aft shaft, one shaft
 radius above the stay attachment, capped at masthead height. From there it runs
@@ -122,15 +122,16 @@ unavailable, authored sheet fallbacks are deferred.
 
 Editable cuts live in `assets/staysails/fishermans_staysail_mka.blend`,
 `fishermans_staysail_mkb.blend`, and `fishermans_staysail_mkc.blend`. The [cut
-catalog][authoring] maps these files to their generated C# paths and lists the
+catalog][authoring] maps these files to mesh resource names and lists the
 animation sample frames. Blender X points aft and Z points up; the base panel
 lies at Y = 0. Edit the existing Blender assets to change their shapes.
 
 The [collector][collector] validates the 24 × 32 quad grid, applied object
 transforms, and seam-free `ClothUV` layer. Animation samples must retain the
 same topology. It evaluates the authored simulation sequentially to export sheet
-poses and both reef sequences into each mark's `*BakedMesh.g.cs` arrays. Runtime
-fitting reprojects the flat cut's UVs with a 5% margin.
+poses at frames 60, 90 and 120 and seven samples for each reef sequence. The
+first reef pose must agree with the corresponding sheet pose at all four
+corners. The [rig][rig] uses the baked UVs when fitting the panel.
 
 Each asset must also contain a `WindCenter` Empty with a finite transform and
 unit scale, without a parent, animation, or constraints. Its position and
@@ -144,19 +145,23 @@ From the repository root, bake one edited cut and check its generated data with:
 ./mss assets bake staysail --cut A --check
 ```
 
-Use `B` or `C` for the other cuts. Commit the edited Blender asset and its
-generated C# together. The plugin consumes those arrays; it does not load the
-Blender files or require a separate sail asset bundle at runtime.
+Use `B` or `C` for the other cuts. Each produces a binary mesh and a PNG. Use
+`./mss bake staysail_struck` for changes to the shared
+`fishermans_staysail-struck.blend`. The
+[bundle owner](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailBundle.cs)
+loads one mesh and texture per prefab directory. The [renderer][reefing] aligns
+the roll with the fitted head and scales its local Z axis to span the two
+endpoints.
 
 The [prefab builder][prefab] owns its template meshes beneath an inactive
 container. Each fitted instance owns its fitted cloth and shadow mesh copies and
 destroys them when removed. Animation updates vertices without replacing
 topology or rewriting bind poses.
 
-Native recoloring supplies the current material for the animated panel and
-furled bundle. New sails use palette **11** and a plain white texture; optional
-Shipyard Expansion texture handling keeps these sails on its blank-white
-selection. Borrowed game assets remain intact.
+New sails start at palette **11**. The deployed cloth and bundle use separate
+canvas textures with the same dye color. See
+[material handling](Sail-definitions-and-assets#shared-settings-and-struck-sails)
+for Shipyard Expansion compatibility.
 
 ## Implementation reference
 
@@ -164,47 +169,47 @@ selection. Borrowed game assets remain intact.
 - [Tack selection][fixed-head] and [visual flutter][flutter]
 - [Native integration: fitting, force direction, scaling, and
   registration][patches]
-- [Plain cloth and recoloring][appearance]
+- [Canvas and recoloring][appearance]
 - [Fisherman's Flying Sails](Fishermans-Flying-Sails) for the deck-hoisted
   family
 
 [mk-a]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/Internal/Bakes/FishermansStaysailMkA.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Configuration/FishermansStaysailMkA.sail.json
 [mk-b]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/Internal/Bakes/FishermansStaysailMkB.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Configuration/FishermansStaysailMkB.sail.json
 [mk-c]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/Internal/Bakes/FishermansStaysailMkC.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Configuration/FishermansStaysailMkC.sail.json
 [authoring]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/staysail/authoring.py
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/staysails/FishermansStaysail.bake.json
 [collector]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/staysail/collect.py
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/staysail/collect.py
 [fitting]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/Internal/FishermansStaysailMeshFitting.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailMeshFitting.cs
 [animation]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/Internal/FishermansStaysailAnimation.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailAnimation.cs
 [installation]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/Internal/FishermansStaysailInstallationGeometry.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailInstallationGeometry.cs
 [luff]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/Utils/Fitting/MastLuffCompatibility.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/Fitting/MastLuffCompatibility.cs
 [reefing]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/Internal/FishermansStaysailReefing.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailReefing.cs
 [prefab]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/Internal/FishermansStaysailPrefab.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailPrefab.cs
 [rig]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/Internal/FishermansStaysailRig.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailRig.cs
 [fixed-head]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/Internal/FishermansStaysailFixedHead.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailFixedHead.cs
 [flutter]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/Internal/FishermansStaysailFlutter.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailFlutter.cs
 [appearance]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/Internal/FishermansStaysailAppearance.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailAppearance.cs
 [patches]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/StaysailSailwindPatches.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/StaysailSailwindPatches.cs
 [resolver]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Boats/Rigging/InterMastStay.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Boats/Rigging/InterMastStay.cs
 [shba]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Configuration/Boats/ShBaStays.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/ShBaStays.cs
 [rigging]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansStaysail/Internal/FishermansStaysailRigging.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailRigging.cs
 [controls]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/FittedStayControls.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/FittedStayControls.cs

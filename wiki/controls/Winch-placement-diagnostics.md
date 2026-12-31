@@ -87,9 +87,9 @@ allocator's snapshot. Set it to `false` and restart to restore native sheet
 candidate selection.
 
 Forced placement covers Fisherman's Staysails on qualifying stays, any sail on a
-Fisherman's Stay, Flying Sails and Loose Footed Spritsails. The allocator skips
-both selection and retention of native sheet positions. Topsail Gaffs and all
-halyard winches are unaffected.
+Fisherman's Stay, Flying Sails, Spencers and Loose Footed Spritsails. The
+allocator skips both selection and retention of native sheet positions. Topsail
+Gaffs and all halyard winches are unaffected.
 
 Donor availability, fitted supports, the
 [fitted-span boundary](How-winches-are-placed#fitted-span-and-fallback-eligibility),
@@ -154,18 +154,18 @@ supported boats, search options, output files, and handling unresolved masts.
 
 ## Source
 
-The diagnostic overlay descriptions follow revision `7ce7272` (plugin metadata
-**0.5.0**). The generator guidance follows the current
+The diagnostic overlay descriptions follow revision `0367fa3` (plugin metadata
+**0.6.0**). The generator guidance follows the current
 [MSS command reference](MSS-command#fallback-halyard-generation).
 
-- [Settings and startup snapshot](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Plugin.cs)
-- [Sheet selection and retention](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Placement/SheetResolver.cs)
-- [Shared allocator configuration](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/WinchControls.cs)
-- [Overlay colors, model selection, and lifecycle](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Utils/WinchMountOverlay.cs)
-- [Preview model collection](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Utils/WinchModelPreview.cs)
-- [Mesh drawing and ownership](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Utils/WinchPreviewMesh.cs)
-- [Preview transforms and duplicate positions](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Utils/WinchMountOverlayGeometry.cs)
-- [Surface picking and frame conversion](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Utils/BoatSurfacePicker.cs)
-- [Position logging](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Utils/LogFallbackWinchPlacement.cs)
-- [Halyard generator options](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/halyards/cli.py)
-- [Halyard geometry search](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/halyards/generate.py)
+- [Settings and startup snapshot](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Plugin.cs)
+- [Sheet selection and retention](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/Placement/SheetResolver.cs)
+- [Shared allocator configuration](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/WinchControls.cs)
+- [Overlay colors, model selection, and lifecycle](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Utils/WinchMountOverlay.cs)
+- [Preview model collection](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Utils/WinchModelPreview.cs)
+- [Mesh drawing and ownership](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Utils/WinchPreviewMesh.cs)
+- [Preview transforms and duplicate positions](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Utils/WinchMountOverlayGeometry.cs)
+- [Surface picking and frame conversion](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Utils/BoatSurfacePicker.cs)
+- [Position logging](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Utils/LogFallbackWinchPlacement.cs)
+- [Halyard generator options](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/halyards/cli.py)
+- [Halyard geometry search](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/halyards/generate.py)

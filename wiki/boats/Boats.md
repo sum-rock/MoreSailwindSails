@@ -1,8 +1,8 @@
 # Boat rigging reference
 
 Choose a boat to look up the objects used by its Fisherman's Stays. Each page
-includes physical mast and donor indexes, supporting sections, part providers,
-and the custom stay mappings. Read
+lists mast and donor indexes, supporting sections and custom stay mappings.
+Historical inventories also identify part providers. Read
 [Fisherman's Stay](Fishermans-Stay#supporting-parts-and-controls) first if you
 are comparing these numbers with shipyard menu positions.
 
@@ -20,23 +20,16 @@ are comparing these numbers with shipyard menu positions.
 | [Gloriana](Boat-Gloriana) | `BOAT GLORIANA (182)`            | 6                  | 3             | 3              |
 | [Chronian](Boat-Chronian) | `BOAT CHRONIAN (187)`            | 8                  | 2             | 2              |
 | [Caelanor](Boat-Caelanor) | `BOAT CAELANOR (192)`            | 5                  | 1             | 1              |
+| [Sh'ba](Boat-ShBa)        | `BOAT Shroud Small (160)`        | 10                 | 6             | 6              |
 
-The tables cover **131 referenced objects**, **102 custom mounts**, and **103
-configurations** across these twelve boats. Counts are per boat; the same mount
-number can be reused on a different boat. Dhow has two configurations for one
-mount.
+Across 13 boats the definitions reference **141 objects**, **108 custom mounts**
+and **109 configurations**. Counts are per boat. [Dhow](Boat-Dhow) has two
+configurations for one mount. Missing optional parts can make a configuration
+unavailable without changing its saved position.
 
-Each boat page records the inspected game/mod versions and identifies the
-serialized files used for its object IDs. Custom stay mappings come from the
-linked MoreSailwindSails source. Missing optional-mod parts can make a
-configuration unavailable without changing its saved position.
-
-Sh’ba (`BOAT Shroud Small (160)`) also has authored fittings. Its six stay
-mounts occupy slots 128–133. The control profile supplies three fallback sheet
-pairs and three halyard placements.
-[Sh’ba stays](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Configuration/Boats/ShBaStays.cs)
-·
-[Sh’ba controls](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Configuration/Boats/ShBaControls.cs)
+Sh'ba's page uses the authored definitions alone. The other twelve pages also
+record historical inspections, including the versions and serialized files used
+to identify the objects.
 
 Winch donors are documented in the [Controls reference](Controls), including
 [the fallback donor table](Fallback-winch-templates#sheet-donors). The object
@@ -46,10 +39,10 @@ arrays; it is not another mast index or a prefab ID.
 
 ## Fitted mast sections
 
-All four sail families can fit on an unregistered boat. Fisherman's Staysails
+All five sail families can fit on an unregistered boat. Fisherman's Staysails
 need an active stay whose endpoints meet two distinct physical masts. Flying
-Sails need a compatible mast with a second fitted mast aft. Spritsails and
-Topsail Gaffs need a compatible mast with room for the selected cut.
+Sails need a compatible mast with a second fitted mast aft. Spritsails, Spencers
+and Topsail Gaffs need a compatible mast with room for the selected cut.
 [Sail fitting rules](Sails)
 
 `FittedMasts` reads active, upright mast capsules from `BoatRefs.masts`. The
@@ -58,16 +51,31 @@ fitted sections. A fitted section with no fitted mast parent is a base. An upper
 section with a unique chain to a base is a topmast. For example, a topgallant
 that requires a topmast belongs to the same physical mast as the lower section
 supporting both. Ambiguous or cyclic chains stay isolated for fitting.
-[FittedMasts](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Boats/Rigging/FittedMasts.cs)
+[FittedMasts](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Boats/Rigging/FittedMasts.cs)
 ·
-[MastSectionHierarchy](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Boats/Rigging/MastSectionHierarchy.cs)
+[MastSectionHierarchy](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Boats/Rigging/MastSectionHierarchy.cs)
 
 Use `IsBaseMast` and `IsTopmast` to classify a fitted section. Use
 `AreConnected` to compare two sections and `ConnectedSections` to enumerate the
 sections of one mast. Use `InterMastStay.TryResolve` when you need a stay's
 forward and aft supports, attachment points, and lower luff limit.
 `IsInterMastStay` runs the same check for callers that only need a yes or no.
-[InterMastStay](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Boats/Rigging/InterMastStay.cs)
+[InterMastStay](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Boats/Rigging/InterMastStay.cs)
+
+### Finding a deck attachment
+
+For a line that reaches the deck, start at the base of the physical mast even if
+the sail is fitted to a topmast. `FittedMasts.BasePoint` returns the lower
+shaft's foot and radius, falling back to the section's installation base when no
+shaft is available. `DeckPoint` offsets that point aft by the radius plus
+clearance, then searches the boat's walking model within 2 m above and below it.
+Without a suitable hit it keeps the offset point.
+
+The
+[section fitter](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/Fitting/MastFittingSections.cs)
+converts the result into the sail frame. For example, the
+[Spencer jackstay](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Spencer/Internal/SpencerRig.cs)
+uses it to position the deck fitting as the gaff swings.
 
 ## Optional boat registration
 
@@ -76,9 +84,9 @@ For extra shipyard stays or boat-specific winch placements, add one entry to
 Lookup strips trailing `(Clone)` suffixes and is case-sensitive. Both profile
 arguments are optional, so a contributor can supply either one independently.
 The Brig uses both.
-[BoatCatalog](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Boats/BoatCatalog.cs)
+[BoatCatalog](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Boats/BoatCatalog.cs)
 ·
-[BoatRegistration](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Boats/BoatRegistration.cs)
+[BoatRegistration](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Boats/BoatRegistration.cs)
 
 ```csharp
 new BoatRegistration(

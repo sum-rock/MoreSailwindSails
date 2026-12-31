@@ -12,13 +12,13 @@ control.
 | Runtime clones and prefab registration                               | [Template identity and ownership](Fallback-winch-templates#template-identity-and-ownership) |
 | Overlay, model previews, surface capture, and forced fallbacks       | [Winch placement diagnostics](Winch-placement-diagnostics)                                  |
 
-[Fisherman's Stays](Fishermans-Stay),
-[Fisherman's Flying Sails](Fishermans-Flying-Sails), and
-[Loose Footed Spritsails](Loose-Footed-Spritsails) own cloned sheet and halyard
-controls through the same boat-level allocator. It retains valid placements,
-normally tries compatible native positions first when another placement is
-needed, then tries authored fallbacks. All consumers share position
-reservations. Boats without a control profile can use available native
+[Fisherman's Stays](Fishermans-Stay), [Staysails](Fishermans-Staysails) on other
+qualifying stays, [Fisherman's Flying Sails](Fishermans-Flying-Sails),
+[Spencers](Spencer) and [Loose Footed Spritsails](Loose-Footed-Spritsails) own
+cloned sheet and halyard controls through the same boat-level allocator. It
+retains valid placements, normally tries compatible native positions first when
+another placement is needed, then tries authored fallbacks. All consumers share
+position reservations. Boats without a control profile can use available native
 positions. An optional profile supplies mast ancestry and authored sheet and
 halyard fallback positions.
 [Boat registration](Boats#optional-boat-registration)
@@ -28,7 +28,7 @@ halyard fallback positions.
 | Sail on a Fisherman's Stay                      | Unoccupied native stays matching both supporting base masts | Aft physical base mast              |
 | Fisherman's Staysail on another qualifying stay | Controls on its fitted stay mount                           | Aft supporting mast’s physical base |
 | Fisherman's Flying Sail                         | Controls on its fitted physical mast                        | Fitted mast’s physical base         |
-| Loose Footed Spritsail                          | Controls on its fitted physical mast                        | Fitted mast’s physical base         |
+| Loose Footed Spritsail or Spencer               | Controls on its fitted physical mast                        | Fitted mast’s physical base         |
 
 The [source-selection rules](How-winches-are-placed) determine which controls
 can supply a position. Authored sheet pairs also depend on the sail's
@@ -53,18 +53,18 @@ placements. An unavailable request or inactive support suspends placement.
 `Unregister` releases reservations, retires the owner's clones, and publishes an
 empty control set.
 
-The stay adapter publishes clones into its dedicated `Mast` arrays. Flying Sails
-and spritsails preserve the physical mast's native arrays. Their rigs implement
-`INativeSailControlRig` for the shared native-attachment handoff: missing or
-occupied native slots are skipped for these managed sails, and sheet binding
-requires a usable pair. After native attachment, the shared patch releases
-bindings to all participating managed controllers before asking any of them to
-allocate owned controls. Bindings to other sails are preserved.
+The stay adapter publishes clones into its dedicated `Mast` arrays. Flying
+Sails, Spencers and spritsails preserve the physical mast's native arrays. Their
+rigs implement `INativeSailControlRig` for the shared native-attachment handoff:
+missing or occupied native slots are skipped for these managed sails, and sheet
+binding requires a usable pair. After native attachment, the shared patch
+releases bindings to all participating managed controllers before asking any of
+them to allocate owned controls. Bindings to other sails are preserved.
 
 Disabling a Flying Sail releases its controls; destroying a stay unregisters its
-adapter. Spritsails hide controls immediately on disable and let the allocator
-release inactive requests on its next update. Final spritsail destruction
-disposes owned winches and any detached rope controllers.
+adapter. Spritsails and Spencers hide controls immediately on disable and let
+the allocator release inactive requests on its next update. Destroying either
+rig disposes owned winches and any detached rope controllers.
 
 Use the [boat reference](Boats) to identify mast and stay indexes. Use the
 [sail reference](Sails) for sail prefab IDs and fitting rules; those identities
@@ -72,15 +72,15 @@ are separate from control donor array indexes.
 
 ## Source
 
-The code at revision `7ce7272` (plugin metadata **0.5.0**) is the source of
+The code at revision `0367fa3` (plugin metadata **0.6.0**) is the source of
 truth:
 
-- [Manager and consumer interface](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/WinchControls.cs)
-- [Requests, published controls, and placement lifecycle](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Runtime/WinchGroup.cs)
-- [Native source policies](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/Discovery/NativeWinchInventory.cs)
-- [Staysail adapter for a qualifying native or modded stay](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/FittedStayControls.cs)
-- [Stay adapter](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/FishermansStay/Internal/FishermansStayControls.cs)
-- [Flying Sail ownership and binding handoff](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailRigging.cs)
-- [Native attachment integration](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/ControlsSailwindPatches.cs)
-- [Native binding guards and handoff contract](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Controls/NativeSailControls.cs)
-- [Spritsail consumer and lifecycle](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailRigging.cs)
+- [Manager and consumer interface](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/WinchControls.cs)
+- [Requests, published controls, and placement lifecycle](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/Runtime/WinchGroup.cs)
+- [Native source policies](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/Discovery/NativeWinchInventory.cs)
+- [Staysail adapter for a qualifying native or modded stay](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/FittedStayControls.cs)
+- [Stay adapter](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Internal/FishermansStayControls.cs)
+- [Flying Sail ownership and binding handoff](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailRigging.cs)
+- [Native attachment integration](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/ControlsSailwindPatches.cs)
+- [Native binding guards and handoff contract](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/NativeSailControls.cs)
+- [Spritsail and Spencer consumer and lifecycle](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/LooseFooted/LooseFootedRigging.cs)

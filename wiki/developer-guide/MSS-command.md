@@ -5,7 +5,7 @@ inspection and maintainer workflows. Its entry point is declared in
 `pyproject.toml` and commands are registered in `tools/cli.py`; boat inspection
 is implemented in `tools/inspection.py`.
 
-This reference follows revision `7ce7272` (plugin metadata **0.5.0**).
+This reference follows revision `0367fa3` (plugin metadata **0.6.0**).
 
 ## Running mss
 
@@ -22,13 +22,15 @@ tail. Every command and subcommand accepts `--help`.
 
 | Command                        | Purpose                                                   | Output or effect                                                     |
 | ------------------------------ | --------------------------------------------------------- | -------------------------------------------------------------------- |
-| `assets bake`                  | Bake authored meshes                                      | Writes generated C#, or compares it with `--check`                   |
+| `assets bake`                  | Bake authored models                                      | Writes a binary mesh and, for sails, a PNG                           |
+| `assets inspect`               | Validate an existing mesh                                 | Prints the kind, part count, animation samples and section data      |
 | `bake`                         | Alias for `assets bake`                                   | Same bake commands and options                                       |
 | `inspect-boat`                 | List registered mast and stay identities                  | Prints a table without modifying the installation                    |
 | `generate-fallback-halyards`   | Find candidate winch positions in installed boat geometry | Emits C# definitions to stdout or a file                             |
 | `install`                      | Rebuild and install the plugin                            | Replaces the game copy and any distinct active Doorstop profile copy |
 | `uninstall`                    | Remove the base mod                                       | Deletes only `BepInEx/plugins/MoreSailwindSails`                     |
 | `release`                      | Prepare and publish a release                             | Updates the checkout, builds, then confirms tagging and publication  |
+| `publish thunderstore`         | Package a tagged release                                  | Builds a ZIP and optionally publishes it to Thunderstore             |
 | `decompile`                    | Refresh a local game-code reference                       | Writes a decompiled snapshot outside the repository                  |
 | `logs bepinex` / `logs player` | Follow game logs                                          | Displays recent lines and continues until Ctrl+C                     |
 
@@ -54,60 +56,62 @@ Blender executable; it defaults to `blender` on `PATH`.
 
 ### Editable assets
 
-Edit the existing `.blend` files in Blender. The CLI provides baking only;
-`assets generate` is no longer available. Baking reads the repository assets
-below without saving changes to them. `--output FILE` changes the generated C#
-destination, not the input asset.
+Edit the existing Blender files under `assets/`. The
+[catalog](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/catalog.py)
+reads each family's `*.bake.json` manifest. The linked manifests list the exact
+source files, object names and animation frames. Use `./mss bake --help` to list
+the available commands.
 
-| Asset                          | Bake input                                                                                                      |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `flying_sail`                  | `assets/flying_sail/fishermans_flying_sail.blend`                                                               |
-| `staysail --cut A`             | `assets/staysails/fishermans_staysail_mka.blend`                                                                |
-| `staysail --cut B`             | `assets/staysails/fishermans_staysail_mkb.blend`                                                                |
-| `staysail --cut C`             | `assets/staysails/fishermans_staysail_mkc.blend`                                                                |
-| `stay`                         | `assets/stays/stay.blend`                                                                                       |
-| `loose_foot_spritsail --cut A` | `assets/loose_foot_spritsail/loose_foot_spritsail-mkA.blend` (substitute `B`, `C`, or `D` for the selected cut) |
-| `gaff --cut AR`                | `assets/topsail_gaff/topsail_gaff-mkAR.blend`                                                                   |
-| `gaff_struck`                  | `assets/topsail_gaff/topsail_gaff-struck.blend`                                                                 |
+| Manifest                                                                                                                                                            | Deployed or static bake | Accepted cuts              | Separate struck bake          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | -------------------------- | ----------------------------- |
+| [Flying Sail](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/flying_sail/FishermansFlyingSail.bake.json)        | `flying_sail`           | —                          | —                             |
+| [Staysail](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/staysails/FishermansStaysail.bake.json)               | `staysail`              | A, B, C                    | `staysail_struck`             |
+| [Fisherman's Stay](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/stays/FishermansStay.bake.json)               | `stay`                  | —                          | —                             |
+| [Spritsail](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/loose_foot_spritsail/LooseFootedSpritsail.bake.json) | `loose_foot_spritsail`  | A, B, C, D                 | `loose_foot_spritsail_struck` |
+| [Topsail Gaff](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/topsail_gaff/TopsailGaff.bake.json)               | `gaff`                  | A, AR, B, BR, C, CR, D, DR | `gaff_struck`                 |
+| [Spencer](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/spencer/Spencer.bake.json)                             | `spencer`               | —                          | `spencer_struck`              |
 
-Staysails accept A, B and C. Spritsails also accept D. For
-[Topsail Gaffs](Topsail-Gaffs), choose A, AR, B, BR, C, CR, D or DR. Cut names
-are case-insensitive and default to A. The shared struck gaff, Flying Sail and
-stay take no `--cut` option.
+Only multi-cut commands accept `--cut`. Names are case-insensitive and default
+to A. A struck bake is shared across cuts. Run its command separately when
+editing the gathered sail.
 
-### Generated C#
-
-`assets bake` supports six bake commands. Blender validates and extracts the
-authored data into a temporary JSON file, then the repository's Python renderer
-writes deterministic C#. The temporary handoff is removed afterward. Every bake
-accepts `--output FILE` and `--check`.
+### Output and comparison
 
 The
-[staysail collector](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/staysail/collect.py)
-also evaluates authored sheeting and reefing animation and exports the static
-`WindCenter` marker's position and orientation. See the
-[staysail asset requirements](Fishermans-Staysails#assets-and-ownership).
+[runner](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/runner.py)
+extracts data through temporary files without saving the Blender scene. The
+[binary writer](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/rendering.py)
+packs an MSS2 mesh. Sail bakes also produce a sibling PNG. Default destinations
+are `src/Sails/<family>/Internal/Bakes/` for sails and
+`src/FishermansStay/Internal/FishermansStayBakedMesh.g.mesh` for the stay.
 
-| Asset                  | Default bake output                                                                                                                       |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `flying_sail`          | `src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailBakedMesh.g.cs`                                                              |
-| `staysail`             | `src/Sails/FishermansStaysail/Internal/Bakes/FishermansStaysailMkABakedMesh.g.cs` (substitute `B` or `C` for the selected cut)            |
-| `stay`                 | `src/FishermansStay/Internal/FishermansStayBakedMesh.g.cs`                                                                                |
-| `loose_foot_spritsail` | `src/Sails/LooseFootedSpritsail/Internal/Bakes/LooseFootedSpritsailMkABakedAsset.g.cs` (substitute `B`, `C`, or `D` for the selected cut) |
-| `gaff`                 | `src/Sails/TopsailGaff/Internal/Bakes/TopsailGaffMkABakedAsset.g.cs` (substitute the selected cut for `A`)                                |
-| `gaff_struck`          | `src/Sails/TopsailGaff/Internal/Bakes/TopsailGaffStruckBakedAsset.g.cs`                                                                   |
+For example, `./mss bake gaff --cut AR` writes
+`TopsailGaffMkARBakedAsset.g.mesh` and `TopsailGaffMkAR.png`. The texture name
+drops the trailing `BakedAsset` or `BakedMesh`. Use `--output` to redirect a
+bake. The following commands write and then check `/tmp/example.g.mesh` and
+`/tmp/example.png`.
 
-`--check` leaves the destination unchanged and fails if it is missing or differs
-from the generated data. It still runs Blender extraction and uses temporary
-files. `./mss bake staysail --cut A` is a shorter form of
-`./mss assets bake staysail --cut A`; use the `assets` form when selecting
-Blender with `--blender`.
+```sh
+./mss bake spencer --output /tmp/example.g.mesh
+./mss bake spencer --output /tmp/example.g.mesh --check
+```
 
-The [Staysail](Fishermans-Staysails#assets-and-ownership),
-[Flying Sail](Fishermans-Flying-Sails#assets-and-ownership), and
-[Spritsail](Loose-Footed-Spritsails#implementation-and-asset-ownership) pages
-describe their assets and runtime ownership. Spritsail bakes include cloth, reef
-samples, hardware, attachments, and authored wind-center poses.
+`--check` still runs Blender. It leaves the destination files unchanged and
+fails if an expected file is missing or differs. See
+[Sail definitions and assets](Sail-definitions-and-assets) for the resource
+names the plugin expects.
+
+### Inspect a mesh
+
+```sh
+./mss assets inspect src/Sails/Spencer/Internal/Bakes/SpencerMkABakedAsset.g.mesh
+```
+
+[Inspection](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/inspection.py)
+reads the existing mesh without starting Blender. It verifies the header,
+section directory, payload length and SHA-256 digest, then reports parts and
+animation data. Use `bake --check` to compare against the source scene and
+include the texture.
 
 ## Boat inspection
 
@@ -134,7 +138,7 @@ and OldChronian boats are outside the supported profiles. The inspection tool
 and halyard generator resolve these names through the boat catalog and read the
 mast ancestry from the corresponding Controls definition. The CLI has its own
 list of accepted boat names.
-[Profile reader](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/halyards/profiles.py)
+[Profile reader](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/halyards/profiles.py)
 
 The command reads assets without modifying the installation or exporting meshes.
 Its output describes serialized assets and the reader's SE adaptations, not live
@@ -259,6 +263,33 @@ check suites. A failed push leaves the local tag; a failed GitHub publication
 leaves the pushed tag. The error reports that partial state so publication can
 be recovered without blindly repeating the entire workflow.
 
+## Thunderstore packages
+
+[Thunderstore publication](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/maintenance/publish.py)
+is a separate maintainer operation from `release`. Restore local tools with
+`dotnet tool restore` before first use. For a local package only, use
+`--dry-run`.
+
+```sh
+./mss publish thunderstore v0.5.0 --dry-run
+```
+
+The optional tag must exist locally and match `vMAJOR.MINOR.PATCH`. Omitting it
+selects the most recently created matching tag. The command builds that commit
+in isolation, checks its version and uses its release notes as the package
+changelog. The
+[package settings](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/thunderstore/thunderstore.toml),
+icon and package README come from the current checkout's `thunderstore/`
+directory. The validated ZIP goes to
+`build/thunderstore/MoreSailwindSails-<version>.zip`. A dry run ends there
+without contacting Thunderstore.
+
+For publication, configure the team namespace and supply `TCLI_AUTH_TOKEN`
+through the shell or the repository's local `.env`. The shell takes precedence.
+Without `--dry-run`, the command checks version availability and asks before
+uploading to Sailwind's Mods category. If upload fails, the ZIP remains. Check
+the published versions before retrying.
+
 ## Decompiled game reference
 
 ```sh
@@ -305,32 +336,25 @@ Log commands use `--path`, not `--game-dir`, for other installations.
 
 ## Source
 
-- [CLI registration](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/cli.py),
-  [wrapper](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/mss),
+- [CLI registration](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/cli.py),
+  [wrapper](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/mss),
   and
-  [package entry point](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/pyproject.toml)
-- [Boat inspection](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/inspection.py)
+  [package entry point](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/pyproject.toml)
+- [Boat inspection](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/inspection.py)
   and
-  [profiles](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/halyards/profiles.py)
-- [Stay asset and generated source path](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/stay/authoring.py)
-- [Spritsail cut catalog](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/loose_foot_spritsail/authoring.py)
+  [profiles](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/halyards/profiles.py)
+- [Halyard search](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/halyards/search.py)
+- [Paths and defaults](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/settings.py)
+- [Asset commands](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/cli.py)
   and
-  [C# rendering and comparison](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/rendering.py)
-- [Halyard search](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/halyards/search.py)
-- [Paths and defaults](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/settings.py)
-- [Asset commands](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/cli.py)
+  [Blender runner](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/runner.py)
+- [Fallback options](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/halyards/cli.py)
   and
-  [Blender runner](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/runner.py)
-- [Fallback options](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/halyards/cli.py)
+  [geometry evaluation](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/halyards/generate.py)
+- [Base mod removal](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/maintenance/uninstall.py)
+- [Local installation](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/maintenance/install.py)
   and
-  [geometry evaluation](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/halyards/generate.py)
-- [Base mod removal](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/maintenance/uninstall.py)
-- [Gaff cuts and timing](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/gaff/authoring.py)
+  [release workflow](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/maintenance/release.py)
+- [Decompiled snapshots](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/maintenance/decompile.py)
   and
-  [shared struck assembly](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/gaff_struck/authoring.py)
-- [Local installation](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/maintenance/install.py)
-  and
-  [release workflow](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/maintenance/release.py)
-- [Decompiled snapshots](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/maintenance/decompile.py)
-  and
-  [log following](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/maintenance/logs.py)
+  [log following](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/maintenance/logs.py)
