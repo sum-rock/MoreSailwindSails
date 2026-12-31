@@ -1,6 +1,7 @@
 using System;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Sails.FishermansStaysail;
+using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
@@ -12,9 +13,12 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
     internal sealed class FishermansFlyingSailAssets : MonoBehaviour
     {
         public Mesh[] Meshes;
+        public Texture2D Canvas;
 
         private void OnDestroy()
         {
+            if (Canvas)
+                UnityEngine.Object.Destroy(Canvas);
             if (Meshes == null)
                 return;
             foreach (var mesh in Meshes)
@@ -28,6 +32,24 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
     internal sealed class FishermansFlyingSailRig : MonoBehaviour, INativeSailControlRig
     {
         public Sail Sail;
+        private FishermansFlyingSailAnimation animation;
+        private FishermansFlyingSailAnimation Animation =>
+            animation
+            ?? (animation = FishermansFlyingSailPrefab.GetAnimation(prefabIndex: Sail.prefabIndex));
+        internal FishermansFlyingSailTravel Travel => Animation.Travel;
+
+        public Texture2D Canvas;
+
+        internal void SyncColor()
+        {
+            if (!Canvas)
+                return;
+            var material = Sail.cloth.GetComponent<SkinnedMeshRenderer>().sharedMaterial;
+            SailTexture.Apply(material: material, canvas: Canvas);
+            AnimatedRenderer.sharedMaterial = material;
+            FurledColorReference.sharedMaterial = material;
+        }
+
         public Transform[] Bones;
         public Vector3[] Corners;
         public Transform SheetAttachment;
@@ -185,7 +207,11 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             sail.windcenter.localPosition = data.WindCenter * width;
             sail.windcenter.localRotation = data.WindRotation;
             connections.colChecker.transform.SetParent(scaleRoot, false);
-            ConfigureCollision(connections.colChecker, width);
+            ConfigureCollision(
+                checker: connections.colChecker,
+                width: width,
+                maximumAngle: data.Animation.Travel.MaximumAngle
+            );
             foreach (var visual in scaleRoot.GetComponentsInChildren<MeshRenderer>(true))
                 visual.enabled = false;
             var shadow = sail.GetComponentInChildren<SailShadowCol>(true);
@@ -225,10 +251,14 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             reef.furledSail = rig.FurledColorReference;
         }
 
-        private static void ConfigureCollision(ShipyardSailColChecker checker, float width)
+        private static void ConfigureCollision(
+            ShipyardSailColChecker checker,
+            float width,
+            float maximumAngle
+        )
         {
             // The native checker sweeps whole degrees. Include the final fractional pose.
-            checker.startMaxAngle = Mathf.CeilToInt(FishermansFlyingSailTravel.MaximumAngle);
+            checker.startMaxAngle = Mathf.CeilToInt(maximumAngle);
             checker.startMinAngle = -checker.startMaxAngle;
             checker.colAngleMin = checker.startMinAngle;
             checker.colAngleMax = checker.startMaxAngle;
@@ -432,7 +462,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 current: cloth.forward,
                 mastAxis: axis
             );
-            var ease = FishermansFlyingSailAnimation.SheetEase(angle: angle);
+            var ease = Animation.SheetEase(angle: angle);
             tack.Update(
                 wind: Sail.apparentWind,
                 mastAxis: axis,
@@ -451,7 +481,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     Vector3.one
                 )
                 * Matrix4x4.TRS(scale.localPosition, scale.localRotation, scale.localScale);
-            FishermansFlyingSailAnimation.Pose(
+            Animation.Pose(
                 vertices: vertices,
                 deployment: Sail.currentUnroll,
                 ease: ease,

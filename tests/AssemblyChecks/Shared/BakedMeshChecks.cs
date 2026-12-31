@@ -22,6 +22,7 @@ internal static class BakedMeshChecks
             var (asset, kind) in new[]
             {
                 ("FishermansStayBakedMesh", BakeKind.Stay),
+                ("FishermansStaysailStruckBakedAsset", BakeKind.StaysailStruck),
                 ("FishermansFlyingSailBakedMesh", BakeKind.FlyingSail),
                 ("FishermansStaysailMkABakedMesh", BakeKind.Staysail),
                 ("FishermansStaysailMkBBakedMesh", BakeKind.Staysail),

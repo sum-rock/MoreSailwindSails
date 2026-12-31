@@ -157,6 +157,7 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
 
         protected void Release()
         {
+            ReleaseStruck();
             if (checker && !checker.transform.IsChildOf(parent: transform))
                 Destroy(obj: checker.gameObject);
             if (

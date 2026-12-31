@@ -103,10 +103,12 @@ namespace MoreSailwindSails.Sails.Spencer
                     assets: assets,
                     donor: fullGaff,
                     directory: directory,
-                    panel: data.Panel
+                    canvas: assets.LoadCanvas(resource: definition.Texture)
                 );
-                var clothMesh = MeshFor(name: "Spencer cloth", part: data.Sail);
-                BindCloth(rig: rig, clothMesh: clothMesh, canvas: data.Canvas);
+                var cloth = data.Sail;
+                cloth.UV = data.CanvasUV;
+                var clothMesh = MeshFor(name: "Spencer cloth", part: cloth);
+                BindCloth(rig: rig, clothMesh: clothMesh);
                 var finishes = assets.Finishes(
                     palette: data.Palette,
                     cloth: clothMaterial,
@@ -195,10 +197,11 @@ namespace MoreSailwindSails.Sails.Spencer
                 );
                 rig.Struck = NewNode(name: "Struck Spencer", parent: rig.ClothBone);
                 var bundle = MeshFor(name: "Gathered Spencer", part: data.Struck.Sail);
-                ApplyCanvas(mesh: bundle, canvas: data.Struck.Sail.UV);
                 rig.Struck.gameObject.AddComponent<MeshFilter>().sharedMesh = bundle;
                 rig.StruckRenderer = rig.Struck.gameObject.AddComponent<MeshRenderer>();
-                rig.StruckRenderer.sharedMaterial = clothMaterial;
+                rig.StruckRenderer.sharedMaterial = assets.Own(
+                    material: rig.CreateStruckTemplate(directory: directory, cloth: clothMaterial)
+                );
                 Hardware(name: "Struck ties", part: data.Struck.Ties, parent: rig.Struck);
                 rig.Struck.gameObject.SetActive(value: false);
                 rig.Hanks = new Transform[data.Poses[0].Hanks.Length];

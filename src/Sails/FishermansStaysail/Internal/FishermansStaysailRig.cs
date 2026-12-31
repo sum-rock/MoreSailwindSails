@@ -1,5 +1,8 @@
 using System;
+using System.Linq;
 using MoreSailwindSails.Controls;
+using MoreSailwindSails.Sails.Utils;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
@@ -11,9 +14,12 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
     internal sealed class FishermansStaysailAssets : MonoBehaviour
     {
         public Mesh[] Meshes;
+        public Texture2D Canvas;
 
         private void OnDestroy()
         {
+            if (Canvas)
+                UnityEngine.Object.Destroy(Canvas);
             if (Meshes == null)
                 return;
             foreach (var mesh in Meshes)
@@ -30,6 +36,15 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             IFittedSheetSpan
     {
         public Sail Sail;
+        public Texture2D Canvas;
+
+        internal void SyncColor()
+        {
+            if (!Canvas)
+                return;
+            var material = Sail.cloth.GetComponent<SkinnedMeshRenderer>().sharedMaterial;
+            SailTexture.Apply(material: material, canvas: Canvas);
+        }
 
         [SerializeField]
         private SailFlutterAudio flutterAudio;
@@ -105,7 +120,8 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             Sail sail,
             FishermansStaysailMeshData data,
             Mesh mesh,
-            Mesh shadowMesh
+            Mesh shadowMesh,
+            FishermansStaysailBundle bundle
         )
         {
             var cloth = sail.cloth;
@@ -114,7 +130,6 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             var reef = sail.GetComponent<ReefEffectAnimUniversal>();
             if (!reef || !reef.overrideAnimator)
                 throw new InvalidOperationException("Expected the brig jib's furl animator.");
-            var nativeReefing = FishermansStaysailReefing.Create(sail: sail, donor: reef);
             // WindCloth can re-enable the solver and renderer during visibility refreshes.
             var windCloth = cloth.GetComponent<WindCloth>();
             if (windCloth)
@@ -122,7 +137,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             renderer.enabled = false;
             reef.enabled = false;
             reef.overrideAnimator.enabled = false;
-            // Hide the original donor bundle; the fitted copy follows the authored head.
+            // Retire the native bundle before redirecting the sail colour reference.
             if (reef.furledSail)
                 reef.furledSail.enabled = false;
             // Retain the disabled Animator as Shipyard Expansion's scaling reference.
@@ -135,8 +150,8 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             var rig = sail.gameObject.AddComponent<FishermansStaysailRig>();
             rig.Sail = sail;
             rig.flutterAudio = SailFlutterAudio.Configure(sail: sail);
-            rig.Reefing = nativeReefing;
-            reef.furledSail = nativeReefing.Bundle;
+            rig.Reefing = FishermansStaysailReefing.Create(sail: sail, bundle: bundle);
+            reef.furledSail = rig.Reefing.Bundle;
             rig.Corners = data.Corners;
             var originalHinge = sail.GetComponent<HingeJoint>();
             rig.OriginalHingeAxis = originalHinge.axis;
@@ -400,20 +415,26 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         private void InitializeCut(float slope)
         {
             Sail.cloth.enabled = false;
-            var data = GetComponent<FishermansStaysailShape>().Create(-Corners[0].z, slope);
+            var definition = SailRegistry.Staysails.Cuts.Single(cut =>
+                cut.PrefabIndex == Sail.prefabIndex
+            );
+            var data = FishermansStaysailMeshFitting.Fit(
+                data: definition.CreateAsset(),
+                width: -Corners[0].z,
+                headSlope: slope
+            );
             Corners = data.Corners;
             windCenter = data.Center;
             windRotation = data.WindRotation;
             var renderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
             instanceMesh = UnityEngine.Object.Instantiate(renderer.sharedMesh);
-            instanceMesh.name =
-                GetComponent<FishermansStaysailShape>().ObjectPrefix + " fitted cloth";
+            instanceMesh.name = definition.DisplayName + " fitted cloth";
             instanceMesh.vertices = data.Vertices;
             instanceMesh.uv = data.UV;
             for (int i = 0; i < Bones.Length; i++)
                 Bones[i].localPosition = data.BonePositions[i];
             animation = new FishermansStaysailAnimation(
-                data: GetComponent<FishermansStaysailShape>().CreateAnimation(),
+                data: data.Animation,
                 width: -Corners[0].z,
                 headSlope: slope
             );

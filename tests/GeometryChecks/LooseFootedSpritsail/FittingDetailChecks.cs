@@ -29,11 +29,15 @@ internal static class FittingDetailChecks
                 throw new Exception("Struck fittings need gaskets and a stowed rail.");
             int brails = data.HasTopsail ? 4 : 3;
             if (
-                data.Canvas.Length != data.Sail.Vertices.Length
-                || !(data.Panel.Seam > 0 && data.Panel.Seam < 1)
-                || !(data.Panel.Doubler > data.Panel.Cringle && data.Panel.Cringle > 0)
-                || !(data.Panel.Darkening.x > 0)
-                || data.Canvas.Any(p => !float.IsFinite(p.x) || !float.IsFinite(p.y) || p.y < 0)
+                data.CanvasUV.Length != data.Sail.Vertices.Length
+                || data.CanvasUV.Any(p => !(p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1))
+                || (
+                    data.HasTopsail
+                    && data.CanvasUV.Where(
+                            (p, i) => (p.x > 608f / 1024) != (i >= data.TopsailVertexStart)
+                        )
+                        .Any()
+                )
                 || data.Routes.Count(r => r.Name.StartsWith("Brail")) != brails
                 || data.Fittings.Count(f => f.Kind == SpritsailMount.Hoop) != brails + 3
                 || data.Routes.Any(r => r.Topsail) != data.HasTopsail

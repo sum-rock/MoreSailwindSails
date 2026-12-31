@@ -5,6 +5,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
 {
     internal sealed class FishermansStaysailMeshData
     {
+        internal FishermansStaysailAnimationData Animation;
         internal Vector3[] Vertices;
         internal Vector2[] UV;
         internal int[] Triangles;

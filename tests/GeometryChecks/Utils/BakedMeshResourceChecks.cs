@@ -82,7 +82,7 @@ internal static class BakedMeshResourceChecks
         var second = sprit.Create();
         if (
             !ReferenceEquals(first.Fittings, second.Fittings)
-            || !ReferenceEquals(first.Canvas, second.Canvas)
+            || !ReferenceEquals(first.CanvasUV, second.CanvasUV)
             || ReferenceEquals(first.Sail.Vertices, second.Sail.Vertices)
         )
             throw new Exception("Spritsail visual or cloth ownership changed.");

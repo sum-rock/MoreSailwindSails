@@ -6,13 +6,7 @@ from tools.assets.rendering import Writer
 def bake(*, data, definition):
     writer = Writer("spencer")
     writer.palette(data)
-    writer.fields(
-        data["Panel"],
-        prefix="Panel.",
-        floats=("seam", "doubler", "cringle"),
-        vectors=("darkening",),
-    )
-    writer.array("Canvas", "2f", data["Canvas"])
+    writer.array("CanvasUV", "2f", data["CanvasUV"])
     for name, part in data["parts"].items():
         writer.part(name, part)
     writer.fields(

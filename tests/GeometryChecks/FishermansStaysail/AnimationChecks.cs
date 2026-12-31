@@ -1,6 +1,8 @@
 // Verifies the authored control surface at samples, between samples and across tacks.
 using System;
+using System.Linq;
 using MoreSailwindSails.Sails.FishermansStaysail;
+using static MoreSailwindSails.Tests.GeometryChecks.Utils.BakeParity;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail;
 
@@ -8,6 +10,16 @@ internal static class AnimationChecks
 {
     internal static void Run()
     {
+        var struck = Configured("FishermansStaysail", "struckAsset", BakeKind.StaysailStruck)
+            .Read(r => new FishermansStaysailStruck(r: r));
+        if (
+            Math.Abs(struck.Vertices.Min(v => v.z)) > 0.00001f
+            || Math.Abs(struck.Vertices.Max(v => v.z) - 1f) > 0.00001f
+            || struck.Vertices.Average(v => v.y) >= 0
+            || struck.UV.Any(uv => uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1)
+        )
+            throw new Exception("The gathered staysail must span the unit head and hang below it.");
+
         // The old 4% substitution must not return, including after repeated furl/unfurl cycles.
         foreach (
             float unroll in new[] { 0f, float.Epsilon, 0.001f, 0.039f, 0.04f, 1f, 0f, 0.001f, 0f }
@@ -15,38 +27,36 @@ internal static class AnimationChecks
         {
             bool expectedBundle = unroll == 0f;
             if (FishermansStaysailGeometry.IsFurled(unroll: unroll) != expectedBundle)
-                throw new Exception("The native bundle must appear only at fully reefed.");
+                throw new Exception("The struck bundle must appear only at fully reefed.");
         }
         if (!FishermansStaysailGeometry.IsFurled(unroll: -0.001f))
             throw new Exception("Negative deployment must remain furled.");
-        Check(FishermansStaysailReader.CreateAnimation(mark: "A"));
-        CheckFitting(
-            FishermansStaysailReader.CreateAnimation(mark: "A"),
-            () => FishermansStaysailReader.Create(mark: "A")
-        );
-        Check(FishermansStaysailReader.CreateAnimation(mark: "B"));
-        CheckFitting(
-            FishermansStaysailReader.CreateAnimation(mark: "B"),
-            () => FishermansStaysailReader.Create(mark: "B")
-        );
-        Check(FishermansStaysailReader.CreateAnimation(mark: "C"));
-        CheckFitting(
-            FishermansStaysailReader.CreateAnimation(mark: "C"),
-            () => FishermansStaysailReader.Create(mark: "C")
-        );
+        foreach (string mark in new[] { "A", "B", "C" })
+        {
+            var reader = Staysail(mark);
+            var cut = reader.Create();
+            Check(cut.Animation);
+            CheckFitting(cut, reader.Create);
+        }
     }
 
     private static void CheckFitting(
-        FishermansStaysailAnimationData data,
+        FishermansStaysailMeshData cut,
         Func<FishermansStaysailMeshData> create
     )
     {
-        // An undeformed authored surface must retarget exactly like the fitting mesh,
-        // including Mk.A's falling foot and Mk.C's longer luff and rising foot.
-        var flat = create().Vertices;
-        data.Sheet = new[] { flat, flat, flat };
-        data.ReefIn = data.ReefOut = new[] { flat, flat };
-        data.ReefFractions = new[] { 0f, 1f };
+        // Substitute a flat surface without modifying the shared authored samples.
+        var flat = cut.Vertices;
+        var data = new FishermansStaysailAnimationData
+        {
+            FootFore = cut.Animation.FootFore,
+            FootAft = cut.Animation.FootAft,
+            CornerIndices = cut.Animation.CornerIndices,
+            Sheet = new[] { flat, flat, flat },
+            ReefIn = new[] { flat, flat },
+            ReefOut = new[] { flat, flat },
+            ReefFractions = new[] { 0f, 1f },
+        };
         foreach (float slope in new[] { 0f, 20f, 75f })
         {
             var fitted = FishermansStaysailMeshFitting.Fit(

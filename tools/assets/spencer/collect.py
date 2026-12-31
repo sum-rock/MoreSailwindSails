@@ -3,8 +3,8 @@
 import bpy
 from mathutils import Matrix, Vector
 
-from tools.assets.cloth import canvas, palette, panel
-from tools.assets.mesh import CONVERSION, part
+from tools.assets.mesh import CONVERSION, palette, part
+from tools.assets.spencer import canvas
 
 
 def sample_reef(definition):
@@ -169,8 +169,7 @@ def collect(*, definition):
     cloth["UV"] = uv
     return dict(
         parts=parts,
-        Canvas=canvas(objects["Sail"]),
-        Panel=panel(objects["Sail"]),
+        CanvasUV=canvas.deployed(definition),
         Palette=list(palette(definition.palette)),
         poses=poses,
         reef=point("ReefLineAttachment"),

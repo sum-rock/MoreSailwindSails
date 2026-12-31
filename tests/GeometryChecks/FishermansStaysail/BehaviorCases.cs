@@ -1,5 +1,6 @@
 using System;
 using MoreSailwindSails.Sails.FishermansStaysail;
+using static MoreSailwindSails.Tests.GeometryChecks.Utils.BakeParity;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail;
 
@@ -19,21 +20,21 @@ internal static class BehaviorCases
 
     internal static FishermansStaysailMeshData CreateA(float width, float headSlope = 20f) =>
         FishermansStaysailMeshFitting.Fit(
-            data: FishermansStaysailReader.Create(mark: "A"),
+            data: Staysail("A").Create(),
             width: width,
             headSlope: headSlope
         );
 
     internal static FishermansStaysailMeshData CreateB(float width, float headSlope = 20f) =>
         FishermansStaysailMeshFitting.Fit(
-            data: FishermansStaysailReader.Create(mark: "B"),
+            data: Staysail("B").Create(),
             width: width,
             headSlope: headSlope
         );
 
     internal static FishermansStaysailMeshData CreateC(float width, float headSlope = 20f) =>
         FishermansStaysailMeshFitting.Fit(
-            data: FishermansStaysailReader.Create(mark: "C"),
+            data: Staysail("C").Create(),
             width: width,
             headSlope: headSlope
         );

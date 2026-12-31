@@ -1,14 +1,20 @@
 using System;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
+using static MoreSailwindSails.Tests.GeometryChecks.Utils.BakeParity;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansFlyingSail;
 
 internal static class TravelChecks
 {
+    private static readonly FishermansFlyingSailAnimation animation = FlyingSail()
+        .Create()
+        .Animation;
+    private static FishermansFlyingSailTravel Travel => animation.Travel;
+
     internal static void Run()
     {
-        float limit = FishermansFlyingSailTravel.MaximumAngle;
-        var poses = FishermansFlyingSailReader.CreateSheet();
+        float limit = Travel.MaximumAngle;
+        var poses = animation.Sheet;
         float initial = HeadHeading(poses[0]);
         for (int i = 0; i < poses.Length; i++)
         {
@@ -16,8 +22,7 @@ internal static class TravelChecks
             float fraction = (float)i / (poses.Length - 1);
             foreach (int side in new[] { -1, 1 })
                 Check(
-                    Math.Abs(FishermansFlyingSailAnimation.SheetEase(angle * side) - fraction)
-                        < 1e-5f,
+                    Math.Abs(animation.SheetEase(angle * side) - fraction) < 1e-5f,
                     "Each authored sheet pose must match its measured angle on both tacks."
                 );
         }
@@ -28,13 +33,12 @@ internal static class TravelChecks
             "Full travel must reach the final sheet pose."
         );
         Check(
-            FishermansFlyingSailTravel.Clamp(-89) == -limit
-                && FishermansFlyingSailTravel.Clamp(89) == limit,
+            Travel.Clamp(-89) == -limit && Travel.Clamp(89) == limit,
             "Old saved travel limits must respect the authored arc on each side."
         );
         foreach (float angle in new[] { -limit, -limit / 2, 0f, limit / 3, limit })
             Check(
-                FishermansFlyingSailTravel.Clamp(angle) == angle,
+                Travel.Clamp(angle) == angle,
                 "Existing narrower collision limits must remain unchanged."
             );
 
@@ -60,7 +64,7 @@ internal static class TravelChecks
         {
             float min = Math.Max(Lerp(-1, savedMin, left), Lerp(-1, -89, right)) - sway;
             float max = Math.Min(Lerp(1, savedMax, left), Lerp(1, 89, right)) + sway;
-            FishermansFlyingSailTravel.ConstrainHinge(ref min, ref max, savedMin, savedMax);
+            Travel.ConstrainHinge(ref min, ref max, savedMin, savedMax);
             Check(
                 min >= -limit && max <= limit && min <= max,
                 "Sheet/sway combinations must produce an ordered range within the authored arc."
@@ -92,7 +96,7 @@ internal static class TravelChecks
         float expectedMax
     )
     {
-        FishermansFlyingSailTravel.ConstrainHinge(ref min, ref max, allowedMin, allowedMax);
+        Travel.ConstrainHinge(ref min, ref max, allowedMin, allowedMax);
         Check(
             min == expectedMin && max == expectedMax,
             $"Unexpected constrained hinge range: [{min}, {max}]."

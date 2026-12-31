@@ -18,7 +18,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     Struck = struck.ReadShared(reader => new TopsailGaffStruck(reader)),
                     Routes = Routes(r),
                     Palette = Palette(r),
-                    Canvas = r.Text("Canvas"),
                 })
             );
         }
@@ -106,7 +105,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             {
                 Sail = sail,
                 Struck = visuals.Struck,
-                Canvas = visuals.Canvas,
                 Routes = visuals.Routes,
                 Palette = visuals.Palette,
                 WindCenter = Wind(r: r, name: "WindCenter"),

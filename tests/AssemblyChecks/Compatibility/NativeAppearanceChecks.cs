@@ -20,35 +20,45 @@ internal static class NativeAppearanceChecks
                     appearance.GetMethod("Configure", BindingFlags.Static | BindingFlags.NonPublic)
                 )
                 .ToArray();
-            int sharedReferences = family == "FishermansFlyingSail" ? 2 : 1;
-            if (
-                !calls.Any(m => m.DeclaringType.Name == "Sail" && m.Name == "ChangeSailColor")
-                || !calls.Any(m => m.Name == "get_sharedMaterial")
-                || calls.Count(m => m.Name == "set_sharedMaterial") != sharedReferences
-                || calls.Any(m => m.Name == "SetTexture")
-            )
+            int recolor = Array.FindIndex(
+                calls,
+                m => m.Name == "ChangeSailColor" && m.DeclaringType.Name == "Sail"
+            );
+            int sync = Array.FindIndex(
+                calls,
+                m => m.Name == "SyncColor" && m.DeclaringType.Name == family + "Rig"
+            );
+            if (recolor < 0 || sync <= recolor)
                 throw new Exception(
-                    family
-                        + " must retain native recoloring and share materials only with its additional renderers."
+                    $"{family} must isolate the donor material before applying the canvas."
                 );
-            int textureWrite = Array.FindIndex(calls, m => m.Name == "set_mainTexture");
-            int recolor = Array.FindIndex(calls, m => m.Name == "ChangeSailColor");
+            var restore = CalledMethods(calls[sync]).ToArray();
             if (
-                textureWrite <= recolor
-                || !calls.Any(m =>
-                    m.DeclaringType.Name == "Texture2D" && m.Name == "get_whiteTexture"
-                )
-                || calls
-                    .OfType<MethodInfo>()
-                    .Any(m =>
-                        m.Name == "GetComponent"
-                        && m.IsGenericMethod
-                        && m.GetGenericArguments()[0].Name.EndsWith("Shape")
+                !restore.Any(m => m.Name == "get_sharedMaterial")
+                || !restore.Any(m => m.DeclaringType.Name == "SailTexture" && m.Name == "Apply")
+                || restore.Count(m => m.Name == "set_sharedMaterial")
+                    != (family == "FishermansFlyingSail" ? 2 : 0)
+            )
+                throw new Exception($"{family} must restore the canvas on its deployed renderers.");
+            if (family == "FishermansStaysail")
+            {
+                var reefing = assembly.GetType($"{appearance.Namespace}.{family}Reefing", true);
+                var bundle = CalledMethods(
+                        reefing.GetMethod(
+                            "DrawBundle",
+                            BindingFlags.Instance | BindingFlags.NonPublic
+                        )
                     )
-            )
-                throw new Exception(
-                    "Plain sail texture must be initialized after native material isolation."
-                );
+                    .ToArray();
+                if (
+                    bundle.Any(m => m.Name == "get_whiteTexture")
+                    || !bundle.Any(m => m.DeclaringType.Name == "SailTexture" && m.Name == "Apply")
+                    || !bundle.Any(m => m.Name == "set_color")
+                )
+                    throw new Exception(
+                        "The struck staysail must use its own canvas and the current dye."
+                    );
+            }
             // Verify the installed native behavior relied on for donor isolation.
             var nativeRecolor = calls.First(m => m.Name == "ChangeSailColor");
             if (
@@ -58,7 +68,7 @@ internal static class NativeAppearanceChecks
                 throw new Exception("Native recoloring no longer obtains a private material.");
         }
         Console.WriteLine(
-            "PASS: native material isolation, plain sail initialization and reefed material sharing; live appearance remains an in-game check."
+            "PASS: native material isolation, authored canvas initialization and reefed material sharing; live appearance remains an in-game check."
         );
     }
 }

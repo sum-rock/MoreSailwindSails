@@ -1,7 +1,8 @@
 """Extract one roll and rigid fittings in the struck assembly's local frame."""
 
 import bpy
-from tools.assets.gaff import canvas, rigging
+from tools.assets.gaff import rigging
+from tools.assets.gaff_struck import canvas
 from mathutils import Matrix
 from tools.assets.gaff.collect import CONVERSION, part, scale_parts
 
@@ -45,6 +46,7 @@ def collect(*, definition):
     roll_name = definition.cloth["main"].object_name
     roll = part([o.name for o in objects if o.name.startswith(roll_name)], origin)
     roll["RestTransform"] = Matrix.Identity(4)
+    canvas.roll(roll)
     shaft = part(("StruckGaff",), spar)
     jaw_mesh = part(rigging.jaw_parts("Gaff", struck=True), jaws)
     shaft["RestTransform"] = CONVERSION @ origin.inverted() @ spar @ CONVERSION
@@ -104,7 +106,6 @@ def collect(*, definition):
             spar,
         ),
         Roll=roll,
-        Canvas=canvas.roll(roll, object_name=roll_name),
         Shaft=shaft,
         Jaws=jaw_mesh,
         Heel=heel,

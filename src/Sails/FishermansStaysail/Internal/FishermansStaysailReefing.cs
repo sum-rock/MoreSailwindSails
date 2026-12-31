@@ -1,34 +1,33 @@
-// Draws the native furled bundle on the physical stay over the fitted sail span.
-using System;
+// Draws the authored bundle on the physical stay over the fitted sail span.
+using MoreSailwindSails.Sails.Utils;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail
 {
     internal sealed class FishermansStaysailReefing : MonoBehaviour
     {
-        public Transform BundleRoot;
+        [SerializeField]
+        private Texture2D canvas;
         public MeshRenderer Bundle;
+        private Material bundleMaterial;
 
-        internal static FishermansStaysailReefing Create(Sail sail, ReefEffectAnimUniversal donor)
+        private void OnDestroy()
         {
-            string prefix = sail.GetComponent<FishermansStaysailShape>().ObjectPrefix;
-            if (!donor.furledSail || !donor.furledSail.GetComponent<MeshFilter>())
-                throw new InvalidOperationException("Expected the native brig jib furled mesh.");
+            if (bundleMaterial)
+                Object.Destroy(obj: bundleMaterial);
+        }
+
+        internal static FishermansStaysailReefing Create(Sail sail, FishermansStaysailBundle bundle)
+        {
             var result = sail.gameObject.AddComponent<FishermansStaysailReefing>();
-            result.BundleRoot = new GameObject(prefix + " resting sail").transform;
-            result.BundleRoot.SetParent(sail.transform, false);
-            var bundle = Object.Instantiate(donor.furledSail.gameObject, result.BundleRoot, false);
-            bundle.name = prefix + " native furled sail";
-            // The donor's model rotates its long Z axis for a diagonal stay.
-            // Align its long Z axis along the head when drawing the bundle.
-            bundle.transform.localRotation = Quaternion.identity;
-            var mesh = bundle.GetComponent<MeshFilter>().sharedMesh;
-            bundle.transform.localPosition = -Vector3.Scale(
-                mesh.bounds.center,
-                bundle.transform.localScale
-            );
-            result.Bundle = bundle.GetComponent<MeshRenderer>();
+            result.canvas = bundle.Canvas;
+            var roll = new GameObject(sail.sailName + " struck");
+            roll.transform.SetParent(parent: sail.transform, worldPositionStays: false);
+            roll.AddComponent<MeshFilter>().sharedMesh = bundle.Mesh;
+            result.Bundle = roll.AddComponent<MeshRenderer>();
+            result.Bundle.sharedMaterial = sail
+                .cloth.GetComponent<SkinnedMeshRenderer>()
+                .sharedMaterial;
             result.Bundle.enabled = false;
             return result;
         }
@@ -42,19 +41,23 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             bool visible
         )
         {
-            Bundle.sharedMaterial = material;
             Bundle.enabled = visible;
             if (!visible)
                 return;
             var head = aftHead - foreHead;
-            BundleRoot.SetPositionAndRotation(
-                (foreHead + aftHead) * 0.5f,
-                Quaternion.LookRotation(head, Vector3.Cross(head, mastAxis))
-            );
-            var mesh = Bundle.GetComponent<MeshFilter>().sharedMesh;
-            float nativeLength = mesh.bounds.size.z * Bundle.transform.localScale.z;
-            // Fit length independently of thickness, including steeper stays.
-            BundleRoot.localScale = new Vector3(scale, scale, head.magnitude / nativeLength);
+            if (!bundleMaterial)
+            {
+                bundleMaterial = new Material(material);
+                SailTexture.Apply(material: bundleMaterial, canvas: canvas);
+            }
+            bundleMaterial.color = material.color;
+            if (Bundle.sharedMaterial != bundleMaterial)
+                Bundle.sharedMaterial = bundleMaterial;
+
+            // The bake spans local Z from zero to one, with folds below the stay.
+            var roll = Bundle.transform;
+            roll.SetPositionAndRotation(foreHead, Quaternion.LookRotation(head, mastAxis));
+            roll.localScale = new Vector3(scale, scale, head.magnitude);
         }
     }
 }

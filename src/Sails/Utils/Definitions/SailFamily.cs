@@ -14,11 +14,14 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
         private readonly Func<PrefabsDirectory, SailDefinition<T>, GameObject, GameObject> register;
 
         internal SailFamily(
-            string family,
-            Func<PrefabsDirectory, SailDefinition<T>, GameObject, GameObject> register
+            Func<PrefabsDirectory, SailDefinition<T>, GameObject, GameObject> register,
+            string family = null
         )
         {
             this.register = register;
+            // Only families with a shared struck assembly have a family definition.
+            if (family == null)
+                return;
             try
             {
                 Definition = FamilyDefinition.Load(family: family);
@@ -29,10 +32,11 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
             }
         }
 
+        internal void Add(SailRecord record, Func<T> factory) =>
+            Cuts.Add(new SailDefinition<T>(record: record, factory: factory));
+
         internal void Register(PrefabsDirectory directory)
         {
-            if (Definition == null)
-                return;
             foreach (var cut in Cuts)
                 cut.Prefab = register(directory, cut, cut.Prefab);
         }

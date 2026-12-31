@@ -7,7 +7,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
     {
         internal TopsailGaffStruck(BakeReader r)
         {
-            CanvasImage = r.Text("Canvas");
             GaffLength = r.Float("GaffLength");
             HalyardRoute = r.Vector("HalyardRoute");
             Palette = TopsailGaffReader.Palette(r);
@@ -29,7 +28,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
         // Same order as the three halyards in the bake.
         internal readonly TopsailGaffMeshPart[] Blocks;
-        internal readonly string CanvasImage;
         internal readonly float GaffLength;
         internal readonly Vector3 HalyardRoute;
         internal readonly TopsailGaffFinish[] Palette;

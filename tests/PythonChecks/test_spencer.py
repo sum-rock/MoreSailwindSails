@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from click.testing import CliRunner
+from PIL import Image
 import pytest
 
 from tools.assets import runner
@@ -24,6 +25,16 @@ def test_spencer_bake(tmp_path):
     assert output.read_bytes() == baked.read_bytes()
     kind, fields = sections(output.read_bytes())
     assert kind == "spencer"
+    assert "Canvas" not in fields and not any(k.startswith("Panel.") for k in fields)
+    png = tmp_path / "SpencerMkA.png"
+    assert png.read_bytes() == baked.with_name(png.name).read_bytes()
+    with Image.open(png) as image:
+        assert image.format == "PNG" and image.mode == "RGB"
+        assert image.size == (1024, 1024)
+        uv = list(struct.iter_unpack("<2f", fields["CanvasUV"][1]))
+        for index in (0, 16, 255, 271):
+            u, v = uv[index]
+            assert image.getpixel((int(u * 1024), 1023 - int(v * 1024)))[0] < 200
     assert "ReefPoses.2.Vertices" not in fields
     assert "Ties.Vertices" not in fields
     for i in range(2):
@@ -59,6 +70,9 @@ def test_spencer_struck_bake(tmp_path):
     assert output.read_bytes() == baked.read_bytes()
     kind, fields = sections(output.read_bytes())
     assert kind == "spencer_struck"
+    png = tmp_path / "SpencerStruck.png"
+    assert png.read_bytes() == baked.with_name(png.name).read_bytes()
+    assert not (tmp_path / "SpencerMkA.png").exists()
     assert len(fields["ReefTarget"][1]) == 272 * 12
     assert len(fields["Sail.Vertices"][1]) > 272 * 12
     assert len(fields["Sail.UV"][1]) // 8 == len(fields["Sail.Vertices"][1]) // 12

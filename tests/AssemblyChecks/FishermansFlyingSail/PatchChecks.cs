@@ -13,18 +13,16 @@ internal static class PatchChecks
         const string family = "MoreSailwindSails.Sails.FishermansFlyingSail.";
         const BindingFlags methods = BindingFlags.Static | BindingFlags.NonPublic;
         var geometry = assembly.GetType(family + "FishermansFlyingSailGeometry", true);
+        var build = CalledMethods(
+                assembly
+                    .GetType(family + "FishermansFlyingSailPrefab", true)
+                    .GetMethod("Register", methods)
+            )
+            .ToArray();
         if (
-            !CalledMethods(geometry.GetMethod("Create", methods))
-                .Any(m =>
-                    m.DeclaringType.Name == "FishermansFlyingSailReader" && m.Name == "Create"
-                )
-            || geometry.GetMethod("RestPoint", methods) != null
-            || !CalledMethods(
-                    assembly
-                        .GetType(family + "FishermansFlyingSailPrefab", true)
-                        .GetMethod("Register", methods)
-                )
-                .Any(m => m.DeclaringType == geometry && m.Name == "Create")
+            geometry.GetMethod("RestPoint", methods) != null
+            || !build.Any(m => m.DeclaringType == geometry && m.Name == "Create")
+            || !build.Any(m => m.DeclaringType.Name == "SailTexture" && m.Name == "Load")
         )
             throw new Exception(
                 "Flying Sail registration must construct its rest mesh from the bake."

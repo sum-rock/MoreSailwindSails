@@ -47,37 +47,9 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
 
         private Texture2D canvas;
 
-        // Repeat one cloth width horizontally. Vertical UV stores the distance to
-        // a corner in authored metres, so the two doublers follow the cloth folds.
-        internal Texture2D Canvas(CanvasPanel panel)
+        internal Texture2D LoadCanvas(string resource)
         {
-            const int width = 128,
-                height = 256;
-            canvas = new Texture2D(
-                width: width,
-                height: height,
-                textureFormat: TextureFormat.RGBA32,
-                mipChain: true,
-                linear: true
-            )
-            {
-                name = "Loose footed canvas",
-                wrapModeV = TextureWrapMode.Clamp,
-            };
-            var pixels = new Color32[width * height];
-            for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-            {
-                float distance = (y + .5f) * CanvasPanel.Height / height;
-                int layers =
-                    (x + .5f < width * panel.Seam ? 1 : 0)
-                    + (distance < panel.Doubler ? 1 : 0)
-                    + (distance < panel.Cringle ? 1 : 0);
-                var tint = panel.Darkening * layers;
-                pixels[y * width + x] = new Color(r: 1 - tint.x, g: 1 - tint.y, b: 1 - tint.z);
-            }
-            canvas.SetPixels32(pixels);
-            canvas.Apply(updateMipmaps: true, makeNoLongerReadable: true);
+            canvas = SailTexture.Load(resource: resource);
             return canvas;
         }
 

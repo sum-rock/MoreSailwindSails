@@ -41,21 +41,10 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
     }
 
     [DataContract]
-    internal sealed class FamilyDefinition
+    internal sealed class FamilyDefinition : StruckDefinition
     {
-        [DataMember(Name = "version", IsRequired = true)]
-        internal int Version;
-
-        [DataMember(Name = "family", IsRequired = true)]
-        internal string Family;
-
         [DataMember(Name = "category", IsRequired = true)]
         internal string Category;
-
-        [DataMember(Name = "struckAsset", IsRequired = true)]
-        internal string StruckAsset;
-
-        internal BakedMeshResource StruckResource { get; private set; }
 
         [DataMember(Name = "balance", IsRequired = true)]
         internal SailBalance Balance;
@@ -83,28 +72,12 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
         internal void Validate(string family)
         {
             string resource = family + ".family.json";
-            if (Version != 1 || Family != family)
-                throw new InvalidDataException(
-                    $"{resource}: expected version 1 and family '{family}'."
-                );
-            if (string.IsNullOrWhiteSpace(StruckAsset))
-                throw new InvalidDataException($"{resource}: missing struckAsset.");
-            try
-            {
-                StruckResource = BakedMeshResource.Load(
-                    asset: StruckAsset,
-                    expected: family == "TopsailGaff" ? BakeKind.GaffStruck
-                        : family == "Spencer" ? BakeKind.SpencerStruck
-                        : BakeKind.SpritsailStruck
-                );
-            }
-            catch (InvalidDataException error)
-            {
-                throw new InvalidDataException(
-                    $"{resource}: invalid struckAsset. {error.Message}",
-                    error
-                );
-            }
+            ValidateStruck(
+                family: family,
+                kind: family == "TopsailGaff" ? BakeKind.GaffStruck
+                    : family == "Spencer" ? BakeKind.SpencerStruck
+                    : BakeKind.SpritsailStruck
+            );
             if (Category != "gaff" && Category != "other")
                 throw new InvalidDataException(
                     $"{resource}: unsupported mast sail category '{Category}'."

@@ -111,7 +111,8 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         }
     }
 
-    internal struct FishermansStaysailAnimationData
+    // Read-only baked samples shared by all instances of one cut.
+    internal sealed class FishermansStaysailAnimationData
     {
         internal float FootFore,
             FootAft;

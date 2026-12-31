@@ -25,8 +25,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         internal SpritsailFitting[] Fittings;
         internal SpritsailRoute[] Routes;
         internal HardwareFinish<LooseFootedSpritsailMaterial>[] Palette;
-        internal Vector2[] Canvas;
-        internal CanvasPanel Panel;
+        internal Vector2[] CanvasUV;
         internal float MastRadius;
         internal LooseFootedSpritsailMeshPart Sail;
         internal LooseFootedSpritsailMeshPart Spar;

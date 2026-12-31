@@ -5,14 +5,21 @@ using System.Linq;
 using System.Reflection.Emit;
 using HarmonyLib;
 using MoreSailwindSails.Boats.Rigging;
-using MoreSailwindSails.Sails.FishermansStaysail.MkA;
-using MoreSailwindSails.Sails.FishermansStaysail.MkB;
-using MoreSailwindSails.Sails.FishermansStaysail.MkC;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
 {
+    [HarmonyPatch(typeof(Sail), "ChangeSailColor")]
+    internal static class FishermansStaysailColorPatch
+    {
+        [HarmonyPostfix]
+        [HarmonyAfter("com.nandbrew.shipyardexpansion")]
+        private static void Postfix(Sail __instance) =>
+            __instance.GetComponent<FishermansStaysailRig>()?.SyncColor();
+    }
+
     // Supplies force direction from the custom sail aerodynamic frame.
     [HarmonyPatch(typeof(Sail), "GetSailForceDirection")]
     internal static class FishermansStaysailForceDirectionPatch
@@ -285,9 +292,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
         [HarmonyPriority(Priority.Last)]
         private static void Postfix(Shipyard __instance)
         {
-            FishermansStaysailMkA.AddToShipyard(__instance);
-            FishermansStaysailMkB.AddToShipyard(__instance);
-            FishermansStaysailMkC.AddToShipyard(__instance);
+            SailRegistry.Staysails.AddToShipyard(shipyard: __instance);
         }
     }
 
@@ -299,9 +304,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
         [HarmonyPrefix]
         private static void Prefix(Shipyard __instance)
         {
-            FishermansStaysailMkA.AddToShipyard(__instance);
-            FishermansStaysailMkB.AddToShipyard(__instance);
-            FishermansStaysailMkC.AddToShipyard(__instance);
+            SailRegistry.Staysails.AddToShipyard(shipyard: __instance);
         }
     }
 
@@ -369,9 +372,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
         [HarmonyBefore("NatoriusG.AllSailsAllShipyards")]
         private static void Postfix(PrefabsDirectory __instance)
         {
-            FishermansStaysailMkA.Register(__instance);
-            FishermansStaysailMkB.Register(__instance);
-            FishermansStaysailMkC.Register(__instance);
+            SailRegistry.Staysails.Register(directory: __instance);
         }
     }
 }

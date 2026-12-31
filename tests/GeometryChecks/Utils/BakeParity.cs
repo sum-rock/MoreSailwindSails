@@ -56,7 +56,15 @@ internal static class BakeParity
                             .OrderBy(f => f.Name, StringComparer.Ordinal)
                     )
                     {
-                        // Struck assemblies have their own legacy fingerprints below.
+                        // Animation channels and struck assemblies have separate legacy fingerprints.
+                        if (
+                            field.Name == "Animation"
+                            && (
+                                value is FishermansStaysailMeshData
+                                || value is FishermansFlyingSailMeshData
+                            )
+                        )
+                            continue;
                         if (
                             field.Name == "Struck"
                             && (
@@ -86,6 +94,12 @@ internal static class BakeParity
             expected: expected
         );
     }
+
+    internal static FishermansStaysailReader Staysail(string mark) =>
+        new(resource: Configured($"FishermansStaysailMk{mark}", "asset", BakeKind.Staysail));
+
+    internal static FishermansFlyingSailReader FlyingSail() =>
+        new(resource: Configured("FishermansFlyingSail", "asset", BakeKind.FlyingSail));
 
     internal static TopsailGaffReader Gaff(string mark) =>
         new(
@@ -117,13 +131,14 @@ internal static class BakeParity
             if (actual != expected)
                 throw new Exception($"{asset} decoded data changed: {actual}");
         }
+        var flying = FlyingSail().Create();
         Check(
             "FishermansFlyingSailBakedMesh",
             "0001D952BDABD27983EED7610AC90186C9701A4D9C6E93815B34D9295FB2DC5D",
-            FishermansFlyingSailReader.Create(),
-            FishermansFlyingSailReader.CreateReefIn(),
-            FishermansFlyingSailReader.CreateReefOut(),
-            FishermansFlyingSailReader.CreateSheet()
+            flying,
+            flying.Animation.ReefIn,
+            flying.Animation.ReefOut,
+            flying.Animation.Sheet
         );
         Check(
             "FishermansStayBakedMesh",
@@ -132,42 +147,45 @@ internal static class BakeParity
                 .Concat(Shared(typeof(FishermansStayReader)))
                 .ToArray()
         );
+        var mkA = Staysail("A").Create();
         Check(
             "FishermansStaysailMkABakedMesh",
             "2541497F9F77BFE0AA879208A6F69CB921BABC759DFC518F64153AECAA3CC5B2",
-            FishermansStaysailReader.Create(mark: "A"),
-            FishermansStaysailReader.CreateAnimation(mark: "A")
+            mkA,
+            mkA.Animation
         );
+        var mkB = Staysail("B").Create();
         Check(
             "FishermansStaysailMkBBakedMesh",
             "EB7C5B5465E3692CA6B146D96A001AFF063FF4954335855589C32E52E23658F1",
-            FishermansStaysailReader.Create(mark: "B"),
-            FishermansStaysailReader.CreateAnimation(mark: "B")
+            mkB,
+            mkB.Animation
         );
+        var mkC = Staysail("C").Create();
         Check(
             "FishermansStaysailMkCBakedMesh",
             "BF67FB8AB68A19F807B83A864C623D70827BD8D1A3440F67371A312A34950280",
-            FishermansStaysailReader.Create(mark: "C"),
-            FishermansStaysailReader.CreateAnimation(mark: "C")
+            mkC,
+            mkC.Animation
         );
         Check(
             "LooseFootedSpritsailMkABakedAsset",
-            "A13B8B85318E57E1246A0515753F8CDBF1A7ABE7D526C2BAB12CE82C82599294",
+            "6509A5F9A224B1E2C881DAD379DDE8DCFFB4C33F11CF3DF34962224831963552",
             Spritsail("A").Create()
         );
         Check(
             "LooseFootedSpritsailMkBBakedAsset",
-            "68F1790310A9DF83360DB5F3FDC0FF28415C2473610628DC341C8C7B803DE0F2",
+            "49364301B62E6059E15B80A771E671D3888E26BC0699348443FA4AE2C7B8A10B",
             Spritsail("B").Create()
         );
         Check(
             "LooseFootedSpritsailMkCBakedAsset",
-            "0DF0F5CF8DE0A4719A3D980944DF1D4BDB77B3086567A68FAE69D134506A6002",
+            "34665B8C4E7F0D9EC954AE3C938AEFDC083527882897FDFE900FE4EF2B8AC032",
             Spritsail("C").Create()
         );
         Check(
             "LooseFootedSpritsailMkDBakedAsset",
-            "C47269DD2FE576FB6136CA647E7E5ECAD7B3AFAF6F9ECC02C77D371D5F76510E",
+            "38886B82EFCCB61855ACA7331BBC18589C880DAA41FB8412BBC3512D35C0B13B",
             Spritsail("D").Create()
         );
         Check(
@@ -177,47 +195,47 @@ internal static class BakeParity
         );
         Check(
             "TopsailGaffMkABakedAsset",
-            "C8C05762DA404A084E4A331CCC0861BCD73254A59C3F258BBBB6B39BA5E6B66F",
+            "DBA95CC61303973C3622BA50BAE7E861A6CA39642856054DB771CE5FE003C286",
             Gaff("A").Create()
         );
         Check(
             "TopsailGaffMkARBakedAsset",
-            "1C3CE35E1735B16D5B2D5D72E5795E02527959837B02C2A871FF706FFA6EDD5E",
+            "9EA06BF3A471B0BBA129E2E3A1B999499BF6C288053C1A7F2F2895DB3F9ADC4C",
             Gaff("AR").Create()
         );
         Check(
             "TopsailGaffMkBBakedAsset",
-            "B72433E325F8E1621604490ED057589A49C0F3D2E4CB21648BF4CD24EDA97093",
+            "F4E926E67E664A8A02E70F78F5F07838AF327C80D8CF6FF081823963B550E13D",
             Gaff("B").Create()
         );
         Check(
             "TopsailGaffMkBRBakedAsset",
-            "55D7435FDEC52210D6F72036687CC23AC4B4C6BE24BE04191D251E956E8C2CF1",
+            "2A1B04E739385CBCCD2FBE0C44E4CE0B7FA5BEA154365EAC9A1A0736185CA613",
             Gaff("BR").Create()
         );
         Check(
             "TopsailGaffMkCBakedAsset",
-            "C56F958BED617F9E8C6D727CB32DDA1B1A073DE47BEDD41A8E11AA4C012AFE33",
+            "B68069C1F86D4E23F0BAC3C626A776AE0FACD3C4680510AC201843BAB7B8FCF6",
             Gaff("C").Create()
         );
         Check(
             "TopsailGaffMkCRBakedAsset",
-            "A6A1F301FD7EAEC3CDFA945AF5B10B29DAB3988706404C94E1110DCEED46D084",
+            "A32F84D3EE5C72DBA8E7D92D937DA0D4CB7C33B301F11A04DD3AB304C18079E8",
             Gaff("CR").Create()
         );
         Check(
             "TopsailGaffMkDBakedAsset",
-            "BD5BC8A6DC6BE4D4370D20405B052A25A14805778A1A2CFEA60B7E7AEEDDBA89",
+            "E18D618EAF033717968C24C49D4C5DA402D0F5871BE639F3D9A0B9647FCBB235",
             Gaff("D").Create()
         );
         Check(
             "TopsailGaffMkDRBakedAsset",
-            "E6C3AF87FAC665D738D37EE7717DED131598D3E1C406F8252B039F7980D667A0",
+            "9F2C88FFAD0EE420F7CED6A5130BDC3668FD34E4419517EC440FA8DE9711AF5C",
             Gaff("DR").Create()
         );
         Check(
             "TopsailGaffStruckBakedAsset",
-            "DB538E4959E218BCD6309F7E21C910B41295D9D5C8454789C291229586F865E8",
+            "6AC5203F5AB2FD09B14C9448385B97C90C3D4F2637E12F74954CD09E73548F90",
             Shared(typeof(TopsailGaffStruck), Gaff("A").Create().Struck)
         );
         Console.WriteLine("PASS: 19 decoded assets match the reference fingerprints.");

@@ -128,17 +128,15 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     assets: assets,
                     donor: donor,
                     directory: directory,
-                    panel: data.Panel
+                    canvas: assets.LoadCanvas(resource: definition.Texture)
                 );
                 rig.Sprit = NewNode(name: "Sprit", parent: rig.Frame);
                 rig.SnotterAssembly = NewNode(name: "Snotter and mounting rod", parent: rig.Frame);
                 rig.RotationPlate = NewNode(name: "Rotation plate", parent: sail.transform);
-                var clothMesh = CreateMesh(
-                    assets: assets,
-                    name: "Spritsail cloth",
-                    data: data.Sail
-                );
-                BindCloth(rig: rig, clothMesh: clothMesh, canvas: data.Canvas);
+                var cloth = data.Sail;
+                cloth.UV = data.CanvasUV;
+                var clothMesh = CreateMesh(assets: assets, name: "Spritsail cloth", data: cloth);
+                BindCloth(rig: rig, clothMesh: clothMesh);
                 if (data.Spar.Vertices != null)
                 {
                     rig.Spar = NewNode(name: "Topsail spar", parent: rig.ClothBone);
@@ -225,18 +223,14 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     name: "Struck spritsail",
                     data: data.Struck.Mesh
                 );
-                // The struck cloth shares the dye but has no set-sail panel layout.
-                var bundleUv = data.Struck.Mesh.UV.ToArray();
-                foreach (
-                    int index in data.Struck.Mesh.SubmeshTriangles[rig.StruckClothMaterialIndex]
-                )
-                    bundleUv[index] = new Vector2(.5f, .5f);
-                bundle.uv = bundleUv;
+                var struckCloth = assets.Own(
+                    material: rig.CreateStruckTemplate(directory: directory, cloth: clothMaterial)
+                );
                 rig.Struck.gameObject.AddComponent<MeshFilter>().sharedMesh = bundle;
                 rig.StruckRenderer = rig.Struck.gameObject.AddComponent<MeshRenderer>();
                 rig.StruckRenderer.sharedMaterials = data
                     .Struck.Mesh.Materials.Select(m =>
-                        m == LooseFootedSpritsailMaterial.Cloth ? clothMaterial
+                        m == LooseFootedSpritsailMaterial.Cloth ? struckCloth
                         : m == LooseFootedSpritsailMaterial.Metal ? metal
                         : m == LooseFootedSpritsailMaterial.Black ? black
                         : wood

@@ -254,6 +254,7 @@ CASES = (
         ("gaff_struck", "A"),
         ("spencer", "A"),
         ("spencer_struck", "A"),
+        ("staysail_struck", "A"),
         ("loose_foot_spritsail_struck", "A"),
     ]
     + [("gaff", c) for c in ("A", "AR", "B", "BR", "C", "CR", "D", "DR")]
@@ -271,12 +272,21 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
     monkeypatch.setattr(runner.shutil, "which", lambda _: "/path with spaces/blender")
     data = {"precise": 0.12345678912345678, "poses": [[1, 2], [1, 2]]}
 
+    textured = asset != "stay"
+    if asset in ("staysail", "flying_sail"):
+        data["UV"] = [[0.25, 0.5]]
+    elif textured and not asset.endswith("_struck"):
+        data["CanvasUV"] = [[0.25, 0.5]]
+
     def extract(args, **kw):
         calls.append((args, kw))
         Path(args[-1]).write_text(json.dumps(data))
+        if textured:
+            Path(args[-1]).with_suffix(".png").write_bytes(b"canvas")
 
     def render(**kwargs):
-        assert kwargs == dict(definition=runner.resolve(asset, cut), data=data)
+        expected = dict(data, CanvasPNG=b"canvas") if textured else data
+        assert kwargs == dict(definition=runner.resolve(asset, cut), data=expected)
         return b"MSS2\x00"
 
     monkeypatch.setattr(runner.subprocess, "run", extract)
@@ -288,7 +298,17 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
     assert str(runner.paths(asset=asset, cut=cut)[0]) in args
     assert args[args.index("--python") + 1].endswith("/extract.py")
     assert not Path(args[-1]).exists()
-    assert list(tmp_path.iterdir()) == [output]
+    png = output.with_suffix(".png")
+    assert set(tmp_path.iterdir()) == ({output, png} if textured else {output})
+    if textured:
+        assert png.read_bytes() == b"canvas"
+        png.write_bytes(b"stale")
+        with pytest.raises(ValueError, match="out.png"):
+            runner.run(
+                blender="blender", asset=asset, cut=cut, output=output, check=True
+            )
+        assert png.read_bytes() == b"stale"
+        png.write_bytes(b"canvas")
     runner.run(blender="blender", asset=asset, cut=cut, output=output, check=True)
     mesh = output
     assert mesh.read_bytes() == b"MSS2\x00"

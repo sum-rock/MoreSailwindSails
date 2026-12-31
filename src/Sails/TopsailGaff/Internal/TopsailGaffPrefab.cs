@@ -103,7 +103,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     )
                 );
                 clothMaterial.name = definition.DisplayName + " Plain Cloth";
-                rig.Canvas = assets.Canvas(data: data);
+                rig.Canvas = assets.Canvas(resource: definition.Texture);
                 clothMaterial.mainTexture = rig.Canvas;
                 clothMaterial.mainTextureScale = Vector2.one;
                 clothMaterial.mainTextureOffset = Vector2.zero;
@@ -311,11 +311,15 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     data: roll
                 );
                 rig.StruckRenderer = struck.gameObject.AddComponent<MeshRenderer>();
-                rig.StruckRenderer.sharedMaterials = Materials(roll);
                 rig.StruckClothMaterialIndex = Array.IndexOf(
                     array: roll.Materials,
                     value: TopsailGaffMaterial.Cloth
                 );
+                var rollMaterials = Materials(roll);
+                rollMaterials[rig.StruckClothMaterialIndex] = assets.Own(
+                    material: rig.CreateStruckTemplate(directory: directory, cloth: clothMaterial)
+                );
+                rig.StruckRenderer.sharedMaterials = rollMaterials;
                 rig.StruckRenderer.enabled = false;
                 rig.HalyardRoute = NewNode(
                     name: hardware.HalyardRoute.Name,

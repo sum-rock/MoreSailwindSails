@@ -1,7 +1,5 @@
 // Builds a single skinned surface for both rows of reef gear at prefab creation.
-using System;
 using System.IO;
-using System.IO.Compression;
 using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
 
@@ -59,30 +57,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     Triangles[index++] = start + t;
                 start += vertices.Length;
             }
-        }
-
-        internal const int CanvasSize = 1024;
-
-        internal static Color32[] Pixels(TopsailGaffAssetData data)
-        {
-            var pixels = new byte[CanvasSize * CanvasSize * 3];
-            using (var output = new MemoryStream(pixels))
-            {
-                Decode(data.Struck.CanvasImage);
-                Decode(data.Canvas);
-                if (output.Position != pixels.Length)
-                    throw new InvalidDataException("Incomplete gaff canvas.");
-                void Decode(string encoded)
-                {
-                    using (var source = new MemoryStream(Convert.FromBase64String(encoded)))
-                    using (var image = new GZipStream(source, CompressionMode.Decompress))
-                        image.CopyTo(output);
-                }
-            }
-            var colors = new Color32[CanvasSize * CanvasSize];
-            for (int i = 0, j = 0; i < colors.Length; i++, j += 3)
-                colors[i] = new Color32(pixels[j], pixels[j + 1], pixels[j + 2], 255);
-            return colors;
         }
     }
 

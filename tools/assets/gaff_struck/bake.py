@@ -7,7 +7,6 @@ from tools.assets.rendering import Writer
 def bake(*, data, definition):
     w = Writer("gaff_struck")
     assembly(w, data)
-    w.array("Canvas", "s", data["Canvas"])
     for name in (
         "Roll",
         "Shaft",

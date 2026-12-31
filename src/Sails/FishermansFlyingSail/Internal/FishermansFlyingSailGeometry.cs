@@ -13,13 +13,15 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
 
         // Sail mount frame: +X is up, -Z points toward the forward mast.
         // Corner order: top fore, top aft, bottom fore, bottom aft.
-        internal static FishermansFlyingSailMeshData Create(float width)
+        internal static FishermansFlyingSailMeshData Create(
+            FishermansFlyingSailMeshData data,
+            float width
+        )
         {
             if (float.IsNaN(width) || float.IsInfinity(width) || width < 0.25f || width > 100f)
                 throw new ArgumentException(
                     "Expected a finite sail width between 0.25 and 100 metres."
                 );
-            var data = FishermansFlyingSailReader.Create();
             for (int i = 0; i < data.Vertices.Length; i++)
                 data.Vertices[i] *= width;
             for (int i = 0; i < data.Corners.Length; i++)

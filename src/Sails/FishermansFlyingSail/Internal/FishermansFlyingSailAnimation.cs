@@ -3,18 +3,31 @@ using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail
 {
-    internal static class FishermansFlyingSailAnimation
+    internal sealed class FishermansFlyingSailAnimation
     {
-        private static readonly Vector3[][] Sheet = FishermansFlyingSailReader.CreateSheet();
-        private static readonly Vector3[][] ReefIn = FishermansFlyingSailReader.CreateReefIn();
-        private static readonly Vector3[][] ReefOut = FishermansFlyingSailReader.CreateReefOut();
+        internal readonly Vector3[][] Sheet,
+            ReefIn,
+            ReefOut;
+        internal readonly FishermansFlyingSailTravel Travel;
+        private readonly float[] SheetAngles;
+
+        internal FishermansFlyingSailAnimation(
+            Vector3[][] sheet,
+            Vector3[][] reefIn,
+            Vector3[][] reefOut
+        )
+        {
+            Sheet = sheet;
+            ReefIn = reefIn;
+            ReefOut = reefOut;
+            SheetAngles = MeasureSheetAngles();
+            Travel = new FishermansFlyingSailTravel(
+                maximumAngle: SheetAngles[SheetAngles.Length - 1]
+            );
+        }
 
         // The throat-to-peak heading measures rotation about the mast.
-        // The foot also twists as the clew moves through the baked poses.
-        private static readonly float[] SheetAngles = MeasureSheetAngles();
-        internal static float MaximumSheetAngle => SheetAngles[SheetAngles.Length - 1];
-
-        private static float[] MeasureSheetAngles()
+        private float[] MeasureSheetAngles()
         {
             var angles = new float[Sheet.Length];
             float initial = 0;
@@ -29,7 +42,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             return angles;
         }
 
-        internal static float SheetEase(float angle)
+        internal float SheetEase(float angle)
         {
             float travel = System.Math.Abs(angle);
             for (int i = 1; i < SheetAngles.Length; i++)
@@ -39,7 +52,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             return 1;
         }
 
-        internal static void Pose(
+        internal void Pose(
             Vector3[] vertices,
             float deployment,
             float ease,

@@ -43,8 +43,7 @@ def bake(*, data, definition):
         "GaffJaws",
     ):
         w.part(name, data[name])
-    w.array("Canvas", "s", data["Canvas"]["Image"])
-    w.array("CanvasUV", "2f", data["Canvas"]["UV"])
+    w.array("CanvasUV", "2f", data["CanvasUV"])
     w.array("SheetPath", "3f", data["SheetPath"])
     w.array("HoopVertices", "i", data["HoopVertices"])
     w.array("ReefAnchors", "i", data["ReefLines"]["anchors"])

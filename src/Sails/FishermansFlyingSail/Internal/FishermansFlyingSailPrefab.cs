@@ -1,5 +1,8 @@
-// Builds and registers the Flying Sail prefab and adds it to shipyard inventories.
+// Builds and registers the Flying Sail prefab.
 using System;
+using System.Collections.Generic;
+using MoreSailwindSails.Sails.Utils;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -9,13 +12,19 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
     {
         internal const int SourceIndex = 110;
 
-        // Stable across launches: Sailwind stores this index in boat saves.
-        internal const int PrefabIndex = 400;
-        internal const string DisplayName = "Fisherman's Flying Sail";
-        private static GameObject prefab;
+        private static readonly Dictionary<int, FishermansFlyingSailAnimation> animations =
+            new Dictionary<int, FishermansFlyingSailAnimation>();
 
-        internal static void Register(PrefabsDirectory directory)
+        internal static FishermansFlyingSailAnimation GetAnimation(int prefabIndex) =>
+            animations[prefabIndex];
+
+        internal static GameObject Register(
+            PrefabsDirectory directory,
+            SailDefinition<FishermansFlyingSailMeshData> definition,
+            GameObject current
+        )
         {
+            int prefabIndex = definition.PrefabIndex;
             GameObject container = null;
             Mesh mesh = null;
             Mesh shadowMesh = null;
@@ -23,15 +32,14 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             try
             {
                 if (
-                    prefab
-                    && directory.sails.Length > PrefabIndex
-                    && directory.sails[PrefabIndex] == prefab
+                    current
+                    && directory.sails.Length > prefabIndex
+                    && directory.sails[prefabIndex] == current
                 )
-                    return;
-                prefab = null;
-                if (directory.sails.Length > PrefabIndex && directory.sails[PrefabIndex])
+                    return current;
+                if (directory.sails.Length > prefabIndex && directory.sails[prefabIndex])
                     throw new InvalidOperationException(
-                        $"Sail index {PrefabIndex} is already occupied; no sail was replaced."
+                        $"Sail index {prefabIndex} is already occupied; no sail was replaced."
                     );
 
                 var source =
@@ -50,23 +58,28 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     );
 
                 // Bake the smaller size into the fabric so it is the new 100%.
-                var geometry = FishermansFlyingSailGeometry.Create(sourceSail.installHeight / 3f);
+                var geometry = FishermansFlyingSailGeometry.Create(
+                    data: definition.CreateAsset(),
+                    width: sourceSail.installHeight / 3f
+                );
 
                 // An inactive parent prevents Awake/Start from running on our
                 // template. Installed copies retain activeSelf=true and initialize normally.
                 container = new GameObject("FishermansFlyingSail Prefabs");
+                var assets = container.AddComponent<FishermansFlyingSailAssets>();
+                assets.Canvas = SailTexture.Load(resource: definition.Texture);
                 container.SetActive(false);
                 container.transform.SetParent(directory.transform, false);
                 var clone = Object.Instantiate(source, container.transform, false);
-                clone.name = $"{PrefabIndex} SAIL {DisplayName}";
+                clone.name = $"{prefabIndex} SAIL {definition.DisplayName}";
                 var sail = clone.GetComponent<Sail>();
                 sail.installHeight = geometry.Corners[0].x - geometry.Corners[2].x;
-                sail.prefabIndex = PrefabIndex;
-                sail.sailName = DisplayName;
+                sail.prefabIndex = prefabIndex;
+                sail.sailName = definition.DisplayName;
                 sail.category = SailCategory.other;
                 sail.obsolete = false;
-                sail.minAngle = -FishermansFlyingSailTravel.MaximumAngle;
-                sail.maxAngle = FishermansFlyingSailTravel.MaximumAngle;
+                sail.minAngle = -geometry.Animation.Travel.MaximumAngle;
+                sail.maxAngle = geometry.Animation.Travel.MaximumAngle;
                 var hinge = sail.GetComponent<HingeJoint>();
                 var limits = hinge.limits;
                 limits.min = sail.minAngle;
@@ -115,27 +128,23 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     route.NativeSheets[0].ropeWidth,
                     out knotMesh
                 );
-                FishermansFlyingSailAppearance.Configure(sail);
+                FishermansFlyingSailAppearance.Configure(sail: sail, canvas: assets.Canvas);
                 clone.SetActive(true);
                 sail.SetSailArea();
 
                 string registrationMessage =
-                    $"Registered {DisplayName}: source={SourceIndex}, index={PrefabIndex}, "
+                    $"Registered {definition.DisplayName}: source={SourceIndex}, index={prefabIndex}, "
                     + $"vertices={mesh.vertexCount}, corners=4, luffWidthRatio=2, edgeSlope=20, mastTies=0.4572m, "
                     + $"baseWidth={-geometry.Corners[0].z:F2}m, baseLuff={sail.installHeight:F2}m, "
                     + $"area={sail.sailArea:F2}.";
 
-                if (directory.sails.Length <= PrefabIndex)
-                    Array.Resize(ref directory.sails, PrefabIndex + 1);
-                directory.sails[PrefabIndex] = clone;
-                container.AddComponent<FishermansFlyingSailAssets>().Meshes = new[]
-                {
-                    mesh,
-                    shadowMesh,
-                    knotMesh,
-                };
-                prefab = clone;
+                if (directory.sails.Length <= prefabIndex)
+                    Array.Resize(ref directory.sails, prefabIndex + 1);
+                directory.sails[prefabIndex] = clone;
+                assets.Meshes = new[] { mesh, shadowMesh, knotMesh };
+                animations[prefabIndex] = geometry.Animation;
                 Plugin.Log.LogInfo(registrationMessage);
+                return clone;
             }
             catch (Exception exception)
             {
@@ -147,23 +156,9 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     Object.Destroy(shadowMesh);
                 if (knotMesh)
                     Object.Destroy(knotMesh);
-                Plugin.Log.LogError($"Could not register {DisplayName}: {exception}");
+                Plugin.Log.LogError($"Could not register {definition.DisplayName}: {exception}");
+                return null;
             }
-        }
-
-        internal static void AddToShipyard(Shipyard shipyard)
-        {
-            if (!prefab || !shipyard || shipyard.sailPrefabs == null)
-                return;
-            // All Sails in All Shipyards may already have included our prefab.
-            foreach (var existing in shipyard.sailPrefabs)
-                if (existing == prefab)
-                    return;
-
-            int index = shipyard.sailPrefabs.Length;
-            Array.Resize(ref shipyard.sailPrefabs, index + 1);
-            shipyard.sailPrefabs[index] = prefab;
-            Plugin.Log.LogInfo($"Added {DisplayName} to {shipyard.name}.");
         }
     }
 }

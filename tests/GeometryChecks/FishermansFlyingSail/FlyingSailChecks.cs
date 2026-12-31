@@ -3,6 +3,7 @@ using System.Linq;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
+using static MoreSailwindSails.Tests.GeometryChecks.Utils.BakeParity;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansFlyingSail;
 
@@ -25,7 +26,10 @@ internal static class FlyingSailChecks
         foreach (float rake in new[] { 0f, 8f, -12f })
         foreach (float radius in new[] { 0.1f, 0.4f, 0.8f })
         {
-            var data = FishermansFlyingSailGeometry.Create(width);
+            var data = FishermansFlyingSailGeometry.Create(
+                data: FlyingSail().Create(),
+                width: width
+            );
             var mastPoint = new Vector3(0, 0, -width * 2);
             var axis = RotateAroundMast(Vector3.right, Vector3.zero, Vector3.up, rake);
             var aft = RotateAroundMast(Vector3.forward, Vector3.zero, Vector3.up, rake);

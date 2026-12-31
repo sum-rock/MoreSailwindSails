@@ -15,25 +15,33 @@ def test_catalog_matches_assets_and_runtime():
     items = [item for cuts in definitions.values() for item in cuts.values()]
     assert {item.source for item in items} == set((ROOT / "assets").glob("*/*.blend"))
     assert {item.output for item in items} == set((ROOT / "src").rglob("*.g.mesh"))
-    for path in (ROOT / "src/Sails").glob("*/Configuration/*.family.json"):
+    sails = ROOT / "src/Sails"
+    deployed = {
+        (item.family, item.cut): item.asset
+        for item in items
+        if item.kind != "stay" and not item.kind.endswith("_struck")
+    }
+    registered = {}
+    for path in sails.glob("*/Configuration/*.sail.json"):
+        record = json.loads(path.read_text())
+        family = record["family"]
+        name = path.name.removesuffix(".sail.json")
+        cut = "A" if name == family else name.removeprefix(family + "Mk")
+        assert (family, cut) not in registered
+        registered[family, cut] = record["asset"]
+    assert registered == deployed
+    for path in sails.glob("*/Configuration/*.family.json"):
         config = json.loads(path.read_text())
         family = config["family"]
-        deployed = {
-            item.cut: item.asset
-            for item in items
-            if item.family == family and not item.kind.endswith("_struck")
-        }
-        assert deployed == {
-            sail.name.removeprefix(family + "Mk").removesuffix(
-                ".sail.json"
-            ): json.loads(sail.read_text())["asset"]
-            for sail in path.parent.glob("*.sail.json")
-        }
         assert [
             item.asset
             for item in items
             if item.family == family and item.kind.endswith("_struck")
         ] == [config["struckAsset"]]
+        assert (
+            config["struckTexture"]
+            == config["struckAsset"].removesuffix("BakedAsset") + ".png"
+        )
 
 
 def test_all_deployed_sails_declare_animation():

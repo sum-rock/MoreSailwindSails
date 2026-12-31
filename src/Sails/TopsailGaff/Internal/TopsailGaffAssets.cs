@@ -1,5 +1,6 @@
 // Owns only prefab-created meshes and materials; installed instances borrow these assets.
 using System.Collections.Generic;
+using MoreSailwindSails.Sails.Utils;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
@@ -14,25 +15,10 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         private Texture2D canvas;
         private Mesh reef;
 
-        internal Texture2D Canvas(TopsailGaffAssetData data)
+        internal Texture2D Canvas(string resource)
         {
-            if (canvas)
-                return canvas;
-            const int size = TopsailGaffReefGeometry.CanvasSize;
-            canvas = new Texture2D(
-                width: size,
-                height: size,
-                textureFormat: TextureFormat.RGBA32,
-                mipChain: true,
-                linear: true
-            )
-            {
-                name = "Gaff canvas",
-                wrapMode = TextureWrapMode.Clamp,
-            };
-            // The bake contains only the base image. Apply generates the smaller levels.
-            canvas.SetPixels32(TopsailGaffReefGeometry.Pixels(data: data), 0);
-            canvas.Apply(updateMipmaps: true, makeNoLongerReadable: true);
+            if (!canvas)
+                canvas = SailTexture.Load(resource: resource);
             return canvas;
         }
 
