@@ -2,6 +2,8 @@
 
 Tools and workflows for developing MoreSailwindSails.
 
+- [Adding a new sail family](Adding-a-new-sail-family) walks through Blender
+  animation, baking, configuration, fitting, cached ropes and C# integration.
 - [Sail definitions and assets](Sail-definitions-and-assets) traces a cut from
   Blender to its saved prefab ID.
 - [Boat registration](Boats#optional-boat-registration) shows where to add

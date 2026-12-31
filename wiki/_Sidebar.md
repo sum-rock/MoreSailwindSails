@@ -28,5 +28,6 @@
   - [Fallback winch templates](Fallback-winch-templates)
   - [Winch placement diagnostics](Winch-placement-diagnostics)
 - [Developer Guide](Developer-Guide)
+  - [Adding a new sail family](Adding-a-new-sail-family)
   - [Building and contributing](Building-and-contributing)
   - [mss command](MSS-command)

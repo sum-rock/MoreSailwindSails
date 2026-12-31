@@ -5,6 +5,9 @@ poses to export. The **sail definition** tells the plugin which resources to
 load and which prefab ID to save. Changing a Blender file alone leaves the
 installed sail unchanged.
 
+For a new rig, start with [Adding a new sail family](Adding-a-new-sail-family).
+It covers the Blender scene, baker, runtime configuration and C# implementation.
+
 ## Trace a cut from Blender to the shipyard
 
 1. Find the cut in its version 2 manifest. For example,
