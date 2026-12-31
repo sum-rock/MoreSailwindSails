@@ -51,7 +51,7 @@ def test_spritsail_canvas(cut):
     assert pixels[32:, 608:].min() < 200
 
 
-@pytest.mark.parametrize("kind", ["gaff", "loose_foot_spritsail"])
+@pytest.mark.parametrize("kind", ["gaff", "loose_foot_spritsail", "spencer"])
 @pytest.mark.skipif(not shutil.which("blender"), reason="Requires Blender")
 def test_base_color_shader_edit(tmp_path, kind):
     cut = resolve(kind, "A")
@@ -80,6 +80,9 @@ def test_base_color_shader_edit(tmp_path, kind):
     ):
         pixels = np.asarray(image)
         original = np.asarray(reference)
-        np.testing.assert_array_equal(pixels[-32:], original[-32:])
+        strip = 192 if kind == "spencer" else 32
+        np.testing.assert_array_equal(pixels[-strip:], original[-strip:])
         np.testing.assert_array_equal(pixels[:, :, 1:], original[:, :, 1:])
-        assert np.count_nonzero(pixels[:-32, :, 0] < original[:-32, :, 0]) > 100000
+        assert (
+            np.count_nonzero(pixels[:-strip, :, 0] < original[:-strip, :, 0]) > 100000
+        )

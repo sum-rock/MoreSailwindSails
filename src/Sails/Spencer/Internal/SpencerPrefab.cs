@@ -103,10 +103,11 @@ namespace MoreSailwindSails.Sails.Spencer
                     assets: assets,
                     donor: fullGaff,
                     directory: directory,
-                    canvas: assets.Canvas(panel: data.Panel)
+                    canvas: assets.LoadCanvas(resource: definition.Texture)
                 );
-                var clothMesh = MeshFor(name: "Spencer cloth", part: data.Sail);
-                ApplyCanvas(mesh: clothMesh, canvas: data.Canvas);
+                var cloth = data.Sail;
+                cloth.UV = data.CanvasUV;
+                var clothMesh = MeshFor(name: "Spencer cloth", part: cloth);
                 BindCloth(rig: rig, clothMesh: clothMesh);
                 var finishes = assets.Finishes(
                     palette: data.Palette,
@@ -196,7 +197,6 @@ namespace MoreSailwindSails.Sails.Spencer
                 );
                 rig.Struck = NewNode(name: "Struck Spencer", parent: rig.ClothBone);
                 var bundle = MeshFor(name: "Gathered Spencer", part: data.Struck.Sail);
-                ApplyCanvas(mesh: bundle, canvas: data.Struck.Sail.UV);
                 rig.Struck.gameObject.AddComponent<MeshFilter>().sharedMesh = bundle;
                 rig.StruckRenderer = rig.Struck.gameObject.AddComponent<MeshRenderer>();
                 rig.StruckRenderer.sharedMaterial = clothMaterial;

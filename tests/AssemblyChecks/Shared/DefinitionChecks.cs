@@ -100,7 +100,7 @@ internal static class DefinitionChecks
             var cut = family.Cuts.Single(c => c.PrefabIndex == first + i);
             if (
                 cut.DisplayName != $"{label} Mk.{marks[i]}"
-                || (name != "Spencer" && cut.Texture != $"{name}Mk{marks[i]}.png")
+                || cut.Texture != $"{name}Mk{marks[i]}.png"
                 || cut.Asset != $"{name}Mk{marks[i]}BakedAsset"
             )
                 throw new Exception($"Incorrect identity or resource for {name} {marks[i]}.");

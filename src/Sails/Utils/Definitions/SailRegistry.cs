@@ -32,7 +32,7 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
         [DataMember(Name = "asset", IsRequired = true)]
         public string Asset;
 
-        [DataMember(Name = "texture")]
+        [DataMember(Name = "texture", IsRequired = true)]
         public string Texture;
     }
 
@@ -160,12 +160,9 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
             if (string.IsNullOrWhiteSpace(cut.Asset) || !resources.Contains(cut.Asset + ".g.mesh"))
                 return $"Missing asset {cut.Asset}.g.mesh.";
             if (
-                (cut.Family == "TopsailGaff" || cut.Family == "LooseFootedSpritsail")
-                && (
-                    string.IsNullOrWhiteSpace(cut.Texture)
-                    || !cut.Texture.EndsWith(".png", StringComparison.Ordinal)
-                    || !resources.Contains(cut.Texture)
-                )
+                string.IsNullOrWhiteSpace(cut.Texture)
+                || !cut.Texture.EndsWith(".png", StringComparison.Ordinal)
+                || !resources.Contains(cut.Texture)
             )
                 return $"Missing PNG texture '{cut.Texture}'.";
             try

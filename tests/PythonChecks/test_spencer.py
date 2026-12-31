@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from click.testing import CliRunner
+from PIL import Image
 import pytest
 
 from tools.assets import runner
@@ -24,6 +25,20 @@ def test_spencer_bake(tmp_path):
     assert output.read_bytes() == baked.read_bytes()
     kind, fields = sections(output.read_bytes())
     assert kind == "spencer"
+    assert "Canvas" not in fields and not any(k.startswith("Panel.") for k in fields)
+    png = tmp_path / "SpencerMkA.png"
+    assert png.read_bytes() == baked.with_name(png.name).read_bytes()
+    with Image.open(png) as image:
+        assert image.format == "PNG" and image.mode == "RGB"
+        assert image.size == (1024, 1024)
+        # The roll occupies the bottom 192 rows. All four deployed corners
+        # should sample reinforced cloth above that strip.
+        roll = image.crop((0, 832, 1024, 1024))
+        assert roll.getextrema()[0][0] < 200 and roll.getextrema()[0][1] == 255
+        uv = list(struct.iter_unpack("<2f", fields["CanvasUV"][1]))
+        for index in (0, 16, 255, 271):
+            u, v = uv[index]
+            assert image.getpixel((int(u * 1024), 1023 - int(v * 1024)))[0] < 200
     assert "ReefPoses.2.Vertices" not in fields
     assert "Ties.Vertices" not in fields
     for i in range(2):

@@ -117,7 +117,7 @@ internal static class SpencerChecks
         if (
             roll.BoundsMax.x - roll.BoundsMin.x < .4f
             || geometry.Hanks[0].y - geometry.Hanks[7].y > .4f
-            || roll.UV.Any(uv => !float.IsFinite(uv.x) || !float.IsFinite(uv.y))
+            || roll.UV.Any(uv => !(uv.x > 0 && uv.x < 1 && uv.y > 0 && uv.y < 192f / 1024))
         )
             throw new Exception("Invalid Spencer roll, canvas layout or hank spacing.");
         foreach (
@@ -289,27 +289,11 @@ internal static class SpencerChecks
     private static void CheckFinishes(SpencerAssetData data)
     {
         if (
-            data.Canvas.Length != data.Sail.Vertices.Length
-            || data.Panel.Doubler <= data.Panel.Cringle
-            || data.Panel.Cringle <= 0
-            || data.Panel.Seam <= 0
-            || data.Panel.Darkening.x <= 0
-            || data.Canvas.Any(p => !float.IsFinite(p.x) || !float.IsFinite(p.y) || p.y < 0)
-            || data.Canvas[SpencerGeometry.Clew].x < 2
+            data.CanvasUV.Length != data.Sail.Vertices.Length
+            || data.CanvasUV.Any(p => !(p.x > 0 && p.x < 1 && p.y > 192f / 1024 && p.y < 1))
             || data.Sail.UV[SpencerGeometry.Clew].x != 1
         )
             throw new Exception("Spencer needs independent canvas and flutter coordinates.");
-        foreach (
-            int corner in new[]
-            {
-                SpencerGeometry.Throat,
-                SpencerGeometry.Tack,
-                SpencerGeometry.Peak,
-                SpencerGeometry.Clew,
-            }
-        )
-            if (data.Canvas[corner].y != 0)
-                throw new Exception("Missing reinforced Spencer corner.");
         var finishes = data.Palette.ToDictionary(f => f.Material);
         foreach (
             var part in new[]

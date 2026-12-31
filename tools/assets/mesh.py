@@ -73,3 +73,14 @@ def part(names, origin, cloth=False, *, panel_uv=None):
         BoundsMin=list(map(min, zip(*vertices))),
         BoundsMax=list(map(max, zip(*vertices))),
     )
+
+
+def palette(names):
+    for name in names:
+        inputs = bpy.data.materials[name].node_tree.nodes["Principled BSDF"].inputs
+        yield dict(
+            name="Black" if name == "Black cord" else name,
+            color=inputs["Base Color"].default_value[:3],
+            metallic=inputs["Metallic"].default_value,
+            smoothness=1 - inputs["Roughness"].default_value,
+        )

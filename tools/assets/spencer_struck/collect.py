@@ -3,7 +3,7 @@
 import bpy
 from mathutils import Matrix, Vector
 
-from tools.assets.cloth import canvas
+from tools.assets.spencer.canvas import roll_uv
 from tools.assets.mesh import CONVERSION, part
 
 
@@ -17,7 +17,7 @@ def collect(*, definition):
     # Keep the last animated grid independent of the roll's folds and hem.
     roll = definition.cloth["main"].object_name
     sail = part(names=[roll], origin=origin, cloth=True)
-    sail["UV"] = canvas(objects[roll])
+    sail["UV"] = roll_uv(objects[roll].data)
     target = objects[definition.cloth["target"].object_name]
     transform = CONVERSION @ origin.inverted() @ target.matrix_world
     vertices = [transform @ v.co for v in target.data.vertices]

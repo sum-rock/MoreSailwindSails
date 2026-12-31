@@ -47,8 +47,7 @@ namespace MoreSailwindSails.Sails.Spencer
             Jackstay,
             Hank;
         internal HardwareFinish<SpencerMaterial>[] Palette;
-        internal CanvasPanel Panel;
-        internal Vector2[] Canvas;
+        internal Vector2[] CanvasUV;
         internal SpencerStruck Struck;
         internal SpencerPose[] Poses;
         internal Vector3[] Wind,
@@ -122,8 +121,7 @@ namespace MoreSailwindSails.Sails.Spencer
                 Sail = sail,
                 Bracket = Part("Bracket"),
                 Palette = HardwareFinish<SpencerMaterial>.Read(r),
-                Canvas = r.UVs("Canvas", sail.Vertices.Length),
-                Panel = CanvasPanel.Read(r),
+                CanvasUV = r.UVs(key: "CanvasUV", count: sail.Vertices.Length),
                 Gaff = Part("Gaff"),
                 Block = Part("Block"),
                 Splice = Part("Splice"),

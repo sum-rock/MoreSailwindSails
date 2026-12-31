@@ -4,22 +4,8 @@ import bpy
 import numpy as np
 
 from tools.assets import canvas
-from tools.assets.canvas import SIZE, STRIP, project
+from tools.assets.canvas import SIZE, STRIP, coordinates, project
 from tools.assets.catalog import resolve
-
-
-def coordinates(mesh, name):
-    layer = mesh.uv_layers[name]
-    result = np.full((len(mesh.vertices), 2), np.nan)
-    for loop in mesh.loops:
-        value = layer.data[loop.index].uv
-        old = result[loop.vertex_index]
-        if np.isfinite(old[0]) and tuple(old) != tuple(value):
-            raise ValueError(f"Split {name} on {mesh.name}")
-        old[:] = value
-    if not np.isfinite(result).all():
-        raise ValueError(f"Missing {name} on {mesh.name}")
-    return result
 
 
 def deployed(cloth):

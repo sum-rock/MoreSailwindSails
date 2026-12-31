@@ -19,6 +19,7 @@ internal static class SpencerChecks
         if (
             calls.Count(m => m.Name == "ConfigureSheet") != 2
             || !calls.Any(m => m.Name == "ConfigureControls")
+            || !calls.Any(m => m.Name == "LoadCanvas")
             || !calls.Any(m => m.Name == "BindCloth")
             || !calls.Any(m => m.Name == "Finishes")
         )

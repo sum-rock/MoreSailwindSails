@@ -3,8 +3,7 @@
 import bpy
 from mathutils import Matrix, Vector
 
-from tools.assets.cloth import palette
-from tools.assets.mesh import CONVERSION, part
+from tools.assets.mesh import CONVERSION, palette, part
 
 
 def center(obj):

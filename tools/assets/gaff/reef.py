@@ -3,7 +3,7 @@
 import bpy
 import numpy as np
 from mathutils import Vector
-from tools.assets.gaff.canvas import coordinates
+from tools.assets.canvas import coordinates
 from tools.assets.mesh import CONVERSION
 
 
