@@ -1,4 +1,4 @@
-// The gathered panel supplies both the static mesh and the end of the reef stroke.
+// Holds the detailed roll and the matching end pose of the animated cloth grid.
 namespace MoreSailwindSails.Sails.Spencer
 {
     internal sealed class SpencerStruck
@@ -11,13 +11,17 @@ namespace MoreSailwindSails.Sails.Spencer
         {
             Sail = SpencerReader.ReadPart(r: r, name: "Sail");
             r.Require(
-                Sail.Vertices.Length == 272
+                Sail.Vertices.Length > 0
                     && Sail.Triangles.Length == 1
                     && Sail.Materials[0] == SpencerMaterial.Cloth,
                 "Expected a gathered Spencer cloth panel"
             );
             Ties = SpencerReader.ReadPart(r: r, name: "Ties");
-            Pose = new SpencerPose { Vertices = Sail.Vertices, Hanks = r.Vectors("Hanks", 8) };
+            Pose = new SpencerPose
+            {
+                Vertices = r.Vectors("ReefTarget", 272),
+                Hanks = r.Vectors("Hanks", 8),
+            };
         }
     }
 }

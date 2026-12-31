@@ -109,11 +109,11 @@ namespace MoreSailwindSails.Sails.Spencer
             r.Require(
                 (
                     sail.Vertices[SpencerGeometry.Throat]
-                    - struck.Sail.Vertices[SpencerGeometry.Throat]
+                    - struck.Pose.Vertices[SpencerGeometry.Throat]
                 ).magnitude < .01f
                     && (
                         sail.Vertices[SpencerGeometry.Peak]
-                        - struck.Sail.Vertices[SpencerGeometry.Peak]
+                        - struck.Pose.Vertices[SpencerGeometry.Peak]
                     ).magnitude < .01f,
                 "Struck Spencer does not fit the raised gaff"
             );

@@ -14,9 +14,12 @@ def collect():
     def point(name):
         return CONVERSION @ (origin.inverted() @ objects[name].matrix_world.translation)
 
-    sail = part(names=["Sail.struck"], origin=origin, cloth=True)
-    sail["UV"] = canvas(objects["Sail.struck"])
-    vertices = sail["Vertices"]
+    # Keep the last animated grid independent of the roll's folds and hem.
+    sail = part(names=["Canvas roll"], origin=origin, cloth=True)
+    sail["UV"] = canvas(objects["Canvas roll"])
+    target = objects["Reef target"]
+    transform = CONVERSION @ origin.inverted() @ target.matrix_world
+    vertices = [transform @ v.co for v in target.data.vertices]
     if len(vertices) != 272:
         raise ValueError("Expected a 17 by 16 gathered Spencer panel")
     for index, marker in [
@@ -29,6 +32,7 @@ def collect():
             raise ValueError(f"Struck corner {index} misses {marker}")
     return dict(
         sail=sail,
-        ties=part(names=[f"Tie{i:02}.struck" for i in range(1, 6)], origin=origin),
+        target=vertices,
+        ties=part(names=[f"Tie{i:02}.struck" for i in range(1, 7)], origin=origin),
         hanks=[point(f"Hank{i:02}.struck") for i in range(1, 9)],
     )

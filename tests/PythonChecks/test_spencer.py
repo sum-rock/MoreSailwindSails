@@ -1,6 +1,7 @@
 """Check the authored Spencer poses against the shipped binary."""
 
 import shutil
+import struct
 import subprocess
 from pathlib import Path
 
@@ -58,9 +59,15 @@ def test_spencer_struck_bake(tmp_path):
     assert output.read_bytes() == baked.read_bytes()
     kind, fields = sections(output.read_bytes())
     assert kind == "spencer_struck"
-    assert len(fields["Sail.Vertices"][1]) == 272 * 12
+    assert len(fields["ReefTarget"][1]) == 272 * 12
+    assert len(fields["Sail.Vertices"][1]) > 272 * 12
+    assert len(fields["Sail.UV"][1]) // 8 == len(fields["Sail.Vertices"][1]) // 12
     assert len(fields["Hanks"][1]) == 8 * 12
-    assert fields["Ties.Vertices"][1]
+    # The six double lashings are separated by open lengths of canvas.
+    stations = sorted(
+        z for _, _, z in struct.iter_unpack("<3f", fields["Ties.Vertices"][1])
+    )
+    assert sum(b - a > 0.5 for a, b in zip(stations, stations[1:])) == 5
 
 
 @pytest.mark.skipif(not shutil.which("blender"), reason="Requires Blender")

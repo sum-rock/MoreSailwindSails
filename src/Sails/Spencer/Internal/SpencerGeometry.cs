@@ -26,7 +26,7 @@ namespace MoreSailwindSails.Sails.Spencer
             Vertices = new Vector3[data.Sail.Vertices.Length];
             Hanks = new Vector3[data.Poses[0].Hanks.Length];
             setArea = Projected(data.Poses[0].Vertices);
-            bundleArea = Projected(data.Struck.Sail.Vertices);
+            bundleArea = Projected(data.Struck.Pose.Vertices);
         }
 
         // A seized eye can turn about the cross-pin, but cannot slide along it.
