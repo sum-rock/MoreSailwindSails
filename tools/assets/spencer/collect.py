@@ -7,7 +7,7 @@ from tools.assets.cloth import canvas, palette, panel
 from tools.assets.mesh import CONVERSION, part
 
 
-def collect():
+def collect(*, definition):
     layer = bpy.context.view_layer
     for collection in layer.layer_collection.children:
         collection.exclude = collection.name == "Animation"

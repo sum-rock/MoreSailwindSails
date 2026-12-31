@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "family": "FishermansStay",
+  "kind": "stay",
+  "cuts": {
+    "A": {
+      "source": "stay.blend",
+      "asset": "FishermansStayBakedMesh"
+    }
+  }
+}

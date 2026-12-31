@@ -10,13 +10,14 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[2]
 tool = runpy.run_path(str(ROOT / "tools/assets/loose_foot_spritsail/collect.py"))
-from tools.assets.loose_foot_spritsail.authoring import get_cut
+from tools.assets.catalog import resolve
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from json_bake_checks import bake as bake_json
 
 cut = sys.argv[sys.argv.index("--") + 1]
-definition = get_cut(cut)
+item = resolve("loose_foot_spritsail", cut)
+definition = item.settings
 asset = Path(bpy.data.filepath)
 before = hashlib.sha256(asset.read_bytes()).digest()
 
@@ -32,15 +33,9 @@ reopen()
 assert source == bake_json(asset="loose_foot_spritsail", cut=cut), (
     "Non-deterministic bake"
 )
-assert source == definition.source_path.read_bytes(), "Stale bake"
+assert source == item.output.read_bytes(), "Stale bake"
 reopen()
-data = tool["collect"](
-    reef_frames=definition.reef_frames,
-    generate_cloth_uv=definition.generate_cloth_uv,
-    topsail=definition.topsail,
-    spar=definition.spar,
-    topsail_hide_frame=definition.topsail_hide_frame,
-)
+data = tool["collect_parts"](settings=definition)
 assert len(data["ReefPoses"]) == len(definition.reef_frames)
 from spritsail_windcenter_checks import check as check_windcenters
 

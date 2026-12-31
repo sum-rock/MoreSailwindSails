@@ -8,7 +8,7 @@ import sys
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tools.assets.staysail.authoring import source_path
+from tools.assets.catalog import resolve
 from json_bake_checks import bake as bake_json
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -25,8 +25,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import hashlib
 import bpy
-from tools.assets.staysail.authoring import SAMPLE_FRAMES
-from tools.assets.staysail.collect import samples, collect_cut, collect_windcenter
+from tools.assets.staysail.collect import samples, collect, collect_windcenter
+
+definition = resolve("staysail", cut)
+SAMPLE_FRAMES = definition.settings.frames
 
 asset = Path(bpy.data.filepath)
 before = hashlib.sha256(asset.read_bytes()).digest()
@@ -90,8 +92,8 @@ reject_marker(
     lambda: marker.constraints.clear(),
 )
 assert collect_windcenter(span=span) == original
-assert bake() == source_path(cut=cut).read_bytes()
-poses = samples(cut=cut)
+assert bake() == definition.output.read_bytes()
+poses = samples(grid=definition.settings)
 assert set(poses) == set(SAMPLE_FRAMES)
 obj = bpy.data.objects[f"Fishermans Staysail Mk.{cut}"]
 span = obj.data.vertices[24].co.x
@@ -111,7 +113,7 @@ for frame in range(1, max(SAMPLE_FRAMES) + 1):
 modifier = obj.modifiers.new(name="Invalid topology", type="SOLIDIFY")
 try:
     try:
-        collect_cut(cut=cut)
+        collect(definition=definition)
     except ValueError:
         pass
     else:

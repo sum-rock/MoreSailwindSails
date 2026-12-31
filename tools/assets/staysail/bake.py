@@ -1,19 +1,24 @@
 """Pack the staysail grid, foot measurements and animation channels."""
 
 from tools.assets.rendering import Writer
-from tools.assets.staysail.authoring import SHEET_FRAMES, REEF_FRAMES, EASED_FRAMES
 
 
-def bake(*, data, cut="A"):
+def bake(*, data, definition):
+    grid = definition.settings
+    reef = grid.reef_in
     w = Writer("staysail")
     w.grid(
         data,
-        (("Sheet", SHEET_FRAMES), ("ReefIn", REEF_FRAMES), ("ReefOut", EASED_FRAMES)),
+        grid.channels,
         epsilon=1e-10,
     )
     w.array("Vertices", "3f", data["Vertices"])
     w.array("FootFore", "f", [data["Vertices"][800][0]])
     w.array("FootAft", "f", [data["Vertices"][824][0]])
     w.array("CornerIndices", "i", [0, 24, 800, 824])
-    w.array("ReefFractions", "f", [(frame - 200) / 220 for frame in REEF_FRAMES])
+    w.array(
+        "ReefFractions",
+        "f",
+        [(frame - reef[0]) / (reef[-1] - reef[0]) for frame in reef],
+    )
     return w.finish()

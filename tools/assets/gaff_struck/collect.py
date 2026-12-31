@@ -28,7 +28,7 @@ def upper_block(name, index, mast):
     return result
 
 
-def collect():
+def collect(*, definition):
     root = bpy.data.objects["GaffAssembly"]
     scale = root.scale.x
     root.scale = (1, 1, 1)

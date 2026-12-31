@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "family": "LooseFootedSpritsail",
+  "kind": "loose_foot_spritsail",
+  "cuts": {
+    "A": {
+      "source": "loose_foot_spritsail-mkA.blend",
+      "asset": "LooseFootedSpritsailMkABakedAsset",
+      "reefFrames": [10, 60, 120, 180, 240]
+    },
+    "B": {
+      "source": "loose_foot_spritsail-mkB.blend",
+      "asset": "LooseFootedSpritsailMkBBakedAsset",
+      "reefFrames": [40, 60, 120, 180, 240],
+      "generateClothUV": true
+    },
+    "C": {
+      "source": "loose_foot_spritsail-mkC.blend",
+      "asset": "LooseFootedSpritsailMkCBakedAsset",
+      "reefFrames": [40, 60, 120, 140, 160, 160, 220, 280, 340],
+      "generateClothUV": true,
+      "topsail": true,
+      "topsailHideFrame": 140,
+      "reefFractions": [
+        0, 0.04, 0.16, 0.2, 0.25, 0.3, 0.5333333333333333, 0.7666666666666667, 1
+      ]
+    },
+    "D": {
+      "source": "loose_foot_spritsail-mkD.blend",
+      "asset": "LooseFootedSpritsailMkDBakedAsset",
+      "reefFrames": [40, 60, 80, 120, 150, 150, 151, 180, 210, 240, 270],
+      "generateClothUV": true,
+      "topsail": true,
+      "topsailHideFrame": null,
+      "reefFractions": [
+        0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.26, 0.4375, 0.625, 0.8125, 1
+      ],
+      "spar": true
+    }
+  },
+  "struck": {
+    "source": "loose_foot_spritsail-struck.blend",
+    "asset": "LooseFootedSpritsailStruckBakedAsset"
+  }
+}

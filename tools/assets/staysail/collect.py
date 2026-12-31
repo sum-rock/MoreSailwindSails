@@ -1,7 +1,6 @@
 """Collect validated staysail grids and sequential animation samples from Blender."""
 
 import bpy
-from tools.assets.staysail.authoring import SHEET_FRAMES, REEF_FRAMES, EASED_FRAMES
 
 from tools.assets.sail_grid import (
     COLUMNS,
@@ -12,21 +11,25 @@ from tools.assets.sail_grid import (
 )
 
 
-def samples(*, cut="A"):
+def samples(*, grid):
     return sample_grid(
-        obj=bpy.data.objects[f"Fishermans Staysail Mk.{cut}"],
-        frames=set(SHEET_FRAMES + REEF_FRAMES + EASED_FRAMES),
+        obj=bpy.data.objects[grid.object_name],
+        frames=grid.frames,
     )
 
 
-def collect_cut(*, cut="A"):
+def collect(*, definition):
+    grid = definition.settings
     data = collect_mesh(
-        object_name=f"Fishermans Staysail Mk.{cut}",
+        object_name=grid.object_name,
     )
-    obj = bpy.data.objects[f"Fishermans Staysail Mk.{cut}"]
+    obj = bpy.data.objects[grid.object_name]
     data.update(collect_windcenter(span=obj.data.vertices[COLUMNS].co.x))
-    poses = samples(cut=cut)
-    for reef, sheet in ((200, 60), (500, 120)):
+    poses = samples(grid=grid)
+    for reef, sheet in (
+        (grid.reef_in[0], grid.sheet[0]),
+        (grid.reef_out[0], grid.sheet[-1]),
+    ):
         require(
             max(
                 abs(a - b)

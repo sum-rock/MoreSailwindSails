@@ -1,6 +1,5 @@
 """Pack deployed spritsail parts, fittings and reef poses."""
 
-from tools.assets.loose_foot_spritsail.authoring import get_cut
 from tools.assets.rendering import Writer
 
 
@@ -11,14 +10,14 @@ def fittings(w, data):
         w.part(p + "Mesh", f["mesh"], uv=False)
 
 
-def bake(*, data, cut="A"):
-    definition = get_cut(cut)
+def bake(*, data, definition):
+    options = definition.settings
     w = Writer("loose_foot_spritsail")
     fittings(w, data)
     w.palette(data)
     w.wind(
         data,
-        ("WindCenter", "WindCenterMain") if definition.topsail else ("WindCenter",),
+        ("WindCenter", "WindCenterMain") if options.topsail else ("WindCenter",),
     )
     w.fields(
         data,
@@ -45,14 +44,14 @@ def bake(*, data, cut="A"):
         w.array(p + "points", "3f", points)
     for name in ("Sail", "Sprit", "SnotterAssembly", "RotationPlate"):
         w.part(name, data[name])
-    if definition.spar:
+    if options.spar:
         w.part("Spar", data["Spar"])
-    if definition.reef_fractions:
-        w.array("ReefFractions", "f", definition.reef_fractions)
+    if options.reef_fractions:
+        w.array("ReefFractions", "f", options.reef_fractions)
         w.fields(data, integers=("TopsailVertexStart", "TopsailTriangleStart"))
     for p, pose in w.records("ReefPoses", data["ReefPoses"]):
         w.array(p + "Vertices", "3f", pose[0])
         w.array(p + "SpritRotation", "4f", [pose[1]])
-        if definition.spar:
+        if options.spar:
             w.matrix(p + "SparTransform", pose[2])
     return w.finish()

@@ -147,5 +147,6 @@ def write(*, result: bytes, output: Path, check: bool) -> None:
         print(f"Baked asset -> {output}")
 
 
-def bake(*, asset, cut, data):
-    return import_module(f"tools.assets.{asset}.bake").bake(data=data, cut=cut)
+def bake(*, definition, data):
+    module = import_module(f"tools.assets.{definition.kind}.bake")
+    return module.bake(definition=definition, data=data)

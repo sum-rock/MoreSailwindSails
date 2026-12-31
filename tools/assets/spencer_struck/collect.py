@@ -7,7 +7,7 @@ from tools.assets.cloth import canvas
 from tools.assets.mesh import CONVERSION, part
 
 
-def collect():
+def collect(*, definition):
     objects = bpy.data.objects
     origin = Matrix.Translation(objects["GaffAssembly"].matrix_world.translation)
 

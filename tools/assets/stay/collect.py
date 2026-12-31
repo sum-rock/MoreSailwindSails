@@ -1,15 +1,11 @@
 """Bake the authored stay into reusable rope and collar data without saving Blender."""
 
 import math
-from pathlib import Path
-import sys
 
 import bmesh
 import bpy
 from mathutils import Vector
 
-ROOT = Path(__file__).resolve().parents[3]
-SOURCE_PATH = ROOT / "src/FishermansStay/Internal/FishermansStayBakedMesh.g.mesh"
 OBJECT_NAMES = ("Rope", "ForestayCollar", "AftstayCollar")
 
 
@@ -166,7 +162,7 @@ def extract(*, name: str, rope: bool) -> dict:
         evaluated.to_mesh_clear()
 
 
-def collect():
+def collect(*, definition):
     require(
         bpy.context.scene.unit_settings.scale_length == 1,
         "Author at one metre per Blender unit",

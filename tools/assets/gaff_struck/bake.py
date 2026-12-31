@@ -4,7 +4,7 @@ from tools.assets.gaff.bake import assembly
 from tools.assets.rendering import Writer
 
 
-def bake(*, data, cut):
+def bake(*, data, definition):
     w = Writer("gaff_struck")
     assembly(w, data)
     w.array("Canvas", "s", data["Canvas"])

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "family": "Spencer",
+  "kind": "spencer",
+  "cuts": {
+    "A": {
+      "source": "spencer-mkA.blend",
+      "asset": "SpencerMkABakedAsset"
+    }
+  },
+  "struck": {
+    "source": "spencer-struck.blend",
+    "asset": "SpencerStruckBakedAsset"
+  }
+}

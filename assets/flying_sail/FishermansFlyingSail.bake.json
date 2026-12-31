@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "family": "FishermansFlyingSail",
+  "kind": "flying_sail",
+  "defaults": {
+    "sheet": [100, 120, 140, 160, 180, 200],
+    "reefIn": [500, 520, 540, 560, 580, 600],
+    "reefOut": [250, 270, 290, 310, 330, 350]
+  },
+  "cuts": {
+    "A": {
+      "source": "fishermans_flying_sail.blend",
+      "asset": "FishermansFlyingSailBakedMesh",
+      "objectName": "Fishermans Flying Sail"
+    }
+  }
+}

@@ -1,11 +1,5 @@
 """Pack deployed gaff parts, panel boundaries and reef poses."""
 
-from tools.assets.gaff.authoring import (
-    has_ringtail,
-    reef_samples,
-    strike_frames,
-    wind_centers,
-)
 from tools.assets.rendering import Writer
 
 
@@ -18,13 +12,14 @@ def assembly(w, data):
         w.array(p + "points", "3f", route["points"])
 
 
-def bake(*, data, cut):
-    samples = dict(reef_samples(cut=cut))
+def bake(*, data, definition):
+    timing = definition.settings
+    samples = dict(timing.reef_samples())
     if len(data["ReefPoses"]) != len(samples):
         raise ValueError("Gaff reef samples do not match authored timing")
     w = Writer("gaff")
     assembly(w, data)
-    w.wind(data, wind_centers(cut=cut))
+    w.wind(data, timing.wind_centers)
     w.fields(
         data,
         floats=("BoomLength", "ReferenceMastRadius", "GaffJawReach"),
@@ -58,9 +53,9 @@ def bake(*, data, cut):
         w.fields(line, prefix=p, floats=("diameter",), integers=("closed",))
         w.array(p + "samples", "f", [n for point in line["points"] for n in point])
     w.array("ReefFractions", "f", samples.values())
-    strikes = strike_frames(cut=cut)
+    strikes = timing.strike_frames
     w.array("TopsailStrikeFraction", "f", [samples[strikes["TopSail"]]])
-    if has_ringtail(cut=cut):
+    if timing.ringtail:
         for name in (
             "RingtailBoom",
             "RingtailClub",

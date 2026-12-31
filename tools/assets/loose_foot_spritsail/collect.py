@@ -18,7 +18,6 @@ PARTS = {
     "SnotterAssembly": ("Snotter", "SpritMountRod"),
     "RotationPlate": ("RotationPlate",),
 }
-REEF_FRAMES = (10, 60, 120, 180, 240)
 MATERIALS = ("Cloth", "Metal", "DarkWood", "Black")
 STRUCK_PARTS = ("Sprit.struck", "Sail.struck", "Tie.01", "Tie.02", "Tie.03", "Tie.04")
 
@@ -394,13 +393,7 @@ def windcenter(name):
     }
 
 
-def collect(
-    reef_frames=REEF_FRAMES,
-    generate_cloth_uv=False,
-    topsail=False,
-    spar=False,
-    topsail_hide_frame=140,
-):
+def collect_parts(*, settings):
     require(
         bpy.app.background and bool(bpy.data.filepath),
         "open the asset in background Blender",
@@ -415,10 +408,10 @@ def collect(
     bpy.context.view_layer.update()
     sail = object_named("Sail", "MESH")
     windcenters = {"WindCenter": windcenter("WindCenter")}
-    if topsail:
+    if settings.topsail:
         windcenters["WindCenterMain"] = windcenter("WindCenterMain")
     # Assets without a dedicated cloth map receive proportional planar UVs in memory.
-    if generate_cloth_uv and sail.data.uv_layers.get("ClothUV") is None:
+    if settings.generate_cloth_uv and sail.data.uv_layers.get("ClothUV") is None:
         layer = sail.data.uv_layers.new(name="ClothUV")
         points = [v.co for v in sail.data.vertices]
         min_y, min_z = min(p.y for p in points), min(p.z for p in points)
@@ -453,25 +446,20 @@ def collect(
         "SheetLineAttachment: must coincide with the clew vertex",
     )
     data["SheetVertex"] = corners["Clew"]
-    if topsail:
+    if settings.topsail:
         add_topsail(data)
-    if spar:
+    if settings.spar:
         data["Spar"] = extract_part("Spar", ("Spar",))
-    data["ReefPoses"] = reef_poses(
-        sail,
-        reef_frames=reef_frames,
-        topsail=topsail,
-        spar=spar,
-        topsail_hide_frame=topsail_hide_frame,
-    )
+    data["ReefPoses"] = reef_poses(sail, settings=settings)
     bpy.context.scene.frame_set(0)
     return data
 
 
-def reef_poses(
-    sail, reef_frames=REEF_FRAMES, topsail=False, spar=False, topsail_hide_frame=140
-):
+def reef_poses(sail, *, settings):
     """Evaluate both cloth simulations together in one forward pass, without rewinding."""
+    reef_frames = settings.reef_frames
+    topsail_hide_frame = settings.topsail_hide_frame
+    spar = settings.spar
     scene = bpy.context.scene
     inverse = sail.matrix_world.inverted()
     sprit = bpy.data.objects["Sprit"]
@@ -480,7 +468,7 @@ def reef_poses(
     pivot = sprit.matrix_world.translation.copy()
     scale = sprit.matrix_world.to_scale()
     topology = [tuple(p.vertices) for p in sail.data.polygons]
-    top = bpy.data.objects["Topsail"] if topsail else None
+    top = bpy.data.objects["Topsail"] if settings.topsail else None
     top_topology = [tuple(p.vertices) for p in top.data.polygons] if top else None
     poses = {}
     for frame in range(reef_frames[-1] + 1):
@@ -594,18 +582,9 @@ def add_topsail(data):
         mesh[field] = tuple(operation(v[a] for v in mesh["Vertices"]) for a in range(3))
 
 
-def collect_cut(*, cut="A"):
-    from tools.assets.loose_foot_spritsail.authoring import get_cut
-
-    definition = get_cut(cut)
+def collect(*, definition):
     from tools.assets.loose_foot_spritsail import rigging
 
-    data = collect(
-        reef_frames=definition.reef_frames,
-        generate_cloth_uv=definition.generate_cloth_uv,
-        topsail=definition.topsail,
-        spar=definition.spar,
-        topsail_hide_frame=definition.topsail_hide_frame,
-    )
+    data = collect_parts(settings=definition.settings)
     rigging.collect(data)
     return data

@@ -12,7 +12,7 @@ from tools.assets.loose_foot_spritsail.collect import (
 )
 
 
-def collect():
+def collect(*, definition):
     bpy.context.scene.frame_set(0)
     spar = object_named("Sprit.struck", "MESH")
     length = -min(v.co.y for v in spar.data.vertices)

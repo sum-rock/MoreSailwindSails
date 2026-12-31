@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "family": "TopsailGaff",
+  "kind": "gaff",
+  "defaults": {
+    "billowFrame": 60,
+    "strikeDuration": 60,
+    "holdDuration": 40,
+    "sampleInterval": 20,
+    "mainDuration": 100
+  },
+  "cuts": {
+    "A": {
+      "source": "topsail_gaff-mkA.blend",
+      "asset": "TopsailGaffMkABakedAsset"
+    },
+    "AR": {
+      "source": "topsail_gaff-mkAR.blend",
+      "asset": "TopsailGaffMkARBakedAsset",
+      "ringtail": true
+    },
+    "B": {
+      "source": "topsail_gaff-mkB.blend",
+      "asset": "TopsailGaffMkBBakedAsset"
+    },
+    "BR": {
+      "source": "topsail_gaff-mkBR.blend",
+      "asset": "TopsailGaffMkBRBakedAsset",
+      "ringtail": true
+    },
+    "C": {
+      "source": "topsail_gaff-mkC.blend",
+      "asset": "TopsailGaffMkCBakedAsset"
+    },
+    "CR": {
+      "source": "topsail_gaff-mkCR.blend",
+      "asset": "TopsailGaffMkCRBakedAsset",
+      "ringtail": true
+    },
+    "D": {
+      "source": "topsail_gaff-mkD.blend",
+      "asset": "TopsailGaffMkDBakedAsset"
+    },
+    "DR": {
+      "source": "topsail_gaff-mkDR.blend",
+      "asset": "TopsailGaffMkDRBakedAsset",
+      "ringtail": true
+    }
+  },
+  "struck": {
+    "source": "topsail_gaff-struck.blend",
+    "asset": "TopsailGaffStruckBakedAsset"
+  }
+}

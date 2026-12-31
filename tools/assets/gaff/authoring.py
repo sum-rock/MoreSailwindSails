@@ -1,56 +1,52 @@
-"""Cut choices, paths and reef timing for authored topsail gaffs."""
+"""Derive gaff sampling and strike events from the authored frame intervals."""
 
-from tools.settings import ROOT
-
-CUTS = ("A", "AR", "B", "BR", "C", "CR", "D", "DR")
+from dataclasses import dataclass
 
 
-def has_ringtail(*, cut):
-    return cut.endswith("R")
+@dataclass(frozen=True)
+class GaffSettings:
+    billow_frame: int
+    strike_duration: int
+    hold_duration: int
+    sample_interval: int
+    main_duration: int
+    ringtail: bool
 
+    @property
+    def wind_centers(self):
+        if self.ringtail:
+            return ("WindCenter", "WindCenterMainTop", "WindCenterMain")
+        return ("WindCenter", "WindCenterMain")
 
-def source_mark(*, cut):
-    return "Mk" + cut
+    @property
+    def ringtail_frames(self):
+        # Sampling every frame keeps the moving folds from shrinking during playback.
+        return range(self.billow_frame, self.billow_frame + self.strike_duration + 1)
 
+    @property
+    def strike_frames(self):
+        first = self.billow_frame + self.strike_duration
+        if self.ringtail:
+            return {
+                "RingtailSail": first,
+                "TopSail": first + self.hold_duration + self.strike_duration,
+            }
+        return {"TopSail": first}
 
-def wind_centers(*, cut):
-    if has_ringtail(cut=cut):
-        return ("WindCenter", "WindCenterMainTop", "WindCenterMain")
-    return ("WindCenter", "WindCenterMain")
-
-
-def asset_path(*, cut):
-    return ROOT / f"assets/topsail_gaff/topsail_gaff-mk{cut}.blend"
-
-
-def source_path(*, cut):
-    mark = source_mark(cut=cut)
-    return (
-        ROOT
-        / f"src/Sails/TopsailGaff/Internal/Bakes/TopsailGaff{mark}BakedAsset.g.mesh"
-    )
-
-
-# Sample each frame as the ringtail gathers. Interpolating only between spar
-# keys cuts across the moving folds and makes the cloth shrink in playback.
-BILLOW_FRAME = 60
-RINGTAIL_FRAMES = range(BILLOW_FRAME, BILLOW_FRAME + 61)
-
-
-def strike_frames(*, cut):
-    if has_ringtail(cut=cut):
-        return {"RingtailSail": RINGTAIL_FRAMES[-1], "TopSail": BILLOW_FRAME + 160}
-    return {"TopSail": BILLOW_FRAME + 60}
-
-
-def reef_samples(*, cut):
-    # Each auxiliary sail takes 20% of reef travel followed by a 5% hold.
-    topsail_end = strike_frames(cut=cut)["TopSail"]
-    start = 0.25 if has_ringtail(cut=cut) else 0
-    if has_ringtail(cut=cut):
-        for frame in RINGTAIL_FRAMES:
-            yield frame, (frame - BILLOW_FRAME) / 300
-    for step in range(4):
-        yield topsail_end - 60 + step * 20, start + step / 15
-    for step in range(6):
-        yield topsail_end + 40 + step * 20, start + 0.25 + (0.75 - start) * step / 5
+    def reef_samples(self):
+        # Each auxiliary sail takes 20% of reef travel followed by a 5% hold.
+        end = self.strike_frames["TopSail"]
+        start = 0.25 if self.ringtail else 0
+        if self.ringtail:
+            for frame in self.ringtail_frames:
+                yield frame, (frame - self.billow_frame) / (5 * self.strike_duration)
+        for offset in range(0, self.strike_duration + 1, self.sample_interval):
+            yield (
+                end - self.strike_duration + offset,
+                start + offset / (5 * self.strike_duration),
+            )
+        for offset in range(0, self.main_duration + 1, self.sample_interval):
+            yield (
+                end + self.hold_duration + offset,
+                start + 0.25 + (0.75 - start) * offset / self.main_duration,
+            )

@@ -4,13 +4,6 @@ import bpy
 from tools.assets.gaff import canvas, reef, rigging
 from tools.assets.mesh import CONVERSION, part
 from mathutils import Matrix, Vector
-from tools.assets.gaff.authoring import (
-    RINGTAIL_FRAMES,
-    has_ringtail,
-    reef_samples,
-    strike_frames,
-    wind_centers,
-)
 
 
 def scale_parts(data, scale):
@@ -33,8 +26,9 @@ def spar_part(spar, *, exclude):
     return part(names, spar.matrix_world)
 
 
-def collect_cut(*, cut):
-    ringtail = has_ringtail(cut=cut)
+def collect(*, definition):
+    timing = definition.settings
+    ringtail = timing.ringtail
     scene = bpy.context.scene
     objects = bpy.data.objects
     # Scaling the parent breaks cloth pins during Blender playback. Keep the
@@ -145,7 +139,7 @@ def collect_cut(*, cut):
         Peak=3,
     )
     data["GaffJawReach"] = (gaff.translation - gaff_rest.translation).length
-    for name in wind_centers(cut=cut):
+    for name in timing.wind_centers:
         m = objects[name].matrix_world
         q = (
             CONVERSION.to_3x3()
@@ -199,9 +193,9 @@ def collect_cut(*, cut):
                 data["RingtailClub"]["RestTransform"].inverted() @ end,
             )
 
-    frames = dict(reef_samples(cut=cut))
-    strikes = strike_frames(cut=cut)
-    holds = {end + 40 for end in strikes.values()}
+    frames = dict(timing.reef_samples())
+    strikes = timing.strike_frames
+    holds = {end + timing.hold_duration for end in strikes.values()}
     data["ReefPoses"] = []
     samples = {}
     for frame in range(1, max(frames) + 1):
@@ -241,7 +235,7 @@ def collect_cut(*, cut):
         pose = dict(
             points=points, spar=CONVERSION @ objects["Gaff"].matrix_world @ CONVERSION
         )
-        if ringtail and frame in RINGTAIL_FRAMES:
+        if ringtail and frame in timing.ringtail_frames:
             pose.update(
                 ClubTransform=CONVERSION @ club.matrix_world @ CONVERSION,
                 BoomTransform=CONVERSION @ extension.matrix_world @ CONVERSION,
@@ -260,7 +254,7 @@ def collect_cut(*, cut):
         "HalyardRoute",
     ):
         data[key] *= scale
-    for name in wind_centers(cut=cut):
+    for name in timing.wind_centers:
         data[name]["Position"] *= scale
     if "ForwardHalyard" in data:
         data["ForwardHalyard"] = tuple(v * scale for v in data["ForwardHalyard"])
