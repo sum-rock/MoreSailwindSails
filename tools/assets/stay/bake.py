@@ -3,7 +3,7 @@
 from tools.assets.rendering import Writer
 
 
-def bake(*, data, cut="A"):
+def bake(*, data, definition):
     w = Writer("stay", epsilon=1e-9)
     for name in ("Rope", "Collar"):
         mesh = data[name]

@@ -228,14 +228,14 @@ def test_struck_assembly_bakes_independently(monkeypatch, asset, folder, prefix)
 
 
 def test_spritsail_rejects_unauthored_cuts():
-    from tools.assets.loose_foot_spritsail.authoring import get_cut
+    from tools.assets.catalog import resolve
 
     result = CliRunner().invoke(
         main, ["assets", "bake", "loose_foot_spritsail", "--cut", "E"]
     )
     assert result.exit_code == 2
-    with pytest.raises(ValueError, match="Unsupported loose footed spritsail cut"):
-        get_cut("E")
+    with pytest.raises(ValueError, match="Unsupported bake loose_foot_spritsail cut"):
+        resolve("loose_foot_spritsail", "E")
 
 
 def test_asset_generation_is_removed():
@@ -276,7 +276,7 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
         Path(args[-1]).write_text(json.dumps(data))
 
     def render(**kwargs):
-        assert kwargs == dict(asset=asset, cut=cut, data=data)
+        assert kwargs == dict(definition=runner.resolve(asset, cut), data=data)
         return b"MSS2\x00"
 
     monkeypatch.setattr(runner.subprocess, "run", extract)

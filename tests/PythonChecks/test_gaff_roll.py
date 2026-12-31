@@ -6,13 +6,16 @@ import numpy as np
 import pytest
 
 from tools.assets import runner
-from tools.assets.gaff_struck.authoring import ASSET_PATH
+from tools.assets.catalog import resolve
 
 
 @pytest.mark.skipif(not shutil.which("blender"), reason="Requires Blender")
 def test_shared_gaff_roll():
     data = runner.extract(
-        blender="blender", source=ASSET_PATH, asset="gaff_struck", cut="A"
+        blender="blender",
+        source=resolve("gaff_struck").source,
+        asset="gaff_struck",
+        cut="A",
     )
     roll = data["Roll"]
     assert roll["Materials"] == ["Cloth", "Black"]

@@ -1,16 +1,10 @@
 """Bake the authored stay into reusable rope and collar data without saving Blender."""
 
 import math
-from pathlib import Path
-import sys
 
 import bmesh
 import bpy
 from mathutils import Vector
-
-ROOT = Path(__file__).resolve().parents[3]
-SOURCE_PATH = ROOT / "src/FishermansStay/Internal/FishermansStayBakedMesh.g.mesh"
-OBJECT_NAMES = ("Rope", "ForestayCollar", "AftstayCollar")
 
 
 def require(condition: bool, message: str) -> None:
@@ -166,16 +160,17 @@ def extract(*, name: str, rope: bool) -> dict:
         evaluated.to_mesh_clear()
 
 
-def collect():
+def collect(*, definition):
     require(
         bpy.context.scene.unit_settings.scale_length == 1,
         "Author at one metre per Blender unit",
     )
     bpy.context.view_layer.update()
+    fittings = definition.rigging.fittings
     data = {
-        "Rope": extract(name=OBJECT_NAMES[0], rope=True),
-        "Collar": extract(name=OBJECT_NAMES[1], rope=False),
-        "AftCollar": extract(name=OBJECT_NAMES[2], rope=False),
+        "Rope": extract(name=fittings["rope"], rope=True),
+        "Collar": extract(name=fittings["collar"], rope=False),
+        "AftCollar": extract(name=fittings["aftCollar"], rope=False),
     }
 
     def canonical(mesh):

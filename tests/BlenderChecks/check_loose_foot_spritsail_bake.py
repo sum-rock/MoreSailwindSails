@@ -6,14 +6,14 @@ import math
 from pathlib import Path
 import runpy
 import sys
-import tempfile
+from functools import partial
 
 import bpy
 from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
 tool = runpy.run_path(str(ROOT / "tools/assets/loose_foot_spritsail/collect.py"))
-from tools.assets.loose_foot_spritsail.authoring import CUTS, SpritsailCut
+from tools.assets.catalog import resolve
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from json_bake_checks import bake as bake_json
@@ -23,15 +23,17 @@ def bake(cut="A"):
     return bake_json(asset="loose_foot_spritsail", cut=cut)
 
 
-collect, extract = tool["collect"], tool["extract_part"]
+definition = resolve("loose_foot_spritsail")
+collect = partial(tool["collect_parts"], definition=definition)
+extract = tool["extract_part"]
 conversion = tool["CONVERSION"]
 asset = Path(bpy.data.filepath)
 before = hashlib.sha256(asset.read_bytes()).digest()
 source = bake()
 assert source == bake(), "Non-deterministic bake"
-assert source == CUTS["A"].source_path.read_bytes(), "Stale checked-in bake"
+assert source == definition.output.read_bytes(), "Stale checked-in bake"
 data = collect()
-assert tool["REEF_FRAMES"] == (10, 60, 120, 180, 240)
+assert definition.animation["reef"].frames == (10, 60, 120, 180, 240)
 assert len(data["ReefPoses"]) == 5
 sail = bpy.data.objects["Sail"]
 inverse = sail.matrix_world.inverted()
@@ -40,8 +42,10 @@ for frame in range(241):
     evaluated = sail.evaluated_get(bpy.context.evaluated_depsgraph_get())
     mesh = evaluated.to_mesh()
     try:
-        if frame in tool["REEF_FRAMES"]:
-            points, rotation = data["ReefPoses"][tool["REEF_FRAMES"].index(frame)]
+        if frame in definition.animation["reef"].frames:
+            points, rotation = data["ReefPoses"][
+                definition.animation["reef"].frames.index(frame)
+            ]
             assert len(points) == len(mesh.vertices) == 320
             assert abs(sum(n * n for n in rotation) - 1) < 1e-5
             for actual, vertex in zip(points, mesh.vertices):
@@ -62,7 +66,8 @@ finally:
     evaluated.to_mesh_clear()
 assert len(data["Sail"]["Vertices"]) == 320
 assert len(data["Sail"]["SubmeshTriangles"][0]) == 285 * 6
-assert set(tool["PARTS"]) == {"Sail", "Sprit", "SnotterAssembly", "RotationPlate"}
+parts = {**tool["PARTS"], "Sail": (definition.cloth["main"].object_name,)}
+assert set(parts) == {"Sail", "Sprit", "SnotterAssembly", "RotationPlate"}
 assert data["Sail"]["Materials"] == ["Cloth"]
 assert data["Sprit"]["Materials"] == ["Metal", "DarkWood"]
 assert data["RotationPlate"]["Materials"] == ["Metal", "DarkWood"]
@@ -72,7 +77,7 @@ assert (
     Vector(data["Sail"]["Vertices"][data["Clew"]]) - Vector(data["SheetLineAttachment"])
 ).length < 1e-6
 
-for name, sources in tool["PARTS"].items():
+for name, sources in parts.items():
     part = data[name]
     root = bpy.data.objects[sources[0]]
     # Rest pose recovers every evaluated source position, including the rod in its new frame.
@@ -240,50 +245,37 @@ with edit_object("Snotter") as obj:
         obj.modifiers[0].thickness /= 1.5
 
 # A different cut has different dimensions, resolution and vertex order, using the same worker.
-with tempfile.TemporaryDirectory(prefix="mss-spritsail-") as directory:
-    output = Path(directory) / "MkB.g.mesh"
-    CUTS["B"] = SpritsailCut(
-        asset_path=Path(directory) / "MkB.blend",
-        source_path=output,
-    )
+with edit_object("Sail") as sail, edit_object("SheetLineAttachment") as sheet:
+    vertices = [
+        (0, -10 + c * 2.5, c * 0.5 + r * (12 + c * 1.5) / 3)
+        for c in range(5)
+        for r in range(4)
+    ]
+    faces = [
+        (c * 4 + r, c * 4 + r + 1, (c + 1) * 4 + r + 1, (c + 1) * 4 + r)
+        for c in range(4)
+        for r in range(3)
+    ]
+    sail.data.clear_geometry()
+    sail.data.from_pydata(vertices, [], faces)
+    uv = sail.data.uv_layers.get("ClothUV") or sail.data.uv_layers.new(name="ClothUV")
+    for loop in sail.data.loops:
+        point = sail.data.vertices[loop.vertex_index].co
+        uv.data[loop.index].uv = (
+            (point.y + 10) * 0.045 + 0.1,
+            point.z * 0.045 + 0.05,
+        )
+    sheet.matrix_world = Matrix.Translation(sail.matrix_world @ Vector(vertices[0]))
+    bpy.context.view_layer.update()
+    assert len(collect()["Sail"]["Vertices"]) == 20
+    # The cut-independent cloth baker accepts this grid, but the original
+    # brails still refer to vertices removed by the topology change.
     try:
-        with edit_object("Sail") as sail, edit_object("SheetLineAttachment") as sheet:
-            vertices = [
-                (0, -10 + c * 2.5, c * 0.5 + r * (12 + c * 1.5) / 3)
-                for c in range(5)
-                for r in range(4)
-            ]
-            faces = [
-                (c * 4 + r, c * 4 + r + 1, (c + 1) * 4 + r + 1, (c + 1) * 4 + r)
-                for c in range(4)
-                for r in range(3)
-            ]
-            sail.data.clear_geometry()
-            sail.data.from_pydata(vertices, [], faces)
-            uv = sail.data.uv_layers.get("ClothUV") or sail.data.uv_layers.new(
-                name="ClothUV"
-            )
-            for loop in sail.data.loops:
-                point = sail.data.vertices[loop.vertex_index].co
-                uv.data[loop.index].uv = (
-                    (point.y + 10) * 0.045 + 0.1,
-                    point.z * 0.045 + 0.05,
-                )
-            sheet.matrix_world = Matrix.Translation(
-                sail.matrix_world @ Vector(vertices[0])
-            )
-            bpy.context.view_layer.update()
-            assert len(collect()["Sail"]["Vertices"]) == 20
-            # The cut-independent cloth baker accepts this grid, but the original
-            # brails still refer to vertices removed by the topology change.
-            try:
-                tool["collect_cut"](cut="B")
-            except ValueError as error:
-                assert "invalid cloth anchor" in str(error), str(error)
-            else:
-                raise AssertionError("Accepted stale brail anchors")
-    finally:
-        del CUTS["B"]
+        tool["collect"](definition=resolve("loose_foot_spritsail", "B"))
+    except ValueError as error:
+        assert "invalid cloth anchor" in str(error), str(error)
+    else:
+        raise AssertionError("Accepted stale brail anchors")
 
 assert hashlib.sha256(asset.read_bytes()).digest() == before, "Authoring file changed"
 assert bake() == source

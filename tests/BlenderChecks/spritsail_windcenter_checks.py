@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import math
 
 import bpy
+from tools.assets.catalog import resolve
 from mathutils import Euler, Quaternion, Vector
 
 
@@ -52,7 +53,7 @@ def check(*, tool, data, cut):
             marker.location += Vector((1, 2, 3))
             marker.rotation_euler = Euler((0.2, 0.4, -0.8))
             bpy.context.view_layer.update()
-            changed = tool["windcenter"](name)
+            changed = tool["windcenter"](name, sail=sail)
             assert changed != pose
             x, y, z, w = changed["Rotation"]
             rotation = Quaternion((w, x, y, z))
@@ -82,12 +83,12 @@ def check(*, tool, data, cut):
                 edit(marker)
                 bpy.context.view_layer.update()
                 try:
-                    tool["collect_cut"](cut=cut)
+                    tool["collect"](definition=resolve("loose_foot_spritsail", cut))
                 except ValueError as error:
                     assert name in str(error), str(error)
                 else:
                     raise AssertionError(f"Accepted invalid {name} edit {index}")
-        assert tool["windcenter"](name) == pose
+        assert tool["windcenter"](name, sail=sail) == pose
     if has_top:
         assert data["WindCenterMain"]["Position"][1] < data["WindCenter"]["Position"][1]
         assert data["WindCenterMain"]["Rotation"] == data["WindCenter"]["Rotation"]

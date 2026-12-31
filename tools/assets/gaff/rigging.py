@@ -5,6 +5,7 @@ import json
 import bpy
 from mathutils import Matrix, Vector
 
+from tools.assets.catalog import GAFF_ROUTES
 from tools.settings import ROOT
 
 
@@ -24,20 +25,19 @@ def mast_frame():
     return Matrix.Translation(center)
 
 
-def routes(conversion, scale, *, struck=False):
+def routes(conversion, scale, *, routes, struck=False):
     objects = bpy.data.objects
     spar = objects["StruckGaff" if struck else "Gaff"]
     mast = mast_frame()
     frames = {"M": mast, "P": mast, "G": spar.matrix_world}
     # P follows the pinrails and stowed hoops at the lower mast radius.
     # M follows the upper mast, G the gaff and C a cloth corner.
-    for name, path, corner in (
-        ("ThroatHalyard", "MGGGMMMP", None),
-        ("PeakHalyard", "MGGGMMMP", None),
-        ("TopsailHalyard", "PMMMP" if struck else "CMMMP", 1),
-        ("TopsailSheet", "GGGGGP" if struck else "CGGGGP", 0),
-        ("TopsailDownhaul", "PP" if struck else "CP", 2),
-    ):
+    codes = {"Mast": "M", "Pinrail": "P", "Gaff": "G", "Cloth": "C"}
+    # The first three route positions also index the runtime mast blocks.
+    for key in GAFF_ROUTES:
+        route = routes[key]
+        name = route.object_name
+        path = "".join(codes[anchor] for anchor in route.anchors)
         curve = objects[name]
         points = []
         for point, anchor in zip(curve.data.splines[0].points, path, strict=True):
@@ -50,7 +50,7 @@ def routes(conversion, scale, *, struck=False):
             name=name,
             path=path,
             points=points,
-            corner=corner,
+            corner=route.corner,
             width=curve.data.bevel_depth * 2,
         )
 

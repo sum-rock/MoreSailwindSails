@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "family": "Spencer",
+  "kind": "spencer",
+  "defaults": {
+    "cloth": {
+      "main": {
+        "object": "Sail.anim",
+        "uv": "authored"
+      }
+    },
+    "animation": {
+      "reef": {
+        "frames": [588, 636, 684]
+      }
+    },
+    "materials": {
+      "palette": ["Metal", "DarkWood", "Rope", "Ash"]
+    }
+  },
+  "cuts": {
+    "A": {
+      "source": "spencer-mkA.blend",
+      "asset": "SpencerMkABakedAsset"
+    }
+  },
+  "struck": {
+    "source": "spencer-struck.blend",
+    "asset": "SpencerStruckBakedAsset",
+    "cloth": {
+      "main": {
+        "object": "Canvas roll"
+      },
+      "target": {
+        "object": "Reef target"
+      }
+    }
+  }
+}

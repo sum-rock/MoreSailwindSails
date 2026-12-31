@@ -6,12 +6,13 @@ import sys
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tools.assets.flying_sail.authoring import SOURCE_PATH, OBJECT_NAME
+from tools.assets.catalog import resolve
 from json_bake_checks import bake
 from sail_bake_checks import check
 
+definition = resolve("flying_sail")
 check(
     bake=lambda: bake(asset="flying_sail"),
-    source_path=SOURCE_PATH,
-    object_name=OBJECT_NAME,
+    source_path=definition.output,
+    object_name=definition.cloth["main"].object_name,
 )

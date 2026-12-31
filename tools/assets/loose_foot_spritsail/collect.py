@@ -13,14 +13,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 # Reflect handedness while making Z-up authoring data Y-up in Unity.
 CONVERSION = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 PARTS = {
-    "Sail": ("Sail",),
     "Sprit": ("Sprit",),
     "SnotterAssembly": ("Snotter", "SpritMountRod"),
     "RotationPlate": ("RotationPlate",),
 }
-REEF_FRAMES = (10, 60, 120, 180, 240)
 MATERIALS = ("Cloth", "Metal", "DarkWood", "Black")
-STRUCK_PARTS = ("Sprit.struck", "Sail.struck", "Tie.01", "Tie.02", "Tie.03", "Tie.04")
 
 
 def require(condition, message):
@@ -32,7 +29,7 @@ def finite(values):
     return all(math.isfinite(value) for value in values)
 
 
-def object_named(name, kind):
+def object_named(name, kind, *, cloth=False, struck=False):
     obj = bpy.data.objects.get(name)
     require(obj is not None and obj.type == kind, f"{name}: missing {kind} object")
     ancestor = obj
@@ -41,6 +38,7 @@ def object_named(name, kind):
             not ancestor.constraints
             and (
                 not ancestor.animation_data
+                or (ancestor == obj and cloth)
                 or ancestor.name
                 in ("Sail", "Topsail", "Sprit", "Spar", "SheetLineAttachment")
             ),
@@ -61,12 +59,12 @@ def object_named(name, kind):
         require(
             all(
                 (
-                    name in ("Sail", "Topsail")
+                    cloth
                     and m.type in ("HOOK", "CLOTH", "COLLISION")
-                    or name not in ("Sail", "Topsail")
+                    or not cloth
                     and (
                         m.type in ("SOLIDIFY", "DECIMATE")
-                        or (name in STRUCK_PARTS and m.type == "SMOOTH")
+                        or (struck and m.type == "SMOOTH")
                     )
                 )
                 and m.show_viewport
@@ -216,11 +214,14 @@ def cloth_grid(obj):
     return {"Tack": tack, "Throat": throat, "Peak": peak, "Clew": clew}
 
 
-def extract_part(name, sources):
+def extract_part(name, sources, *, struck_cloth=None):
     """Evaluate sources and combine them around the first source's unchanged origin."""
-    objects = [object_named(source, "MESH") for source in sources]
-    root = objects[0]
     cloth = name in ("Sail", "Topsail")
+    objects = [
+        object_named(source, "MESH", cloth=cloth, struck=struck_cloth is not None)
+        for source in sources
+    ]
+    root = objects[0]
     vertices = (
         [tuple(CONVERSION.to_3x3() @ v.co) for v in root.data.vertices] if cloth else []
     )
@@ -247,7 +248,7 @@ def extract_part(name, sources):
                     all(v.link_faces for v in topology.verts),
                     f"{obj.name}: loose vertex",
                 )
-                if not cloth and obj.name != "Sail.struck":
+                if not cloth and obj.name != struck_cloth:
                     require(
                         all(e.is_manifold and e.is_contiguous for e in topology.edges),
                         f"{obj.name}: hardware must be closed with consistent winding",
@@ -365,7 +366,7 @@ def attachment(name, parent):
     )
 
 
-def windcenter(name):
+def windcenter(name, *, sail):
     """Export an unanimated marker relative to the sail's authored rest frame."""
     marker = object_named(name, "EMPTY")
     require(marker.parent is None, f"{name}: windcenter must be unparented")
@@ -373,7 +374,6 @@ def windcenter(name):
         all(abs(value - 1) < 1e-6 for value in marker.matrix_world.to_scale()),
         f"{name}: windcenter must have unit scale",
     )
-    sail = bpy.data.objects["Sail"]
     position = CONVERSION @ (
         sail.matrix_world.inverted() @ marker.matrix_world.translation
     )
@@ -394,13 +394,7 @@ def windcenter(name):
     }
 
 
-def collect(
-    reef_frames=REEF_FRAMES,
-    generate_cloth_uv=False,
-    topsail=False,
-    spar=False,
-    topsail_hide_frame=140,
-):
+def collect_parts(*, definition):
     require(
         bpy.app.background and bool(bpy.data.filepath),
         "open the asset in background Blender",
@@ -413,12 +407,14 @@ def collect(
     )
     bpy.context.scene.frame_set(0)
     bpy.context.view_layer.update()
-    sail = object_named("Sail", "MESH")
-    windcenters = {"WindCenter": windcenter("WindCenter")}
-    if topsail:
-        windcenters["WindCenterMain"] = windcenter("WindCenterMain")
+    main = definition.cloth["main"]
+    sail = object_named(main.object_name, "MESH", cloth=True)
+    top = definition.cloth.get("topsail")
+    windcenters = {"WindCenter": windcenter("WindCenter", sail=sail)}
+    if top:
+        windcenters["WindCenterMain"] = windcenter("WindCenterMain", sail=sail)
     # Assets without a dedicated cloth map receive proportional planar UVs in memory.
-    if generate_cloth_uv and sail.data.uv_layers.get("ClothUV") is None:
+    if main.uv == "generated" and sail.data.uv_layers.get("ClothUV") is None:
         layer = sail.data.uv_layers.new(name="ClothUV")
         points = [v.co for v in sail.data.vertices]
         min_y, min_z = min(p.y for p in points), min(p.z for p in points)
@@ -432,6 +428,7 @@ def collect(
             )
     corners = cloth_grid(sail)
     data = {name: extract_part(name, sources) for name, sources in PARTS.items()}
+    data["Sail"] = extract_part("Sail", (sail.name,))
     data.update(windcenters)
     # The mounting rod may extend inside the collar radius; it must not drive mast fitting.
     collar = extract_part("Snotter", ("Snotter",))
@@ -443,7 +440,7 @@ def collect(
     )
     data.update(corners)
     data["ReefLineAttachment"] = attachment("ReefLineAttachment", "Sprit")
-    data["SheetLineAttachment"] = attachment("SheetLineAttachment", "Sail")
+    data["SheetLineAttachment"] = attachment("SheetLineAttachment", sail.name)
     distances = [
         (Vector(v) - Vector(data["SheetLineAttachment"])).length
         for v in data["Sail"]["Vertices"]
@@ -453,25 +450,21 @@ def collect(
         "SheetLineAttachment: must coincide with the clew vertex",
     )
     data["SheetVertex"] = corners["Clew"]
-    if topsail:
-        add_topsail(data)
-    if spar:
-        data["Spar"] = extract_part("Spar", ("Spar",))
-    data["ReefPoses"] = reef_poses(
-        sail,
-        reef_frames=reef_frames,
-        topsail=topsail,
-        spar=spar,
-        topsail_hide_frame=topsail_hide_frame,
-    )
+    if top:
+        add_topsail(data, sail=sail, panel=top)
+    if definition.rigging.spar:
+        data["Spar"] = extract_part("Spar", (definition.rigging.spar,))
+    data["ReefPoses"] = reef_poses(sail, definition=definition)
     bpy.context.scene.frame_set(0)
     return data
 
 
-def reef_poses(
-    sail, reef_frames=REEF_FRAMES, topsail=False, spar=False, topsail_hide_frame=140
-):
+def reef_poses(sail, *, definition):
     """Evaluate both cloth simulations together in one forward pass, without rewinding."""
+    reef_frames = definition.animation["reef"].frames
+    panel = definition.cloth.get("topsail")
+    topsail_hide_frame = panel.hide_frame if panel else None
+    spar = definition.rigging.spar
     scene = bpy.context.scene
     inverse = sail.matrix_world.inverted()
     sprit = bpy.data.objects["Sprit"]
@@ -480,7 +473,7 @@ def reef_poses(
     pivot = sprit.matrix_world.translation.copy()
     scale = sprit.matrix_world.to_scale()
     topology = [tuple(p.vertices) for p in sail.data.polygons]
-    top = bpy.data.objects["Topsail"] if topsail else None
+    top = bpy.data.objects[panel.object_name] if panel else None
     top_topology = [tuple(p.vertices) for p in top.data.polygons] if top else None
     poses = {}
     for frame in range(reef_frames[-1] + 1):
@@ -523,7 +516,7 @@ def reef_poses(
                 ).to_quaternion() @ rest_rotation.inverted()
                 if spar:
                     spar_matrix = (
-                        bpy.data.objects["Spar"].evaluated_get(depsgraph).matrix_world
+                        bpy.data.objects[spar].evaluated_get(depsgraph).matrix_world
                     )
                     require(
                         all(finite(row) for row in spar_matrix)
@@ -534,7 +527,7 @@ def reef_poses(
                     points,
                     (rotation.x, rotation.y, rotation.z, rotation.w),
                     CONVERSION
-                    @ bpy.data.objects["Spar"].evaluated_get(depsgraph).matrix_world
+                    @ bpy.data.objects[spar].evaluated_get(depsgraph).matrix_world
                     @ CONVERSION
                     if spar
                     else None,
@@ -562,21 +555,23 @@ def reef_poses(
     return [poses[frame] if spar else poses[frame][:2] for frame in reef_frames]
 
 
-def add_topsail(data):
+def add_topsail(data, *, sail, panel):
     """Append the authored topsail in main-sail local space; preserve one cloth renderer."""
     scene = bpy.context.scene
     scene.frame_set(0)
-    sail = bpy.data.objects["Sail"]
-    top = object_named("Topsail", "MESH")
-    layer = top.data.uv_layers.get("ClothUV") or top.data.uv_layers.new(name="ClothUV")
-    points = [v.co for v in top.data.vertices]
-    low_y, low_z = min(p.y for p in points), min(p.z for p in points)
-    extent = max(max(p.y for p in points) - low_y, max(p.z for p in points) - low_z)
-    require(extent > 0, "Topsail: empty UV extent")
-    for loop in top.data.loops:
-        p = points[loop.vertex_index]
-        layer.data[loop.index].uv = ((p.y - low_y) / extent, (p.z - low_z) / extent)
-    part = extract_part("Topsail", ("Topsail",))
+    top = object_named(panel.object_name, "MESH", cloth=True)
+    if panel.uv == "generated":
+        layer = top.data.uv_layers.get("ClothUV") or top.data.uv_layers.new(
+            name="ClothUV"
+        )
+        points = [v.co for v in top.data.vertices]
+        low_y, low_z = min(p.y for p in points), min(p.z for p in points)
+        extent = max(max(p.y for p in points) - low_y, max(p.z for p in points) - low_z)
+        require(extent > 0, "Topsail: empty UV extent")
+        for loop in top.data.loops:
+            p = points[loop.vertex_index]
+            layer.data[loop.index].uv = ((p.y - low_y) / extent, (p.z - low_z) / extent)
+    part = extract_part("Topsail", (top.name,))
     relative = data["Sail"]["RestTransform"].inverted() @ part["RestTransform"]
     mesh = data["Sail"]
     start = len(mesh["Vertices"])
@@ -594,18 +589,9 @@ def add_topsail(data):
         mesh[field] = tuple(operation(v[a] for v in mesh["Vertices"]) for a in range(3))
 
 
-def collect_cut(*, cut="A"):
-    from tools.assets.loose_foot_spritsail.authoring import get_cut
-
-    definition = get_cut(cut)
+def collect(*, definition):
     from tools.assets.loose_foot_spritsail import rigging
 
-    data = collect(
-        reef_frames=definition.reef_frames,
-        generate_cloth_uv=definition.generate_cloth_uv,
-        topsail=definition.topsail,
-        spar=definition.spar,
-        topsail_hide_frame=definition.topsail_hide_frame,
-    )
-    rigging.collect(data)
+    data = collect_parts(definition=definition)
+    rigging.collect(data, definition=definition)
     return data

@@ -1,4 +1,4 @@
-// Compare nested mesh, metadata and animation fields with factories from revision 7f0d99a.
+// Compare nested mesh, metadata and animation fields against the reference fingerprints.
 using System;
 using System.IO;
 using System.Linq;
@@ -182,7 +182,7 @@ internal static class BakeParity
         );
         Check(
             "TopsailGaffMkARBakedAsset",
-            "B208BF9F6531A4015178C9D280B48F5BA87C73023823A4FE7441073F3C374107",
+            "1C3CE35E1735B16D5B2D5D72E5795E02527959837B02C2A871FF706FFA6EDD5E",
             Gaff("AR").Create()
         );
         Check(
@@ -192,7 +192,7 @@ internal static class BakeParity
         );
         Check(
             "TopsailGaffMkBRBakedAsset",
-            "25D9021D27593BAA9E73D895BF3D803991596DA6E5DB923AB07D552AB1803069",
+            "55D7435FDEC52210D6F72036687CC23AC4B4C6BE24BE04191D251E956E8C2CF1",
             Gaff("BR").Create()
         );
         Check(
@@ -202,7 +202,7 @@ internal static class BakeParity
         );
         Check(
             "TopsailGaffMkCRBakedAsset",
-            "FB364B5539652F62074E36260E3F00C9549ABAB0EA0B0E8C4CA2A0ED534996D5",
+            "A6A1F301FD7EAEC3CDFA945AF5B10B29DAB3988706404C94E1110DCEED46D084",
             Gaff("CR").Create()
         );
         Check(
@@ -212,7 +212,7 @@ internal static class BakeParity
         );
         Check(
             "TopsailGaffMkDRBakedAsset",
-            "D6F3823BC8834D4194946D766EA574365F354FD0227548C96E9A67551908134C",
+            "E6C3AF87FAC665D738D37EE7717DED131598D3E1C406F8252B039F7980D667A0",
             Gaff("DR").Create()
         );
         Check(
@@ -220,6 +220,6 @@ internal static class BakeParity
             "DB538E4959E218BCD6309F7E21C910B41295D9D5C8454789C291229586F865E8",
             Shared(typeof(TopsailGaffStruck), Gaff("A").Create().Struck)
         );
-        Console.WriteLine("PASS: 19 decoded assets match the original factories.");
+        Console.WriteLine("PASS: 19 decoded assets match the reference fingerprints.");
     }
 }

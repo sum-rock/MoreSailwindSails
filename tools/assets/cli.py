@@ -20,7 +20,7 @@ def assets(context: click.Context, blender: str) -> None:
     context.obj["blender"] = blender
 
 
-def asset_command(*, asset: str):
+def asset_command(*, asset: str, cuts):
     @click.command(name=asset)
     @click.option(
         "--output",
@@ -44,22 +44,11 @@ def asset_command(*, asset: str):
         except (ValueError, OSError, subprocess.CalledProcessError) as error:
             raise click.ClickException(str(error)) from error
 
-    if asset in ("staysail", "loose_foot_spritsail", "gaff"):
-        from tools.assets.gaff.authoring import CUTS as GAFF_CUTS
-        from tools.assets.loose_foot_spritsail.authoring import CUTS as SPRITSAIL_CUTS
-        from tools.assets.staysail.authoring import CUTS as STAYSAIL_CUTS
-
+    if len(cuts) > 1:
         command = click.option(
             "--cut",
-            type=click.Choice(
-                {
-                    "staysail": STAYSAIL_CUTS,
-                    "loose_foot_spritsail": list(SPRITSAIL_CUTS),
-                    "gaff": GAFF_CUTS,
-                }[asset],
-                case_sensitive=False,
-            ),
-            default=GAFF_CUTS[0] if asset == "gaff" else "A",
+            type=click.Choice(tuple(cuts), case_sensitive=False),
+            default="A",
             show_default=True,
         )(command)
     command = click.option(
@@ -70,26 +59,32 @@ def asset_command(*, asset: str):
     return command
 
 
-@assets.group()
+class BakeGroup(click.Group):
+    """Load manifests only for bake commands so other tools work during edits."""
+
+    def definitions(self):
+        from tools.assets.catalog import catalog
+
+        try:
+            return catalog()
+        except (ValueError, OSError) as error:
+            raise click.ClickException(str(error)) from error
+
+    def list_commands(self, ctx):
+        return sorted(self.definitions())
+
+    def get_command(self, ctx, cmd_name):
+        cuts = self.definitions().get(cmd_name)
+        if cuts:
+            return asset_command(asset=cmd_name, cuts=cuts)
+
+
+@assets.group(cls=BakeGroup)
 @click.pass_context
 def bake(context: click.Context) -> None:
     """Bake an authored asset into a deterministic binary resource."""
     context.ensure_object(dict)
     context.obj.setdefault("blender", "blender")
-
-
-for asset in (
-    "flying_sail",
-    "staysail",
-    "stay",
-    "loose_foot_spritsail",
-    "loose_foot_spritsail_struck",
-    "gaff",
-    "gaff_struck",
-    "spencer",
-    "spencer_struck",
-):
-    bake.add_command(asset_command(asset=asset))
 
 
 @assets.command()

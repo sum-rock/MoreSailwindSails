@@ -13,6 +13,7 @@ tool = runpy.run_path(str(ROOT / "tools/assets/stay/collect.py"))
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from json_bake_checks import bake as bake_json
+from tools.assets.catalog import resolve
 
 
 def bake():
@@ -24,7 +25,7 @@ asset = Path(bpy.data.filepath)
 before = hashlib.sha256(asset.read_bytes()).digest()
 source = bake()
 assert source == bake(), "Bake is not deterministic"
-assert source == tool["SOURCE_PATH"].read_bytes(), "Stale checked-in bake"
+assert source == resolve("stay").output.read_bytes(), "Stale checked-in bake"
 
 
 def near(actual, expected):
@@ -91,7 +92,7 @@ def same_bake():
     assert bake() == source, "Presentation pose changed the reusable meshes"
 
 
-for name in tool["OBJECT_NAMES"]:
+for name in resolve("stay").rigging.fittings.values():
     edit_case(
         name=name, label="missing object", edit=lambda o: setattr(o, "name", "Missing")
     )

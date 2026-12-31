@@ -1,11 +1,5 @@
 """Pack deployed gaff parts, panel boundaries and reef poses."""
 
-from tools.assets.gaff.authoring import (
-    has_ringtail,
-    reef_samples,
-    strike_frames,
-    wind_centers,
-)
 from tools.assets.rendering import Writer
 
 
@@ -18,13 +12,13 @@ def assembly(w, data):
         w.array(p + "points", "3f", route["points"])
 
 
-def bake(*, data, cut):
-    samples = dict(reef_samples(cut=cut))
-    if len(data["ReefPoses"]) != len(samples):
+def bake(*, data, definition):
+    reef = definition.animation["reef"]
+    if len(data["ReefPoses"]) != len(reef.frames):
         raise ValueError("Gaff reef samples do not match authored timing")
     w = Writer("gaff")
     assembly(w, data)
-    w.wind(data, wind_centers(cut=cut))
+    w.wind(data, definition.wind_centers)
     w.fields(
         data,
         floats=("BoomLength", "ReferenceMastRadius", "GaffJawReach"),
@@ -57,10 +51,10 @@ def bake(*, data, cut):
     for p, line in w.records("ReefLines", data["ReefLines"]["lines"]):
         w.fields(line, prefix=p, floats=("diameter",), integers=("closed",))
         w.array(p + "samples", "f", [n for point in line["points"] for n in point])
-    w.array("ReefFractions", "f", samples.values())
-    strikes = strike_frames(cut=cut)
-    w.array("TopsailStrikeFraction", "f", [samples[strikes["TopSail"]]])
-    if has_ringtail(cut=cut):
+    w.array("ReefFractions", "f", reef.fractions)
+    strikes = {stage.name: stage.fractions[-1] for stage in reef.stages[:-1]}
+    w.array("TopsailStrikeFraction", "f", [strikes["topsail"]])
+    if "ringtail" in strikes:
         for name in (
             "RingtailBoom",
             "RingtailClub",
@@ -69,7 +63,7 @@ def bake(*, data, cut):
         ):
             w.part(name, data[name])
         w.fields(data, integers=("RingtailVertexStart", "RingtailTriangleStart"))
-        w.array("RingtailStrikeFraction", "f", [samples[strikes["RingtailSail"]]])
+        w.array("RingtailStrikeFraction", "f", [strikes["ringtail"]])
         if "ForwardHalyard" in data:
             w.array("ForwardHalyard", "3f", data["ForwardHalyard"])
     for p, pose in w.records("ReefPoses", data["ReefPoses"]):

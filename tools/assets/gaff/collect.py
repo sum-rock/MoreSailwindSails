@@ -4,13 +4,6 @@ import bpy
 from tools.assets.gaff import canvas, reef, rigging
 from tools.assets.mesh import CONVERSION, part
 from mathutils import Matrix, Vector
-from tools.assets.gaff.authoring import (
-    RINGTAIL_FRAMES,
-    has_ringtail,
-    reef_samples,
-    strike_frames,
-    wind_centers,
-)
 
 
 def scale_parts(data, scale):
@@ -33,8 +26,9 @@ def spar_part(spar, *, exclude):
     return part(names, spar.matrix_world)
 
 
-def collect_cut(*, cut):
-    ringtail = has_ringtail(cut=cut)
+def collect(*, definition):
+    reef_channel = definition.animation["reef"]
+    ringtail = "ringtail" in definition.cloth
     scene = bpy.context.scene
     objects = bpy.data.objects
     # Scaling the parent breaks cloth pins during Blender playback. Keep the
@@ -44,16 +38,17 @@ def collect_cut(*, cut):
     scale = scene.unit_settings.scale_length
     scene.frame_set(0)
     origin = Matrix.Identity(4)
-    cloth = ["MainSail", "TopSail"]
-    if ringtail:
-        cloth.append("RingtailSail")
+    cloth = [
+        definition.cloth[stage.name].object_name
+        for stage in reversed(reef_channel.stages)
+    ]
     for name in cloth:
         panel = objects[name]
         if panel.data.shape_keys or any(
             m.type == "CLOTH" and m.settings.use_dynamic_mesh for m in panel.modifiers
         ):
             raise ValueError(f"{name}: gather fixed-size cloth with hooked empties")
-    sail = part(cloth, origin, True)
+    sail = part(cloth, origin, cloth=True, panel_uv=cloth[-1] if ringtail else None)
     gaff_rest = objects["Gaff"].matrix_world.copy()
     # Jaw origins sit on the mast axis. Both states share the same boom jaws.
     boom_rest = objects["Boom"].matrix_world.copy()
@@ -117,7 +112,9 @@ def collect_cut(*, cut):
             rigging.sheet_frame(),
         ),
         SheetPath=rigging.sheet_path(CONVERSION, scale),
-        Routes=list(rigging.routes(CONVERSION, scale)),
+        Routes=list(
+            rigging.routes(CONVERSION, scale, routes=definition.rigging.routes)
+        ),
         HoopVertices=[
             min(
                 range(len(sail["Vertices"])),
@@ -137,15 +134,15 @@ def collect_cut(*, cut):
                 "TopsailLuffControl03",
             )
         ],
-        TopsailVertexStart=len(objects["MainSail"].data.vertices),
-        TopsailTriangleStart=len(objects["MainSail"].data.polygons) * 6,
+        TopsailVertexStart=len(objects[cloth[0]].data.vertices),
+        TopsailTriangleStart=len(objects[cloth[0]].data.polygons) * 6,
         Tack=0,
         Throat=1,
         Clew=2,
         Peak=3,
     )
     data["GaffJawReach"] = (gaff.translation - gaff_rest.translation).length
-    for name in wind_centers(cut=cut):
+    for name in definition.wind_centers:
         m = objects[name].matrix_world
         q = (
             CONVERSION.to_3x3()
@@ -199,9 +196,12 @@ def collect_cut(*, cut):
                 data["RingtailClub"]["RestTransform"].inverted() @ end,
             )
 
-    frames = dict(reef_samples(cut=cut))
-    strikes = strike_frames(cut=cut)
-    holds = {end + 40 for end in strikes.values()}
+    frames = set(reef_channel.frames)
+    strikes = {
+        definition.cloth[s.name].object_name: s.frames[-1]
+        for s in reef_channel.stages[:-1]
+    }
+    holds = {s.frames[0] for s in reef_channel.stages[1:]}
     data["ReefPoses"] = []
     samples = {}
     for frame in range(1, max(frames) + 1):
@@ -241,7 +241,7 @@ def collect_cut(*, cut):
         pose = dict(
             points=points, spar=CONVERSION @ objects["Gaff"].matrix_world @ CONVERSION
         )
-        if ringtail and frame in RINGTAIL_FRAMES:
+        if ringtail and frame in reef_channel.stages[0].frames:
             pose.update(
                 ClubTransform=CONVERSION @ club.matrix_world @ CONVERSION,
                 BoomTransform=CONVERSION @ extension.matrix_world @ CONVERSION,
@@ -260,7 +260,7 @@ def collect_cut(*, cut):
         "HalyardRoute",
     ):
         data[key] *= scale
-    for name in wind_centers(cut=cut):
+    for name in definition.wind_centers:
         data[name]["Position"] *= scale
     if "ForwardHalyard" in data:
         data["ForwardHalyard"] = tuple(v * scale for v in data["ForwardHalyard"])

@@ -1,0 +1,165 @@
+"""Check authored bake inputs against the shipped resources and runtime registrations."""
+
+import json
+
+import pytest
+
+from tools.assets.catalog import catalog, load_catalog, resolve
+from tools.assets.rendering import KINDS
+from tools.settings import ROOT
+
+
+def test_catalog_matches_assets_and_runtime():
+    definitions = catalog()
+    assert set(definitions) == set(KINDS)
+    items = [item for cuts in definitions.values() for item in cuts.values()]
+    assert {item.source for item in items} == set((ROOT / "assets").glob("*/*.blend"))
+    assert {item.output for item in items} == set((ROOT / "src").rglob("*.g.mesh"))
+    for path in (ROOT / "src/Sails").glob("*/Configuration/*.family.json"):
+        config = json.loads(path.read_text())
+        family = config["family"]
+        deployed = {
+            item.cut: item.asset
+            for item in items
+            if item.family == family and not item.kind.endswith("_struck")
+        }
+        assert deployed == {
+            sail.name.removeprefix(family + "Mk").removesuffix(
+                ".sail.json"
+            ): json.loads(sail.read_text())["asset"]
+            for sail in path.parent.glob("*.sail.json")
+        }
+        assert [
+            item.asset
+            for item in items
+            if item.family == family and item.kind.endswith("_struck")
+        ] == [config["struckAsset"]]
+
+
+def test_all_deployed_sails_declare_animation():
+    for kind, cuts in catalog().items():
+        for item in cuts.values():
+            if kind == "stay" or kind.endswith("_struck"):
+                assert not item.animation
+                continue
+            assert "main" in item.cloth
+            assert (
+                "reef" in item.animation
+                or {"reefIn", "reefOut"} <= item.animation.keys()
+            )
+            for c in item.animation.values():
+                assert len(c.frames) == len(c.fractions)
+                assert c.fractions[0] == 0 and c.fractions[-1] == 1
+    spencer = resolve("spencer")
+    assert spencer.cloth["main"].object_name == "Sail.anim"
+    assert spencer.animation["reef"].frames == (588, 636, 684)
+
+
+def test_timing_and_holds():
+    for cut, frame in (("C", 160), ("D", 150)):
+        reef = resolve("loose_foot_spritsail", cut).animation["reef"]
+        index = reef.frames.index(frame)
+        assert reef.frames[index + 1] == frame
+        assert reef.fractions[index] < reef.fractions[index + 1]
+    for cut in ("AR", "BR", "CR", "DR"):
+        reef = resolve("gaff", cut).animation["reef"]
+        assert len(reef.stages[0].frames) == 26
+        samples = dict(zip(reef.frames, reef.fractions, strict=True))
+        assert [samples[f] for f in (70, 71, 120, 160, 220, 260, 360)] == pytest.approx(
+            [1 / 30, 11 / 300, 0.2, 0.25, 0.45, 0.5, 1]
+        )
+
+
+def test_variant_and_cut_overrides(tmp_path):
+    source = next(resolve("gaff").source.parent.glob("*.bake.json"))
+    data = json.loads(source.read_text())
+    stages = data["variants"]["ringtail"]["animation"]["reef"]["stages"]
+    stages[0]["fractions"] = [0, 0.15]
+    data["cuts"]["AR"]["animation"] = {
+        "reef": {"stages": [dict(stages[0], frames=[60, 90, 120]), *stages[1:]]}
+    }
+    target = tmp_path / "gaff" / source.name
+    target.parent.mkdir()
+    target.write_text(json.dumps(data))
+    definitions = load_catalog(tmp_path)
+    cuts = definitions["gaff"]
+    assert cuts["AR"].animation["reef"].fractions[:3] == pytest.approx([0, 0.075, 0.15])
+    assert len(cuts["BR"].animation["reef"].stages[0].frames) == 26
+    assert cuts["A"].animation["reef"].stages[0].fractions[-1] == 0.2
+    deployed = cuts["AR"].rigging.routes["topsailSheet"]
+    struck = definitions["gaff_struck"]["A"].rigging.routes["topsailSheet"]
+    assert deployed.object_name == struck.object_name
+    assert deployed.anchors[0] == "Cloth" and struck.anchors[0] == "Gaff"
+
+
+@pytest.mark.parametrize(
+    "kind,cut,changes,reason",
+    [
+        ("gaff", "A", {"animation": {"reef": {"stages": []}}}, "frames or stages"),
+        (
+            "gaff",
+            "A",
+            {
+                "animation": {
+                    "reef": {
+                        "stages": [
+                            {"name": "main", "frames": [1, 2], "fractions": [0, 1]}
+                        ]
+                    }
+                }
+            },
+            "strike order",
+        ),
+        ("gaff", "A", {"variant": "missing"}, "missing"),
+        ("gaff", "A", {"ringTail": True}, "Unknown"),
+        ("gaff", "AR", {"asset": "TopsailGaffMkABakedAsset"}, "Duplicate"),
+        ("spencer", "A", {"source": "../other.blend"}, "Invalid source"),
+        ("spencer", "A", {"animation": {"reef": {"frames": [1, 2]}}}, "half-reefed"),
+        (
+            "flying_sail",
+            "A",
+            {"animation": {"sheet": {"frames": [1, 2]}}},
+            "channel lengths",
+        ),
+        ("staysail", "B", {"animation": {"reefIn": {"frames": [10, 9]}}}, "ordered"),
+        (
+            "loose_foot_spritsail",
+            "C",
+            {
+                "animation": {
+                    "reef": {"frames": [1, 2, 3, 4], "fractions": [0, 0.6, 0.5, 1]}
+                }
+            },
+            "fractions",
+        ),
+        ("loose_foot_spritsail", "D", {"cloth": {"main": {"uv": "bad"}}}, "UV"),
+    ],
+)
+def test_invalid_cut(tmp_path, kind, cut, changes, reason):
+    source = next(resolve(kind).source.parent.glob("*.bake.json"))
+    data = json.loads(source.read_text())
+    data["cuts"][cut].update(changes)
+    target = tmp_path / kind / source.name
+    target.parent.mkdir()
+    target.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match=reason):
+        load_catalog(tmp_path)
+
+
+def test_duplicate_json_cut(tmp_path):
+    folder = tmp_path / "test"
+    folder.mkdir()
+    (folder / "duplicate.bake.json").write_text('{"cuts":{"A":{},"A":{}}}')
+    with pytest.raises(ValueError, match="Duplicate field or cut A"):
+        load_catalog(tmp_path)
+
+
+def test_brail_anchors_follow_the_number_of_blender_hooks():
+    route = resolve("loose_foot_spritsail", "A").rigging.routes["brail1"]
+    for count in (34, 36):
+        assert route.expand(count) == ("Luff hoop 02",) + ("Hooks",) * (count - 3) + (
+            "Luff hoop 02",
+            "Rails",
+        )
+    with pytest.raises(ValueError, match="missing hooked points"):
+        route.expand(3)

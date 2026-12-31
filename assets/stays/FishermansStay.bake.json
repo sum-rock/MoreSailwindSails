@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "family": "FishermansStay",
+  "kind": "stay",
+  "defaults": {
+    "rigging": {
+      "fittings": {
+        "rope": "Rope",
+        "collar": "ForestayCollar",
+        "aftCollar": "AftstayCollar"
+      }
+    }
+  },
+  "cuts": {
+    "A": {
+      "source": "stay.blend",
+      "asset": "FishermansStayBakedMesh"
+    }
+  }
+}

@@ -3,7 +3,7 @@
 from tools.assets.rendering import Writer
 
 
-def bake(*, data, cut):
+def bake(*, data, definition):
     writer = Writer("spencer_struck")
     writer.part("Sail", data["sail"])
     writer.part("Ties", data["ties"])

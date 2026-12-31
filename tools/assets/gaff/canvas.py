@@ -59,7 +59,7 @@ def deployed(cloth):
         xy = lo + (yz - yz.min(axis=0)) / np.ptp(yz, axis=0) * (hi - lo)
         uv.extend((xy / SIZE).tolist())
         layout = coordinates(mesh, "Canvas layout")
-        reef = coordinates(mesh, "Reef layout")[:, 1] if name == "MainSail" else None
+        reef = coordinates(mesh, "Reef layout")[:, 1] if name == cloth[0] else None
         mesh.calc_loop_triangles()
         for tri in mesh.loop_triangles:
             ids = list(tri.vertices)
@@ -87,10 +87,10 @@ def deployed(cloth):
     return dict(UV=uv, Image=encode(pixels[STRIP:]))
 
 
-def roll(part):
+def roll(part, *, object_name):
     # The roll is wrapped along one axis. Interpolate its evaluated layout
     # along that axis, including the doubled cloth at both ends.
-    obj = bpy.data.objects["StruckSail"]
+    obj = bpy.data.objects[object_name]
     layout = coordinates(obj.data, "Canvas layout")
     z = np.array(part["Vertices"])[:, 2]
     indices = np.unique(part["SubmeshTriangles"][0])
