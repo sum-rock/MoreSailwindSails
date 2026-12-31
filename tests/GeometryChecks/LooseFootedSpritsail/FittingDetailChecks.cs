@@ -30,7 +30,7 @@ internal static class FittingDetailChecks
             int brails = data.HasTopsail ? 4 : 3;
             if (
                 data.CanvasUV.Length != data.Sail.Vertices.Length
-                || data.CanvasUV.Any(p => !(p.x > 0 && p.x < 1 && p.y > 32f / 1024 && p.y < 1))
+                || data.CanvasUV.Any(p => !(p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1))
                 || (
                     data.HasTopsail
                     && data.CanvasUV.Where(

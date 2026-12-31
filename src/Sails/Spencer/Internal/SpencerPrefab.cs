@@ -199,7 +199,9 @@ namespace MoreSailwindSails.Sails.Spencer
                 var bundle = MeshFor(name: "Gathered Spencer", part: data.Struck.Sail);
                 rig.Struck.gameObject.AddComponent<MeshFilter>().sharedMesh = bundle;
                 rig.StruckRenderer = rig.Struck.gameObject.AddComponent<MeshRenderer>();
-                rig.StruckRenderer.sharedMaterial = clothMaterial;
+                rig.StruckRenderer.sharedMaterial = assets.Own(
+                    material: rig.CreateStruckTemplate(directory: directory, cloth: clothMaterial)
+                );
                 Hardware(name: "Struck ties", part: data.Struck.Ties, parent: rig.Struck);
                 rig.Struck.gameObject.SetActive(value: false);
                 rig.Hanks = new Transform[data.Poses[0].Hanks.Length];

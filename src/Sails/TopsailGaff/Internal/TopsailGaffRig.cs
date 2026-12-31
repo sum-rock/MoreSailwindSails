@@ -579,7 +579,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             ColorReference.sharedMaterial = material;
             var materials = StruckRenderer.sharedMaterials;
             // Save loading recolors inactive clones before Awake initializes Data.
-            materials[StruckClothMaterialIndex] = material;
+            materials[StruckClothMaterialIndex] = RecolorStruck(cloth: material);
             StruckRenderer.sharedMaterials = materials;
         }
 
@@ -597,6 +597,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
         private void OnDestroy()
         {
+            ReleaseStruck();
             clothMotion?.Release();
             if (checker && !checker.transform.IsChildOf(parent: transform))
                 Destroy(obj: checker.gameObject);

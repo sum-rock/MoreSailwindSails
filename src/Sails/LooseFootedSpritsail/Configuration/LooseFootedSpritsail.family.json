@@ -3,6 +3,7 @@
   "family": "LooseFootedSpritsail",
   "category": "other",
   "struckAsset": "LooseFootedSpritsailStruckBakedAsset",
+  "struckTexture": "LooseFootedSpritsailStruck.png",
   "balance": {
     "priceMultiplier": 1.0,
     "powerMultiplier": 0.8,

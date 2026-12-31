@@ -77,6 +77,7 @@ internal static class FamilyBalanceChecks
             if (
                 family == null
                 || family.Family != name
+                || family.StruckTexture != name + "Struck.png"
                 || family.Category != category
                 || family.InstalledMass(fittedArea: 10)
                     != (name == "LooseFootedSpritsail" ? 240 : 400)
@@ -99,6 +100,13 @@ internal static class FamilyBalanceChecks
             Type Find(string suffix) =>
                 assembly.GetType($"MoreSailwindSails.Sails.{name}.{suffix}", true);
             var register = Find(name + "Prefab").GetMethod("Register", flags);
+            var sync = Find(name + "Rig")
+                .GetMethod("SyncColor", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (
+                !CalledMethods(register).Any(m => m.Name == "CreateStruckTemplate")
+                || !CalledMethods(sync).Any(m => m.Name == "RecolorStruck")
+            )
+                throw new Exception($"Missing independent struck canvas for {name}.");
             var patch = Find($"Patches.{prefix}PowerPatch").GetMethod("Postfix", flags);
             if (
                 !CalledMethods(register)
@@ -149,6 +157,9 @@ internal static class FamilyBalanceChecks
         }
         Reject(d => d.Version = 2);
         Reject(d => d.Family = "Spencer");
+        Reject(d => d.StruckTexture = null);
+        Reject(d => d.StruckTexture = "absent.png");
+        Reject(d => d.StruckTexture = d.StruckAsset + ".g.mesh");
         Reject(d => d.StruckAsset = null);
         Reject(d => d.StruckAsset = " ");
         Reject(d => d.StruckAsset = "absent");

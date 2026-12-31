@@ -223,18 +223,14 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     name: "Struck spritsail",
                     data: data.Struck.Mesh
                 );
-                // Sample the plain strip below the deployed panels so the bundle takes only the dye.
-                var bundleUv = data.Struck.Mesh.UV.ToArray();
-                foreach (
-                    int index in data.Struck.Mesh.SubmeshTriangles[rig.StruckClothMaterialIndex]
-                )
-                    bundleUv[index] = new Vector2(x: .5f, y: 16f / 1024);
-                bundle.uv = bundleUv;
+                var struckCloth = assets.Own(
+                    material: rig.CreateStruckTemplate(directory: directory, cloth: clothMaterial)
+                );
                 rig.Struck.gameObject.AddComponent<MeshFilter>().sharedMesh = bundle;
                 rig.StruckRenderer = rig.Struck.gameObject.AddComponent<MeshRenderer>();
                 rig.StruckRenderer.sharedMaterials = data
                     .Struck.Mesh.Materials.Select(m =>
-                        m == LooseFootedSpritsailMaterial.Cloth ? clothMaterial
+                        m == LooseFootedSpritsailMaterial.Cloth ? struckCloth
                         : m == LooseFootedSpritsailMaterial.Metal ? metal
                         : m == LooseFootedSpritsailMaterial.Black ? black
                         : wood

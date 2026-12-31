@@ -3,7 +3,7 @@
 import bpy
 from mathutils import Matrix, Vector
 
-from tools.assets.spencer.canvas import roll_uv
+from tools.assets.spencer_struck.canvas import roll_uv
 from tools.assets.mesh import CONVERSION, part
 
 

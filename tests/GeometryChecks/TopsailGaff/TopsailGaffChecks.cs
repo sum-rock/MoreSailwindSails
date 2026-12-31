@@ -143,9 +143,9 @@ internal static class TopsailGaffChecks
     {
         if (
             data.CanvasUV.Length != data.Sail.Vertices.Length
-            || data.CanvasUV.Any(p => !(p.x > 0 && p.x < 1 && p.y > 32f / 1024 && p.y < 1))
+            || data.CanvasUV.Any(p => !(p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1))
         )
-            throw new Exception("Deployed gaff UVs must stay above the roll strip.");
+            throw new Exception("Deployed gaff UVs must stay within the canvas.");
 
         var mesh = new TopsailGaffReefGeometry(data: data);
         int boom = data.ReefAnchors.Length;
@@ -229,6 +229,9 @@ internal static class TopsailGaffChecks
     )
     {
         var roll = data.Struck.Roll;
+        var cloth = Array.IndexOf(roll.Materials, TopsailGaffMaterial.Cloth);
+        if (roll.SubmeshTriangles[cloth].Any(i => roll.UV[i].y != .5f))
+            throw new Exception("The gaff roll must sample the centre of the struck texture.");
         float Z(float z) => data.StruckOffset + z * data.StruckScale;
         var boom = data.Boom;
         var bottom = boom.RestTransform.MultiplyPoint3x4(boom.BoundsMin);

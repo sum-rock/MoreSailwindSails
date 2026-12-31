@@ -3,6 +3,7 @@
   "family": "TopsailGaff",
   "category": "gaff",
   "struckAsset": "TopsailGaffStruckBakedAsset",
+  "struckTexture": "TopsailGaffStruck.png",
   "balance": {
     "priceMultiplier": 1.25,
     "powerMultiplier": 0.85,

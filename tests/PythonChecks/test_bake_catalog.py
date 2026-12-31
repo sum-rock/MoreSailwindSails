@@ -34,6 +34,10 @@ def test_catalog_matches_assets_and_runtime():
             for item in items
             if item.family == family and item.kind.endswith("_struck")
         ] == [config["struckAsset"]]
+        assert (
+            config["struckTexture"]
+            == config["struckAsset"].removesuffix("BakedAsset") + ".png"
+        )
 
 
 def test_all_deployed_sails_declare_animation():

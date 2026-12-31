@@ -1,10 +1,10 @@
-"""Map the main and optional topsail side by side above a plain strip for the bundle."""
+"""Map the main and optional topsail side by side."""
 
 import bpy
 import numpy as np
 
 from tools.assets import canvas
-from tools.assets.canvas import SIZE, STRIP
+from tools.assets.canvas import SIZE
 
 
 def panels(definition):
@@ -19,7 +19,7 @@ def deployed(definition):
     cloth = panels(definition)
     split = 608 if len(cloth) == 2 else SIZE
     uv = []
-    for obj, rect in zip(cloth, [(0, STRIP, split, SIZE), (split, STRIP, SIZE, SIZE)]):
+    for obj, rect in zip(cloth, [(0, 0, split, SIZE), (split, 0, SIZE, SIZE)]):
         # Mk.D's topsail is authored in XY. The other panels lie in YZ.
         points = np.array([v.co[:] for v in obj.data.vertices])
         plane = np.delete(points, np.ptp(points, axis=0).argmin(), axis=1)
@@ -28,4 +28,4 @@ def deployed(definition):
 
 
 def export(definition, uv, path):
-    canvas.export(panels(definition), uv, path)
+    canvas.export([obj.data.copy() for obj in panels(definition)], uv, path)

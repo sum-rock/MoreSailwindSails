@@ -23,11 +23,10 @@ def test_gaff_canvas(cut):
         assert image.format == "PNG" and image.mode == "RGB"
         assert image.size == (1024, 1024)
         pixels = np.asarray(image)[::-1]
-    roll = pixels[:32]
-    main = pixels[32:544]
-    top = pixels[544:, :512]
-    ringtail = pixels[544:, 512:]
-    for region in [roll, main, top]:
+    main = pixels[:512]
+    top = pixels[512:, :512]
+    ringtail = pixels[512:, 512:]
+    for region in [main, top]:
         assert region.min() < 200 and region.max() == 255
     assert bool(ringtail.min() < 240) == cut.endswith("R")
 
@@ -46,12 +45,42 @@ def test_spritsail_canvas(cut):
         assert image.format == "PNG" and image.mode == "RGB"
         assert image.size == (1024, 1024)
         pixels = np.asarray(image)[::-1]
-    assert pixels[:32].min() == 255
-    assert pixels[32:, :608].min() < 200
-    assert pixels[32:, 608:].min() < 200
+    assert pixels[:, :608].min() < 200
+    assert pixels[:, 608:].min() < 200
 
 
-@pytest.mark.parametrize("kind", ["gaff", "loose_foot_spritsail", "spencer"])
+@pytest.mark.parametrize(
+    "kind,size",
+    [
+        ("gaff_struck", (1024, 32)),
+        ("spencer_struck", (1024, 192)),
+        ("loose_foot_spritsail_struck", (64, 64)),
+    ],
+)
+def test_family_struck_canvas(kind, size):
+    item = resolve(kind)
+    config = item.output.parents[2] / "Configuration" / f"{item.family}.family.json"
+    texture = json.loads(config.read_text())["struckTexture"]
+    with Image.open(item.output.with_name(texture)) as image:
+        assert image.format == "PNG" and image.mode == "RGB" and image.size == size
+        pixels = np.asarray(image)
+    if kind == "loose_foot_spritsail_struck":
+        assert pixels.min() == 255
+    else:
+        assert pixels.min() < 200 and pixels.max() == 255
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "gaff",
+        "loose_foot_spritsail",
+        "spencer",
+        "gaff_struck",
+        "loose_foot_spritsail_struck",
+        "spencer_struck",
+    ],
+)
 @pytest.mark.skipif(not shutil.which("blender"), reason="Requires Blender")
 def test_base_color_shader_edit(tmp_path, kind):
     cut = resolve(kind, "A")
@@ -76,13 +105,11 @@ def test_base_color_shader_edit(tmp_path, kind):
     )
     with (
         Image.open(output) as image,
-        Image.open(cut.output.with_name(f"{cut.family}MkA.png")) as reference,
+        Image.open(
+            cut.output.with_name(cut.asset.removesuffix("BakedAsset") + ".png")
+        ) as reference,
     ):
         pixels = np.asarray(image)
         original = np.asarray(reference)
-        strip = 192 if kind == "spencer" else 32
-        np.testing.assert_array_equal(pixels[-strip:], original[-strip:])
         np.testing.assert_array_equal(pixels[:, :, 1:], original[:, :, 1:])
-        assert (
-            np.count_nonzero(pixels[:-strip, :, 0] < original[:-strip, :, 0]) > 100000
-        )
+        assert np.mean(pixels[:, :, 0] < original[:, :, 0]) > 0.09

@@ -48,7 +48,8 @@ namespace MoreSailwindSails.Sails.Spencer
         // The attachment stays on the raised gaff throughout the reef stroke.
         internal override bool CanRoute(Vector3 guide) => true;
 
-        internal override void SyncColor() => StruckRenderer.sharedMaterial = RestoreCanvas();
+        internal override void SyncColor() =>
+            StruckRenderer.sharedMaterial = RecolorStruck(cloth: RestoreCanvas());
 
         internal override ILooseFootedHalyard CreateHalyard(RopeEffect source) =>
             new SpencerHalyard(rig: this, source: source);

@@ -483,7 +483,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             var material = RestoreCanvas();
             var materials = StruckRenderer.sharedMaterials;
             // Save loading recolors inactive clones before Awake initializes Data.
-            materials[StruckClothMaterialIndex] = material;
+            materials[StruckClothMaterialIndex] = RecolorStruck(cloth: material);
             StruckRenderer.sharedMaterials = materials;
         }
 

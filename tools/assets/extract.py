@@ -45,14 +45,14 @@ def main():
     cut = options.cut or "A"
     data = collect(asset=options.asset, cut=cut)
     write(data=data, output=options.output)
-    if "CanvasUV" in data:
+    if "CanvasUV" in data or options.asset.endswith("_struck"):
         canvas = importlib.import_module(f"tools.assets.{options.asset}.canvas")
-
-        canvas.export(
-            resolve(options.asset, cut),
-            data["CanvasUV"],
-            options.output.with_suffix(".png"),
-        )
+        definition = resolve(options.asset, cut)
+        path = options.output.with_suffix(".png")
+        if options.asset.endswith("_struck"):
+            canvas.export(definition, path)
+        else:
+            canvas.export(definition, data["CanvasUV"], path)
 
 
 if __name__ == "__main__":

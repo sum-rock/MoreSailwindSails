@@ -4,7 +4,6 @@ import bpy
 import numpy as np
 
 SIZE = 1024
-STRIP = 32
 
 
 def coordinates(mesh, name):
@@ -21,35 +20,39 @@ def coordinates(mesh, name):
     return result
 
 
-def project(points, rect):
+def project(points, rect, *, height=SIZE):
     # Leave a four-pixel gutter for the bake margin around each panel.
     lo, hi = np.array(rect[:2]) + 4, np.array(rect[2:]) - 4
     xy = lo + (points - points.min(axis=0)) / np.ptp(points, axis=0) * (hi - lo)
-    return (xy / SIZE).tolist()
+    return (xy / (SIZE, height)).tolist()
 
 
 def target(mesh, uv, image):
-    layer = mesh.uv_layers.new(name="Atlas", do_init=False)
-    mesh.uv_layers.active = layer
-    for loop in mesh.loops:
-        layer.data[loop.index].uv = uv[loop.vertex_index]
+    if uv is not None:
+        layer = mesh.uv_layers.new(name="Atlas", do_init=False)
+        mesh.uv_layers.active = layer
+        for loop in mesh.loops:
+            layer.data[loop.index].uv = uv[loop.vertex_index]
 
     # Follow the actual Base Color link, including any artist-added nodes.
     material = mesh.materials[0].copy()
     mesh.materials[0] = material
     tree = material.node_tree
     nodes = {node.label: node for node in tree.nodes}
-    base = nodes["Flax canvas"].inputs[1].default_value[:3]
-    color = nodes["Canvas"].inputs["Base Color"].links[0].from_socket
+    surface = tree.get_output_node("CYCLES").inputs["Surface"]
+    color = surface.links[0].from_node.inputs["Base Color"]
+    # The plain struck spritsail has a single unshaded cloth color.
+    base = nodes["Flax canvas"].inputs[1] if "Flax canvas" in nodes else color
     divide = tree.nodes.new("ShaderNodeVectorMath")
     divide.operation = "DIVIDE"
-    divide.inputs[1].default_value = base
-    tree.links.new(color, divide.inputs[0])
+    divide.inputs[1].default_value = base.default_value[:3]
+    if color.is_linked:
+        tree.links.new(color.links[0].from_socket, divide.inputs[0])
+    else:
+        divide.inputs[0].default_value = color.default_value[:3]
     emission = tree.nodes.new("ShaderNodeEmission")
     tree.links.new(divide.outputs[0], emission.inputs[0])
-    tree.links.new(
-        emission.outputs[0], tree.get_output_node("CYCLES").inputs["Surface"]
-    )
+    tree.links.new(emission.outputs[0], surface)
     texture = tree.nodes.new("ShaderNodeTexImage")
     texture.image = image
     tree.nodes.active = texture
@@ -60,20 +63,19 @@ def target(mesh, uv, image):
     bpy.context.view_layer.objects.active = obj
 
 
-def export(objects, uv, path, *, roll=None):
+def export(meshes, uv, path, *, width=SIZE, height=SIZE):
     # Extraction is complete. Only the disposable background process sees this scene.
     scene = bpy.data.scenes.new("Canvas")
     bpy.context.window.scene = scene
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 1
-    image = bpy.data.images.new("Canvas", SIZE, SIZE, alpha=False)
+    image = bpy.data.images.new("Canvas", width, height, alpha=False)
     image.colorspace_settings.name = "Non-Color"
     image.generated_color = (1, 1, 1, 1)
-    for obj in objects:
-        target(obj.data.copy(), uv, image)
-        uv = uv[len(obj.data.vertices) :]
-    if roll is not None:
-        target(*roll, image)
+    for mesh in meshes:
+        target(mesh, uv, image)
+        if uv is not None:
+            uv = uv[len(mesh.vertices) :]
     bpy.ops.object.bake(type="EMIT", margin=3, margin_type="EXTEND", use_clear=False)
     image.file_format = "PNG"
     image.save(filepath=str(path))

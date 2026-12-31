@@ -3,6 +3,7 @@
   "family": "Spencer",
   "category": "gaff",
   "struckAsset": "SpencerStruckBakedAsset",
+  "struckTexture": "SpencerStruck.png",
   "balance": {
     "priceMultiplier": 1.25,
     "powerMultiplier": 0.85,

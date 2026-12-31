@@ -311,11 +311,15 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     data: roll
                 );
                 rig.StruckRenderer = struck.gameObject.AddComponent<MeshRenderer>();
-                rig.StruckRenderer.sharedMaterials = Materials(roll);
                 rig.StruckClothMaterialIndex = Array.IndexOf(
                     array: roll.Materials,
                     value: TopsailGaffMaterial.Cloth
                 );
+                var rollMaterials = Materials(roll);
+                rollMaterials[rig.StruckClothMaterialIndex] = assets.Own(
+                    material: rig.CreateStruckTemplate(directory: directory, cloth: clothMaterial)
+                );
+                rig.StruckRenderer.sharedMaterials = rollMaterials;
                 rig.StruckRenderer.enabled = false;
                 rig.HalyardRoute = NewNode(
                     name: hardware.HalyardRoute.Name,

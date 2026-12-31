@@ -117,7 +117,7 @@ internal static class SpencerChecks
         if (
             roll.BoundsMax.x - roll.BoundsMin.x < .4f
             || geometry.Hanks[0].y - geometry.Hanks[7].y > .4f
-            || roll.UV.Any(uv => !(uv.x > 0 && uv.x < 1 && uv.y > 0 && uv.y < 192f / 1024))
+            || roll.UV.Any(uv => !(uv.x > 0 && uv.x < 1 && uv.y > 0 && uv.y < 1))
         )
             throw new Exception("Invalid Spencer roll, canvas layout or hank spacing.");
         foreach (
@@ -290,7 +290,7 @@ internal static class SpencerChecks
     {
         if (
             data.CanvasUV.Length != data.Sail.Vertices.Length
-            || data.CanvasUV.Any(p => !(p.x > 0 && p.x < 1 && p.y > 192f / 1024 && p.y < 1))
+            || data.CanvasUV.Any(p => !(p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1))
             || data.Sail.UV[SpencerGeometry.Clew].x != 1
         )
             throw new Exception("Spencer needs independent canvas and flutter coordinates.");

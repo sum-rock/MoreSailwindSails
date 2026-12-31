@@ -1,4 +1,4 @@
-// Loads an embedded dye multiplier. The prefab owns the returned texture.
+// Loads an embedded dye multiplier. The caller owns the returned texture.
 using System.IO;
 using UnityEngine;
 

@@ -55,6 +55,9 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
         [DataMember(Name = "struckAsset", IsRequired = true)]
         internal string StruckAsset;
 
+        [DataMember(Name = "struckTexture", IsRequired = true)]
+        internal string StruckTexture;
+
         internal BakedMeshResource StruckResource { get; private set; }
 
         [DataMember(Name = "balance", IsRequired = true)]
@@ -89,6 +92,14 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
                 );
             if (string.IsNullOrWhiteSpace(StruckAsset))
                 throw new InvalidDataException($"{resource}: missing struckAsset.");
+            if (
+                string.IsNullOrWhiteSpace(StruckTexture)
+                || !StruckTexture.EndsWith(".png", System.StringComparison.Ordinal)
+                || typeof(FamilyDefinition).Assembly.GetManifestResourceInfo(StruckTexture) == null
+            )
+                throw new InvalidDataException(
+                    $"{resource}: missing struckTexture '{StruckTexture}'."
+                );
             try
             {
                 StruckResource = BakedMeshResource.Load(

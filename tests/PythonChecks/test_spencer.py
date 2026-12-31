@@ -31,10 +31,6 @@ def test_spencer_bake(tmp_path):
     with Image.open(png) as image:
         assert image.format == "PNG" and image.mode == "RGB"
         assert image.size == (1024, 1024)
-        # The roll occupies the bottom 192 rows. All four deployed corners
-        # should sample reinforced cloth above that strip.
-        roll = image.crop((0, 832, 1024, 1024))
-        assert roll.getextrema()[0][0] < 200 and roll.getextrema()[0][1] == 255
         uv = list(struct.iter_unpack("<2f", fields["CanvasUV"][1]))
         for index in (0, 16, 255, 271):
             u, v = uv[index]
@@ -74,6 +70,9 @@ def test_spencer_struck_bake(tmp_path):
     assert output.read_bytes() == baked.read_bytes()
     kind, fields = sections(output.read_bytes())
     assert kind == "spencer_struck"
+    png = tmp_path / "SpencerStruck.png"
+    assert png.read_bytes() == baked.with_name(png.name).read_bytes()
+    assert not (tmp_path / "SpencerMkA.png").exists()
     assert len(fields["ReefTarget"][1]) == 272 * 12
     assert len(fields["Sail.Vertices"][1]) > 272 * 12
     assert len(fields["Sail.UV"][1]) // 8 == len(fields["Sail.Vertices"][1]) // 12

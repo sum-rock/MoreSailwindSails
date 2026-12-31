@@ -271,8 +271,10 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
     monkeypatch.setattr(runner.shutil, "which", lambda _: "/path with spaces/blender")
     data = {"precise": 0.12345678912345678, "poses": [[1, 2], [1, 2]]}
 
-    textured = asset in ("gaff", "loose_foot_spritsail", "spencer")
-    if textured:
+    textured = asset in ("gaff", "loose_foot_spritsail", "spencer") or asset.endswith(
+        "_struck"
+    )
+    if textured and not asset.endswith("_struck"):
         data["CanvasUV"] = [[0.25, 0.5]]
 
     def extract(args, **kw):

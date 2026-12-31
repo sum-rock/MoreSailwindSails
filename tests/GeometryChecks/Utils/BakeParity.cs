@@ -152,22 +152,22 @@ internal static class BakeParity
         );
         Check(
             "LooseFootedSpritsailMkABakedAsset",
-            "B04AF3A186F5700D9A7B625A7CDE6E5587A33D23611A59486F96CDBBA5701494",
+            "6509A5F9A224B1E2C881DAD379DDE8DCFFB4C33F11CF3DF34962224831963552",
             Spritsail("A").Create()
         );
         Check(
             "LooseFootedSpritsailMkBBakedAsset",
-            "2E0EA3A4276FD51853DA5D11556966C66AEAFE538B00F796EBC4D4A92C445D19",
+            "49364301B62E6059E15B80A771E671D3888E26BC0699348443FA4AE2C7B8A10B",
             Spritsail("B").Create()
         );
         Check(
             "LooseFootedSpritsailMkCBakedAsset",
-            "9AB17E09ED7D9E60DA3420C0F3BFC08726C9C7763C3F34CA6DBB4060FB4C30EE",
+            "34665B8C4E7F0D9EC954AE3C938AEFDC083527882897FDFE900FE4EF2B8AC032",
             Spritsail("C").Create()
         );
         Check(
             "LooseFootedSpritsailMkDBakedAsset",
-            "47C4F3EE467A64278F08D895ECAB17ED8142BF906BF398922800920A0B9BBB8E",
+            "38886B82EFCCB61855ACA7331BBC18589C880DAA41FB8412BBC3512D35C0B13B",
             Spritsail("D").Create()
         );
         Check(
@@ -177,47 +177,47 @@ internal static class BakeParity
         );
         Check(
             "TopsailGaffMkABakedAsset",
-            "9344B72A50FE686B5D52A665EA659B8239C85F07C74F486DE583F7BBC45C56DF",
+            "DBA95CC61303973C3622BA50BAE7E861A6CA39642856054DB771CE5FE003C286",
             Gaff("A").Create()
         );
         Check(
             "TopsailGaffMkARBakedAsset",
-            "3698FE34DC96E30663FAABADB283F2C3DF4CB30AA5506B05E00D497EABC47BF3",
+            "9EA06BF3A471B0BBA129E2E3A1B999499BF6C288053C1A7F2F2895DB3F9ADC4C",
             Gaff("AR").Create()
         );
         Check(
             "TopsailGaffMkBBakedAsset",
-            "BE25E468BF66B03D1C9B1291202489639BE7C8230E16C645D81198CFA737355D",
+            "F4E926E67E664A8A02E70F78F5F07838AF327C80D8CF6FF081823963B550E13D",
             Gaff("B").Create()
         );
         Check(
             "TopsailGaffMkBRBakedAsset",
-            "33B254A24419988A6E28BEB3D28C9454CE944AC7A234C5087CACA5D92DE5036F",
+            "2A1B04E739385CBCCD2FBE0C44E4CE0B7FA5BEA154365EAC9A1A0736185CA613",
             Gaff("BR").Create()
         );
         Check(
             "TopsailGaffMkCBakedAsset",
-            "6FD44C1A340285477027784695EFA37499C5CA57331DD0ACBA730CD10F083E69",
+            "B68069C1F86D4E23F0BAC3C626A776AE0FACD3C4680510AC201843BAB7B8FCF6",
             Gaff("C").Create()
         );
         Check(
             "TopsailGaffMkCRBakedAsset",
-            "F2A89BC7E83CAD09E8E5D86A626D41ACBB65D02EB17E950C125812C656E72CAD",
+            "A32F84D3EE5C72DBA8E7D92D937DA0D4CB7C33B301F11A04DD3AB304C18079E8",
             Gaff("CR").Create()
         );
         Check(
             "TopsailGaffMkDBakedAsset",
-            "A03C7576824CE40DCDE02F7AA35208516AA7063A27531170079815CDA297E9FC",
+            "E18D618EAF033717968C24C49D4C5DA402D0F5871BE639F3D9A0B9647FCBB235",
             Gaff("D").Create()
         );
         Check(
             "TopsailGaffMkDRBakedAsset",
-            "A01F4855203FA61D6FB404B82E7CB53EF8CF24DDB860A344025B22A2F920160D",
+            "9F2C88FFAD0EE420F7CED6A5130BDC3668FD34E4419517EC440FA8DE9711AF5C",
             Gaff("DR").Create()
         );
         Check(
             "TopsailGaffStruckBakedAsset",
-            "C354323ECECBB19A08A74646C7AD5483954EDF1CDFB419CC8097823F8A2B5E65",
+            "6AC5203F5AB2FD09B14C9448385B97C90C3D4F2637E12F74954CD09E73548F90",
             Shared(typeof(TopsailGaffStruck), Gaff("A").Create().Struck)
         );
         Console.WriteLine("PASS: 19 decoded assets match the reference fingerprints.");
