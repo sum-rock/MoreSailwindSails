@@ -3,6 +3,7 @@ using System;
 using System.Linq;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using UnityEngine;
+using static MoreSailwindSails.Tests.GeometryChecks.Utils.BakeParity;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansFlyingSail;
 
@@ -10,19 +11,21 @@ internal static class BakedMeshChecks
 {
     internal static void Run()
     {
-        var sheet = FishermansFlyingSailReader.CreateSheet();
-        var inside = FishermansFlyingSailReader.CreateReefIn();
-        var outside = FishermansFlyingSailReader.CreateReefOut();
+        var baked = FlyingSail().Create();
+        var animation = baked.Animation;
+        var sheet = animation.Sheet;
+        var inside = animation.ReefIn;
+        var outside = animation.ReefOut;
         var surface = new Vector3[825];
         for (int sample = 0; sample < sheet.Length; sample++)
         {
             float fraction = (float)sample / (sheet.Length - 1);
-            FishermansFlyingSailAnimation.Pose(surface, 1, fraction, 1, 1);
+            animation.Pose(surface, 1, fraction, 1, 1);
             for (int i = 0; i < surface.Length; i++)
                 Near((surface[i] - sheet[sample][i]).magnitude, 1e-5f, "deployed sheet pose");
             if (sample == 0)
                 continue;
-            FishermansFlyingSailAnimation.Pose(surface, 1 - fraction, 0.5f, -1, 2);
+            animation.Pose(surface, 1 - fraction, 0.5f, -1, 2);
             for (int i = 0; i < surface.Length; i++)
             {
                 var expected = inside[sample][i] + outside[sample][i];
@@ -34,7 +37,6 @@ internal static class BakedMeshChecks
                 );
             }
         }
-        var baked = FishermansFlyingSailReader.Create();
         if (
             baked.Vertices.Length != 825
             || baked.UV.Length != 825
@@ -45,7 +47,7 @@ internal static class BakedMeshChecks
         {
             try
             {
-                FishermansFlyingSailGeometry.Create(width: invalid);
+                FishermansFlyingSailGeometry.Create(data: FlyingSail().Create(), width: invalid);
             }
             catch (ArgumentException)
             {
@@ -57,7 +59,10 @@ internal static class BakedMeshChecks
         float uvScale = 0.9f / (2 + 2 * slope);
         foreach (float width in new[] { 0.25f, 3.80f, 3.81f, 3.82f, 4.6f, 13.8f, 100f })
         {
-            var data = FishermansFlyingSailGeometry.Create(width: width);
+            var data = FishermansFlyingSailGeometry.Create(
+                data: FlyingSail().Create(),
+                width: width
+            );
             Near(
                 (data.Corners[0] - data.Corners[2]).magnitude - 2 * width,
                 width * 1e-5f,
@@ -98,7 +103,14 @@ internal static class BakedMeshChecks
                 )
                     throw new Exception("Flying Sail triangle diagonal or winding changed.");
             }
-            var other = FishermansFlyingSailGeometry.Create(width: width);
+            var other = FishermansFlyingSailGeometry.Create(
+                data: FlyingSail().Create(),
+                width: width
+            );
+            if (!ReferenceEquals(other.Animation, animation))
+                throw new Exception(
+                    "Flying Sail instances must share the authored animation samples."
+                );
             data.Vertices[0] = Vector3.one;
             data.UV[0] = Vector2.zero;
             data.Triangles[0] = 824;
@@ -109,7 +121,7 @@ internal static class BakedMeshChecks
             )
                 throw new Exception("Flying Sail instances share writable mesh arrays.");
         }
-        var clean = FishermansFlyingSailReader.Create();
+        var clean = FlyingSail().Create();
         if (
             !clean.Vertices.SequenceEqual(baked.Vertices)
             || !clean.UV.SequenceEqual(baked.UV)

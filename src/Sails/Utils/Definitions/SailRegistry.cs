@@ -5,9 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
-using MoreSailwindSails.Sails.FishermansStaysail.MkA;
-using MoreSailwindSails.Sails.FishermansStaysail.MkB;
-using MoreSailwindSails.Sails.FishermansStaysail.MkC;
+using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.Spencer;
 using MoreSailwindSails.Sails.TopsailGaff;
@@ -52,17 +50,12 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
         internal static readonly SailFamily<SpencerAssetData> Spencers =
             new SailFamily<SpencerAssetData>(family: "Spencer", register: SpencerPrefab.Register);
 
-        // These four rigs have fixed animation and mounting contracts for their save IDs.
-        internal static readonly Dictionary<int, SailRecord> Fishermans =
-            new Dictionary<int, SailRecord>();
-
-        private static readonly Dictionary<int, string> FixedAssets = new Dictionary<int, string>
-        {
-            [FishermansFlyingSailPrefab.PrefabIndex] = "FishermansFlyingSailBakedMesh",
-            [FishermansStaysailMkA.PrefabIndex] = "FishermansStaysailMkABakedMesh",
-            [FishermansStaysailMkB.PrefabIndex] = "FishermansStaysailMkBBakedMesh",
-            [FishermansStaysailMkC.PrefabIndex] = "FishermansStaysailMkCBakedMesh",
-        };
+        internal static readonly SailFamily<FishermansFlyingSailMeshData> FlyingSails =
+            new SailFamily<FishermansFlyingSailMeshData>(
+                register: FishermansFlyingSailPrefab.Register
+            );
+        internal static readonly SailFamily<FishermansStaysailMeshData> Staysails =
+            new SailFamily<FishermansStaysailMeshData>(register: FishermansStaysailPrefab.Register);
 
         static SailRegistry()
         {
@@ -89,40 +82,39 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
                 )
             )
             {
-                if (
-                    record.Family == "FishermansStaysail"
-                    || record.Family == "FishermansFlyingSail"
-                )
-                    Fishermans.Add(key: record.PrefabIndex, value: record);
+                if (record.Family == "FishermansFlyingSail")
+                    FlyingSails.Add(
+                        record: record,
+                        factory: new FishermansFlyingSailReader(resource: Resource(record)).Create
+                    );
+                else if (record.Family == "FishermansStaysail")
+                    Staysails.Add(
+                        record: record,
+                        factory: new FishermansStaysailReader(resource: Resource(record)).Create
+                    );
                 else if (record.Family == "TopsailGaff" && Gaffs.Definition != null)
-                    Gaffs.Cuts.Add(
-                        new SailDefinition<TopsailGaffAssetData>(
-                            record: record,
-                            factory: new TopsailGaffReader(
-                                resource: Resource(record),
-                                struck: Gaffs.Definition.StruckResource
-                            ).Create
-                        )
+                    Gaffs.Add(
+                        record: record,
+                        factory: new TopsailGaffReader(
+                            resource: Resource(record),
+                            struck: Gaffs.Definition.StruckResource
+                        ).Create
                     );
                 else if (record.Family == "Spencer" && Spencers.Definition != null)
-                    Spencers.Cuts.Add(
-                        new SailDefinition<SpencerAssetData>(
-                            record: record,
-                            factory: new SpencerReader(
-                                resource: Resource(record),
-                                struck: Spencers.Definition.StruckResource
-                            ).Create
-                        )
+                    Spencers.Add(
+                        record: record,
+                        factory: new SpencerReader(
+                            resource: Resource(record),
+                            struck: Spencers.Definition.StruckResource
+                        ).Create
                     );
                 else if (record.Family == "LooseFootedSpritsail" && Spritsails.Definition != null)
-                    Spritsails.Cuts.Add(
-                        new SailDefinition<LooseFootedSpritsailAssetData>(
-                            record: record,
-                            factory: new LooseFootedSpritsailReader(
-                                resource: Resource(record),
-                                struck: Spritsails.Definition.StruckResource
-                            ).Create
-                        )
+                    Spritsails.Add(
+                        record: record,
+                        factory: new LooseFootedSpritsailReader(
+                            resource: Resource(record),
+                            struck: Spritsails.Definition.StruckResource
+                        ).Create
                     );
             }
         }
@@ -158,24 +150,10 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
         {
             if (cut.Version != 1)
                 return $"Unsupported version {cut.Version}.";
-            FixedAssets.TryGetValue(cut.PrefabIndex, out var fixedAsset);
-            bool fisherman =
-                cut.Family == "FishermansStaysail" || cut.Family == "FishermansFlyingSail";
-            if (
-                cut.PrefabIndex <= 0
-                || fisherman != (fixedAsset != null)
-                || (fisherman && cut.Asset != fixedAsset)
-            )
-                return $"Invalid or reserved prefabIndex {cut.PrefabIndex}.";
+            if (cut.PrefabIndex <= 0)
+                return $"Invalid prefabIndex {cut.PrefabIndex}.";
             if (string.IsNullOrWhiteSpace(cut.DisplayName))
                 return "Missing displayName.";
-            if (
-                !fisherman
-                && cut.Family != "TopsailGaff"
-                && cut.Family != "LooseFootedSpritsail"
-                && cut.Family != "Spencer"
-            )
-                return $"Unknown family '{cut.Family}'.";
             if (string.IsNullOrWhiteSpace(cut.Asset) || !resources.Contains(cut.Asset + ".g.mesh"))
                 return $"Missing asset {cut.Asset}.g.mesh.";
             if (
@@ -195,14 +173,30 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
             }
         }
 
-        private static BakedMeshResource Resource(SailRecord cut) =>
-            BakedMeshResource.Load(
-                asset: cut.Asset,
-                expected: cut.Family == "TopsailGaff" ? BakeKind.Gaff
-                    : cut.Family == "Spencer" ? BakeKind.Spencer
-                    : cut.Family == "FishermansStaysail" ? BakeKind.Staysail
-                    : cut.Family == "FishermansFlyingSail" ? BakeKind.FlyingSail
-                    : BakeKind.Spritsail
-            );
+        private static BakedMeshResource Resource(SailRecord cut)
+        {
+            BakeKind kind;
+            switch (cut.Family)
+            {
+                case "FishermansFlyingSail":
+                    kind = BakeKind.FlyingSail;
+                    break;
+                case "FishermansStaysail":
+                    kind = BakeKind.Staysail;
+                    break;
+                case "TopsailGaff":
+                    kind = BakeKind.Gaff;
+                    break;
+                case "LooseFootedSpritsail":
+                    kind = BakeKind.Spritsail;
+                    break;
+                case "Spencer":
+                    kind = BakeKind.Spencer;
+                    break;
+                default:
+                    throw new InvalidDataException($"Unknown family '{cut.Family}'.");
+            }
+            return BakedMeshResource.Load(asset: cut.Asset, expected: kind);
+        }
     }
 }

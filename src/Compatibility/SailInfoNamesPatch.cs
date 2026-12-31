@@ -58,7 +58,7 @@ namespace MoreSailwindSails.Compatibility.Patches
             // WinchHUD gates names with SailInfo's setting and adds the halyard suffix.
             // Bypass positional-name caching to keep custom labels grouped by family.
             if (___sailComponent.GetComponent<FishermansFlyingSailRig>())
-                __result = FishermansFlyingSailPrefab.DisplayName;
+                __result = "Fisherman's Flying Sail";
             else if (___sailComponent.GetComponent<FishermansStaysailRig>())
                 __result = "Fisherman's Staysail";
             else if (___sailComponent.GetComponent<LooseFootedSpritsailRig>())

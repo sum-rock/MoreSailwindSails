@@ -1,6 +1,7 @@
 // Verifies the authored control surface at samples, between samples and across tacks.
 using System;
 using MoreSailwindSails.Sails.FishermansStaysail;
+using static MoreSailwindSails.Tests.GeometryChecks.Utils.BakeParity;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail;
 
@@ -19,34 +20,32 @@ internal static class AnimationChecks
         }
         if (!FishermansStaysailGeometry.IsFurled(unroll: -0.001f))
             throw new Exception("Negative deployment must remain furled.");
-        Check(FishermansStaysailReader.CreateAnimation(mark: "A"));
-        CheckFitting(
-            FishermansStaysailReader.CreateAnimation(mark: "A"),
-            () => FishermansStaysailReader.Create(mark: "A")
-        );
-        Check(FishermansStaysailReader.CreateAnimation(mark: "B"));
-        CheckFitting(
-            FishermansStaysailReader.CreateAnimation(mark: "B"),
-            () => FishermansStaysailReader.Create(mark: "B")
-        );
-        Check(FishermansStaysailReader.CreateAnimation(mark: "C"));
-        CheckFitting(
-            FishermansStaysailReader.CreateAnimation(mark: "C"),
-            () => FishermansStaysailReader.Create(mark: "C")
-        );
+        foreach (string mark in new[] { "A", "B", "C" })
+        {
+            var reader = Staysail(mark);
+            var cut = reader.Create();
+            Check(cut.Animation);
+            CheckFitting(cut, reader.Create);
+        }
     }
 
     private static void CheckFitting(
-        FishermansStaysailAnimationData data,
+        FishermansStaysailMeshData cut,
         Func<FishermansStaysailMeshData> create
     )
     {
-        // An undeformed authored surface must retarget exactly like the fitting mesh,
-        // including Mk.A's falling foot and Mk.C's longer luff and rising foot.
-        var flat = create().Vertices;
-        data.Sheet = new[] { flat, flat, flat };
-        data.ReefIn = data.ReefOut = new[] { flat, flat };
-        data.ReefFractions = new[] { 0f, 1f };
+        // Substitute a flat surface without modifying the shared authored samples.
+        var flat = cut.Vertices;
+        var data = new FishermansStaysailAnimationData
+        {
+            FootFore = cut.Animation.FootFore,
+            FootAft = cut.Animation.FootAft,
+            CornerIndices = cut.Animation.CornerIndices,
+            Sheet = new[] { flat, flat, flat },
+            ReefIn = new[] { flat, flat },
+            ReefOut = new[] { flat, flat },
+            ReefFractions = new[] { 0f, 1f },
+        };
         foreach (float slope in new[] { 0f, 20f, 75f })
         {
             var fitted = FishermansStaysailMeshFitting.Fit(

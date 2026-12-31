@@ -2,15 +2,16 @@ using System;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail
 {
-    internal static class FishermansFlyingSailTravel
+    internal sealed class FishermansFlyingSailTravel
     {
         // Degrees either side of the neutral, fore-and-aft mast frame.
-        internal static float MaximumAngle => FishermansFlyingSailAnimation.MaximumSheetAngle;
+        internal readonly float MaximumAngle;
 
-        internal static float Clamp(float angle) =>
-            Math.Max(-MaximumAngle, Math.Min(MaximumAngle, angle));
+        internal FishermansFlyingSailTravel(float maximumAngle) => MaximumAngle = maximumAngle;
 
-        internal static void ConstrainHinge(
+        internal float Clamp(float angle) => Math.Max(-MaximumAngle, Math.Min(MaximumAngle, angle));
+
+        internal void ConstrainHinge(
             ref float min,
             ref float max,
             float allowedMin,

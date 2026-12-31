@@ -3,6 +3,7 @@ using System;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using UnityEngine;
 using static MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail.BehaviorCases;
+using static MoreSailwindSails.Tests.GeometryChecks.Utils.BakeParity;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail;
 
@@ -12,9 +13,9 @@ internal static class WindCenterChecks
     {
         var cuts = new (Func<FishermansStaysailMeshData> Bake, Vector3 BlenderCenter)[]
         {
-            (() => FishermansStaysailReader.Create(mark: "A"), new Vector3(7.514f, 0, -6.900f)),
-            (() => FishermansStaysailReader.Create(mark: "B"), new Vector3(7.254f, 0, -5.580f)),
-            (() => FishermansStaysailReader.Create(mark: "C"), new Vector3(6.467f, 0, -6.460f)),
+            (() => Staysail("A").Create(), new Vector3(7.514f, 0, -6.900f)),
+            (() => Staysail("B").Create(), new Vector3(7.254f, 0, -5.580f)),
+            (() => Staysail("C").Create(), new Vector3(6.467f, 0, -6.460f)),
         };
         foreach (var cut in cuts)
         {
@@ -76,7 +77,7 @@ internal static class WindCenterChecks
             }
         }
         // An authored rotation must survive fitting, not be replaced by default axes.
-        var rotated = FishermansStaysailReader.Create(mark: "A");
+        var rotated = Staysail("A").Create();
         var rotation = new Quaternion(0, 0, 0.6f, 0.8f);
         rotated.WindRotation = rotation;
         if (

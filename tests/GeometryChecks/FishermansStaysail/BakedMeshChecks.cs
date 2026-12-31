@@ -4,6 +4,7 @@ using System.Linq;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using UnityEngine;
 using static MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail.MkA.CutChecks;
+using static MoreSailwindSails.Tests.GeometryChecks.Utils.BakeParity;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail;
 
@@ -13,21 +14,21 @@ internal static class BakedMeshChecks
     {
         Check(
             cut: "A",
-            bake: () => FishermansStaysailReader.Create(mark: "A"),
+            bake: () => Staysail("A").Create(),
             create: BehaviorCases.CreateA,
             luffRatio: 1,
             footSlope: -20
         );
         Check(
             cut: "B",
-            bake: () => FishermansStaysailReader.Create(mark: "B"),
+            bake: () => Staysail("B").Create(),
             create: BehaviorCases.CreateB,
             luffRatio: 1,
             footSlope: 0
         );
         Check(
             cut: "C",
-            bake: () => FishermansStaysailReader.Create(mark: "C"),
+            bake: () => Staysail("C").Create(),
             create: BehaviorCases.CreateC,
             luffRatio: 1.5f,
             footSlope: 40
@@ -50,6 +51,8 @@ internal static class BakedMeshChecks
         )
             throw new Exception($"Baked Mk.{cut} grid dimensions changed.");
         var nominal = create(13.8f, 20f);
+        if (!ReferenceEquals(baked.Animation, nominal.Animation))
+            throw new Exception($"Mk.{cut} instances must share the authored animation samples.");
         for (int i = 0; i < baked.Vertices.Length; i++)
         {
             Near(

@@ -19,7 +19,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
 
         internal static FishermansStaysailReefing Create(Sail sail, ReefEffectAnimUniversal donor)
         {
-            string prefix = sail.GetComponent<FishermansStaysailShape>().ObjectPrefix;
+            string prefix = sail.sailName;
             if (!donor.furledSail || !donor.furledSail.GetComponent<MeshFilter>())
                 throw new InvalidOperationException("Expected the native brig jib furled mesh.");
             var result = sail.gameObject.AddComponent<FishermansStaysailReefing>();

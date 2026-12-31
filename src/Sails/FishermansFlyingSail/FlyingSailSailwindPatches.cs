@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
 
@@ -222,7 +223,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
         [HarmonyPostfix]
         [HarmonyPriority(Priority.Last)]
         private static void Postfix(Shipyard __instance) =>
-            FishermansFlyingSailPrefab.AddToShipyard(__instance);
+            SailRegistry.FlyingSails.AddToShipyard(shipyard: __instance);
     }
 
     // Adds custom sails when documents open after an early shipyard awakening.
@@ -232,7 +233,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
         // Covers shipyards that awakened before PrefabsDirectory.Start.
         [HarmonyPrefix]
         private static void Prefix(Shipyard __instance) =>
-            FishermansFlyingSailPrefab.AddToShipyard(__instance);
+            SailRegistry.FlyingSails.AddToShipyard(shipyard: __instance);
     }
 
     // Suppresses native sheet rendering where the custom rig owns the visual.
@@ -257,21 +258,25 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
     internal static class FishermansFlyingSailTravelPatch
     {
         [HarmonyPrefix]
-        private static void Prefix(Sail ___sail, out bool __state)
+        private static void Prefix(Sail ___sail, out FishermansFlyingSailTravel __state)
         {
-            __state = ___sail && ___sail.GetComponent<FishermansFlyingSailRig>();
-            if (!__state)
+            __state = ___sail ? ___sail.GetComponent<FishermansFlyingSailRig>()?.Travel : null;
+            if (__state == null)
                 return;
             // Native Update caches these for both sheet controllers. Saved
             // limits and later mast refreshes may still contain the old range.
-            ___sail.minAngle = FishermansFlyingSailTravel.Clamp(___sail.minAngle);
-            ___sail.maxAngle = FishermansFlyingSailTravel.Clamp(___sail.maxAngle);
+            ___sail.minAngle = __state.Clamp(___sail.minAngle);
+            ___sail.maxAngle = __state.Clamp(___sail.maxAngle);
         }
 
         [HarmonyPostfix]
-        private static void Postfix(JibAngleMaster __instance, Sail ___sail, bool __state)
+        private static void Postfix(
+            JibAngleMaster __instance,
+            Sail ___sail,
+            FishermansFlyingSailTravel __state
+        )
         {
-            if (!__state)
+            if (__state == null)
                 return;
             var hinge = __instance.sailHinge;
             var limits = hinge.limits;
@@ -280,12 +285,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
             // ApplySway runs inside native Update after the sheet limits are
             // assigned. Bound its final result, including stale sheet values,
             // without changing the sail pose or resetting Cloth.
-            FishermansFlyingSailTravel.ConstrainHinge(
-                ref min,
-                ref max,
-                ___sail.minAngle,
-                ___sail.maxAngle
-            );
+            __state.ConstrainHinge(ref min, ref max, ___sail.minAngle, ___sail.maxAngle);
             limits.min = min;
             limits.max = max;
             hinge.limits = limits;
@@ -326,6 +326,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
         [HarmonyAfter("com.nandbrew.shipyardexpansion")]
         [HarmonyBefore("NatoriusG.AllSailsAllShipyards")]
         private static void Postfix(PrefabsDirectory __instance) =>
-            FishermansFlyingSailPrefab.Register(__instance);
+            SailRegistry.FlyingSails.Register(directory: __instance);
     }
 }

@@ -318,10 +318,10 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             connections.colChecker.RegisterBoatWalkCol(mast.walkColMast);
             // Old saves can restore the wider donor range; keep the checker,
             // shipyard description and native sail limits in agreement.
-            connections.colChecker.colAngleMin = FishermansFlyingSailTravel.Clamp(
+            connections.colChecker.colAngleMin = sailRig.Travel.Clamp(
                 connections.colChecker.colAngleMin
             );
-            connections.colChecker.colAngleMax = FishermansFlyingSailTravel.Clamp(
+            connections.colChecker.colAngleMax = sailRig.Travel.Clamp(
                 connections.colChecker.colAngleMax
             );
             sail.minAngle = connections.colChecker.colAngleMin;

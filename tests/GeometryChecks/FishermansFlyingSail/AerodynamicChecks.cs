@@ -1,6 +1,7 @@
 using System;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using UnityEngine;
+using static MoreSailwindSails.Tests.GeometryChecks.Utils.BakeParity;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansFlyingSail;
 
@@ -11,7 +12,9 @@ internal static class AerodynamicChecks
         foreach (float width in new[] { 0.25f, 6f, 13.8f, 40f })
         foreach (float trim in new[] { -70f, -40f, -15f, 15f, 40f, 70f })
         {
-            var cut = FishermansFlyingSailGeometry.Create(width).Corners;
+            var cut = FishermansFlyingSailGeometry
+                .Create(data: FlyingSail().Create(), width: width)
+                .Corners;
             Vector3 World(Vector3 point) => new Vector3(0, point.x, point.z + width);
             var foreHead = World(cut[0]);
             var foreTack = World(cut[2]);

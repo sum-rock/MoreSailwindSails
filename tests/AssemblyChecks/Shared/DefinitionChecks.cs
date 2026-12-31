@@ -56,20 +56,20 @@ internal static class DefinitionChecks
             )
         )
             throw new Exception("Invalid Spencer rig");
-        foreach (
-            var (id, name) in new[]
-            {
-                (400, "FishermansFlyingSail"),
-                (401, "FishermansStaysailMkA"),
-                (402, "FishermansStaysailMkB"),
-                (403, "FishermansStaysailMkC"),
-            }
-        )
-        {
-            var record = SailRegistry.Fishermans[id];
-            if (record.Texture != name + ".png" || record.Asset != name + "BakedMesh")
-                throw new Exception($"Incorrect canvas or mesh for {name}.");
-        }
+        CheckCuts(
+            family: SailRegistry.FlyingSails,
+            first: 400,
+            marks: new[] { "" },
+            label: "Fisherman's Flying Sail",
+            prefix: "FishermansFlyingSail"
+        );
+        CheckCuts(
+            family: SailRegistry.Staysails,
+            first: 401,
+            marks: new[] { "A", "B", "C" },
+            label: "Fisherman's Staysail",
+            prefix: "FishermansStaysail"
+        );
         var embedded = typeof(SailRegistry)
             .Assembly.GetManifestResourceNames()
             .Count(n => n.EndsWith(".sail.json", StringComparison.Ordinal));
@@ -77,7 +77,8 @@ internal static class DefinitionChecks
             SailRegistry.Gaffs.Cuts.Count
                 + SailRegistry.Spritsails.Cuts.Count
                 + SailRegistry.Spencers.Cuts.Count
-                + SailRegistry.Fishermans.Count
+                + SailRegistry.FlyingSails.Cuts.Count
+                + SailRegistry.Staysails.Cuts.Count
             != embedded
         )
             throw new Exception("An embedded cut failed registration.");
@@ -98,7 +99,7 @@ internal static class DefinitionChecks
         string prefix
     )
     {
-        string name = label.Replace(" ", "");
+        string name = label.Replace(" ", "").Replace("'", "");
         var ids = family.Cuts.Select(c => c.PrefabIndex).ToArray();
         if (!ids.SequenceEqual(ids.OrderBy(i => i)))
             throw new Exception($"Unexpected {name} ordering.");
@@ -106,17 +107,18 @@ internal static class DefinitionChecks
         {
             if (cut.CreateAsset() == null)
                 throw new Exception($"Could not decode {cut.Asset}.");
-            Console.WriteLine(
-                $"Decoded {cut.PrefabIndex} {cut.DisplayName} from {cut.Asset} and {family.Definition.StruckAsset}"
-            );
+            Console.WriteLine($"Decoded {cut.PrefabIndex} {cut.DisplayName} from {cut.Asset}");
         }
         for (int i = 0; i < marks.Length; i++)
         {
             var cut = family.Cuts.Single(c => c.PrefabIndex == first + i);
+            string mark = marks[i];
+            string stem = mark.Length == 0 ? name : $"{name}Mk{mark}";
+            string displayName = mark.Length == 0 ? label : $"{label} Mk.{mark}";
             if (
-                cut.DisplayName != $"{label} Mk.{marks[i]}"
-                || cut.Texture != $"{name}Mk{marks[i]}.png"
-                || cut.Asset != $"{name}Mk{marks[i]}BakedAsset"
+                cut.DisplayName != displayName
+                || cut.Texture != stem + ".png"
+                || cut.Asset != stem + (family.Definition == null ? "BakedMesh" : "BakedAsset")
             )
                 throw new Exception($"Incorrect identity or resource for {name} {marks[i]}.");
         }
@@ -170,7 +172,7 @@ internal static class DefinitionChecks
         Reject(sample, "Duplicate");
         sample.PrefabIndex = 418;
         Reject(sample with { Version = 2 }, "version");
-        Reject(sample with { PrefabIndex = 400 }, "reserved");
+        Reject(sample with { PrefabIndex = 0 }, "prefabIndex");
         Reject(sample with { Family = "unknown" }, "family");
         Reject(sample with { Family = "LooseFootedSpritsail" }, "asset");
         Reject(sample with { Texture = null }, "texture");

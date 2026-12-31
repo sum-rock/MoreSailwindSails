@@ -1,6 +1,8 @@
 using System;
+using System.Linq;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Sails.Utils;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
@@ -413,20 +415,26 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         private void InitializeCut(float slope)
         {
             Sail.cloth.enabled = false;
-            var data = GetComponent<FishermansStaysailShape>().Create(-Corners[0].z, slope);
+            var definition = SailRegistry.Staysails.Cuts.Single(cut =>
+                cut.PrefabIndex == Sail.prefabIndex
+            );
+            var data = FishermansStaysailMeshFitting.Fit(
+                data: definition.CreateAsset(),
+                width: -Corners[0].z,
+                headSlope: slope
+            );
             Corners = data.Corners;
             windCenter = data.Center;
             windRotation = data.WindRotation;
             var renderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();
             instanceMesh = UnityEngine.Object.Instantiate(renderer.sharedMesh);
-            instanceMesh.name =
-                GetComponent<FishermansStaysailShape>().ObjectPrefix + " fitted cloth";
+            instanceMesh.name = definition.DisplayName + " fitted cloth";
             instanceMesh.vertices = data.Vertices;
             instanceMesh.uv = data.UV;
             for (int i = 0; i < Bones.Length; i++)
                 Bones[i].localPosition = data.BonePositions[i];
             animation = new FishermansStaysailAnimation(
-                data: GetComponent<FishermansStaysailShape>().CreateAnimation(),
+                data: data.Animation,
                 width: -Corners[0].z,
                 headSlope: slope
             );

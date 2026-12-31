@@ -4,7 +4,7 @@ using System.Reflection;
 using HarmonyLib;
 using static MoreSailwindSails.Tests.AssemblyChecks.Shared.IlReader;
 
-namespace MoreSailwindSails.Tests.AssemblyChecks.FishermansStaysail.MkA;
+namespace MoreSailwindSails.Tests.AssemblyChecks.FishermansStaysail;
 
 internal static class PatchChecks
 {
@@ -20,15 +20,6 @@ internal static class PatchChecks
         MethodInfo Method(string type, string name) => Type(type).GetMethod(name, all);
         MethodInfo Patch(string name, string method = "Prefix") =>
             Method("Patches.FishermansStaysail" + name + "Patch", method);
-        if (
-            (int)
-                Type("MkA.FishermansStaysailMkA").GetField("PrefabIndex", all).GetRawConstantValue()
-                != 401
-            || (string)
-                Type("MkA.FishermansStaysailMkA").GetField("DisplayName", all).GetRawConstantValue()
-                != "Fisherman's Staysail Mk.A"
-        )
-            throw new Exception("Mk.A save identity changed.");
         var registration = Patch("Registration", "Postfix");
         if (Method("FishermansStaysailGeometry", "Create") != null)
             throw new Exception("Procedural staysail mesh creation must be removed.");
@@ -45,7 +36,7 @@ internal static class PatchChecks
                 .GetCustomAttribute<HarmonyBefore>()
                 .info.before.Contains("NatoriusG.AllSailsAllShipyards")
         )
-            throw new Exception("Mk.A registration must follow SE and precede All Sails.");
+            throw new Exception("Staysail registration must follow SE and precede All Sails.");
         var resolver = assembly.GetType("MoreSailwindSails.Boats.Rigging.InterMastStay", true);
         foreach (
             var subsystem in new[]
@@ -132,7 +123,7 @@ internal static class PatchChecks
         )
             throw new Exception("Staysails must hand all fittings to shared controls.");
         if (!CalledMethods(Patch("Travel", "Postfix")).Any(m => m.Name == "ConstrainHinge"))
-            throw new Exception("Mk.A travel is not constrained after native sway.");
+            throw new Exception("Staysail travel is not constrained after native sway.");
         if (
             Method("FishermansStaysailReefing", "Sample") != null
             || Method("FishermansStaysailRig", "UpdateShapeBones") != null
@@ -167,7 +158,7 @@ internal static class PatchChecks
                 .info.after.Contains("com.nandbrew.shipyardexpansion")
         )
             throw new Exception(
-                "New Mk.A size must use native scaling after shipyard initialization."
+                "New Staysail size must use native scaling after shipyard initialization."
             );
         foreach (
             var type in assembly
@@ -252,9 +243,19 @@ internal static class PatchChecks
         }
         if (
             !CalledMethods(Method("FishermansStaysailRig", "InitializeCut"))
-                .Any(m => m.DeclaringType.Name == "FishermansStaysailShape" && m.Name == "Create")
+                .Any(m =>
+                    m.DeclaringType.Name == "FishermansStaysailMeshFitting" && m.Name == "Fit"
+                )
         )
-            throw new Exception("The family rig must request the cut from its mark.");
+            throw new Exception("The family rig must fit the configured cut.");
+        if (
+            CalledMethods(Method("FishermansStaysailRig", "PoseAnimation"))
+                .Any(m =>
+                    m.DeclaringType.Name == "FishermansStaysailReefing"
+                    || m.DeclaringType.Name == "FishermansStaysailEdgeFit"
+                )
+        )
+            throw new Exception("Staysail authored posing is missing or uses procedural reefing.");
         var lateUpdate = CalledMethods(Method("FishermansStaysailRig", "LateUpdate")).ToArray();
         if (!lateUpdate.Any(m => m.Name == "PoseAnimation"))
             throw new Exception("All staysails must use authored poses.");
@@ -285,20 +286,6 @@ internal static class PatchChecks
             || instructions[clothSetter - 1].Code != System.Reflection.Emit.OpCodes.Ldc_I4_0
         )
             throw new Exception("Authored staysails must keep the native Cloth solver disabled.");
-        foreach (string cut in new[] { "A", "B", "C" })
-            if (
-                !CalledMethods(
-                        Method(
-                            "Mk" + cut + ".FishermansStaysailMk" + cut + "Shape",
-                            "CreateAnimation"
-                        )
-                    )
-                    .Any(m =>
-                        m.DeclaringType.Name == "FishermansStaysailReader"
-                        && m.Name == "CreateAnimation"
-                    )
-            )
-                throw new Exception("Missing authored animation for Mk." + cut);
         if (
             assembly.GetType(family + "FishermansStaysailSupportLine") != null
             || Type("FishermansStaysailRig").GetField("HalyardAttachment", all)?.FieldType.FullName
@@ -309,7 +296,7 @@ internal static class PatchChecks
                 .ParameterType.FullName != "UnityEngine.Transform"
         )
             throw new Exception(
-                "Mk.A must use one real aft halyard leaf, not decorative upper sheets."
+                "Staysail must use one real aft halyard leaf, not decorative upper sheets."
             );
         var halyard = CalledMethods(Method("FishermansStaysailRigging", "UpdateHalyard")).ToArray();
         if (
@@ -322,7 +309,7 @@ internal static class PatchChecks
                 "Aft halyard route must refresh its controls and use the aft mast axis."
             );
         Console.WriteLine(
-            "PASS: Mk.A prefab identity, stay membership, fit guards, full-range authored playback, native control binding and fixed-mesh lifecycle."
+            "PASS: Staysail prefab identity, stay membership, fit guards, full-range authored playback, native control binding and fixed-mesh lifecycle."
         );
     }
 }

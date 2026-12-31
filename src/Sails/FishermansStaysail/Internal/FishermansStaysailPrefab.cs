@@ -1,3 +1,4 @@
+// Builds a staysail template from the configured cut and the native jib donor.
 using System;
 using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.Definitions;
@@ -11,14 +12,13 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         internal const int SourceIndex = 110;
         internal const float TemplateHeadSlope = 20f;
 
-        internal static GameObject Register<TShape>(
+        internal static GameObject Register(
             PrefabsDirectory directory,
-            GameObject current,
-            int prefabIndex,
-            string displayName
+            SailDefinition<FishermansStaysailMeshData> definition,
+            GameObject current
         )
-            where TShape : FishermansStaysailShape
         {
+            int prefabIndex = definition.PrefabIndex;
             GameObject container = null;
             Mesh mesh = null;
             Mesh shadowMesh = null;
@@ -52,21 +52,21 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
 
                 // An inactive parent prevents Awake/Start from running on our
                 // template. Installed copies retain activeSelf=true and initialize normally.
-                container = new GameObject("FishermansStaysail Prefabs");
-                var record = SailRegistry.Fishermans[prefabIndex];
+                container = new GameObject(definition.DisplayName + " Prefabs");
                 var assets = container.AddComponent<FishermansStaysailAssets>();
-                assets.Canvas = SailTexture.Load(resource: record.Texture);
+                assets.Canvas = SailTexture.Load(resource: definition.Texture);
                 container.SetActive(false);
                 container.transform.SetParent(directory.transform, false);
                 var clone = Object.Instantiate(source, container.transform, false);
-                var shape = clone.AddComponent<TShape>();
-                var objectPrefix = shape.ObjectPrefix;
-                container.name = objectPrefix + " Prefabs";
-                var geometry = shape.Create(sourceSail.installHeight, TemplateHeadSlope);
-                clone.name = $"{prefabIndex} SAIL {displayName}";
+                var geometry = FishermansStaysailMeshFitting.Fit(
+                    data: definition.CreateAsset(),
+                    width: sourceSail.installHeight,
+                    headSlope: TemplateHeadSlope
+                );
+                clone.name = $"{prefabIndex} SAIL {definition.DisplayName}";
                 var sail = clone.GetComponent<Sail>();
                 sail.prefabIndex = prefabIndex;
-                sail.sailName = record.DisplayName;
+                sail.sailName = definition.DisplayName;
                 sail.category = SailCategory.staysail;
                 sail.obsolete = false;
                 var checker = sail.GetComponent<SailConnections>().colChecker;
@@ -83,7 +83,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 body.mass = 0.1f;
                 body.angularDrag = 1f;
 
-                mesh = new Mesh { name = objectPrefix + " Trapezoid Cloth" };
+                mesh = new Mesh { name = definition.DisplayName + " Trapezoid Cloth" };
                 mesh.vertices = geometry.Vertices;
                 mesh.triangles = geometry.Triangles;
                 mesh.uv = geometry.UV;
@@ -91,7 +91,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 mesh.RecalculateNormals();
                 mesh.RecalculateTangents();
                 mesh.RecalculateBounds();
-                shadowMesh = new Mesh { name = objectPrefix + " Shadow Samples" };
+                shadowMesh = new Mesh { name = definition.DisplayName + " Shadow Samples" };
                 shadowMesh.vertices = FishermansStaysailShadowGeometry.Samples(
                     vertices: geometry.Vertices
                 );
@@ -103,7 +103,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 sail.SetSailArea();
 
                 string registrationMessage =
-                    $"Registered {displayName}: source={SourceIndex}, index={prefabIndex}, "
+                    $"Registered {definition.DisplayName}: source={SourceIndex}, index={prefabIndex}, "
                     + $"vertices={mesh.vertexCount}, corners=4, authoredAnimation=true, "
                     + $"area={sail.sailArea:F2}.";
 
@@ -122,24 +122,9 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                     Object.Destroy(mesh);
                 if (shadowMesh)
                     Object.Destroy(shadowMesh);
-                Plugin.Log.LogError($"Could not register {displayName}: {exception}");
+                Plugin.Log.LogError($"Could not register {definition.DisplayName}: {exception}");
                 return null;
             }
-        }
-
-        internal static void AddToShipyard(Shipyard shipyard, GameObject prefab, string displayName)
-        {
-            if (!prefab || !shipyard || shipyard.sailPrefabs == null)
-                return;
-            // All Sails in All Shipyards may already have included our prefab.
-            foreach (var existing in shipyard.sailPrefabs)
-                if (existing == prefab)
-                    return;
-
-            int index = shipyard.sailPrefabs.Length;
-            Array.Resize(ref shipyard.sailPrefabs, index + 1);
-            shipyard.sailPrefabs[index] = prefab;
-            Plugin.Log.LogInfo($"Added {displayName} to {shipyard.name}.");
         }
     }
 }

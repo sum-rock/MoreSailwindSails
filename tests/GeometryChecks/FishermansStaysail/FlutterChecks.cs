@@ -3,6 +3,7 @@ using System;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
+using static MoreSailwindSails.Tests.GeometryChecks.Utils.BakeParity;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStaysail;
 
@@ -54,9 +55,9 @@ internal static class FlutterChecks
         foreach (
             var data in new[]
             {
-                FishermansStaysailReader.CreateAnimation(mark: "A"),
-                FishermansStaysailReader.CreateAnimation(mark: "B"),
-                FishermansStaysailReader.CreateAnimation(mark: "C"),
+                Staysail("A").Create().Animation,
+                Staysail("B").Create().Animation,
+                Staysail("C").Create().Animation,
             }
         )
             CheckCut(data: data);

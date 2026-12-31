@@ -69,9 +69,7 @@ internal static class Program
         FishermansStaysail.RegistrationChecks.Run(assembly);
         FishermansStaysail.WindCenterChecks.Run(assembly);
         Fitting.LuffCompatibilityChecks.Run(assembly);
-        FishermansStaysail.MkA.PatchChecks.Run(assembly);
-        FishermansStaysail.MkB.PatchChecks.Run(assembly);
-        FishermansStaysail.MkC.PatchChecks.Run(assembly);
+        FishermansStaysail.PatchChecks.Run(assembly);
         FishermansStaysail.SailInfoChecks.Run(assembly, gameDir);
     }
 }

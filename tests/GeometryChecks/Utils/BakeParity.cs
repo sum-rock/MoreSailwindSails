@@ -56,7 +56,15 @@ internal static class BakeParity
                             .OrderBy(f => f.Name, StringComparer.Ordinal)
                     )
                     {
-                        // Struck assemblies have their own legacy fingerprints below.
+                        // Animation channels and struck assemblies have separate legacy fingerprints.
+                        if (
+                            field.Name == "Animation"
+                            && (
+                                value is FishermansStaysailMeshData
+                                || value is FishermansFlyingSailMeshData
+                            )
+                        )
+                            continue;
                         if (
                             field.Name == "Struck"
                             && (
@@ -86,6 +94,12 @@ internal static class BakeParity
             expected: expected
         );
     }
+
+    internal static FishermansStaysailReader Staysail(string mark) =>
+        new(resource: Configured($"FishermansStaysailMk{mark}", "asset", BakeKind.Staysail));
+
+    internal static FishermansFlyingSailReader FlyingSail() =>
+        new(resource: Configured("FishermansFlyingSail", "asset", BakeKind.FlyingSail));
 
     internal static TopsailGaffReader Gaff(string mark) =>
         new(
@@ -117,13 +131,14 @@ internal static class BakeParity
             if (actual != expected)
                 throw new Exception($"{asset} decoded data changed: {actual}");
         }
+        var flying = FlyingSail().Create();
         Check(
             "FishermansFlyingSailBakedMesh",
             "0001D952BDABD27983EED7610AC90186C9701A4D9C6E93815B34D9295FB2DC5D",
-            FishermansFlyingSailReader.Create(),
-            FishermansFlyingSailReader.CreateReefIn(),
-            FishermansFlyingSailReader.CreateReefOut(),
-            FishermansFlyingSailReader.CreateSheet()
+            flying,
+            flying.Animation.ReefIn,
+            flying.Animation.ReefOut,
+            flying.Animation.Sheet
         );
         Check(
             "FishermansStayBakedMesh",
@@ -132,23 +147,26 @@ internal static class BakeParity
                 .Concat(Shared(typeof(FishermansStayReader)))
                 .ToArray()
         );
+        var mkA = Staysail("A").Create();
         Check(
             "FishermansStaysailMkABakedMesh",
             "2541497F9F77BFE0AA879208A6F69CB921BABC759DFC518F64153AECAA3CC5B2",
-            FishermansStaysailReader.Create(mark: "A"),
-            FishermansStaysailReader.CreateAnimation(mark: "A")
+            mkA,
+            mkA.Animation
         );
+        var mkB = Staysail("B").Create();
         Check(
             "FishermansStaysailMkBBakedMesh",
             "EB7C5B5465E3692CA6B146D96A001AFF063FF4954335855589C32E52E23658F1",
-            FishermansStaysailReader.Create(mark: "B"),
-            FishermansStaysailReader.CreateAnimation(mark: "B")
+            mkB,
+            mkB.Animation
         );
+        var mkC = Staysail("C").Create();
         Check(
             "FishermansStaysailMkCBakedMesh",
             "BF67FB8AB68A19F807B83A864C623D70827BD8D1A3440F67371A312A34950280",
-            FishermansStaysailReader.Create(mark: "C"),
-            FishermansStaysailReader.CreateAnimation(mark: "C")
+            mkC,
+            mkC.Animation
         );
         Check(
             "LooseFootedSpritsailMkABakedAsset",
