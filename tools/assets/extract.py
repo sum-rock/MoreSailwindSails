@@ -45,8 +45,8 @@ def main():
     cut = options.cut or "A"
     data = collect(asset=options.asset, cut=cut)
     write(data=data, output=options.output)
-    if options.asset == "gaff":
-        from tools.assets.gaff import canvas
+    if "CanvasUV" in data:
+        canvas = importlib.import_module(f"tools.assets.{options.asset}.canvas")
 
         canvas.export(
             resolve(options.asset, cut),

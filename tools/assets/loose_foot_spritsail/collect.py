@@ -590,8 +590,9 @@ def add_topsail(data, *, sail, panel):
 
 
 def collect(*, definition):
-    from tools.assets.loose_foot_spritsail import rigging
+    from tools.assets.loose_foot_spritsail import canvas, rigging
 
     data = collect_parts(definition=definition)
+    data["CanvasUV"] = canvas.deployed(definition)
     rigging.collect(data, definition=definition)
     return data

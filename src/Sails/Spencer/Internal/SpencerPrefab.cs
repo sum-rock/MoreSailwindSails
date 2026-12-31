@@ -103,10 +103,11 @@ namespace MoreSailwindSails.Sails.Spencer
                     assets: assets,
                     donor: fullGaff,
                     directory: directory,
-                    panel: data.Panel
+                    canvas: assets.Canvas(panel: data.Panel)
                 );
                 var clothMesh = MeshFor(name: "Spencer cloth", part: data.Sail);
-                BindCloth(rig: rig, clothMesh: clothMesh, canvas: data.Canvas);
+                ApplyCanvas(mesh: clothMesh, canvas: data.Canvas);
+                BindCloth(rig: rig, clothMesh: clothMesh);
                 var finishes = assets.Finishes(
                     palette: data.Palette,
                     cloth: clothMaterial,

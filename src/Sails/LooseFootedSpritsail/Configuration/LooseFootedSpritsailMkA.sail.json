@@ -3,5 +3,6 @@
   "family": "LooseFootedSpritsail",
   "prefabIndex": 404,
   "displayName": "Loose Footed Spritsail Mk.A",
-  "asset": "LooseFootedSpritsailMkABakedAsset"
+  "asset": "LooseFootedSpritsailMkABakedAsset",
+  "texture": "LooseFootedSpritsailMkA.png"
 }

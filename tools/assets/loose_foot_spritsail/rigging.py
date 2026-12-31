@@ -3,7 +3,7 @@
 import bpy
 from mathutils import Matrix, Vector
 
-from tools.assets.cloth import canvas, palette, panel
+from tools.assets.cloth import palette
 from tools.assets.mesh import CONVERSION, part
 
 
@@ -249,9 +249,7 @@ def collect(data, *, definition):
             material="Hemp" if o.active_material.name == "Hemp" else "Black",
         )
 
-    data["Panel"] = panel(sail)
     data["MastRadius"] = objects["Mast"].dimensions.x / 2
     data["Fittings"] = groups
     data["Palette"] = list(palette(definition.palette))
     data["Routes"] = [route(o) for o in pending.values()]
-    data["Canvas"] = canvas(sail) + (canvas(top) if top else [])

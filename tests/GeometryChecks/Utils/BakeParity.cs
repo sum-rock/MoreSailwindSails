@@ -152,22 +152,22 @@ internal static class BakeParity
         );
         Check(
             "LooseFootedSpritsailMkABakedAsset",
-            "A13B8B85318E57E1246A0515753F8CDBF1A7ABE7D526C2BAB12CE82C82599294",
+            "B04AF3A186F5700D9A7B625A7CDE6E5587A33D23611A59486F96CDBBA5701494",
             Spritsail("A").Create()
         );
         Check(
             "LooseFootedSpritsailMkBBakedAsset",
-            "68F1790310A9DF83360DB5F3FDC0FF28415C2473610628DC341C8C7B803DE0F2",
+            "2E0EA3A4276FD51853DA5D11556966C66AEAFE538B00F796EBC4D4A92C445D19",
             Spritsail("B").Create()
         );
         Check(
             "LooseFootedSpritsailMkCBakedAsset",
-            "0DF0F5CF8DE0A4719A3D980944DF1D4BDB77B3086567A68FAE69D134506A6002",
+            "9AB17E09ED7D9E60DA3420C0F3BFC08726C9C7763C3F34CA6DBB4060FB4C30EE",
             Spritsail("C").Create()
         );
         Check(
             "LooseFootedSpritsailMkDBakedAsset",
-            "C47269DD2FE576FB6136CA647E7E5ECAD7B3AFAF6F9ECC02C77D371D5F76510E",
+            "47C4F3EE467A64278F08D895ECAB17ED8142BF906BF398922800920A0B9BBB8E",
             Spritsail("D").Create()
         );
         Check(

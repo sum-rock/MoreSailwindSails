@@ -24,13 +24,7 @@ def bake(*, data, definition):
         floats=("MastRadius", "CollarInnerRadius"),
         integers=("Tack", "Throat", "Peak", "Clew", "SheetVertex"),
     )
-    w.fields(
-        data["Panel"],
-        prefix="Panel.",
-        floats=("seam", "doubler", "cringle"),
-        vectors=("darkening",),
-    )
-    w.array("Canvas", "2f", data["Canvas"])
+    w.array("CanvasUV", "2f", data["CanvasUV"])
     for p, route in w.records("Routes", data["Routes"]):
         w.fields(
             route,

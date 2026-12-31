@@ -58,6 +58,13 @@ internal static class IntegrationChecks
         )
             throw new Exception("Spritsail sheets must use the family trim.");
         var registerCalls = CalledMethods(method: register).ToArray();
+        var loadCanvas = assets.GetMethod("LoadCanvas", All);
+        if (
+            !registerCalls.Contains(loadCanvas)
+            || !CalledMethods(loadCanvas)
+                .Any(m => m.DeclaringType.Name == "SailTexture" && m.Name == "Load")
+        )
+            throw new Exception("Spritsails must load their embedded canvas PNG.");
         if (
             registerCalls.Count(m => m == configureSheet) != 2
             || !registerCalls.Any(m =>

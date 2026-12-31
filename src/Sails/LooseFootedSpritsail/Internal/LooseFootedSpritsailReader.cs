@@ -19,7 +19,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     Struck = struck.ReadShared(reader => new LooseFootedSpritsailStruck(reader)),
                     Routes = Routes(r),
                     Palette = HardwareFinish<LooseFootedSpritsailMaterial>.Read(r),
-                    Canvas = r.UVs("Canvas"),
+                    CanvasUV = r.UVs("CanvasUV"),
                     Fittings = Fittings(r),
                 })
             );
@@ -97,7 +97,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             {
                 Sail = sail,
                 Struck = visuals.Struck,
-                Canvas = visuals.Canvas,
+                CanvasUV = visuals.CanvasUV,
                 Routes = visuals.Routes,
                 Palette = visuals.Palette,
                 WindCenter = Wind(r: r, name: "WindCenter"),
@@ -115,7 +115,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 SheetLineAttachment = r.Vector("SheetLineAttachment"),
 
                 Fittings = visuals.Fittings,
-                Panel = CanvasPanel.Read(r),
                 ReefFractions = r.Has("ReefFractions") ? r.Floats("ReefFractions") : null,
             };
             bool spar = r.Has("Spar.Vertices");

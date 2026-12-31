@@ -1,4 +1,4 @@
-"""Check the actual gaff PNGs with the UV origin used by the sail meshes."""
+"""Check the sail PNGs with the UV origin used by the sail meshes."""
 
 import json
 from pathlib import Path
@@ -32,11 +32,31 @@ def test_gaff_canvas(cut):
     assert bool(ringtail.min() < 240) == cut.endswith("R")
 
 
+@pytest.mark.parametrize("cut", list("ABCD"))
+def test_spritsail_canvas(cut):
+    mesh = resolve("loose_foot_spritsail", cut).output
+    config = (
+        mesh.parents[2] / "Configuration" / f"LooseFootedSpritsailMk{cut}.sail.json"
+    )
+    texture = json.loads(config.read_text())["texture"]
+    fields = sections(mesh.read_bytes())[1]
+    assert "CanvasUV" in fields and "Canvas" not in fields
+    assert not any(name.startswith("Panel.") for name in fields)
+    with Image.open(mesh.with_name(texture)) as image:
+        assert image.format == "PNG" and image.mode == "RGB"
+        assert image.size == (1024, 1024)
+        pixels = np.asarray(image)[::-1]
+    assert pixels[:32].min() == 255
+    assert pixels[32:, :608].min() < 200
+    assert pixels[32:, 608:].min() < 200
+
+
+@pytest.mark.parametrize("kind", ["gaff", "loose_foot_spritsail"])
 @pytest.mark.skipif(not shutil.which("blender"), reason="Requires Blender")
-def test_base_color_shader_edit(tmp_path):
-    cut = resolve("gaff", "A")
+def test_base_color_shader_edit(tmp_path, kind):
+    cut = resolve(kind, "A")
     output = tmp_path / "tinted.png"
-    script = Path(__file__).resolve().parents[1] / "BlenderChecks/check_gaff_canvas.py"
+    script = Path(__file__).resolve().parents[1] / "BlenderChecks/check_sail_canvas.py"
     subprocess.run(
         [
             "blender",
@@ -49,13 +69,14 @@ def test_base_color_shader_edit(tmp_path):
             "--python",
             str(script),
             "--",
+            kind,
             str(output),
         ],
         check=True,
     )
     with (
         Image.open(output) as image,
-        Image.open(cut.output.with_name("TopsailGaffMkA.png")) as reference,
+        Image.open(cut.output.with_name(f"{cut.family}MkA.png")) as reference,
     ):
         pixels = np.asarray(image)
         original = np.asarray(reference)

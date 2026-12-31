@@ -41,9 +41,8 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
             mesh.RecalculateTangents();
         }
 
-        internal static void BindCloth(LooseFootedRig rig, Mesh clothMesh, Vector2[] canvas)
+        internal static void BindCloth(LooseFootedRig rig, Mesh clothMesh)
         {
-            ApplyCanvas(mesh: clothMesh, canvas: canvas);
             var sail = rig.Sail;
             var clothMaterial = rig.TemplateMaterial;
             var weights = new BoneWeight[clothMesh.vertexCount];
@@ -70,7 +69,7 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
             LooseFootedAssets assets,
             Sail donor,
             PrefabsDirectory directory,
-            CanvasPanel panel
+            Texture2D canvas
         )
         {
             var sail = rig.Sail;
@@ -80,7 +79,7 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
                 )
             );
             clothMaterial.name = sail.sailName + " Plain Cloth";
-            rig.Canvas = assets.Canvas(panel: panel);
+            rig.Canvas = canvas;
             clothMaterial.mainTexture = rig.Canvas;
             clothMaterial.mainTextureScale = Vector2.one;
             clothMaterial.mainTextureOffset = Vector2.zero;

@@ -271,14 +271,18 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
     monkeypatch.setattr(runner.shutil, "which", lambda _: "/path with spaces/blender")
     data = {"precise": 0.12345678912345678, "poses": [[1, 2], [1, 2]]}
 
+    textured = asset in ("gaff", "loose_foot_spritsail")
+    if textured:
+        data["CanvasUV"] = [[0.25, 0.5]]
+
     def extract(args, **kw):
         calls.append((args, kw))
         Path(args[-1]).write_text(json.dumps(data))
-        if asset == "gaff":
+        if textured:
             Path(args[-1]).with_suffix(".png").write_bytes(b"canvas")
 
     def render(**kwargs):
-        expected = dict(data, CanvasPNG=b"canvas") if asset == "gaff" else data
+        expected = dict(data, CanvasPNG=b"canvas") if textured else data
         assert kwargs == dict(definition=runner.resolve(asset, cut), data=expected)
         return b"MSS2\x00"
 
@@ -292,8 +296,8 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
     assert args[args.index("--python") + 1].endswith("/extract.py")
     assert not Path(args[-1]).exists()
     png = output.with_suffix(".png")
-    assert set(tmp_path.iterdir()) == ({output, png} if asset == "gaff" else {output})
-    if asset == "gaff":
+    assert set(tmp_path.iterdir()) == ({output, png} if textured else {output})
+    if textured:
         assert png.read_bytes() == b"canvas"
         png.write_bytes(b"stale")
         with pytest.raises(ValueError, match="out.png"):

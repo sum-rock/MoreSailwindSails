@@ -47,6 +47,12 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
 
         private Texture2D canvas;
 
+        internal Texture2D LoadCanvas(string resource)
+        {
+            canvas = SailTexture.Load(resource: resource);
+            return canvas;
+        }
+
         // Repeat one cloth width horizontally. Vertical UV stores the distance to
         // a corner in authored metres, so the two doublers follow the cloth folds.
         internal Texture2D Canvas(CanvasPanel panel)
