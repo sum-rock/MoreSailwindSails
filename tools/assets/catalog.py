@@ -1,43 +1,51 @@
-"""Resolve authored bake definitions in both Blender and the host Python process."""
+"""Resolve family defaults, optional variants and individual cuts for Blender and Python."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
 import json
 from pathlib import Path
+from types import MappingProxyType
 
-from tools.assets.gaff.authoring import GaffSettings
+from tools.assets.animation import AnimationChannel, channel
 from tools.assets.rendering import KINDS
 from tools.settings import ROOT
 
 
 @dataclass(frozen=True)
-class GridSettings:
+class ClothPanel:
     object_name: str
-    sheet: tuple[int, ...]
-    reef_in: tuple[int, ...]
-    reef_out: tuple[int, ...]
-
-    @property
-    def channels(self):
-        return (
-            ("Sheet", self.sheet),
-            ("ReefIn", self.reef_in),
-            ("ReefOut", self.reef_out),
-        )
-
-    @property
-    def frames(self):
-        return set(self.sheet + self.reef_in + self.reef_out)
+    uv: str = "authored"
+    hide_frame: int | None = None
 
 
 @dataclass(frozen=True)
-class SpritsailSettings:
-    reef_frames: tuple[int, ...]
-    reef_fractions: tuple[float, ...] | None
-    generate_cloth_uv: bool
-    topsail: bool
-    spar: bool
-    topsail_hide_frame: int | None
+class RopeRoute:
+    object_name: str
+    anchors: tuple[str, ...]
+    corner: int | None = None
+
+    def expand(self, count):
+        """A single Hooks span follows the Blender curve between fixed anchors."""
+        anchors = self.anchors
+        if "Hooks" in anchors:
+            index = anchors.index("Hooks")
+            size = count - len(anchors) + 1
+            if size < 1:
+                raise ValueError(f"{self.object_name}: missing hooked points")
+            return anchors[:index] + ("Hooks",) * size + anchors[index + 1 :]
+        if len(anchors) != count:
+            raise ValueError(
+                f"{self.object_name}: expected {len(anchors)} route points"
+            )
+        return anchors
+
+
+@dataclass(frozen=True)
+class Rigging:
+    routes: Mapping[str, RopeRoute]
+    fittings: Mapping[str, str]
+    spar: str | None
 
 
 @dataclass(frozen=True)
@@ -47,7 +55,10 @@ class BakeDefinition:
     cut: str
     source: Path
     asset: str
-    settings: GridSettings | SpritsailSettings | GaffSettings | None
+    cloth: Mapping[str, ClothPanel]
+    animation: Mapping[str, AnimationChannel]
+    rigging: Rigging
+    palette: tuple[str, ...]
 
     @property
     def output(self):
@@ -59,91 +70,159 @@ class BakeDefinition:
             directory /= "Bakes"
         return directory / (self.asset + ".g.mesh")
 
+    @property
+    def frames(self):
+        return {frame for c in self.animation.values() for frame in c.frames}
 
-def positive(value):
-    if type(value) is not int or value <= 0:
-        raise ValueError(f"Expected a positive frame number or interval, got {value!r}")
-    return value
+    @property
+    def grid_channels(self):
+        return tuple(
+            (name, self.animation[key].frames)
+            for name, key in (
+                ("Sheet", "sheet"),
+                ("ReefIn", "reefIn"),
+                ("ReefOut", "reefOut"),
+            )
+        )
+
+    @property
+    def wind_centers(self):
+        if "ringtail" in self.cloth:
+            return ("WindCenter", "WindCenterMainTop", "WindCenterMain")
+        if "topsail" in self.cloth:
+            return ("WindCenter", "WindCenterMain")
+        return ("WindCenter",)
 
 
-def frames(values, *, allow_holds=False):
-    if not isinstance(values, list) or len(values) < 2:
-        raise ValueError("Expected at least two animation frames")
-    result = tuple(positive(v) for v in values)
-    if any(a > b or (a == b and not allow_holds) for a, b in zip(result, result[1:])):
-        raise ValueError("Animation frames are out of order")
+def merge(base, override):
+    """Merge named sections. Lists such as frames and stages replace the inherited list."""
+    result = base.copy()
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(result.get(key), dict):
+            value = merge(result[key], value)
+        result[key] = value
     return result
 
 
-def flag(options, name):
-    value = options.pop(name, False)
-    if type(value) is not bool:
-        raise ValueError(f"Expected boolean {name}")
+def check_fields(data, allowed):
+    unknown = set(data) - set(allowed)
+    if unknown:
+        raise ValueError(f"Unknown fields: {', '.join(sorted(unknown))}")
+
+
+def name(value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"Expected a nonempty name, got {value!r}")
     return value
 
 
-def settings(kind, options):
+def panel(data):
+    check_fields(data, ("object", "uv", "hideFrame"))
+    hide = data.get("hideFrame")
+    uv = data.get("uv", "authored")
+    if uv not in ("authored", "generated") or (
+        hide is not None and (type(hide) is not int or hide < 1)
+    ):
+        raise ValueError("Invalid panel UV mode or hide frame")
+    return ClothPanel(object_name=name(data["object"]), uv=uv, hide_frame=hide)
+
+
+def route(data):
+    check_fields(data, ("object", "anchors", "corner"))
+    anchors = data["anchors"]
+    corner = data.get("corner")
+    if (
+        not isinstance(anchors, list)
+        or not anchors
+        or anchors.count("Hooks") > 1
+        or (corner is not None and (type(corner) is not int or corner < 0))
+    ):
+        raise ValueError("Invalid route anchors or corner")
+    return RopeRoute(
+        object_name=name(data["object"]),
+        anchors=tuple(map(name, anchors)),
+        corner=corner,
+    )
+
+
+GAFF_ROUTES = (
+    "throatHalyard",
+    "peakHalyard",
+    "topsailHalyard",
+    "topsailSheet",
+    "topsailDownhaul",
+)
+
+
+def validate(item):
+    """Enforce the channel and panel layouts understood by the existing runtime readers."""
+    animation = item.animation
+    panels = item.cloth
+    kind = item.kind
+    if kind in ("gaff", "gaff_struck"):
+        routes = item.rigging.routes
+        if set(routes) != set(GAFF_ROUTES):
+            raise ValueError("Missing or unknown gaff routes")
+        for route in routes.values():
+            if set(route.anchors) - {"Mast", "Gaff", "Pinrail", "Cloth"} or (
+                "Cloth" in route.anchors
+                and (route.corner is None or kind == "gaff_struck")
+            ):
+                raise ValueError(f"Invalid gaff anchors for {route.object_name}")
+    if kind == "stay" and set(item.rigging.fittings) != {"rope", "collar", "aftCollar"}:
+        raise ValueError("Stay requires rope and both collars")
+    if kind == "loose_foot_spritsail_struck" and not item.rigging.spar:
+        raise ValueError("Struck spritsail requires a spar")
+    if kind == "spencer_struck" and "target" not in panels:
+        raise ValueError("Struck Spencer requires a reef target")
+    if kind != "stay" and "main" not in panels:
+        raise ValueError("Missing main cloth")
     if kind in ("staysail", "flying_sail"):
-        name = options.pop("objectName")
-        sheet = frames(options.pop("sheet"))
-        reef = frames(options.pop("reefIn"))
-        if kind == "staysail":
-            offset = positive(options.pop("easedOffset"))
-            eased = tuple(f + offset for f in reef)
-        else:
-            eased = frames(options.pop("reefOut"))
-        if not isinstance(name, str) or not name.strip():
-            raise ValueError("Expected a Blender object name")
+        if set(animation) != {"sheet", "reefIn", "reefOut"}:
+            raise ValueError("Expected sheet, reefIn and reefOut channels")
+        sheet = animation["sheet"]
+        reef = animation["reefIn"]
         if (
-            len(sheet) != (3 if kind == "staysail" else 6)
-            or len(reef) != len(eased)
-            or (kind == "flying_sail" and len(reef) != 6)
+            len(sheet.frames) != (3 if kind == "staysail" else 6)
+            or reef.fractions != animation["reefOut"].fractions
+            or (kind == "flying_sail" and len(reef.frames) != 6)
         ):
-            raise ValueError("Invalid animation channel lengths")
-        return GridSettings(object_name=name, sheet=sheet, reef_in=reef, reef_out=eased)
-    if kind == "gaff":
-        timing = GaffSettings(
-            billow_frame=positive(options.pop("billowFrame")),
-            strike_duration=positive(options.pop("strikeDuration")),
-            hold_duration=positive(options.pop("holdDuration")),
-            sample_interval=positive(options.pop("sampleInterval")),
-            main_duration=positive(options.pop("mainDuration")),
-            ringtail=flag(options, "ringtail"),
-        )
-        if (
-            timing.strike_duration % timing.sample_interval
-            or timing.main_duration % timing.sample_interval
-        ):
-            raise ValueError("Gaff sampling must include the end of each stage")
-        return timing
-    if kind == "loose_foot_spritsail":
-        samples = frames(options.pop("reefFrames"), allow_holds=True)
-        fractions = options.pop("reefFractions", None)
-        top = flag(options, "topsail")
-        spar = flag(options, "spar")
-        hide = options.pop("topsailHideFrame", None)
-        if top != (fractions is not None) or (not top and (spar or hide is not None)):
-            raise ValueError("Inconsistent topsail settings")
-        if fractions is not None:
+            raise ValueError("Invalid animation channel lengths or fractions")
+        for key, c in animation.items():
+            if kind == "flying_sail" or key == "sheet":
+                if not c.uniform:
+                    raise ValueError(f"{key} requires evenly spaced fractions")
+        return
+    if kind in ("gaff", "spencer", "loose_foot_spritsail"):
+        if set(animation) != {"reef"}:
+            raise ValueError("Expected a single reef channel")
+        reef = animation["reef"]
+        if kind == "gaff":
+            order = (
+                ["ringtail", "topsail", "main"]
+                if "ringtail" in panels
+                else ["topsail", "main"]
+            )
             if (
-                not isinstance(fractions, list)
-                or len(fractions) != len(samples)
-                or any(type(v) not in (float, int) for v in fractions)
-                or fractions[0] != 0
-                or fractions[-1] != 1
-                or not all(a < b for a, b in zip(fractions, fractions[1:]))
+                set(panels) != set(order)
+                or [s.name for s in reef.stages] != order
+                or len(set(reef.frames)) != len(reef.frames)
             ):
                 raise ValueError(
-                    "Expected increasing reef fractions from 0 to 1 matching reef frames"
+                    "Gaff stages must match the cloth in strike order with unique frames"
                 )
-        return SpritsailSettings(
-            reef_frames=samples,
-            reef_fractions=tuple(fractions) if fractions else None,
-            generate_cloth_uv=flag(options, "generateClothUV"),
-            topsail=top,
-            spar=spar,
-            topsail_hide_frame=positive(hide) if hide is not None else None,
-        )
+        if kind == "spencer" and (
+            reef.fractions != (0, 0.5, 1) or len(set(reef.frames)) != 3
+        ):
+            raise ValueError("Spencer requires set, half-reefed and struck samples")
+        if (
+            kind == "loose_foot_spritsail"
+            and item.rigging.spar
+            and "topsail" not in panels
+        ):
+            raise ValueError("A topsail spar requires a topsail")
+    elif animation:
+        raise ValueError("Static assets cannot have animation")
 
 
 def unique_fields(pairs):
@@ -166,17 +245,38 @@ def definition(path, family, kind, cut, options):
         or not asset.isidentifier()
     ):
         raise ValueError(f"Invalid source or resource {source}, {asset}")
-    config = settings(kind, options)
-    if options:
-        raise ValueError(f"Unknown {kind} settings: {', '.join(options)}")
-    return BakeDefinition(
+    cloth = options.pop("cloth", {})
+    animation = options.pop("animation", {})
+    rig = options.pop("rigging", {})
+    materials = options.pop("materials", {})
+    check_fields(options, ())
+    check_fields(rig, ("routes", "fittings", "spar"))
+    check_fields(materials, ("palette",))
+    if not isinstance(materials.get("palette", []), list):
+        raise ValueError("Expected a list of palette materials")
+    item = BakeDefinition(
         family=family,
         kind=kind,
         cut=cut,
         source=path.parent / source,
         asset=asset,
-        settings=config,
+        cloth=MappingProxyType({key: panel(value) for key, value in cloth.items()}),
+        animation=MappingProxyType(
+            {key: channel(value) for key, value in animation.items()}
+        ),
+        rigging=Rigging(
+            routes=MappingProxyType(
+                {key: route(value) for key, value in rig.get("routes", {}).items()}
+            ),
+            fittings=MappingProxyType(
+                {key: name(value) for key, value in rig.get("fittings", {}).items()}
+            ),
+            spar=name(rig["spar"]) if "spar" in rig else None,
+        ),
+        palette=tuple(map(name, materials.get("palette", []))),
     )
+    validate(item)
+    return item
 
 
 def load_family(path):
@@ -186,22 +286,32 @@ def load_family(path):
     version = data.pop("version")
     if (
         type(version) is not int
-        or version != 1
+        or version != 2
         or not family.isidentifier()
         or kind.endswith("_struck")
     ):
         raise ValueError("Invalid bake version, family or kind")
     defaults = data.pop("defaults", {})
+    variants = data.pop("variants", {})
     cuts = data.pop("cuts")
     if "A" not in cuts:
         raise ValueError("Missing default cut A")
     for cut, entry in cuts.items():
         try:
-            yield definition(path, family, kind, cut, {**defaults, **entry})
+            variant = variants[entry.pop("variant")] if "variant" in entry else {}
+            yield definition(
+                path, family, kind, cut, merge(merge(defaults, variant), entry)
+            )
         except (AttributeError, KeyError, TypeError, ValueError) as error:
             raise ValueError(f"Cut {cut}: {error}") from error
     if "struck" in data:
-        yield definition(path, family, kind + "_struck", "A", data.pop("struck"))
+        struck = data.pop("struck")
+        # A shared roll has its own cloth but can override the deployed route anchors.
+        if "routes" in struck.get("rigging", {}):
+            struck = merge(
+                {"rigging": {"routes": defaults["rigging"]["routes"]}}, struck
+            )
+        yield definition(path, family, kind + "_struck", "A", struck)
     if data:
         raise ValueError(f"Unknown family fields: {', '.join(data)}")
 

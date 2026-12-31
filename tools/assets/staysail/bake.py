@@ -4,12 +4,11 @@ from tools.assets.rendering import Writer
 
 
 def bake(*, data, definition):
-    grid = definition.settings
-    reef = grid.reef_in
+    reef = definition.animation["reefIn"]
     w = Writer("staysail")
     w.grid(
         data,
-        grid.channels,
+        definition.grid_channels,
         epsilon=1e-10,
     )
     w.array("Vertices", "3f", data["Vertices"])
@@ -19,6 +18,6 @@ def bake(*, data, definition):
     w.array(
         "ReefFractions",
         "f",
-        [(frame - reef[0]) / (reef[-1] - reef[0]) for frame in reef],
+        reef.fractions,
     )
     return w.finish()

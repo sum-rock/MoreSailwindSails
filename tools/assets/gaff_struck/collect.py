@@ -42,7 +42,8 @@ def collect(*, definition):
 
     # The existing boom stays fitted in both states. Only the gaff changes pose.
     # Keep both caps in spar space so only the shaft needs to stretch.
-    roll = part([o.name for o in objects if o.name.startswith("StruckSail")], origin)
+    roll_name = definition.cloth["main"].object_name
+    roll = part([o.name for o in objects if o.name.startswith(roll_name)], origin)
     roll["RestTransform"] = Matrix.Identity(4)
     shaft = part(("StruckGaff",), spar)
     jaw_mesh = part(rigging.jaw_parts("Gaff", struck=True), jaws)
@@ -74,7 +75,11 @@ def collect(*, definition):
     ]
     data = dict(
         Palette=list(rigging.palette()),
-        Routes=list(rigging.routes(CONVERSION, scale, struck=True)),
+        Routes=list(
+            rigging.routes(
+                CONVERSION, scale, routes=definition.rigging.routes, struck=True
+            )
+        ),
         ThroatBlock=upper_block("Throat", 0, mast),
         PeakBlock=upper_block("Peak", 1, mast),
         TopsailBlock=upper_block("Topsail", 2, mast),
@@ -99,7 +104,7 @@ def collect(*, definition):
             spar,
         ),
         Roll=roll,
-        Canvas=canvas.roll(roll),
+        Canvas=canvas.roll(roll, object_name=roll_name),
         Shaft=shaft,
         Jaws=jaw_mesh,
         Heel=heel,

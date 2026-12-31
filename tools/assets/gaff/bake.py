@@ -13,13 +13,12 @@ def assembly(w, data):
 
 
 def bake(*, data, definition):
-    timing = definition.settings
-    samples = dict(timing.reef_samples())
-    if len(data["ReefPoses"]) != len(samples):
+    reef = definition.animation["reef"]
+    if len(data["ReefPoses"]) != len(reef.frames):
         raise ValueError("Gaff reef samples do not match authored timing")
     w = Writer("gaff")
     assembly(w, data)
-    w.wind(data, timing.wind_centers)
+    w.wind(data, definition.wind_centers)
     w.fields(
         data,
         floats=("BoomLength", "ReferenceMastRadius", "GaffJawReach"),
@@ -52,10 +51,10 @@ def bake(*, data, definition):
     for p, line in w.records("ReefLines", data["ReefLines"]["lines"]):
         w.fields(line, prefix=p, floats=("diameter",), integers=("closed",))
         w.array(p + "samples", "f", [n for point in line["points"] for n in point])
-    w.array("ReefFractions", "f", samples.values())
-    strikes = timing.strike_frames
-    w.array("TopsailStrikeFraction", "f", [samples[strikes["TopSail"]]])
-    if timing.ringtail:
+    w.array("ReefFractions", "f", reef.fractions)
+    strikes = {stage.name: stage.fractions[-1] for stage in reef.stages[:-1]}
+    w.array("TopsailStrikeFraction", "f", [strikes["topsail"]])
+    if "ringtail" in strikes:
         for name in (
             "RingtailBoom",
             "RingtailClub",
@@ -64,7 +63,7 @@ def bake(*, data, definition):
         ):
             w.part(name, data[name])
         w.fields(data, integers=("RingtailVertexStart", "RingtailTriangleStart"))
-        w.array("RingtailStrikeFraction", "f", [samples[strikes["RingtailSail"]]])
+        w.array("RingtailStrikeFraction", "f", [strikes["ringtail"]])
         if "ForwardHalyard" in data:
             w.array("ForwardHalyard", "3f", data["ForwardHalyard"])
     for p, pose in w.records("ReefPoses", data["ReefPoses"]):

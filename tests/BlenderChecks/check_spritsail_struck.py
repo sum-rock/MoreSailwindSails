@@ -11,12 +11,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from json_bake_checks import bake
 from tools.assets.loose_foot_spritsail.collect import (
     CONVERSION as conversion,
-    STRUCK_PARTS,
 )
 from tools.assets.catalog import resolve
 from tools.assets.loose_foot_spritsail_struck.collect import collect
 
 definition = resolve("loose_foot_spritsail_struck")
+STRUCK_PARTS = ("Sprit.struck", "Sail.struck", "Tie.01", "Tie.02", "Tie.03", "Tie.04")
 assert "Deployed" not in bpy.data.collections
 assert bake(asset="loose_foot_spritsail_struck") == definition.output.read_bytes()
 data = collect(definition=definition)

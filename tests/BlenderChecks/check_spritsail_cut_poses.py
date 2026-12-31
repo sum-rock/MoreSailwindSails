@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from json_bake_checks import bake as bake_json
 
 cut = sys.argv[sys.argv.index("--") + 1]
-item = resolve("loose_foot_spritsail", cut)
-definition = item.settings
+definition = resolve("loose_foot_spritsail", cut)
+reef_frames = definition.animation["reef"].frames
 asset = Path(bpy.data.filepath)
 before = hashlib.sha256(asset.read_bytes()).digest()
 
@@ -33,31 +33,31 @@ reopen()
 assert source == bake_json(asset="loose_foot_spritsail", cut=cut), (
     "Non-deterministic bake"
 )
-assert source == item.output.read_bytes(), "Stale bake"
+assert source == definition.output.read_bytes(), "Stale bake"
 reopen()
-data = tool["collect_parts"](settings=definition)
-assert len(data["ReefPoses"]) == len(definition.reef_frames)
+data = tool["collect_parts"](definition=definition)
+assert len(data["ReefPoses"]) == len(reef_frames)
 from spritsail_windcenter_checks import check as check_windcenters
 
 check_windcenters(tool=tool, data=data, cut=cut)
 reopen()
 sail = bpy.data.objects["Sail"]
-top = bpy.data.objects.get("Topsail") if definition.topsail else None
+top = bpy.data.objects.get("Topsail") if "topsail" in definition.cloth else None
 bpy.context.scene.frame_set(0)
 inverse = sail.matrix_world.inverted()
 if top:
     assert data["TopsailVertexStart"] == len(sail.data.vertices)
     assert data["ReefPoses"][4] == data["ReefPoses"][5]
-for frame in range(definition.reef_frames[-1] + 1):
+for frame in range(reef_frames[-1] + 1):
     bpy.context.scene.frame_set(frame)
     if top:
-        if definition.topsail_hide_frame is not None:
-            assert top.hide_render == (frame >= definition.topsail_hide_frame)
+        if definition.cloth["topsail"].hide_frame is not None:
+            assert top.hide_render == (frame >= definition.cloth["topsail"].hide_frame)
         if top.hide_viewport:
             top.hide_viewport = False
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    if definition.spar and frame in definition.reef_frames:
-        pose = data["ReefPoses"][definition.reef_frames.index(frame)]
+    if definition.rigging.spar and frame in reef_frames:
+        pose = data["ReefPoses"][reef_frames.index(frame)]
         expected_spar = (
             tool["CONVERSION"]
             @ bpy.data.objects["Spar"].evaluated_get(depsgraph).matrix_world
@@ -76,10 +76,8 @@ for frame in range(definition.reef_frames[-1] + 1):
         evaluated = obj.evaluated_get(depsgraph)
         mesh = evaluated.to_mesh()
         try:
-            if frame in definition.reef_frames:
-                points, rotation = data["ReefPoses"][
-                    definition.reef_frames.index(frame)
-                ][:2]
+            if frame in reef_frames:
+                points, rotation = data["ReefPoses"][reef_frames.index(frame)][:2]
                 assert len(points) == len(sail.data.vertices) + (
                     len(top.data.vertices) if top else 0
                 )

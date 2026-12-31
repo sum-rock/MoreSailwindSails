@@ -15,9 +15,10 @@ def collect(*, definition):
         return CONVERSION @ (origin.inverted() @ objects[name].matrix_world.translation)
 
     # Keep the last animated grid independent of the roll's folds and hem.
-    sail = part(names=["Canvas roll"], origin=origin, cloth=True)
-    sail["UV"] = canvas(objects["Canvas roll"])
-    target = objects["Reef target"]
+    roll = definition.cloth["main"].object_name
+    sail = part(names=[roll], origin=origin, cloth=True)
+    sail["UV"] = canvas(objects[roll])
+    target = objects[definition.cloth["target"].object_name]
     transform = CONVERSION @ origin.inverted() @ target.matrix_world
     vertices = [transform @ v.co for v in target.data.vertices]
     if len(vertices) != 272:

@@ -6,8 +6,6 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-OBJECT_NAMES = ("Rope", "ForestayCollar", "AftstayCollar")
-
 
 def require(condition: bool, message: str) -> None:
     if not condition:
@@ -168,10 +166,11 @@ def collect(*, definition):
         "Author at one metre per Blender unit",
     )
     bpy.context.view_layer.update()
+    fittings = definition.rigging.fittings
     data = {
-        "Rope": extract(name=OBJECT_NAMES[0], rope=True),
-        "Collar": extract(name=OBJECT_NAMES[1], rope=False),
-        "AftCollar": extract(name=OBJECT_NAMES[2], rope=False),
+        "Rope": extract(name=fittings["rope"], rope=True),
+        "Collar": extract(name=fittings["collar"], rope=False),
+        "AftCollar": extract(name=fittings["aftCollar"], rope=False),
     }
 
     def canonical(mesh):

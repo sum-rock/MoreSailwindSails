@@ -28,7 +28,7 @@ import bpy
 from tools.assets.staysail.collect import samples, collect, collect_windcenter
 
 definition = resolve("staysail", cut)
-SAMPLE_FRAMES = definition.settings.frames
+SAMPLE_FRAMES = definition.frames
 
 asset = Path(bpy.data.filepath)
 before = hashlib.sha256(asset.read_bytes()).digest()
@@ -93,7 +93,7 @@ reject_marker(
 )
 assert collect_windcenter(span=span) == original
 assert bake() == definition.output.read_bytes()
-poses = samples(grid=definition.settings)
+poses = samples(definition=definition)
 assert set(poses) == set(SAMPLE_FRAMES)
 obj = bpy.data.objects[f"Fishermans Staysail Mk.{cut}"]
 span = obj.data.vertices[24].co.x

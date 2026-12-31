@@ -11,24 +11,24 @@ from tools.assets.sail_grid import (
 )
 
 
-def samples(*, grid):
+def samples(*, definition):
     return sample_grid(
-        obj=bpy.data.objects[grid.object_name],
-        frames=grid.frames,
+        obj=bpy.data.objects[definition.cloth["main"].object_name],
+        frames=definition.frames,
     )
 
 
 def collect(*, definition):
-    grid = definition.settings
+    channels = definition.animation
     data = collect_mesh(
-        object_name=grid.object_name,
+        object_name=definition.cloth["main"].object_name,
     )
-    obj = bpy.data.objects[grid.object_name]
+    obj = bpy.data.objects[definition.cloth["main"].object_name]
     data.update(collect_windcenter(span=obj.data.vertices[COLUMNS].co.x))
-    poses = samples(grid=grid)
+    poses = samples(definition=definition)
     for reef, sheet in (
-        (grid.reef_in[0], grid.sheet[0]),
-        (grid.reef_out[0], grid.sheet[-1]),
+        (channels["reefIn"].frames[0], channels["sheet"].frames[0]),
+        (channels["reefOut"].frames[0], channels["sheet"].frames[-1]),
     ):
         require(
             max(

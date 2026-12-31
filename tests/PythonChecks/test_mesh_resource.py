@@ -41,7 +41,7 @@ def test_inspect_embedded_assets():
             for field in (
                 "Kind: gaff ",
                 "Parts: 12",
-                "Animation samples: 71",
+                "Animation samples: 36",
                 "Sail.RestTransform",
                 "Sail.Submesh.0.Material: Cloth",
                 "HalyardTie",

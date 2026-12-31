@@ -6,7 +6,7 @@ from mathutils import Matrix
 CONVERSION = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 
 
-def part(names, origin, cloth=False):
+def part(names, origin, cloth=False, *, panel_uv=None):
     vertices, normals, uv, groups = [], [], [], {}
     graph = bpy.context.evaluated_depsgraph_get()
     for name in names:
@@ -22,7 +22,7 @@ def part(names, origin, cloth=False):
                     vertices.append(tuple(p))
                     normals.append(tuple((normal @ v.normal).normalized()))
                     uv.append((-p.z / 50, p.y / 50))
-                if name == "RingtailSail":
+                if name == panel_uv:
                     # Panel coordinates keep the raised head and both foot corners pinned during flutter.
                     for loop in mesh.loops:
                         uv[start + loop.vertex_index] = tuple(

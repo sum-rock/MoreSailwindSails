@@ -11,13 +11,13 @@ def fittings(w, data):
 
 
 def bake(*, data, definition):
-    options = definition.settings
+    reef = definition.animation["reef"]
     w = Writer("loose_foot_spritsail")
     fittings(w, data)
     w.palette(data)
     w.wind(
         data,
-        ("WindCenter", "WindCenterMain") if options.topsail else ("WindCenter",),
+        definition.wind_centers,
     )
     w.fields(
         data,
@@ -44,14 +44,16 @@ def bake(*, data, definition):
         w.array(p + "points", "3f", points)
     for name in ("Sail", "Sprit", "SnotterAssembly", "RotationPlate"):
         w.part(name, data[name])
-    if options.spar:
+    if definition.rigging.spar:
         w.part("Spar", data["Spar"])
-    if options.reef_fractions:
-        w.array("ReefFractions", "f", options.reef_fractions)
+    # Without a fraction table the reader evenly spaces the poses.
+    if "topsail" in definition.cloth or not reef.uniform:
+        w.array("ReefFractions", "f", reef.fractions)
+    if "topsail" in definition.cloth:
         w.fields(data, integers=("TopsailVertexStart", "TopsailTriangleStart"))
     for p, pose in w.records("ReefPoses", data["ReefPoses"]):
         w.array(p + "Vertices", "3f", pose[0])
         w.array(p + "SpritRotation", "4f", [pose[1]])
-        if options.spar:
+        if definition.rigging.spar:
             w.matrix(p + "SparTransform", pose[2])
     return w.finish()

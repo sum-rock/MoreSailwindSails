@@ -1,4 +1,4 @@
-"""Extract the deployed and partial poses independently of the animation cloth cache."""
+"""Sample Spencer cloth in the moving swivel frame and collect its static hardware."""
 
 import bpy
 from mathutils import Matrix, Vector
@@ -7,7 +7,64 @@ from tools.assets.cloth import canvas, palette, panel
 from tools.assets.mesh import CONVERSION, part
 
 
+def sample_reef(definition):
+    scene = bpy.context.scene
+    objects = bpy.data.objects
+    sail = objects[definition.cloth["main"].object_name]
+    controls = objects["Spencer Controls"]
+    reef = definition.animation["reef"]
+    topology = [tuple(p.vertices) for p in objects["Sail"].data.polygons]
+    poses = []
+    wind = []
+    # Advance the simulation in order even when the channel only stores a few poses.
+    for frame in range(1, reef.frames[-1] + 1):
+        scene.frame_set(frame)
+        graph = bpy.context.evaluated_depsgraph_get()
+        obj = sail.evaluated_get(graph)
+        if frame not in reef.frames:
+            continue
+        if abs(controls["Reef"] - reef.fractions[len(poses)]) > 1e-4:
+            raise ValueError(
+                f"Reef control disagrees with the declared fraction at frame {frame}"
+            )
+        origin = CONVERSION @ controls.matrix_world.inverted()
+
+        def marker(name):
+            return origin @ objects[name + ".anim"].matrix_world.translation
+
+        mesh = obj.data
+        if (
+            len(mesh.vertices) != 272
+            or [tuple(p.vertices) for p in mesh.polygons] != topology
+        ):
+            raise ValueError(f"Spencer cloth topology changed at frame {frame}")
+        transform = origin @ obj.matrix_world
+        vertices = [transform @ v.co for v in mesh.vertices]
+        for index, control in (
+            (0, "ThroatControl"),
+            (16, "PeakControl"),
+            (255, "TackControl"),
+            (271, "SheetLineAttachment"),
+        ):
+            if (vertices[index] - marker(control)).length > 0.01:
+                raise ValueError(
+                    f"Spencer corner {index} misses {control} at frame {frame}"
+                )
+        # The gathered grid and lashings come from the separate struck assembly.
+        if frame != reef.frames[-1]:
+            poses.append(
+                dict(
+                    vertices=vertices,
+                    hanks=[marker(f"Hank{i:02}") for i in range(1, 9)],
+                )
+            )
+            wind.append(marker("WindCenter"))
+    return poses, wind
+
+
 def collect(*, definition):
+    poses, wind = sample_reef(definition)
+    bpy.context.scene.frame_set(1)
     layer = bpy.context.view_layer
     for collection in layer.layer_collection.children:
         collection.exclude = collection.name == "Animation"
@@ -103,49 +160,25 @@ def collect(*, definition):
     # Evaluated deadeye UVs vary by a few float bits across Blender runs.
     deck_part = parts["Deck"]
     deck_part["UV"] = [(round(u, 5), round(v, 5)) for u, v in deck_part["UV"]]
-    poses = []
-    topology = [tuple(p.vertices) for p in objects["Sail"].data.polygons]
-    for suffix in ("", ".partial"):
-        name = "Sail" + suffix
-        mesh = objects[name].data
-        if (
-            len(mesh.vertices) != 272
-            or [tuple(p.vertices) for p in mesh.polygons] != topology
-        ):
-            raise ValueError(f"{name}: expected the matching 17 by 16 cloth grid")
-        cloth = part(names=[name], origin=origin, cloth=True)
-        vertices = cloth["Vertices"]
-        for index, marker in [
-            (0, "ThroatControl"),
-            (16, "PeakControl"),
-            (255, "TackControl" + suffix),
-            (271, "SheetLineAttachment" + suffix),
-        ]:
-            if (Vector(vertices[index]) - point(marker)).length > 0.01:
-                raise ValueError(f"{name}: corner {index} misses {marker}")
-        hanks = [point(f"Hank{i:02}" + suffix) for i in range(1, 9)]
-        if not suffix:
-            parts["Sail"] = cloth
-            # Use one UV per vertex across all reef poses.
-            uv = [None] * len(vertices)
-            for loop in mesh.loops:
-                uv[loop.vertex_index] = tuple(
-                    mesh.uv_layers["ClothUV"].data[loop.index].uv
-                )
-            cloth["UV"] = uv
-        poses.append(dict(vertices=vertices, hanks=hanks))
+    # Retain the authored rest mesh for surface area, fittings and UVs.
+    cloth = parts["Sail"] = part(names=["Sail"], origin=origin, cloth=True)
+    mesh = objects["Sail"].data
+    uv = [None] * len(mesh.vertices)
+    for loop in mesh.loops:
+        uv[loop.vertex_index] = tuple(mesh.uv_layers["ClothUV"].data[loop.index].uv)
+    cloth["UV"] = uv
     return dict(
         parts=parts,
         Canvas=canvas(objects["Sail"]),
         Panel=panel(objects["Sail"]),
-        Palette=list(palette(("Metal", "DarkWood", "Rope", "Ash"))),
+        Palette=list(palette(definition.palette)),
         poses=poses,
         reef=point("ReefLineAttachment"),
         block=point("ReefBlockSheave"),
         sheaveRadius=sheave.dimensions.y / 2,
         spliceLength=splice_length,
         peakEye=point("Peak pendant eye") - point("PeakSupportCollar"),
-        wind=[point("WindCenter"), point("WindCenter.partial")],
+        wind=wind,
         widths=[objects[f"PeakSupport{i:02}"].data.bevel_depth * 2 for i in range(2)],
         supports=[point(f"SpanPin{i:02}") for i in range(2)],
         pivot=-origin.translation.y,

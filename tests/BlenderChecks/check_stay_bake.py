@@ -92,7 +92,7 @@ def same_bake():
     assert bake() == source, "Presentation pose changed the reusable meshes"
 
 
-for name in tool["OBJECT_NAMES"]:
+for name in resolve("stay").rigging.fittings.values():
     edit_case(
         name=name, label="missing object", edit=lambda o: setattr(o, "name", "Missing")
     )

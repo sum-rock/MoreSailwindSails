@@ -24,7 +24,7 @@ def bake(cut="A"):
 
 
 definition = resolve("loose_foot_spritsail")
-collect = partial(tool["collect_parts"], settings=definition.settings)
+collect = partial(tool["collect_parts"], definition=definition)
 extract = tool["extract_part"]
 conversion = tool["CONVERSION"]
 asset = Path(bpy.data.filepath)
@@ -33,7 +33,7 @@ source = bake()
 assert source == bake(), "Non-deterministic bake"
 assert source == definition.output.read_bytes(), "Stale checked-in bake"
 data = collect()
-assert definition.settings.reef_frames == (10, 60, 120, 180, 240)
+assert definition.animation["reef"].frames == (10, 60, 120, 180, 240)
 assert len(data["ReefPoses"]) == 5
 sail = bpy.data.objects["Sail"]
 inverse = sail.matrix_world.inverted()
@@ -42,9 +42,9 @@ for frame in range(241):
     evaluated = sail.evaluated_get(bpy.context.evaluated_depsgraph_get())
     mesh = evaluated.to_mesh()
     try:
-        if frame in definition.settings.reef_frames:
+        if frame in definition.animation["reef"].frames:
             points, rotation = data["ReefPoses"][
-                definition.settings.reef_frames.index(frame)
+                definition.animation["reef"].frames.index(frame)
             ]
             assert len(points) == len(mesh.vertices) == 320
             assert abs(sum(n * n for n in rotation) - 1) < 1e-5
@@ -66,7 +66,8 @@ finally:
     evaluated.to_mesh_clear()
 assert len(data["Sail"]["Vertices"]) == 320
 assert len(data["Sail"]["SubmeshTriangles"][0]) == 285 * 6
-assert set(tool["PARTS"]) == {"Sail", "Sprit", "SnotterAssembly", "RotationPlate"}
+parts = {**tool["PARTS"], "Sail": (definition.cloth["main"].object_name,)}
+assert set(parts) == {"Sail", "Sprit", "SnotterAssembly", "RotationPlate"}
 assert data["Sail"]["Materials"] == ["Cloth"]
 assert data["Sprit"]["Materials"] == ["Metal", "DarkWood"]
 assert data["RotationPlate"]["Materials"] == ["Metal", "DarkWood"]
@@ -76,7 +77,7 @@ assert (
     Vector(data["Sail"]["Vertices"][data["Clew"]]) - Vector(data["SheetLineAttachment"])
 ).length < 1e-6
 
-for name, sources in tool["PARTS"].items():
+for name, sources in parts.items():
     part = data[name]
     root = bpy.data.objects[sources[0]]
     # Rest pose recovers every evaluated source position, including the rod in its new frame.

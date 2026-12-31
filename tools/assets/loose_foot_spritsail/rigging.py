@@ -25,9 +25,7 @@ def fitting(name, kind, origin, objects, *, vertex=-1, top=False):
     )
 
 
-def struck():
-    objects = bpy.data.objects
-    spar = objects["Sprit.struck"]
+def struck(*, spar):
     details = bpy.data.collections["Struck fittings"].objects
     # Use the fitted collar and masthead from the set rig. Only the spar
     # fittings, lashings and stowed rail change when the bundle appears.
@@ -41,18 +39,22 @@ def struck():
         fitting(
             "Stowed rail",
             "Rail",
-            station(center(objects["Struck rail clamp"]).z),
+            station(center(bpy.data.objects["Struck rail clamp"]).z),
             [o for o in details if o.name.startswith(("Stowed ", "Struck rail"))],
         ),
     ]
 
 
-def collect(data):
+def collect(data, *, definition):
     objects = bpy.data.objects
-    sail = objects["Sail"]
-    top = objects.get("Topsail")
+    sail = objects[definition.cloth["main"].object_name]
+    top = (
+        objects[definition.cloth["topsail"].object_name]
+        if "topsail" in definition.cloth
+        else None
+    )
     sprit = objects["Sprit"]
-    yard = objects.get("Spar")
+    yard = objects[definition.rigging.spar] if definition.rigging.spar else None
     groups = []
     ids = {}
     frames = {}
@@ -191,6 +193,11 @@ def collect(data):
                 vertex=vertex(a),
             )
 
+    routes = {r.object_name: r for r in definition.rigging.routes.values()}
+    missing = routes.keys() - pending.keys()
+    if missing:
+        raise ValueError(f"Missing rope curves: {sorted(missing)}")
+
     def route(o):
         spline = o.data.splines[0]
         pts = [o.matrix_world @ p.co.xyz for p in spline.points]
@@ -198,21 +205,6 @@ def collect(data):
         # Unhooked points on the authored blocks and fairleads follow those
         # rigid groups. Negative indices encode cloth vertices as -(i + 1).
         n = o.name
-        if n.startswith("Brail"):
-            level = int(n.split()[1])
-            owners[0] = owners[-2] = f"Luff hoop {level + 1:02}"
-            owners[-1] = "Rails"
-        elif n == "Throat halyard":
-            owners = (
-                ["Rails", "Leads"]
-                + ["Throat"] * 3
-                + ["Throat purchase"] * 3
-                + ["Throat"]
-            )
-        elif n == "Sprit lift halyard":
-            owners = ["Rails", "Leads"] + ["Sprit lift"] * (len(pts) - 2)
-        elif n == "Topsail halyard":
-            owners = ["Rails"] + ["Topsail"] * (len(pts) - 1)
         for hook in o.modifiers:
             a = hook.object
             if a.parent_type == "VERTEX":
@@ -227,9 +219,12 @@ def collect(data):
                 raise ValueError(f"{n}: unknown hook {a.name}")
             for i in hook.vertex_indices:
                 owners[i] = owner
-        # Mk.C pins its top clew without a hook in the cloth simulation.
-        if n == "Topsail sheet" and not yard:
-            owners[0] = -(len(sail.data.vertices) + 3)
+        if n in routes:
+            for i, anchor in enumerate(routes[n].expand(len(pts))):
+                if anchor == "TopsailClew":
+                    owners[i] = -(len(sail.data.vertices) + 3)
+                elif anchor != "Hooks":
+                    owners[i] = anchor
         result = []
         for owner, point in zip(owners, pts, strict=True):
             if isinstance(owner, int):
@@ -257,6 +252,6 @@ def collect(data):
     data["Panel"] = panel(sail)
     data["MastRadius"] = objects["Mast"].dimensions.x / 2
     data["Fittings"] = groups
-    data["Palette"] = list(palette(("DarkWood", "Ash", "Metal", "Black cord", "Hemp")))
+    data["Palette"] = list(palette(definition.palette))
     data["Routes"] = [route(o) for o in pending.values()]
     data["Canvas"] = canvas(sail) + (canvas(top) if top else [])

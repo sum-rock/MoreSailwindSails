@@ -14,5 +14,5 @@ definition = resolve("flying_sail")
 check(
     bake=lambda: bake(asset="flying_sail"),
     source_path=definition.output,
-    object_name=definition.settings.object_name,
+    object_name=definition.cloth["main"].object_name,
 )
