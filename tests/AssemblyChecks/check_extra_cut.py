@@ -1,4 +1,4 @@
-"""Build a temporary plugin with just two additional files and exercise its actual registry."""
+"""Exercise the registry with an extra cut and an inherited struck resource."""
 
 import json
 from pathlib import Path
@@ -45,4 +45,7 @@ with tempfile.TemporaryDirectory(prefix="mss-extra-cut-") as folder:
     )
     print(result.stdout)
     result.check_returncode()
-    assert "Decoded 417 Example cut from Example" in result.stdout
+    assert (
+        "Decoded 417 Example cut from Example and TopsailGaffStruckBakedAsset"
+        in result.stdout
+    )

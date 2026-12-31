@@ -219,9 +219,9 @@ internal static class TopsailGaffChecks
 
     private static void CheckStruckHardware(TopsailGaffAssetData data, float length)
     {
-        var shaft = TopsailGaffStruck.Shaft;
-        var heel = TopsailGaffStruck.Heel;
-        var tip = TopsailGaffStruck.Tip;
+        var shaft = data.Struck.Shaft;
+        var heel = data.Struck.Heel;
+        var tip = data.Struck.Tip;
         var offset = data.StruckTipOffset;
         var route = new Vector3(x: 0, y: -0.018199f, z: -length - 0.103073f);
         if (
@@ -246,7 +246,7 @@ internal static class TopsailGaffChecks
         float normalZ
     )
     {
-        var roll = TopsailGaffStruck.Roll;
+        var roll = data.Struck.Roll;
         float Z(float z) => data.StruckOffset + z * data.StruckScale;
         var boom = data.Boom;
         var bottom = boom.RestTransform.MultiplyPoint3x4(boom.BoundsMin);
@@ -338,10 +338,10 @@ internal static class TopsailGaffChecks
             {
                 data.Boom,
                 data.GaffSpar,
-                TopsailGaffStruck.Shaft,
+                data.Struck.Shaft,
                 data.BoomJaws,
                 data.GaffJaws,
-                TopsailGaffStruck.Jaws,
+                data.Struck.Jaws,
             }
         )
             CheckWood(part: part);
@@ -773,12 +773,12 @@ internal static class TopsailGaffChecks
                 data.GaffSpar,
                 data.TopBlock,
                 data.SheetBlock,
-                TopsailGaffStruck.Jaws,
-                TopsailGaffStruck.Fittings,
-                TopsailGaffStruck.ThroatBlock,
-                TopsailGaffStruck.PeakBlock,
-                TopsailGaffStruck.TopsailBlock,
-                TopsailGaffStruck.PinRails,
+                data.Struck.Jaws,
+                data.Struck.Fittings,
+                data.Struck.ThroatBlock,
+                data.Struck.PeakBlock,
+                data.Struck.TopsailBlock,
+                data.Struck.PinRails,
             }
         )
         foreach (
@@ -813,21 +813,17 @@ internal static class TopsailGaffChecks
             }
         }
         CheckClothEdges(data: data);
-        if (
-            data.SheetPath.Length != 8
-            || data.Routes.Length != 5
-            || TopsailGaffStruck.Routes.Length != 5
-        )
+        if (data.SheetPath.Length != 8 || data.Routes.Length != 5 || data.Struck.Routes.Length != 5)
             throw new Exception("Missing sheeting or halyard paths.");
         for (int i = 0; i < data.Routes.Length; i++)
         {
             var route = data.Routes[i];
-            var struck = TopsailGaffStruck.Routes[i];
+            var struck = data.Struck.Routes[i];
             var blocks = new[]
             {
-                TopsailGaffStruck.ThroatBlock,
-                TopsailGaffStruck.PeakBlock,
-                TopsailGaffStruck.TopsailBlock,
+                data.Struck.ThroatBlock,
+                data.Struck.PeakBlock,
+                data.Struck.TopsailBlock,
             };
             foreach (var path in new[] { route, struck })
             {
@@ -850,8 +846,8 @@ internal static class TopsailGaffChecks
                         throw new Exception($"Misaligned {path.Name} upper block.");
                 }
             }
-            CheckPin(route: route);
-            CheckPin(route: struck);
+            CheckPin(rails: data.Struck.PinRails, route: route);
+            CheckPin(rails: data.Struck.PinRails, route: struck);
             if (
                 route.Name != struck.Name
                 || route.Points.Length != struck.Points.Length
@@ -891,9 +887,8 @@ internal static class TopsailGaffChecks
         }
     }
 
-    private static void CheckPin(TopsailGaffRoute route)
+    private static void CheckPin(TopsailGaffMeshPart rails, TopsailGaffRoute route)
     {
-        var rails = TopsailGaffStruck.PinRails;
         var end = route.Points[^1];
         // The ash pins extend through the dark wood rails. Require a pin directly
         // above and below each fall, even if the rail itself spans the endpoint.
@@ -946,7 +941,7 @@ internal static class TopsailGaffChecks
         var resize = new Vector3(x: height, y: height, z: width);
         if ((TopsailGaffTransform.Scale(matrix: fit) - resize * baseScale).magnitude > 1e-5f)
             throw new Exception("Cloth must follow the mainsail scale and shipyard percentages.");
-        foreach (var part in new[] { data.Boom, data.GaffSpar, TopsailGaffStruck.Shaft })
+        foreach (var part in new[] { data.Boom, data.GaffSpar, data.Struck.Shaft })
         {
             var spar = part.RestTransform;
             var local = TopsailGaffTransform.Scale(matrix: spar);
@@ -1056,9 +1051,9 @@ internal static class TopsailGaffChecks
         var upperScale = TopsailGaffFittingGeometry.JawScale(data: data, radius: upperRadius);
         float gaffScale = upperRadius / data.ReferenceMastRadius;
         CheckRigidScale(
-            jaws: TopsailGaffStruck.Jaws,
+            jaws: data.Struck.Jaws,
             pose: TopsailGaffTransform.TRS(
-                pos: Vector3.up * (fit.m13 + TopsailGaffStruck.Jaws.RestTransform.m13 * fit.m11),
+                pos: Vector3.up * (fit.m13 + data.Struck.Jaws.RestTransform.m13 * fit.m11),
                 q: Quaternion.identity,
                 s: upperScale
             ),

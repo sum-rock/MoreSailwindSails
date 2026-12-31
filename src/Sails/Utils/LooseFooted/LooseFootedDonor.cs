@@ -32,13 +32,18 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
             return rigging;
         }
 
-        internal static void BindCloth(LooseFootedRig rig, Mesh clothMesh, Vector2[] canvas)
+        internal static void ApplyCanvas(Mesh mesh, Vector2[] canvas)
         {
             var panelUv = new Vector2[canvas.Length];
             for (int i = 0; i < panelUv.Length; i++)
                 panelUv[i] = new Vector2(x: canvas[i].x, y: canvas[i].y / CanvasPanel.Height);
-            clothMesh.uv = panelUv;
-            clothMesh.RecalculateTangents();
+            mesh.uv = panelUv;
+            mesh.RecalculateTangents();
+        }
+
+        internal static void BindCloth(LooseFootedRig rig, Mesh clothMesh, Vector2[] canvas)
+        {
+            ApplyCanvas(mesh: clothMesh, canvas: canvas);
             var sail = rig.Sail;
             var clothMaterial = rig.TemplateMaterial;
             var weights = new BoneWeight[clothMesh.vertexCount];

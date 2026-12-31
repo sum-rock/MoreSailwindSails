@@ -12,7 +12,8 @@ internal static class SpencerChecks
     internal static void Run()
     {
         var data = new SpencerReader(
-            BakedMeshResource.Load(asset: "SpencerMkABakedAsset", expected: BakeKind.Spencer)
+            resource: Utils.BakeParity.Configured("SpencerMkA", "asset", BakeKind.Spencer),
+            struck: Utils.BakeParity.Configured("Spencer", "struckAsset", BakeKind.SpencerStruck)
         ).Create();
         var geometry = new SpencerGeometry(data: data);
         float scale = SpencerGeometry.BaseScale(data: data, height: 8.8f);
@@ -26,6 +27,17 @@ internal static class SpencerChecks
             || SpencerGeometry.Area(data.Sail) < 80
         )
             throw new Exception("Invalid Spencer fitting");
+        geometry.Pose(deployment: 0);
+        if (
+            !data.Canvas.SequenceEqual(data.Struck.Sail.UV)
+            || geometry
+                .Vertices.Where((v, i) => (v - data.Struck.Sail.Vertices[i]).magnitude > .0001f)
+                .Any()
+            || geometry
+                .Hanks.Where((v, i) => (v - data.Struck.Pose.Hanks[i]).magnitude > .0001f)
+                .Any()
+        )
+            throw new Exception("Spencer struck panel and moving cloth do not meet.");
         CheckJackstay(data);
         CheckTackle(data);
         CheckSplices(data);
@@ -74,7 +86,9 @@ internal static class SpencerChecks
                 if (
                     (
                         geometry.Vertices[SpencerGeometry.Clew]
-                        - data.Poses[pose].Vertices[SpencerGeometry.Clew]
+                        - (pose == 2 ? data.Struck.Pose : data.Poses[pose]).Vertices[
+                            SpencerGeometry.Clew
+                        ]
                     ).magnitude > .001f
                     || (pose < 2 && (geometry.WindCenter - data.Wind[pose]).magnitude > .001f)
                 )
@@ -289,7 +303,7 @@ internal static class SpencerChecks
                 data.Bracket,
                 data.PeakCollar,
                 data.Hank,
-                data.Ties,
+                data.Struck.Ties,
             }
         )
         foreach (var material in part.Materials)

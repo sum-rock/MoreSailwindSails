@@ -19,6 +19,7 @@ ASSETS = (
     "gaff",
     "gaff_struck",
     "spencer",
+    "spencer_struck",
 )
 
 

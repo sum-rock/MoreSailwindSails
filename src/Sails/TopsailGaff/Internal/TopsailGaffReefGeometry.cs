@@ -4,7 +4,6 @@ using System.IO;
 using System.IO.Compression;
 using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
-using Struck = MoreSailwindSails.Sails.TopsailGaff.TopsailGaffStruck;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
 {
@@ -69,7 +68,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             var pixels = new byte[CanvasSize * CanvasSize * 3];
             using (var output = new MemoryStream(pixels))
             {
-                Decode(Struck.CanvasImage);
+                Decode(data.Struck.CanvasImage);
                 Decode(data.Canvas);
                 if (output.Position != pixels.Length)
                     throw new InvalidDataException("Incomplete gaff canvas.");

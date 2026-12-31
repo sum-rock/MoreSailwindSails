@@ -8,7 +8,6 @@ using MoreSailwindSails.Sails.Utils.LooseFooted;
 using UnityEngine;
 using static MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedDonor;
 using Object = UnityEngine.Object;
-using Struck = MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailStruck;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 {
@@ -181,7 +180,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 rig.Hemp = finishes[LooseFootedSpritsailMaterial.Hemp];
                 rig.Struck = NewNode(name: "Struck sail and sprit", parent: rig.Frame);
                 rig.Fittings = data.Fittings.Select(Fitting).ToArray();
-                rig.Stowed = Struck.Fittings.Select(Fitting).ToArray();
+                rig.Stowed = data.Struck.Fittings.Select(Fitting).ToArray();
                 Transform Fitting(SpritsailFitting fitting)
                 {
                     // Direct parenting preserves the yard's full transform under nonuniform resizing.
@@ -218,23 +217,25 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 black.color = Color.black;
                 black.mainTexture = Texture2D.whiteTexture;
                 rig.StruckClothMaterialIndex = Array.IndexOf(
-                    array: Struck.Mesh.Materials,
+                    array: data.Struck.Mesh.Materials,
                     value: LooseFootedSpritsailMaterial.Cloth
                 );
                 var bundle = CreateMesh(
                     assets: assets,
                     name: "Struck spritsail",
-                    data: Struck.Mesh
+                    data: data.Struck.Mesh
                 );
                 // The struck cloth shares the dye but has no set-sail panel layout.
-                var bundleUv = Struck.Mesh.UV.ToArray();
-                foreach (int index in Struck.Mesh.SubmeshTriangles[rig.StruckClothMaterialIndex])
+                var bundleUv = data.Struck.Mesh.UV.ToArray();
+                foreach (
+                    int index in data.Struck.Mesh.SubmeshTriangles[rig.StruckClothMaterialIndex]
+                )
                     bundleUv[index] = new Vector2(.5f, .5f);
                 bundle.uv = bundleUv;
                 rig.Struck.gameObject.AddComponent<MeshFilter>().sharedMesh = bundle;
                 rig.StruckRenderer = rig.Struck.gameObject.AddComponent<MeshRenderer>();
-                rig.StruckRenderer.sharedMaterials = Struck
-                    .Mesh.Materials.Select(m =>
+                rig.StruckRenderer.sharedMaterials = data
+                    .Struck.Mesh.Materials.Select(m =>
                         m == LooseFootedSpritsailMaterial.Cloth ? clothMaterial
                         : m == LooseFootedSpritsailMaterial.Metal ? metal
                         : m == LooseFootedSpritsailMaterial.Black ? black

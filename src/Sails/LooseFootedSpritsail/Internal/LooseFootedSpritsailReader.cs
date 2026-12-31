@@ -10,12 +10,13 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         private readonly BakedMeshResource resource;
         private readonly Lazy<LooseFootedSpritsailAssetData> shared;
 
-        internal LooseFootedSpritsailReader(BakedMeshResource resource)
+        internal LooseFootedSpritsailReader(BakedMeshResource resource, BakedMeshResource struck)
         {
             this.resource = resource;
             shared = new Lazy<LooseFootedSpritsailAssetData>(() =>
                 resource.Read(r => new LooseFootedSpritsailAssetData
                 {
+                    Struck = struck.ReadShared(reader => new LooseFootedSpritsailStruck(reader)),
                     Routes = Routes(r),
                     Palette = HardwareFinish<LooseFootedSpritsailMaterial>.Read(r),
                     Canvas = r.UVs("Canvas"),
@@ -95,6 +96,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             var data = new LooseFootedSpritsailAssetData
             {
                 Sail = sail,
+                Struck = visuals.Struck,
                 Canvas = visuals.Canvas,
                 Routes = visuals.Routes,
                 Palette = visuals.Palette,

@@ -149,6 +149,11 @@ internal static class FamilyBalanceChecks
         }
         Reject(d => d.Version = 2);
         Reject(d => d.Family = "Spencer");
+        Reject(d => d.StruckAsset = null);
+        Reject(d => d.StruckAsset = " ");
+        Reject(d => d.StruckAsset = "absent");
+        Reject(d => d.StruckAsset = "LooseFootedSpritsailMkABakedAsset");
+        Reject(d => d.StruckAsset = "SpencerStruckBakedAsset");
         Reject(d => d.Category = "invalid");
         Reject(d => d.Balance.PriceMultiplier = -1);
         Reject(d => d.Balance.PowerMultiplier = float.NaN);

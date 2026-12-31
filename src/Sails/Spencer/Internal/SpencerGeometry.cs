@@ -26,7 +26,7 @@ namespace MoreSailwindSails.Sails.Spencer
             Vertices = new Vector3[data.Sail.Vertices.Length];
             Hanks = new Vector3[data.Poses[0].Hanks.Length];
             setArea = Projected(data.Poses[0].Vertices);
-            bundleArea = Projected(data.Poses[2].Vertices);
+            bundleArea = Projected(data.Struck.Sail.Vertices);
         }
 
         // A seized eye can turn about the cross-pin, but cannot slide along it.
@@ -132,7 +132,7 @@ namespace MoreSailwindSails.Sails.Spencer
             int index = reef >= 1 ? 1 : 0;
             float blend = reef - index;
             var a = data.Poses[index];
-            var b = data.Poses[index + 1];
+            var b = index == 0 ? data.Poses[1] : data.Struck.Pose;
             for (int i = 0; i < Vertices.Length; i++)
                 Vertices[i] = Vector3.Lerp(a: a.Vertices[i], b: b.Vertices[i], t: blend);
             for (int i = 0; i < Hanks.Length; i++)

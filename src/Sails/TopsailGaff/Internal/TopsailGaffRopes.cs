@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
-using Struck = MoreSailwindSails.Sails.TopsailGaff.TopsailGaffStruck;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
 {
@@ -220,7 +219,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal void DrawDetails(Vector3[] cloth, TopsailGaffClothGeometry geometry)
         {
             bool struck = rig.IsStruck;
-            var paths = struck ? Struck.Routes : rig.Data.Routes;
+            var paths = struck ? rig.Data.Struck.Routes : rig.Data.Routes;
             // Keep the detail lines in the mast frame so ship motion needs no vertex updates.
             var spar = MastMeasurement.RelativeMatrix(
                 node: struck ? rig.StruckFittings : rig.GaffSpar,

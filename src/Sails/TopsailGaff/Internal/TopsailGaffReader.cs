@@ -9,12 +9,13 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         private readonly BakedMeshResource resource;
         private readonly Lazy<TopsailGaffAssetData> shared;
 
-        internal TopsailGaffReader(BakedMeshResource resource)
+        internal TopsailGaffReader(BakedMeshResource resource, BakedMeshResource struck)
         {
             this.resource = resource;
             shared = new Lazy<TopsailGaffAssetData>(() =>
                 resource.Read(r => new TopsailGaffAssetData
                 {
+                    Struck = struck.ReadShared(reader => new TopsailGaffStruck(reader)),
                     Routes = Routes(r),
                     Palette = Palette(r),
                     Canvas = r.Text("Canvas"),
@@ -104,6 +105,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             var data = new TopsailGaffAssetData
             {
                 Sail = sail,
+                Struck = visuals.Struck,
                 Canvas = visuals.Canvas,
                 Routes = visuals.Routes,
                 Palette = visuals.Palette,

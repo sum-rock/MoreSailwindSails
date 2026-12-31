@@ -46,6 +46,7 @@ def main():
             "gaff",
             "gaff_struck",
             "spencer",
+            "spencer_struck",
         ),
         required=True,
     )

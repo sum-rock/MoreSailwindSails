@@ -28,7 +28,10 @@ namespace MoreSailwindSails.Sails.Spencer
             GaffBlock,
             TackRing,
             ClewRing,
-            Ties;
+            Struck;
+
+        [SerializeField]
+        internal MeshRenderer StruckRenderer;
 
         [SerializeField]
         internal Transform[] Hanks,
@@ -45,7 +48,7 @@ namespace MoreSailwindSails.Sails.Spencer
         // The attachment stays on the raised gaff throughout the reef stroke.
         internal override bool CanRoute(Vector3 guide) => true;
 
-        internal override void SyncColor() => RestoreCanvas();
+        internal override void SyncColor() => StruckRenderer.sharedMaterial = RestoreCanvas();
 
         internal override ILooseFootedHalyard CreateHalyard(RopeEffect source) =>
             new SpencerHalyard(rig: this, source: source);
@@ -238,7 +241,8 @@ namespace MoreSailwindSails.Sails.Spencer
             geometry.Pose(deployment: set);
             for (int i = 0; i < Hanks.Length; i++)
                 Hanks[i].localPosition = geometry.Hanks[i];
-            Ties.gameObject.SetActive(value: set == 0);
+            clothRenderer.enabled = set > 0;
+            Struck.gameObject.SetActive(value: set == 0);
             SheetLineAttachment.localPosition = geometry.Vertices[SpencerGeometry.Clew];
             ClewRing.localPosition = Vector3.Scale(
                 a: SheetLineAttachment.localPosition,

@@ -35,7 +35,7 @@ internal static class BakedAssetChecks
         Near(actual: b.SheetLineAttachment, expected: b.Sail.Vertices[b.Clew]);
         var asset = Utils.BakeParity.Spritsail("A").Create();
         var other = Utils.BakeParity.Spritsail("A").Create();
-        var bundle = LooseFootedSpritsailStruck.Mesh;
+        var bundle = asset.Struck.Mesh;
         Check(part: bundle, other: default, folded: true);
         if (bundle.Materials.Length != 4)
             throw new Exception(

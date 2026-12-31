@@ -3,7 +3,6 @@ using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
-using Struck = MoreSailwindSails.Sails.TopsailGaff.TopsailGaffStruck;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
 {
@@ -396,7 +395,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             BoomJaws.localPosition =
                 Vector3.up * (pose.m13 + Data.BoomJaws.RestTransform.m13 * pose.m11);
             StruckGaffJaws.localPosition =
-                Vector3.up * (pose.m13 + Struck.Jaws.RestTransform.m13 * pose.m11);
+                Vector3.up * (pose.m13 + Data.Struck.Jaws.RestTransform.m13 * pose.m11);
             BoomJaws.localScale = TopsailGaffFittingGeometry.JawScale(
                 data: Data,
                 radius: seats.boom
@@ -421,9 +420,9 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             );
             FitSpar(
                 node: StruckGaffSpar,
-                spar: Struck.Shaft.RestTransform,
+                spar: Data.Struck.Shaft.RestTransform,
                 jaws: StruckGaffJaws,
-                reach: Struck.Jaws.RestTransform.m23 - Struck.Shaft.RestTransform.m23
+                reach: Data.Struck.Jaws.RestTransform.m23 - Data.Struck.Shaft.RestTransform.m23
             );
             sailFrame = Matrix4x4.TRS(pos: center, q: rotation, s: Vector3.one) * pose;
             sensorVertexCount = 0;

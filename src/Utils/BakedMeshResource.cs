@@ -18,6 +18,7 @@ namespace MoreSailwindSails
         FlyingSail,
         Stay,
         Spencer,
+        SpencerStruck,
     }
 
     internal enum SectionType : byte
@@ -176,6 +177,20 @@ namespace MoreSailwindSails
 
         internal BakeReader Open() =>
             new BakeReader(resource: this, input: new BinaryReader(open()));
+
+        // Only immutable assemblies may be reused across cuts and instances.
+        private object shared;
+
+        internal T ReadShared<T>(Func<BakeReader, T> decode)
+            where T : class
+        {
+            lock (this)
+            {
+                if (shared == null)
+                    shared = Read(decode);
+                return (T)shared;
+            }
+        }
 
         internal T Read<T>(Func<BakeReader, T> decode)
         {

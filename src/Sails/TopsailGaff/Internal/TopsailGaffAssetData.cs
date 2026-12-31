@@ -1,11 +1,12 @@
 // Holds independent authored mesh parts and attachment metadata for any gaff cut.
 using UnityEngine;
-using Struck = MoreSailwindSails.Sails.TopsailGaff.TopsailGaffStruck;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
 {
     internal sealed class TopsailGaffAssetData
     {
+        internal TopsailGaffStruck Struck;
+
         // Full sail plan, then the remaining panels after each auxiliary strike.
         // Positions are in Sail-local metres, Y-up.
         internal TopsailGaffWindCenter WindCenter;

@@ -2,6 +2,7 @@
   "version": 1,
   "family": "TopsailGaff",
   "category": "gaff",
+  "struckAsset": "TopsailGaffStruckBakedAsset",
   "balance": {
     "priceMultiplier": 1.25,
     "powerMultiplier": 0.85,
