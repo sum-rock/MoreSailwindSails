@@ -1,5 +1,7 @@
 // Builds and registers the Flying Sail prefab and adds it to shipyard inventories.
 using System;
+using MoreSailwindSails.Sails.Utils;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -55,6 +57,9 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 // An inactive parent prevents Awake/Start from running on our
                 // template. Installed copies retain activeSelf=true and initialize normally.
                 container = new GameObject("FishermansFlyingSail Prefabs");
+                var record = SailRegistry.Fishermans[PrefabIndex];
+                var assets = container.AddComponent<FishermansFlyingSailAssets>();
+                assets.Canvas = SailTexture.Load(resource: record.Texture);
                 container.SetActive(false);
                 container.transform.SetParent(directory.transform, false);
                 var clone = Object.Instantiate(source, container.transform, false);
@@ -62,7 +67,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 var sail = clone.GetComponent<Sail>();
                 sail.installHeight = geometry.Corners[0].x - geometry.Corners[2].x;
                 sail.prefabIndex = PrefabIndex;
-                sail.sailName = DisplayName;
+                sail.sailName = record.DisplayName;
                 sail.category = SailCategory.other;
                 sail.obsolete = false;
                 sail.minAngle = -FishermansFlyingSailTravel.MaximumAngle;
@@ -115,7 +120,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     route.NativeSheets[0].ropeWidth,
                     out knotMesh
                 );
-                FishermansFlyingSailAppearance.Configure(sail);
+                FishermansFlyingSailAppearance.Configure(sail: sail, canvas: assets.Canvas);
                 clone.SetActive(true);
                 sail.SetSailArea();
 
@@ -128,12 +133,7 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 if (directory.sails.Length <= PrefabIndex)
                     Array.Resize(ref directory.sails, PrefabIndex + 1);
                 directory.sails[PrefabIndex] = clone;
-                container.AddComponent<FishermansFlyingSailAssets>().Meshes = new[]
-                {
-                    mesh,
-                    shadowMesh,
-                    knotMesh,
-                };
+                assets.Meshes = new[] { mesh, shadowMesh, knotMesh };
                 prefab = clone;
                 Plugin.Log.LogInfo(registrationMessage);
             }

@@ -1,4 +1,4 @@
-// Checks baked geometry ownership and fitted planar UVs against physical cut coordinates.
+// Checks baked geometry ownership and authored UVs across fitted cuts.
 using System;
 using System.Linq;
 using MoreSailwindSails.Sails.FishermansStaysail;
@@ -138,20 +138,8 @@ internal static class BakedMeshChecks
                 )
                     throw new Exception("Fitted UV escaped its margin.");
             }
-            // Every triangle must have the same scale in both planar directions,
-            // including sloping edges; rectangular UV stretching fails this check.
-            float expectedScale =
-                0.9f / Math.Max(width, rise - Math.Min(footFore, footFore + footRise));
-            for (int t = 0; t < fitted.Triangles.Length; t += 3)
-            for (int edge = 0; edge < 3; edge++)
-            {
-                int a = fitted.Triangles[t + edge],
-                    b = fitted.Triangles[t + (edge + 1) % 3];
-                var delta = fitted.Vertices[b] - fitted.Vertices[a];
-                var uvDelta = fitted.UV[b] - fitted.UV[a];
-                Near(uvDelta.x, delta.z * expectedScale, 0.000002f, "horizontal UV density");
-                Near(uvDelta.y, delta.x * expectedScale, 0.000002f, "vertical UV density");
-            }
+            if (!fitted.UV.SequenceEqual(baked.UV))
+                throw new Exception("Fitting moved the authored hems and corner patches.");
             var other = create(width, slope);
             fitted.Vertices[0] = Vector3.one;
             fitted.UV[0] = Vector2.zero;
@@ -195,7 +183,7 @@ internal static class BakedMeshChecks
         )
             throw new Exception("Fitting mutated the baked source.");
         Console.WriteLine(
-            $"PASS: baked Mk.{cut} topology, legacy surface, nominal authored UVs, proportional fitted UVs, shadow samples/bounds and independent arrays."
+            $"PASS: baked Mk.{cut} topology, legacy surface, nominal authored UVs, fixed canvas UVs, shadow samples/bounds and independent arrays."
         );
     }
 

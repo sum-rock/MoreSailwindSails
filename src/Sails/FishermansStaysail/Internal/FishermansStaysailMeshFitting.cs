@@ -1,4 +1,4 @@
-// Fits fresh normalized baked data to a stay, then prepares planar UVs and the shared rig.
+// Fit a stay while keeping the authored seams and corner patches pinned to the cloth.
 using System;
 using UnityEngine;
 
@@ -6,8 +6,6 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
 {
     internal static class FishermansStaysailMeshFitting
     {
-        internal const float UVMargin = 0.05f;
-
         // Sail frame: +X up, -Z toward the fore mast; corners: head fore/aft, foot fore/aft.
         // The caller supplies fresh arrays owned exclusively by this fitted instance.
         internal static FishermansStaysailMeshData Fit(
@@ -30,20 +28,11 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             int columns = FishermansStaysailGeometry.Columns;
             int rows = FishermansStaysailGeometry.Rows;
             float headDelta = rise - data.Vertices[columns].x * width;
-            float bottom =
-                Math.Min(
-                    data.Vertices[rows * (columns + 1)].x,
-                    data.Vertices[data.Vertices.Length - 1].x
-                ) * width;
-            float height = rise - bottom;
             if (
                 data.Vertices[rows * (columns + 1)].x >= 0
                 || data.Vertices[data.Vertices.Length - 1].x * width >= rise
             )
                 throw new ArgumentException("Stay slope leaves no positive luff or leech.");
-            float uvScale = (1 - 2 * UVMargin) / Math.Max(width, height);
-            float uvLeft = (1 - width * uvScale) / 2;
-            float uvBottom = (1 - height * uvScale) / 2;
             // Retarget the authored marker by its height between the foot and head.
             // The fitted cut stays in the same plane, so its authored axes are retained.
             float along = data.Center.z + 1;
@@ -63,11 +52,6 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                     v = (float)row / rows;
                 var point = data.Vertices[i] * width;
                 point.x += headDelta * u * (1 - v);
-                // Reproject the flat fitted cut for stable cloth texture coordinates.
-                data.UV[i] = new Vector2(
-                    uvLeft + (point.z + width) * uvScale,
-                    uvBottom + (point.x - bottom) * uvScale
-                );
                 data.Vertices[i] = point;
             }
             data.Corners = new[]

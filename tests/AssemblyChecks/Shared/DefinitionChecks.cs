@@ -56,6 +56,20 @@ internal static class DefinitionChecks
             )
         )
             throw new Exception("Invalid Spencer rig");
+        foreach (
+            var (id, name) in new[]
+            {
+                (400, "FishermansFlyingSail"),
+                (401, "FishermansStaysailMkA"),
+                (402, "FishermansStaysailMkB"),
+                (403, "FishermansStaysailMkC"),
+            }
+        )
+        {
+            var record = SailRegistry.Fishermans[id];
+            if (record.Texture != name + ".png" || record.Asset != name + "BakedMesh")
+                throw new Exception($"Incorrect canvas or mesh for {name}.");
+        }
         var embedded = typeof(SailRegistry)
             .Assembly.GetManifestResourceNames()
             .Count(n => n.EndsWith(".sail.json", StringComparison.Ordinal));
@@ -63,6 +77,7 @@ internal static class DefinitionChecks
             SailRegistry.Gaffs.Cuts.Count
                 + SailRegistry.Spritsails.Cuts.Count
                 + SailRegistry.Spencers.Cuts.Count
+                + SailRegistry.Fishermans.Count
             != embedded
         )
             throw new Exception("An embedded cut failed registration.");

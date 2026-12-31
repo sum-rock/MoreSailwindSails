@@ -1,5 +1,6 @@
 using System;
 using MoreSailwindSails.Controls;
+using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
@@ -11,9 +12,12 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
     internal sealed class FishermansStaysailAssets : MonoBehaviour
     {
         public Mesh[] Meshes;
+        public Texture2D Canvas;
 
         private void OnDestroy()
         {
+            if (Canvas)
+                UnityEngine.Object.Destroy(Canvas);
             if (Meshes == null)
                 return;
             foreach (var mesh in Meshes)
@@ -30,6 +34,15 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             IFittedSheetSpan
     {
         public Sail Sail;
+        public Texture2D Canvas;
+
+        internal void SyncColor()
+        {
+            if (!Canvas)
+                return;
+            var material = Sail.cloth.GetComponent<SkinnedMeshRenderer>().sharedMaterial;
+            SailTexture.Apply(material: material, canvas: Canvas);
+        }
 
         [SerializeField]
         private SailFlutterAudio flutterAudio;

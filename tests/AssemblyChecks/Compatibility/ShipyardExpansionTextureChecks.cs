@@ -70,9 +70,17 @@ internal static class ShipyardExpansionTextureChecks
             || !state.IsOut
             || restore.Name != "__state"
             || state.ParameterType != restore.ParameterType.MakeByRefType()
-            || !sync.SequenceEqual(new[] { "LooseFootedRig", "TopsailGaffRig" })
+            || !sync.SequenceEqual(
+                new[]
+                {
+                    "FishermansFlyingSailRig",
+                    "FishermansStaysailRig",
+                    "LooseFootedRig",
+                    "TopsailGaffRig",
+                }
+            )
         )
-            throw new Exception("SE material updates must restore only the two authored canvases.");
+            throw new Exception("SE material updates must restore all authored canvases.");
 
         // The full prefix requires Unity. Inspect the write order and catch boundary instead.
         var instructions = Instructions(method: prefix).ToArray();
@@ -156,7 +164,7 @@ internal static class ShipyardExpansionTextureChecks
                 "The optional SE patch must be discovered by PatchAll without manual installation."
             );
         Console.WriteLine(
-            "PASS: optional SE setup, guarded pattern selection and gaff and spritsail canvas restoration."
+            "PASS: optional SE setup, guarded pattern selection and authored canvas restoration."
         );
     }
 }

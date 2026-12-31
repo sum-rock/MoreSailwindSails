@@ -33,7 +33,9 @@ def run(
             if mesh.name.endswith(".g.mesh")
             else mesh.stem
         )
-        texture = mesh.with_name(stem.removesuffix("BakedAsset") + ".png")
+        texture = mesh.with_name(
+            stem.removesuffix("BakedAsset").removesuffix("BakedMesh") + ".png"
+        )
         if texture == mesh:
             raise ValueError("Mesh and PNG outputs must be distinct")
         rendering.write(result=data["CanvasPNG"], output=texture, check=check)
@@ -76,6 +78,6 @@ def extract(*, blender: str, source: Path, asset: str, cut: str) -> dict:
         data = json.loads(
             intermediate.read_text(encoding="utf-8"), parse_constant=reject_constant
         )
-        if "CanvasUV" in data or asset.endswith("_struck"):
+        if asset != "stay":
             data["CanvasPNG"] = intermediate.with_suffix(".png").read_bytes()
         return data

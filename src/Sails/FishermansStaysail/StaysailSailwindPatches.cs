@@ -13,6 +13,15 @@ using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail.Patches
 {
+    [HarmonyPatch(typeof(Sail), "ChangeSailColor")]
+    internal static class FishermansStaysailColorPatch
+    {
+        [HarmonyPostfix]
+        [HarmonyAfter("com.nandbrew.shipyardexpansion")]
+        private static void Postfix(Sail __instance) =>
+            __instance.GetComponent<FishermansStaysailRig>()?.SyncColor();
+    }
+
     // Supplies force direction from the custom sail aerodynamic frame.
     [HarmonyPatch(typeof(Sail), "GetSailForceDirection")]
     internal static class FishermansStaysailForceDirectionPatch

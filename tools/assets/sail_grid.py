@@ -160,3 +160,10 @@ def collect_windcenter(*, span, height_origin=0):
         "Center": tuple(position),
         "WindRotation": (rotation.x, rotation.y, rotation.z, rotation.w),
     }
+
+
+def export_canvas(*, definition, uv, path):
+    from tools.assets import canvas
+
+    obj = bpy.data.objects[definition.cloth["main"].object_name]
+    canvas.export([obj.data.copy()], uv, path)

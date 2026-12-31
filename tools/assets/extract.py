@@ -45,7 +45,15 @@ def main():
     cut = options.cut or "A"
     data = collect(asset=options.asset, cut=cut)
     write(data=data, output=options.output)
-    if "CanvasUV" in data or options.asset.endswith("_struck"):
+    if options.asset in ("staysail", "flying_sail"):
+        from tools.assets.sail_grid import export_canvas
+
+        export_canvas(
+            definition=resolve(options.asset, cut),
+            uv=data["UV"],
+            path=options.output.with_suffix(".png"),
+        )
+    elif "CanvasUV" in data or options.asset.endswith("_struck"):
         canvas = importlib.import_module(f"tools.assets.{options.asset}.canvas")
         definition = resolve(options.asset, cut)
         path = options.output.with_suffix(".png")

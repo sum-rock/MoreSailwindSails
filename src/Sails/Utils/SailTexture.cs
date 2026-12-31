@@ -6,6 +6,13 @@ namespace MoreSailwindSails.Sails.Utils
 {
     internal static class SailTexture
     {
+        internal static void Apply(Material material, Texture2D canvas)
+        {
+            material.mainTexture = canvas;
+            material.mainTextureScale = Vector2.one;
+            material.mainTextureOffset = Vector2.zero;
+        }
+
         internal static Texture2D Load(string resource)
         {
             byte[] bytes;

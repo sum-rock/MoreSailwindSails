@@ -84,11 +84,11 @@ namespace MoreSailwindSails.Compatibility.Patches
                 Component canvasRig = __instance.GetComponent<TopsailGaffRig>();
                 if (!canvasRig)
                     canvasRig = __instance.GetComponent<LooseFootedRig>();
-                if (
-                    !canvasRig
-                    && !__instance.GetComponent<FishermansFlyingSailRig>()
-                    && !__instance.GetComponent<FishermansStaysailRig>()
-                )
+                if (!canvasRig)
+                    canvasRig = __instance.GetComponent<FishermansFlyingSailRig>();
+                if (!canvasRig)
+                    canvasRig = __instance.GetComponent<FishermansStaysailRig>();
+                if (!canvasRig)
                     return;
                 var type = __instance.GetType();
                 var names = (string[])type.GetField(name: "names").GetValue(obj: null);
@@ -120,6 +120,10 @@ namespace MoreSailwindSails.Compatibility.Patches
                 gaff.SyncColor();
             else if (__state is LooseFootedRig looseFooted && looseFooted.Canvas)
                 looseFooted.SyncColor();
+            else if (__state is FishermansFlyingSailRig flying)
+                flying.SyncColor();
+            else if (__state is FishermansStaysailRig staysail)
+                staysail.SyncColor();
         }
     }
 }

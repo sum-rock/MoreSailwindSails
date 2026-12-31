@@ -8,6 +8,15 @@ using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
 {
+    [HarmonyPatch(typeof(Sail), "ChangeSailColor")]
+    internal static class FishermansFlyingSailColorPatch
+    {
+        [HarmonyPostfix]
+        [HarmonyAfter("com.nandbrew.shipyardexpansion")]
+        private static void Postfix(Sail __instance) =>
+            __instance.GetComponent<FishermansFlyingSailRig>()?.SyncColor();
+    }
+
     // Supplies force direction from the custom sail aerodynamic frame.
     [HarmonyPatch(typeof(Sail), "GetSailForceDirection")]
     internal static class FishermansFlyingSailForceDirectionPatch

@@ -73,6 +73,8 @@ def test_family_struck_canvas(kind, size):
 @pytest.mark.parametrize(
     "kind",
     [
+        "staysail",
+        "flying_sail",
         "gaff",
         "loose_foot_spritsail",
         "spencer",
@@ -106,10 +108,40 @@ def test_base_color_shader_edit(tmp_path, kind):
     with (
         Image.open(output) as image,
         Image.open(
-            cut.output.with_name(cut.asset.removesuffix("BakedAsset") + ".png")
+            cut.output.with_name(
+                cut.asset.removesuffix("BakedAsset").removesuffix("BakedMesh") + ".png"
+            )
         ) as reference,
     ):
         pixels = np.asarray(image)
         original = np.asarray(reference)
         np.testing.assert_array_equal(pixels[:, :, 1:], original[:, :, 1:])
         assert np.mean(pixels[:, :, 0] < original[:, :, 0]) > 0.09
+
+
+@pytest.mark.parametrize(
+    "kind,cut", [("staysail", c) for c in "ABC"] + [("flying_sail", "A")]
+)
+def test_fishermans_canvas(kind, cut):
+    item = resolve(kind, cut)
+    mesh = item.output
+    stem = item.asset.removesuffix("BakedMesh")
+    family = mesh.parents[2 if kind == "staysail" else 1]
+    config = family / "Configuration" / f"{stem}.sail.json"
+    record = json.loads(config.read_text())
+    assert record["asset"] == item.asset
+    with Image.open(mesh.with_name(record["texture"])) as image:
+        assert (
+            image.format == "PNG" and image.mode == "RGB" and image.size == (1024, 1024)
+        )
+        pixels = np.asarray(image)[::-1, :, 0]
+    uv = np.frombuffer(sections(mesh.read_bytes())[1]["UV"][1], dtype="<f4").reshape(
+        -1, 2
+    )
+    corners = uv[[0, 24, 800, 824]]
+    x, y = (corners.T * 1024).astype(int)
+    assert np.all(pixels[y, x] < 240)
+    # Cross both hems and every seam between the highest foot and lowest head.
+    row = pixels[(min(y[:2]) + max(y[2:])) // 2]
+    runs = np.count_nonzero(np.diff((row < 245).astype(int)) > 0)
+    assert runs == (30 if kind == "staysail" else 11)

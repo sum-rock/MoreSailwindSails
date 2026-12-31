@@ -9,6 +9,13 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
     {
         public Transform BundleRoot;
         public MeshRenderer Bundle;
+        private Material bundleMaterial;
+
+        private void OnDestroy()
+        {
+            if (bundleMaterial)
+                Object.Destroy(obj: bundleMaterial);
+        }
 
         internal static FishermansStaysailReefing Create(Sail sail, ReefEffectAnimUniversal donor)
         {
@@ -42,11 +49,16 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             bool visible
         )
         {
-            Bundle.sharedMaterial = material;
             Bundle.enabled = visible;
             if (!visible)
                 return;
             var head = aftHead - foreHead;
+            // The native roll has its own UVs. Share the dye without projecting the flat cut onto it.
+            if (!bundleMaterial)
+                bundleMaterial = new Material(material) { mainTexture = Texture2D.whiteTexture };
+            bundleMaterial.color = material.color;
+            if (Bundle.sharedMaterial != bundleMaterial)
+                Bundle.sharedMaterial = bundleMaterial;
             BundleRoot.SetPositionAndRotation(
                 (foreHead + aftHead) * 0.5f,
                 Quaternion.LookRotation(head, Vector3.Cross(head, mastAxis))

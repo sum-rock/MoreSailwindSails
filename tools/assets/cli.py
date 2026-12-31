@@ -25,7 +25,7 @@ def asset_command(*, asset: str, cuts):
     @click.option(
         "--output",
         type=click.Path(path_type=Path, dir_okay=False),
-        help="Binary output path (.g.mesh). Gaff, spritsail and Spencer bakes also write a sibling PNG.",
+        help="Binary output path (.g.mesh). Sail bakes also write a sibling PNG.",
     )
     @click.pass_context
     def command(

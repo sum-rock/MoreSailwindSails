@@ -11,7 +11,6 @@ from tools.assets.catalog import resolve
 
 kind, output = sys.argv[sys.argv.index("--") + 1 :]
 definition = resolve(kind, "A")
-canvas = import_module(f"tools.assets.{kind}.canvas")
 tree = bpy.data.objects[definition.cloth["main"].object_name].active_material.node_tree
 color = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"]
 tint = tree.nodes.new("ShaderNodeVectorMath")
@@ -22,12 +21,22 @@ if color.is_linked:
 else:
     tint.inputs[0].default_value = color.default_value[:3]
 tree.links.new(tint.outputs[0], color)
-if kind.endswith("_struck"):
-    canvas.export(definition, Path(output))
-else:
-    uv = (
-        canvas.deployed(["MainSail", "TopSail"])
-        if kind == "gaff"
-        else canvas.deployed(definition)
+if kind in ("staysail", "flying_sail"):
+    from tools.assets.sail_grid import export_canvas
+    from tools.assets.canvas import coordinates
+
+    mesh = bpy.data.objects[definition.cloth["main"].object_name].data
+    export_canvas(
+        definition=definition, uv=coordinates(mesh, "ClothUV"), path=Path(output)
     )
-    canvas.export(definition, uv, Path(output))
+else:
+    canvas = import_module(f"tools.assets.{kind}.canvas")
+    if kind.endswith("_struck"):
+        canvas.export(definition, Path(output))
+    else:
+        uv = (
+            canvas.deployed(["MainSail", "TopSail"])
+            if kind == "gaff"
+            else canvas.deployed(definition)
+        )
+        canvas.export(definition, uv, Path(output))

@@ -1,4 +1,6 @@
 using System;
+using MoreSailwindSails.Sails.Utils;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -51,6 +53,9 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 // An inactive parent prevents Awake/Start from running on our
                 // template. Installed copies retain activeSelf=true and initialize normally.
                 container = new GameObject("FishermansStaysail Prefabs");
+                var record = SailRegistry.Fishermans[prefabIndex];
+                var assets = container.AddComponent<FishermansStaysailAssets>();
+                assets.Canvas = SailTexture.Load(resource: record.Texture);
                 container.SetActive(false);
                 container.transform.SetParent(directory.transform, false);
                 var clone = Object.Instantiate(source, container.transform, false);
@@ -61,7 +66,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 clone.name = $"{prefabIndex} SAIL {displayName}";
                 var sail = clone.GetComponent<Sail>();
                 sail.prefabIndex = prefabIndex;
-                sail.sailName = displayName;
+                sail.sailName = record.DisplayName;
                 sail.category = SailCategory.staysail;
                 sail.obsolete = false;
                 var checker = sail.GetComponent<SailConnections>().colChecker;
@@ -93,7 +98,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 // SailShadowCol reads only vertices; its separate BoxCollider receives rays.
                 shadowMesh.RecalculateBounds();
                 FishermansStaysailRig.Configure(sail, geometry, mesh, shadowMesh);
-                FishermansStaysailAppearance.Configure(sail);
+                FishermansStaysailAppearance.Configure(sail: sail, canvas: assets.Canvas);
                 clone.SetActive(true);
                 sail.SetSailArea();
 
@@ -105,11 +110,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 if (directory.sails.Length <= prefabIndex)
                     Array.Resize(ref directory.sails, prefabIndex + 1);
                 directory.sails[prefabIndex] = clone;
-                container.AddComponent<FishermansStaysailAssets>().Meshes = new[]
-                {
-                    mesh,
-                    shadowMesh,
-                };
+                assets.Meshes = new[] { mesh, shadowMesh };
                 Plugin.Log.LogInfo(registrationMessage);
                 return clone;
             }
