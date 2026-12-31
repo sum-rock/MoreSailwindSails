@@ -21,6 +21,22 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
                 );
         }
 
+        internal static Quaternion Rotation(Transform mast, Transform boat, Vector3 axis)
+        {
+            if (!boat)
+                boat = mast.parent;
+            var aft = boat
+                ? Quaternion.Inverse(rotation: RelativeMatrix(node: mast, parent: boat).rotation)
+                    * Vector3.back
+                : Vector3.up;
+            aft = Vector3.ProjectOnPlane(vector: aft, planeNormal: axis);
+            if (aft.sqrMagnitude < 1e-6f)
+                aft = Vector3.ProjectOnPlane(vector: Vector3.up, planeNormal: axis);
+            if (aft.sqrMagnitude < 1e-6f)
+                aft = Vector3.ProjectOnPlane(vector: Vector3.right, planeNormal: axis);
+            return Quaternion.LookRotation(forward: -aft.normalized, upwards: axis);
+        }
+
         internal static void Measure(
             Collider mastCollider,
             Transform mast,

@@ -12,6 +12,8 @@ namespace MoreSailwindSails.Tests.GeometryChecks.TopsailGaff;
 
 internal static class TopsailGaffChecks
 {
+    private const float FullGaffHeight = 8.8f;
+
     internal static void Run()
     {
         CheckPreviewPlacement();
@@ -280,7 +282,7 @@ internal static class TopsailGaffChecks
             };
             foreach (float resize in new[] { 1f, 1.5f, 3f })
             {
-                float luff = TopsailGaffFittingGeometry.BaseLuff * resize;
+                float luff = FullGaffHeight * resize;
                 foreach (float height in new[] { luff - 0.1f, luff, 35f })
                 {
                     float Sample(float offset) =>
@@ -291,7 +293,9 @@ internal static class TopsailGaffChecks
                             center: Vector3.forward * (height - 40 + offset),
                             axis: Vector3.forward
                         );
-                    float vertical = TopsailGaffFittingGeometry.BaseScale(data: data) * resize;
+                    float vertical =
+                        TopsailGaffFittingGeometry.BaseScale(data: data, baseHeight: FullGaffHeight)
+                        * resize;
                     var seats = TopsailGaffFittingGeometry.JawRadii(
                         data: data,
                         verticalScale: vertical,
@@ -356,11 +360,13 @@ internal static class TopsailGaffChecks
         CheckJaws(data: data, radius: 0.21f, width: 0.85f);
         CheckJaws(data: data, radius: 0.12f, width: 2f);
         CheckJaws(data: data, radius: 0.25f, width: 0.5f);
+        CheckJaws(data: data, radius: 0.1641f, width: 1f, baseHeight: FullGaffHeight * 1.25f);
         Console.WriteLine(
             "PASS: boom jaws fit their seat and gaff jaws retain their struck diameter through reefing."
         );
         var fit = TopsailGaffFittingGeometry.Pose(
             data: data,
+            baseScale: TopsailGaffFittingGeometry.BaseScale(data: data, baseHeight: FullGaffHeight),
             height: 1.2f,
             width: 0.8f,
             mastRadius: 0.3f
@@ -452,6 +458,7 @@ internal static class TopsailGaffChecks
     {
         var fit = TopsailGaffFittingGeometry.Pose(
             data: data,
+            baseScale: TopsailGaffFittingGeometry.BaseScale(data: data, baseHeight: FullGaffHeight),
             height: 1.2f,
             width: .85f,
             mastRadius: .16f
@@ -697,7 +704,7 @@ internal static class TopsailGaffChecks
 
     private static void CheckInitialSize(TopsailGaffAssetData data)
     {
-        float scale = TopsailGaffFittingGeometry.BaseScale(data: data);
+        float scale = TopsailGaffFittingGeometry.BaseScale(data: data, baseHeight: FullGaffHeight);
         float area = TopsailGaffFittingGeometry.BaseArea(data: data, scale: scale);
         float rise = TopsailGaffFittingGeometry.TopsailRise(data: data, scale: scale);
         foreach (float support in new[] { 25f, 40f })
@@ -716,6 +723,7 @@ internal static class TopsailGaffChecks
         {
             var fit = TopsailGaffFittingGeometry.Pose(
                 data: data,
+                baseScale: scale,
                 height: 1,
                 width: 1,
                 mastRadius: radius
@@ -924,9 +932,13 @@ internal static class TopsailGaffChecks
         float width
     )
     {
-        float baseScale = TopsailGaffFittingGeometry.BaseScale(data: data);
+        float baseScale = TopsailGaffFittingGeometry.BaseScale(
+            data: data,
+            baseHeight: FullGaffHeight
+        );
         var fit = TopsailGaffFittingGeometry.Pose(
             data: data,
+            baseScale: baseScale,
             height: height,
             width: width,
             mastRadius: radius
@@ -1012,11 +1024,13 @@ internal static class TopsailGaffChecks
         TopsailGaffAssetData data,
         float radius,
         float width,
-        float height = 1
+        float height = 1,
+        float baseHeight = FullGaffHeight
     )
     {
         var fit = TopsailGaffFittingGeometry.Pose(
             data: data,
+            baseScale: TopsailGaffFittingGeometry.BaseScale(data: data, baseHeight: baseHeight),
             height: height,
             width: width,
             mastRadius: radius
@@ -1036,10 +1050,7 @@ internal static class TopsailGaffChecks
         float tack = fit.MultiplyPoint3x4(
             point: TopsailGaffFittingGeometry.Corner(data: data, index: data.Tack)
         ).y;
-        if (
-            Math.Abs(tack + TopsailGaffFittingGeometry.BaseLuff * height) > 1e-5f
-            || boomPose.m13 >= tack
-        )
+        if (Math.Abs(tack + baseHeight * height) > 1e-5f || boomPose.m13 >= tack)
             throw new Exception("The jaw must remain below the native luff boundary.");
         float upperRadius = radius * 0.8f;
         var upperScale = TopsailGaffFittingGeometry.JawScale(data: data, radius: upperRadius);

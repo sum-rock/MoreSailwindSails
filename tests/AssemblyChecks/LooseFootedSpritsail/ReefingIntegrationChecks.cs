@@ -20,7 +20,10 @@ internal static class ReefingIntegrationChecks
                 throwOnError: true
             );
         var rig = Family(name: "LooseFootedSpritsailRig");
-        var rigging = Family(name: "LooseFootedSpritsailRigging");
+        var rigging = assembly.GetType(
+            "MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedRigging",
+            true
+        );
         var cloth = Family(name: "LooseFootedSpritsailCloth");
         var geometry = Family(name: "LooseFootedSpritsailClothGeometry");
         Check(
@@ -39,7 +42,11 @@ internal static class ReefingIntegrationChecks
             "Uninstalled previews must honor native deployment and show the struck bundle when furled."
         );
         var preview = CalledMethods(
-                method: Family(name: "Patches.SpritsailNewSailPatch")
+                method: assembly
+                    .GetType(
+                        "MoreSailwindSails.Sails.Utils.LooseFooted.Patches.LooseFootedNewSailPatch",
+                        true
+                    )
                     .GetMethod(name: "Postfix", bindingAttr: All)
             )
             .OfType<MethodInfo>()
@@ -115,8 +122,14 @@ internal static class ReefingIntegrationChecks
             !assembly.GetTypes().Any(t => t.IsSubclassOf(c: reef)),
             "No custom reef controller is needed."
         );
-        var register = Instructions(method: prefab.GetMethod(name: "Register", bindingAttr: All))
-            .ToArray();
+        var configure = assembly
+            .GetType("MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedDonor", true)
+            .GetMethod("ConfigureControls", All);
+        Check(
+            CalledMethods(prefab.GetMethod("Register", All)).Contains(configure),
+            "Spritsail must bind native controls."
+        );
+        var register = Instructions(method: configure).ToArray();
         int reverse = Array.FindIndex(
             array: register,
             match: i =>
@@ -126,7 +139,11 @@ internal static class ReefingIntegrationChecks
             reverse > 0 && register[reverse - 1].Code == OpCodes.Ldc_I4_0,
             "Winding must decrease deployment using native forward reefing."
         );
-        var strip = Instructions(method: prefab.GetMethod(name: "StripDonor", bindingAttr: All));
+        var strip = Instructions(
+            method: assembly
+                .GetType("MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedDonor", true)
+                .GetMethod(name: "StripDonor", bindingAttr: All)
+        );
         Check(
             !strip.Any(i =>
                 i.Code == OpCodes.Ldfld && i.Operand is FieldInfo f && f.Name == "reefController"
@@ -166,7 +183,10 @@ internal static class ReefingIntegrationChecks
                 && routeCalls.Any(m => m.Name == "IsInstalled")
                 && Calls(type: rigging, method: "Draw", name: "RefreshGuide")
                 && Calls(
-                    type: Family(name: "LooseFootedSpritsailRopes"),
+                    type: assembly.GetType(
+                        "MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedRopes",
+                        true
+                    ),
                     method: "Draw",
                     name: "Draw"
                 )
@@ -224,7 +244,9 @@ internal static class ReefingIntegrationChecks
             "Closing must clear native force caches."
         );
         Check(
-            admission.Any(m => m.DeclaringType == cloth && m.Name == "Refresh"),
+            admission.Any(m => m.Name == "RefreshPose")
+                && CalledMethods(rig.GetMethod("RefreshPose", All))
+                    .Any(m => m.DeclaringType == cloth && m.Name == "Refresh"),
             "Cloth pose must update before physics admission."
         );
         Check(
@@ -288,7 +310,10 @@ internal static class ReefingIntegrationChecks
                 && Calls(type: cloth, method: "Render", name: "CanAnimate"),
             "Preview cloth must sample wind through the fitted sensor independently of propulsion."
         );
-        var physics = Family(name: "LooseFootedSpritsailPhysics");
+        var physics = assembly.GetType(
+            "MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedPhysics",
+            true
+        );
         foreach (var method in cloth.GetMethods(bindingAttr: All | BindingFlags.DeclaredOnly))
             Check(
                 !CalledMethods(method: method)

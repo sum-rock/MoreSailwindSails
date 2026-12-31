@@ -9,13 +9,11 @@ namespace MoreSailwindSails.Sails.TopsailGaff
     {
         internal const float Clearance = 0.01f;
 
-        internal const float BaseLuff = 8.8f;
-
-        internal static float BaseScale(TopsailGaffAssetData data) =>
+        internal static float BaseScale(TopsailGaffAssetData data, float baseHeight) =>
             MastFittingGeometry.BaseScale(
                 throat: Corner(data: data, index: data.Throat).y,
                 tack: Corner(data: data, index: data.Tack).y,
-                referenceLuff: BaseLuff
+                referenceLuff: baseHeight
             );
 
         internal static float BaseArea(TopsailGaffAssetData data, float scale)
@@ -144,13 +142,16 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
         internal static Matrix4x4 Pose(
             TopsailGaffAssetData data,
+            float baseScale,
             float height,
             float width,
             float mastRadius
         )
         {
             if (
-                !MastFittingGeometry.Finite(height)
+                !MastFittingGeometry.Finite(baseScale)
+                || baseScale <= 0
+                || !MastFittingGeometry.Finite(height)
                 || height <= 0
                 || !MastFittingGeometry.Finite(width)
                 || width <= 0
@@ -159,7 +160,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             )
                 throw new ArgumentException("Expected positive finite gaff fitting dimensions.");
             var throat = Corner(data: data, index: data.Throat);
-            float baseScale = BaseScale(data: data);
             var clothScale = new Vector3(
                 x: baseScale * height,
                 y: baseScale * height,

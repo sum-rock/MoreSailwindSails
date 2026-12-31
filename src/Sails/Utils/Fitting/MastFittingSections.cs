@@ -14,6 +14,7 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
             nextCheck;
         private Vector3 neutralPosition;
         private bool refit;
+        internal Vector3? DeckPoint { get; private set; }
         internal float Highest => highest;
         internal bool HasUpper => sections.Count != 0;
 
@@ -23,14 +24,19 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
             refit = true;
         }
 
-        internal bool Refresh(BoatRefs vessel, Mast lower, Transform frame)
+        internal bool Refresh(
+            BoatRefs vessel,
+            Mast lower,
+            Transform frame,
+            float? deckClearance = null
+        )
         {
             if (!refit && Time.unscaledTime < nextCheck)
                 return false;
             nextCheck = Time.unscaledTime + 0.5f;
             if (!LayoutChanged(vessel: vessel) && !refit)
                 return false;
-            ReadSections(vessel: vessel, lower: lower, frame: frame);
+            ReadSections(vessel: vessel, lower: lower, frame: frame, deckClearance: deckClearance);
             refit = false;
             return true;
         }
@@ -69,9 +75,15 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
             return changed;
         }
 
-        private void ReadSections(BoatRefs vessel, Mast lower, Transform frame)
+        private void ReadSections(
+            BoatRefs vessel,
+            Mast lower,
+            Transform frame,
+            float? deckClearance
+        )
         {
             sections.Clear();
+            DeckPoint = null;
 
             var mastToFrame = Matrix4x4
                 .TRS(neutralPosition + frame.localPosition, frame.localRotation, Vector3.one)
@@ -84,6 +96,21 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
                 mastToFrame
                 * MastMeasurement.RelativeMatrix(node: lower.transform, parent: boat).inverse;
             var fitted = new FittedMasts(boat: vessel);
+            if (deckClearance.HasValue)
+            {
+                var aft = lower.transform.TransformVector(
+                    vector: frame.localRotation * Vector3.back
+                );
+                var point = fitted.DeckPoint(
+                    boat: vessel,
+                    section: lower,
+                    aft: aft,
+                    clearance: deckClearance.Value * aft.magnitude
+                );
+                DeckPoint = boatToFrame.MultiplyPoint3x4(
+                    point: boat.InverseTransformPoint(position: point)
+                );
+            }
             foreach (var section in fitted.Hierarchy.ConnectedSections(section: lower))
             {
                 if (section == lower)

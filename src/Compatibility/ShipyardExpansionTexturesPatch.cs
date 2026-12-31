@@ -5,8 +5,8 @@ using System.Reflection;
 using HarmonyLib;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.FishermansStaysail;
-using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.TopsailGaff;
+using MoreSailwindSails.Sails.Utils.LooseFooted;
 using UnityEngine;
 
 namespace MoreSailwindSails.Compatibility.Patches
@@ -83,7 +83,7 @@ namespace MoreSailwindSails.Compatibility.Patches
                 __state = null;
                 Component canvasRig = __instance.GetComponent<TopsailGaffRig>();
                 if (!canvasRig)
-                    canvasRig = __instance.GetComponent<LooseFootedSpritsailRig>();
+                    canvasRig = __instance.GetComponent<LooseFootedRig>();
                 if (
                     !canvasRig
                     && !__instance.GetComponent<FishermansFlyingSailRig>()
@@ -118,8 +118,8 @@ namespace MoreSailwindSails.Compatibility.Patches
                 return;
             if (__state is TopsailGaffRig gaff && gaff.Canvas)
                 gaff.SyncColor();
-            else if (__state is LooseFootedSpritsailRig sprit && sprit.Canvas)
-                sprit.SyncColor();
+            else if (__state is LooseFootedRig looseFooted && looseFooted.Canvas)
+                looseFooted.SyncColor();
         }
     }
 }

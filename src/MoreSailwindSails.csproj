@@ -11,7 +11,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="AssemblyChecks" />
     <EmbeddedResource
-      Include="Sails/*/Configuration/*.sail.json;Sails/*/Configuration/*.rig.json"
+      Include="Sails/*/Configuration/*.sail.json;Sails/*/Configuration/*.rig.json;Sails/*/Configuration/*.family.json"
       LogicalName="%(Filename)%(Extension)"
     />
     <EmbeddedResource Include="**/*.g.mesh" LogicalName="%(Filename)%(Extension)" />

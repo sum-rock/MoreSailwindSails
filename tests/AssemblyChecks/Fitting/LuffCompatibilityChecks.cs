@@ -63,7 +63,7 @@ internal static class LuffCompatibilityChecks
                 && CalledMethods(scan).Any(m => m.Name == "Overlaps"),
             "Both physical and stay-mounted pairs must include topsail space on connected sections."
         );
-        foreach (string rig in new[] { "TopsailGaffRig", "LooseFootedSpritsailRig" })
+        foreach (string rig in new[] { "TopsailGaffRig", "LooseFootedRig" })
             Require(
                 CalledMethods(rise)
                     .Any(m => m.DeclaringType?.Name == rig && m.Name == "get_TopsailRise"),
@@ -152,6 +152,9 @@ internal static class LuffCompatibilityChecks
                 )
                 && pairCalls.Any(m =>
                     m.IsGenericMethod && m.GetGenericArguments().Single().Name == "TopsailGaffRig"
+                )
+                && pairCalls.Any(m =>
+                    m.IsGenericMethod && m.GetGenericArguments().Single().Name == "SpencerRig"
                 )
                 && pairCalls.Any(m => m.Name == "SharesLuffMast")
                 && pairCalls.Any(m =>

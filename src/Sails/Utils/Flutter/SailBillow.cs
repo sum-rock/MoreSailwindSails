@@ -6,6 +6,9 @@ namespace MoreSailwindSails.Sails.Utils.Flutter
 {
     internal static class SailBillow
     {
+        internal static Vector3 ForceDirection(Vector3 wind, Vector3 normal) =>
+            Vector3.Dot(lhs: wind, rhs: normal) >= 0 ? normal : -normal;
+
         internal static float WindLoad(Vector3 wind, Vector3 normal)
         {
             float pressure = Vector3.Dot(lhs: wind, rhs: normal);

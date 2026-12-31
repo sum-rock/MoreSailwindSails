@@ -17,7 +17,10 @@ internal static class SailingIntegrationChecks
         Type Find(string name) =>
             assembly.GetType(name: "MoreSailwindSails." + name, throwOnError: true);
         Type Family(string name) => Find(name: "Sails.LooseFootedSpritsail." + name);
-        var fractionPatch = Family(name: "Patches.SpritsailCapturedForcePatch");
+        var fractionPatch = assembly.GetType(
+            "MoreSailwindSails.Sails.Utils.LooseFooted.Patches.LooseFootedCapturedForcePatch",
+            true
+        );
         var finiteFraction = fractionPatch.GetMethod(name: "FiniteFraction", bindingAttr: All);
         foreach (bool spritsail in new[] { false, true })
         foreach (
@@ -121,8 +124,14 @@ internal static class SailingIntegrationChecks
                 && Calls(type: powerPatch, method: "Postfix", called: "get_ReefPowerMultiplier"),
             "Spritsail power must combine reefing with the mirrored frame's tack penalty."
         );
-        var rigging = Family(name: "LooseFootedSpritsailRigging");
-        var physics = Family(name: "LooseFootedSpritsailPhysics");
+        var rigging = assembly.GetType(
+            "MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedRigging",
+            true
+        );
+        var physics = assembly.GetType(
+            "MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedPhysics",
+            true
+        );
         var prefab = Family(name: "LooseFootedSpritsailPrefab");
         var contract = Find(name: "Controls.ISailControlRig");
         Check(
@@ -165,7 +174,11 @@ internal static class SailingIntegrationChecks
                 .Any(i => i.Operand is FieldInfo f && f.Name == "currentShipyard"),
             "Shipyard previews must not apply sail force."
         );
-        var gate = Family(name: "Patches.SpritsailPhysicsPatch")
+        var gate = assembly
+            .GetType(
+                "MoreSailwindSails.Sails.Utils.LooseFooted.Patches.LooseFootedPhysicsPatch",
+                true
+            )
             .GetMethod(name: "Prefix", bindingAttr: All);
         var gateCalls = CalledMethods(method: gate).ToArray();
         Check(
@@ -199,7 +212,7 @@ internal static class SailingIntegrationChecks
             "Aerodynamics and collision travel must use the custom fitted geometry."
         );
 
-        foreach (string update in new[] { "Refresh", "LateUpdate", "PrepareSailing" })
+        foreach (string update in new[] { "Refresh", "LateUpdate", "RefreshPose" })
         {
             var calls = CalledMethods(method: rig.GetMethod(name: update, bindingAttr: All))
                 .ToArray();
@@ -273,11 +286,12 @@ internal static class SailingIntegrationChecks
                 "Short or missing native arrays must be handled by discovery, not indexed by the spritsail."
             );
         }
-        var configure = prefab.GetMethod(name: "ConfigureSheet", bindingAttr: All);
+        var configure = assembly
+            .GetType("MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedDonor", true)
+            .GetMethod(name: "ConfigureSheet", bindingAttr: All);
         Check(
-            CalledMethods(configure).Any(m => m.Name == "AttachmentParent")
-                && Instructions(prefab.GetMethod("AttachmentParent", All))
-                    .Any(i => i.Operand is FieldInfo f && f.Name == "SheetLineAttachment")
+            Instructions(configure)
+                .Any(i => i.Operand is FieldInfo f && f.Name == "SheetLineAttachment")
                 && Instructions(method: configure)
                     .Any(i => i.Operand is FieldInfo f && f.Name == "jibAngleMaster"),
             "Native sheets must terminate at the custom clew and reference the installed hinge master."

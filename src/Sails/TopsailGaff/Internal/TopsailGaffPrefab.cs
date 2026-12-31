@@ -48,7 +48,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 var layout = TopsailGaffLayout.Shared;
                 layout.Validate(sheetPoints: data.SheetPath.Length);
                 var hardware = layout.Hardware;
-                float scale = TopsailGaffFittingGeometry.BaseScale(data: data);
                 container = new GameObject(name: definition.DisplayName + " Prefabs");
                 // Activate the asset owner before making its template container inactive.
                 // Unity only sends OnDestroy to components that have been active.
@@ -68,14 +67,16 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 var sail = clone.GetComponent<Sail>();
                 sail.prefabIndex = definition.PrefabIndex;
                 sail.sailName = definition.DisplayName;
-                sail.category = SailCategory.gaff;
+                var rig = clone.AddComponent<TopsailGaffRig>();
+                rig.Family.Apply(sail: sail, donor: fullGaff);
                 sail.obsolete = false;
                 sail.squareSail = false;
                 sail.junkType = false;
-                sail.installHeight = TopsailGaffFittingGeometry.BaseLuff;
-                sail.upwindEfficiency = fullGaff.upwindEfficiency;
+                float scale = TopsailGaffFittingGeometry.BaseScale(
+                    data: data,
+                    baseHeight: sail.installHeight
+                );
                 sail.currentUnroll = 0;
-                var rig = clone.AddComponent<TopsailGaffRig>();
                 rig.Sail = sail;
                 var connections = clone.GetComponent<SailConnections>();
                 if (
@@ -403,8 +404,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         {
             var root = NewNode(name: "Gaff installation clearance", parent: rig.transform);
             var checker = root.gameObject.AddComponent<ShipyardSailColChecker>();
-            checker.startMinAngle = -85;
-            checker.startMaxAngle = 85;
+            rig.Family.ConfigureTravel(checker: checker);
             rig.Sail.GetComponent<SailConnections>().colChecker = checker;
             var node = NewNode(name: "Boom clearance", parent: root);
             rig.CollisionBox = node.gameObject.AddComponent<BoxCollider>();

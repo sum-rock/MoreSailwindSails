@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix="mss-extra-cut-") as folder:
             dict(
                 version=1,
                 family="TopsailGaff",
-                prefabIndex=416,
+                prefabIndex=417,
                 displayName="Example cut",
                 asset="Example",
             )
@@ -45,4 +45,4 @@ with tempfile.TemporaryDirectory(prefix="mss-extra-cut-") as folder:
     )
     print(result.stdout)
     result.check_returncode()
-    assert "Decoded 416 Example cut from Example" in result.stdout
+    assert "Decoded 417 Example cut from Example" in result.stdout

@@ -1,4 +1,5 @@
 // Fits the sail in a neutral mast frame while allowing the native hinge to drive sailing motion.
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
@@ -7,16 +8,15 @@ using Struck = MoreSailwindSails.Sails.TopsailGaff.TopsailGaffStruck;
 namespace MoreSailwindSails.Sails.TopsailGaff
 {
     [DefaultExecutionOrder(100)]
-    internal sealed class TopsailGaffRig : MonoBehaviour
+    internal sealed class TopsailGaffRig : FamilySailRig
     {
+        internal override FamilyDefinition Family => SailRegistry.Gaffs.Definition;
+
         [SerializeField]
         internal Sail Sail;
 
         [SerializeField]
         internal SailFlutterAudio FlutterAudio;
-
-        [SerializeField]
-        internal Transform ScaleRoot;
 
         [SerializeField]
         internal Transform Frame;
@@ -115,9 +115,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         [SerializeField]
         internal float BaseScale;
 
-        [SerializeField]
-        internal float BaseArea;
-
         internal TopsailGaffAssetData Data;
         internal float TopsailRise =>
             TopsailGaffFittingGeometry.TopsailRise(
@@ -132,9 +129,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         private Rigidbody mastBody;
         private Collider mastCollider;
         private MeshFilter mastFilter;
-        private Mesh mastMesh;
-        private Vector3[] mastVertices;
-        private int[] mastTriangles;
+        private readonly MastSurface mastSurface = new MastSurface();
         private SkinnedMeshRenderer clothRenderer;
         private ShipyardSailColChecker checker;
         private TopsailGaffCloth clothMotion;
@@ -304,14 +299,8 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             }
             if (!mast || Data == null)
                 return;
-            var mesh = mastFilter ? mastFilter.sharedMesh : null;
-            if (mesh != mastMesh)
-            {
-                mastMesh = mesh;
-                mastVertices = mesh && mesh.isReadable ? mesh.vertices : null;
-                mastTriangles = mesh && mesh.isReadable ? mesh.triangles : null;
+            if (mastSurface.Update(source: mastFilter ? mastFilter.sharedMesh : null))
                 dirty = true;
-            }
             if (mast.shipRigidbody != mastBody)
             {
                 mastBody = mast.shipRigidbody;
@@ -331,20 +320,11 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             neutralWorld =
                 mast.transform.localToWorldMatrix * Matrix4x4.Translate(vector: neutralPosition);
             MeasureMast(out var center, out var axis, out float radius);
-            var boat = Boat ? Boat.transform : mast.transform.parent;
-            var aft = boat
-                ? Quaternion.Inverse(
-                    rotation: MastMeasurement
-                        .RelativeMatrix(node: mast.transform, parent: boat)
-                        .rotation
-                ) * Vector3.back
-                : Vector3.up;
-            aft = Vector3.ProjectOnPlane(vector: aft, planeNormal: axis);
-            if (aft.sqrMagnitude < 1e-6f)
-                aft = Vector3.ProjectOnPlane(vector: Vector3.up, planeNormal: axis);
-            if (aft.sqrMagnitude < 1e-6f)
-                aft = Vector3.ProjectOnPlane(vector: Vector3.right, planeNormal: axis);
-            var rotation = Quaternion.LookRotation(forward: -aft.normalized, upwards: axis);
+            var rotation = MastMeasurement.Rotation(
+                mast: mast.transform,
+                boat: Boat ? Boat.transform : null,
+                axis: axis
+            );
             float height = MastFittingGeometry.ClampScale(value: ScaleRoot.localScale.y);
             float width = MastFittingGeometry.ClampScale(value: ScaleRoot.localScale.z);
             if (
@@ -392,9 +372,20 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             UpdateBodyMotion();
             fittedFrame = Time.frameCount;
             lastRadius = radius;
-            var seats = MeasureJawSeats(verticalScale: BaseScale * height, fallback: radius);
+            var seats = mastSurface.Measure(
+                origin: neutralPosition + center,
+                rotation: rotation,
+                fallback: radius,
+                fit: sample =>
+                    TopsailGaffFittingGeometry.JawRadii(
+                        data: Data,
+                        verticalScale: BaseScale * height,
+                        sample: sample
+                    )
+            );
             var pose = TopsailGaffFittingGeometry.Pose(
                 data: Data,
+                baseScale: BaseScale,
                 height: height,
                 width: width,
                 mastRadius: Mathf.Max(a: seats.boom, b: seats.gaff)
@@ -513,73 +504,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 rotation: GaffSpar.localRotation,
                 reach: Data.GaffJawReach * GaffJaws.localScale.z
             );
-        }
-
-        // Reuse a single probe for unreadable meshes, including replacement masts.
-        private (float boom, float gaff) MeasureJawSeats(float verticalScale, float fallback)
-        {
-            if (!mastMesh)
-                return (fallback, fallback);
-            var axis = Frame.localRotation * Vector3.up;
-            var origin = neutralPosition + Frame.localPosition;
-            float reach = mastMesh.bounds.extents.magnitude + fallback;
-            GameObject probe = null;
-            MeshCollider surface = null;
-            try
-            {
-                if (mastVertices == null)
-                {
-                    probe = new GameObject(name: "Gaff mast measurement");
-                    surface = probe.AddComponent<MeshCollider>();
-                    surface.sharedMesh = mastMesh;
-                }
-                return TopsailGaffFittingGeometry.JawRadii(
-                    data: Data,
-                    verticalScale: verticalScale,
-                    sample: Sample
-                );
-            }
-            finally
-            {
-                if (probe)
-                {
-                    probe.SetActive(value: false);
-                    Destroy(obj: probe);
-                }
-            }
-
-            float Sample(float height)
-            {
-                var center = origin + axis * height;
-                float measured = surface
-                    ? SurfaceRadius(surface: surface, center: center, reach: reach)
-                    : MastFittingGeometry.MastRadius(
-                        vertices: mastVertices,
-                        triangles: mastTriangles,
-                        matrix: Matrix4x4.identity,
-                        center: center,
-                        axis: axis
-                    );
-                return MastFittingGeometry.Finite(value: measured) && measured > 0
-                    ? measured
-                    : fallback;
-            }
-        }
-
-        private float SurfaceRadius(MeshCollider surface, Vector3 center, float reach)
-        {
-            float measured = 0;
-            for (int i = 0; i < 32; i++)
-            {
-                float angle = i * Mathf.PI / 16;
-                var direction =
-                    Frame.localRotation
-                    * new Vector3(x: Mathf.Cos(f: angle), y: 0, z: Mathf.Sin(f: angle));
-                var ray = new Ray(origin: center + direction * reach, direction: -direction);
-                if (surface.Raycast(ray: ray, hitInfo: out var hit, maxDistance: reach))
-                    measured = Mathf.Max(a: measured, b: (hit.point - center).magnitude);
-            }
-            return measured;
         }
 
         private void MeasureMast(out Vector3 center, out Vector3 axis, out float radius)

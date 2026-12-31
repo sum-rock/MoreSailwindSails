@@ -3,6 +3,7 @@ using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
+using MoreSailwindSails.Sails.Spencer;
 using MoreSailwindSails.Sails.TopsailGaff;
 using UnityEngine;
 
@@ -55,6 +56,7 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
             if (
                 other.GetComponent<FishermansFlyingSailRig>()
                 || other.GetComponent<TopsailGaffRig>()
+                || other.GetComponent<SpencerRig>()
             )
             {
                 if (squareMast == otherMast)
@@ -70,6 +72,9 @@ namespace MoreSailwindSails.Sails.Utils.Fitting
             var topsailGaff = sail.GetComponent<TopsailGaffRig>();
             if (topsailGaff)
                 return topsailGaff.TopsailRise;
+            var spencer = sail.GetComponent<SpencerRig>();
+            if (spencer)
+                return spencer.TopsailRise;
             var sprit = sail.GetComponent<LooseFootedSpritsailRig>();
             return sprit ? sprit.TopsailRise : 0;
         }

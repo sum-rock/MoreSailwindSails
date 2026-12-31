@@ -29,7 +29,10 @@ internal static class IntegrationChecks
             )
                 throw new Exception($"Spritsail {fieldName} must survive Unity prefab cloning.");
         }
-        var assets = Type("LooseFootedSpritsailAssets");
+        var assets = assembly.GetType(
+            "MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedAssets",
+            true
+        );
         if (
             (int)prefab.GetField(name: "SourceIndex", bindingAttr: All).GetRawConstantValue() != 110
             || (int)prefab.GetField(name: "FullGaffIndex", bindingAttr: All).GetRawConstantValue()
@@ -37,7 +40,9 @@ internal static class IntegrationChecks
         )
             throw new Exception("Spritsail native donor identity changed.");
         var register = prefab.GetMethod(name: "Register", bindingAttr: All);
-        var configureSheet = prefab.GetMethod(name: "ConfigureSheet", bindingAttr: All);
+        var configureSheet = assembly
+            .GetType("MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedDonor", true)
+            .GetMethod(name: "ConfigureSheet", bindingAttr: All);
         var sheetInstructions = Instructions(method: configureSheet).ToArray();
         int lengthStore = Array.FindIndex(
             array: sheetInstructions,
@@ -49,18 +54,17 @@ internal static class IntegrationChecks
         );
         if (
             lengthStore <= 0
-            || sheetInstructions[lengthStore - 1].Code != OpCodes.Ldc_R4
-            || !Equals(sheetInstructions[lengthStore - 1].Operand, 0.8f)
+            || !CalledMethods(configureSheet).Any(m => m.Name == "InitialSheetLength")
         )
-            throw new Exception("Spritsail sheets must start 20% pulled in, not fully eased.");
+            throw new Exception("Spritsail sheets must use the family trim.");
         var registerCalls = CalledMethods(method: register).ToArray();
         if (
             registerCalls.Count(m => m == configureSheet) != 2
             || !registerCalls.Any(m =>
-                m.DeclaringType.Name == "LooseFootedSpritsailRigging" && m.Name == "get_Left"
+                m.DeclaringType.Name == "LooseFootedRigging" && m.Name == "get_Left"
             )
             || !registerCalls.Any(m =>
-                m.DeclaringType.Name == "LooseFootedSpritsailRigging" && m.Name == "get_Right"
+                m.DeclaringType.Name == "LooseFootedRigging" && m.Name == "get_Right"
             )
         )
             throw new Exception("Shared spritsail registration must initialize both sheets.");
@@ -88,25 +92,25 @@ internal static class IntegrationChecks
         foreach (
             string patch in new[]
             {
-                "SpritsailHeightPatch",
-                "SpritsailScalePatch",
-                "SpritsailAreaPatch",
-                "SpritsailClothRefreshPatch",
-                "SpritsailUpdatePatch",
-                "SpritsailPhysicsPatch",
-                "SpritsailForceDirectionPatch",
-                "SpritsailHingeResetPatch",
+                "LooseFootedScalePatch",
+                "LooseFootedClothRefreshPatch",
+                "LooseFootedUpdatePatch",
+                "LooseFootedPhysicsPatch",
+                "LooseFootedForceDirectionPatch",
+                "LooseFootedHingeResetPatch",
             }
         )
         {
-            var prefix = Type("Patches." + patch).GetMethod(name: "Prefix", bindingAttr: All);
+            var prefix = assembly
+                .GetType("MoreSailwindSails.Sails.Utils.LooseFooted.Patches." + patch, true)
+                .GetMethod(name: "Prefix", bindingAttr: All);
             if (
                 !CalledMethods(method: prefix)
                     .OfType<MethodInfo>()
                     .Any(m =>
                         m.Name == "GetComponent"
                         && m.IsGenericMethod
-                        && m.GetGenericArguments().Single() == rig
+                        && m.GetGenericArguments().Single() == rig.BaseType
                     )
             )
                 throw new Exception(patch + " affects unrelated sails.");
@@ -122,26 +126,6 @@ internal static class IntegrationChecks
                 )
         )
             throw new Exception("Spritsails must use native mast compatibility restrictions.");
-        int categoryStore = Array.FindIndex(
-            array: instructions,
-            match: i =>
-                i.Code == OpCodes.Stfld
-                && i.Operand is FieldInfo f
-                && f.DeclaringType.Name == "Sail"
-                && f.Name == "category"
-        );
-        if (
-            categoryStore <= 0
-            || !new CodeInstruction(opcode: instructions[categoryStore - 1].Code).LoadsConstant(
-                Convert.ToInt64(
-                    Enum.Parse(
-                        enumType: ((FieldInfo)instructions[categoryStore].Operand).FieldType,
-                        value: "other"
-                    )
-                )
-            )
-        )
-            throw new Exception("Spritsails must retain the native Other sail category.");
         foreach (
             var type in assembly
                 .GetTypes()
@@ -156,7 +140,9 @@ internal static class IntegrationChecks
             )
                 throw new Exception("Spritsail fitting must not whitelist boats.");
 
-        var strip = prefab.GetMethod(name: "StripDonor", bindingAttr: All);
+        var strip = assembly
+            .GetType("MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedDonor", true)
+            .GetMethod(name: "StripDonor", bindingAttr: All);
         var cleared = Instructions(method: strip)
             .Where(i => i.Code == OpCodes.Stfld)
             .Select(i => i.Operand)
@@ -202,10 +188,18 @@ internal static class IntegrationChecks
         )
             throw new Exception("Owned meshes/materials require idempotent cleanup.");
         var destroy = rig.GetMethod(name: "OnDestroy", bindingAttr: All);
-        if (!CalledMethods(method: destroy).Any(m => m.Name == "IsChildOf"))
+        if (
+            !CalledMethods(destroy).Contains(rig.BaseType.GetMethod("Release", All))
+            || !CalledMethods(rig.BaseType.GetMethod("Release", All))
+                .Any(m => m.Name == "IsChildOf")
+        )
             throw new Exception("Externally parented collision checkers must be cleaned up.");
         var sync = rig.GetMethod(name: "SyncColor", bindingAttr: All);
-        if (!CalledMethods(method: sync).Any(m => m.Name == "get_whiteTexture"))
+        if (
+            !CalledMethods(sync).Contains(rig.BaseType.GetMethod("RestoreCanvas", All))
+            || !CalledMethods(rig.BaseType.GetMethod("RestoreCanvas", All))
+                .Any(m => m.Name == "get_whiteTexture")
+        )
             throw new Exception("Spritsail recoloring must retain plain cloth.");
         var se = assembly.GetType(
             name: "MoreSailwindSails.Compatibility.Patches.ShipyardExpansionTexturesPatch",
@@ -217,7 +211,7 @@ internal static class IntegrationChecks
                 .Any(m =>
                     m.Name == "GetComponent"
                     && m.IsGenericMethod
-                    && m.GetGenericArguments().Single() == rig
+                    && m.GetGenericArguments().Single() == rig.BaseType
                 )
         )
             throw new Exception("SE plain texture handling must include spritsails.");

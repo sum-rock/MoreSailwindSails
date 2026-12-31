@@ -6,6 +6,7 @@
       >$(HOME)/.local/share/Steam/steamapps/common/Sailwind</SailwindDir>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/Sails/Utils/LooseFooted/CanvasPanel.cs;../../src/Sails/Spencer/Internal/SpencerGeometry.cs;../../src/Sails/Spencer/Internal/SpencerSheave.cs" />
     <Compile Include="../../src/Utils/BakeReader.cs;../../src/Sails/*/Internal/*Reader.cs;../../src/Sails/*/Internal/*Struck.cs;../../src/FishermansStay/Internal/FishermansStayReader.cs" />
     <Compile Include="../../src/Utils/BakedMeshResource.cs" Link="Utils/BakedMeshResource.cs" />
     <EmbeddedResource Include="../../src/**/*.g.mesh" LogicalName="%(Filename)%(Extension)" />

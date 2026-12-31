@@ -17,6 +17,7 @@ namespace MoreSailwindSails
         Staysail,
         FlyingSail,
         Stay,
+        Spencer,
     }
 
     internal enum SectionType : byte

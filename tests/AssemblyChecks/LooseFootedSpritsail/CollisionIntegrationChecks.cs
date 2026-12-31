@@ -49,12 +49,16 @@ internal static class CollisionIntegrationChecks
             var (family, prefix) in new[]
             {
                 ("TopsailGaff", "TopsailGaff"),
-                ("LooseFootedSpritsail", "Spritsail"),
+                ("LooseFootedSpritsail", "LooseFooted"),
+                ("Spencer", "LooseFooted"),
             }
         )
         {
             Type Family(string name) =>
-                assembly.GetType($"MoreSailwindSails.Sails.{family}.{name}", throwOnError: true);
+                assembly.GetType(
+                    $"MoreSailwindSails.Sails.{(name.StartsWith("Patches.LooseFooted") ? "Utils.LooseFooted" : family)}.{name}",
+                    throwOnError: true
+                );
             var create = Family($"Patches.{prefix}NewSailPatch").GetMethod("Postfix", All);
             Require(
                 CalledMethods(create).Any(m => m.Name == "get_TopsailRise")

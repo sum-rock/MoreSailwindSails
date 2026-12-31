@@ -3,21 +3,23 @@ using System;
 using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
 
-namespace MoreSailwindSails.Sails.LooseFootedSpritsail
+namespace MoreSailwindSails.Sails.Utils.LooseFooted
 {
-    internal sealed class LooseFootedSpritsailRopes
+    internal interface ILooseFootedHalyard
     {
-        private readonly LooseFootedSpritsailRig rig;
+        void Draw(Transform winch, Transform guide);
+        void Hide();
+    }
+
+    internal sealed class LooseFootedRopes : ILooseFootedHalyard
+    {
+        private readonly LooseFootedRig rig;
         private readonly BoundRope halyard;
         private Transform winch;
         private Transform guide;
         internal readonly bool UsesGuide;
 
-        internal LooseFootedSpritsailRopes(
-            LooseFootedSpritsailRig rig,
-            LooseFootedSpritsailLayout layout,
-            RopeEffect source
-        )
+        internal LooseFootedRopes(LooseFootedRig rig, LooseFootedLayout layout, RopeEffect source)
         {
             this.rig = rig;
             UsesGuide = layout.UsesGuide;
@@ -51,7 +53,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             }
         }
 
-        private static RoutedRope Create(
+        internal static RoutedRope Create(
             Transform parent,
             string name,
             RopeEffect source,
@@ -75,13 +77,13 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             return RoutedRope.Attach(line: line);
         }
 
-        internal void Draw(Transform winch, Transform guide)
+        public void Draw(Transform winch, Transform guide)
         {
             this.winch = winch;
             this.guide = guide;
             halyard.Draw();
         }
 
-        internal void Hide() => Draw(winch: null, guide: null);
+        public void Hide() => Draw(winch: null, guide: null);
     }
 }

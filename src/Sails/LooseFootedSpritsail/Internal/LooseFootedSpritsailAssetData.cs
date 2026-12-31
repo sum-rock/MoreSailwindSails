@@ -1,4 +1,5 @@
 // Holds independent authored mesh parts and attachment metadata for any spritsail cut.
+using MoreSailwindSails.Sails.Utils.LooseFooted;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
@@ -21,9 +22,9 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         // Immutable visuals shared by instances of this cut.
         internal SpritsailFitting[] Fittings;
         internal SpritsailRoute[] Routes;
-        internal SpritsailFinish[] Palette;
+        internal HardwareFinish<LooseFootedSpritsailMaterial>[] Palette;
         internal Vector2[] Canvas;
-        internal SpritsailPanel Panel;
+        internal CanvasPanel Panel;
         internal float MastRadius;
         internal LooseFootedSpritsailMeshPart Sail;
         internal LooseFootedSpritsailMeshPart Spar;
@@ -126,22 +127,5 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 ? cloth[-anchor - 1] + Points[index] * scale
                 : fittings[anchor].MultiplyPoint3x4(point: Points[index]);
         }
-    }
-
-    internal struct SpritsailPanel
-    {
-        internal const float Height = 16;
-        internal float Seam,
-            Doubler,
-            Cringle;
-        internal Vector3 Darkening;
-    }
-
-    internal struct SpritsailFinish
-    {
-        internal LooseFootedSpritsailMaterial Material;
-        internal Vector3 Color;
-        internal float Metallic,
-            Smoothness;
     }
 }

@@ -14,7 +14,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         private float opacity;
         private const float VisibleSeconds = 30f;
         private const float FadeSeconds = 2f;
-        private const string Message = "Spritsail bad tack: −10% force";
+        private string message;
 
         internal static void Register(LooseFootedSpritsailRig rig) => rigs.Add(item: rig);
 
@@ -57,6 +57,9 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     && rig.TackPowerMultiplier < 1
                 )
                 {
+                    if (message == null)
+                        message =
+                            $"Spritsail bad tack: −{(1 - rig.TackPowerMultiplier) * 100:0.##}% force";
                     elapsed += Time.deltaTime;
                     opacity = Mathf.Clamp01(value: 1 - (elapsed - VisibleSeconds) / FadeSeconds);
                     return;
@@ -101,11 +104,11 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                         bounds.width,
                         bounds.height
                     ),
-                    text: Message,
+                    text: message,
                     style: style
                 );
                 style.normal.textColor = new Color(0.9f, 0.85f, 0.7f, 0.9f);
-                GUI.Label(position: bounds, text: Message, style: style);
+                GUI.Label(position: bounds, text: message, style: style);
             }
             finally
             {

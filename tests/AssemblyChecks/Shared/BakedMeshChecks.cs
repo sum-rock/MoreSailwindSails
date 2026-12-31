@@ -13,6 +13,7 @@ internal static class BakedMeshChecks
         var keys = SailRegistry
             .Gaffs.Cuts.Select(c => c.Asset)
             .Concat(SailRegistry.Spritsails.Cuts.Select(c => c.Asset))
+            .Concat(SailRegistry.Spencers.Cuts.Select(c => c.Asset))
             .ToHashSet();
         foreach (
             var (asset, kind) in new[]
