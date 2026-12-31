@@ -79,7 +79,7 @@ precedence over historical design choices.
   knowledge with source links.
 - Always assert code as the source of truth when documenting in the wiki. Do not
   assume what is written there is accurate.
-- Write clearly, accurately, and consicly. Do not sacrifice clarity for sort
+- Write clearly, accurately, and concisely. Do not sacrifice clarity for sort
   cryptic statements. Include examples where helpful to assist the reader in
   understanding.
 
