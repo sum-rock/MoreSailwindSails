@@ -2,7 +2,6 @@
 using HarmonyLib;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
-using Struck = MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailStruck;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 {
@@ -83,10 +82,10 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     rig.Spar.gameObject.SetActive(value: false);
                 Geometry.Pose(deployment: 0);
                 rig.ReefLineAttachment.position = rig.Struck.TransformPoint(
-                    position: Struck.ReefLineAttachment
+                    position: rig.Data.Struck.ReefLineAttachment
                 );
                 rig.SheetLineAttachment.position = rig.Struck.TransformPoint(
-                    position: Struck.SheetLineAttachment
+                    position: rig.Data.Struck.SheetLineAttachment
                 );
                 lastSet = -1;
                 return;

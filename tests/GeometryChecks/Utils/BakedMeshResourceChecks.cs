@@ -24,7 +24,10 @@ internal static class BakedMeshResourceChecks
                     expected: expected,
                     open: () => data == null ? null : new MemoryStream(data)
                 );
-                new TopsailGaffReader(resource).Create();
+                new TopsailGaffReader(
+                    resource: resource,
+                    struck: BakeParity.Configured("TopsailGaff", "struckAsset", BakeKind.GaffStruck)
+                ).Create();
             }
             catch (InvalidDataException error)
                 when (error.Message.Contains(name) && error.Message.Contains(reason))

@@ -1,4 +1,4 @@
-// Reads one balance definition per family and accounts for Sailwind's category factors.
+// Resolves the shared struck assembly and accounts for Sailwind's category factors.
 using System.IO;
 using System.Runtime.Serialization;
 
@@ -52,6 +52,11 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
         [DataMember(Name = "category", IsRequired = true)]
         internal string Category;
 
+        [DataMember(Name = "struckAsset", IsRequired = true)]
+        internal string StruckAsset;
+
+        internal BakedMeshResource StruckResource { get; private set; }
+
         [DataMember(Name = "balance", IsRequired = true)]
         internal SailBalance Balance;
 
@@ -82,6 +87,24 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
                 throw new InvalidDataException(
                     $"{resource}: expected version 1 and family '{family}'."
                 );
+            if (string.IsNullOrWhiteSpace(StruckAsset))
+                throw new InvalidDataException($"{resource}: missing struckAsset.");
+            try
+            {
+                StruckResource = BakedMeshResource.Load(
+                    asset: StruckAsset,
+                    expected: family == "TopsailGaff" ? BakeKind.GaffStruck
+                        : family == "Spencer" ? BakeKind.SpencerStruck
+                        : BakeKind.SpritsailStruck
+                );
+            }
+            catch (InvalidDataException error)
+            {
+                throw new InvalidDataException(
+                    $"{resource}: invalid struckAsset. {error.Message}",
+                    error
+                );
+            }
             if (Category != "gaff" && Category != "other")
                 throw new InvalidDataException(
                     $"{resource}: unsupported mast sail category '{Category}'."

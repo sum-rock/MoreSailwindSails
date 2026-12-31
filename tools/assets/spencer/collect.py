@@ -1,4 +1,4 @@
-"""Extract the three authored poses independently of the animation cloth cache."""
+"""Extract the deployed and partial poses independently of the animation cloth cache."""
 
 import bpy
 from mathutils import Matrix, Vector
@@ -99,14 +99,13 @@ def collect():
             ["Hank01", "HankTie01"],
             Matrix.Translation(objects["Hank01"].matrix_world.translation),
         ),
-        "Ties": hardware([f"Tie{i:02}.struck" for i in range(1, 6)]),
     }
     # Evaluated deadeye UVs vary by a few float bits across Blender runs.
     deck_part = parts["Deck"]
     deck_part["UV"] = [(round(u, 5), round(v, 5)) for u, v in deck_part["UV"]]
     poses = []
     topology = [tuple(p.vertices) for p in objects["Sail"].data.polygons]
-    for suffix in ("", ".partial", ".struck"):
+    for suffix in ("", ".partial"):
         name = "Sail" + suffix
         mesh = objects[name].data
         if (
@@ -127,7 +126,7 @@ def collect():
         hanks = [point(f"Hank{i:02}" + suffix) for i in range(1, 9)]
         if not suffix:
             parts["Sail"] = cloth
-            # Use one UV per vertex across all reef poses, including the bundle.
+            # Use one UV per vertex across all reef poses.
             uv = [None] * len(vertices)
             for loop in mesh.loops:
                 uv[loop.vertex_index] = tuple(

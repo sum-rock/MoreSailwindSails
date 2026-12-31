@@ -45,11 +45,11 @@ namespace MoreSailwindSails.Sails.Spencer
             Standing,
             Deck,
             Jackstay,
-            Ties,
             Hank;
         internal HardwareFinish<SpencerMaterial>[] Palette;
         internal CanvasPanel Panel;
         internal Vector2[] Canvas;
+        internal SpencerStruck Struck;
         internal SpencerPose[] Poses;
         internal Vector3[] Wind,
             Supports;
@@ -70,35 +70,52 @@ namespace MoreSailwindSails.Sails.Spencer
     {
         private readonly Lazy<SpencerAssetData> data;
 
-        internal SpencerReader(BakedMeshResource resource)
+        internal SpencerReader(BakedMeshResource resource, BakedMeshResource struck)
         {
-            data = new Lazy<SpencerAssetData>(() => resource.Read(Read));
+            data = new Lazy<SpencerAssetData>(() =>
+                resource.Read(r =>
+                    Read(r: r, struck: struck.ReadShared(reader => new SpencerStruck(reader)))
+                )
+            );
         }
 
         internal SpencerAssetData Create() => data.Value;
 
-        private static SpencerAssetData Read(BakeReader r)
+        internal static SpencerPart ReadPart(BakeReader r, string name)
         {
-            SpencerPart Part(string name)
+            var p = name + ".";
+            var vertices = r.Vectors(p + "Vertices");
+            var triangles = r.Submeshes<SpencerMaterial>(p, vertices.Length, out var materials);
+            return new SpencerPart
             {
-                var p = name + ".";
-                var vertices = r.Vectors(p + "Vertices");
-                var triangles = r.Submeshes<SpencerMaterial>(p, vertices.Length, out var materials);
-                return new SpencerPart
-                {
-                    BoundsMin = r.Vector(p + "BoundsMin"),
-                    BoundsMax = r.Vector(p + "BoundsMax"),
-                    Vertices = vertices,
-                    Normals = r.Vectors(p + "Normals", vertices.Length),
-                    UV = r.UVs(p + "UV", vertices.Length),
-                    Triangles = triangles,
-                    Materials = materials,
-                };
-            }
+                BoundsMin = r.Vector(p + "BoundsMin"),
+                BoundsMax = r.Vector(p + "BoundsMax"),
+                Vertices = vertices,
+                Normals = r.Vectors(p + "Normals", vertices.Length),
+                UV = r.UVs(p + "UV", vertices.Length),
+                Triangles = triangles,
+                Materials = materials,
+            };
+        }
+
+        private static SpencerAssetData Read(BakeReader r, SpencerStruck struck)
+        {
+            SpencerPart Part(string name) => ReadPart(r: r, name: name);
             var sail = Part("Sail");
             r.Require(
                 sail.Vertices.Length == 272 && sail.Triangles.Length == 1,
                 "Expected one 17 by 16 cloth panel"
+            );
+            r.Require(
+                (
+                    sail.Vertices[SpencerGeometry.Throat]
+                    - struck.Pose.Vertices[SpencerGeometry.Throat]
+                ).magnitude < .01f
+                    && (
+                        sail.Vertices[SpencerGeometry.Peak]
+                        - struck.Pose.Vertices[SpencerGeometry.Peak]
+                    ).magnitude < .01f,
+                "Struck Spencer does not fit the raised gaff"
             );
             var result = new SpencerAssetData
             {
@@ -124,7 +141,7 @@ namespace MoreSailwindSails.Sails.Spencer
                 DeckDrop = r.Float("deckDrop"),
                 LineFoot = r.Float("lineFoot"),
                 Hank = Part("Hank"),
-                Ties = Part("Ties"),
+                Struck = struck,
                 Radius = r.Float("radius"),
                 Pivot = r.Float("pivot"),
                 SupportHeight = r.Float("supportHeight"),
@@ -134,7 +151,7 @@ namespace MoreSailwindSails.Sails.Spencer
                 Supports = r.Vectors("supports", 2),
                 Poses = r.Records(
                     name: "ReefPoses",
-                    expected: 3,
+                    expected: 2,
                     read: p => new SpencerPose
                     {
                         Vertices = r.Vectors(p + "Vertices", sail.Vertices.Length),

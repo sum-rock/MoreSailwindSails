@@ -5,7 +5,6 @@ using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
-using Struck = MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailStruck;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.LooseFootedSpritsail;
 
@@ -211,7 +210,7 @@ internal static class FittingChecks
                 Near(actual: struck.x, expected: set.x);
                 Near(actual: struck.y, expected: set.y);
                 Near(
-                    actual: struck.z * Struck.SpritLength,
+                    actual: struck.z * cut.Struck.SpritLength,
                     expected: -set.z * cut.Sprit.BoundsMin.z
                 );
             }

@@ -40,6 +40,12 @@ internal static class DefinitionChecks
             label: "Spencer",
             prefix: "Spencer"
         );
+        var shared = SailRegistry.Gaffs.Cuts[0].CreateAsset().Struck;
+        if (SailRegistry.Gaffs.Cuts.Any(c => !ReferenceEquals(shared, c.CreateAsset().Struck)))
+            throw new Exception("Gaff cuts must share the family's struck assembly.");
+        var bundle = SailRegistry.Spritsails.Cuts[0].CreateAsset().Struck;
+        if (SailRegistry.Spritsails.Cuts.Any(c => !ReferenceEquals(bundle, c.CreateAsset().Struck)))
+            throw new Exception("Spritsail cuts must share the family's struck assembly.");
         var spencer = LooseFootedLayout.Spencer;
         if (
             !spencer.UsesGuide
@@ -85,7 +91,9 @@ internal static class DefinitionChecks
         {
             if (cut.CreateAsset() == null)
                 throw new Exception($"Could not decode {cut.Asset}.");
-            Console.WriteLine($"Decoded {cut.PrefabIndex} {cut.DisplayName} from {cut.Asset}");
+            Console.WriteLine(
+                $"Decoded {cut.PrefabIndex} {cut.DisplayName} from {cut.Asset} and {family.Definition.StruckAsset}"
+            );
         }
         for (int i = 0; i < marks.Length; i++)
         {

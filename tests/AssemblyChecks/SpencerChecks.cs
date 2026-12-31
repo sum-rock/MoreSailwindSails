@@ -59,15 +59,26 @@ internal static class SpencerChecks
             || power.Any(m => m.Name == "get_TackPowerMultiplier")
         )
             throw new Exception("Spencer power must follow reefing on either tack.");
-        var pose = CalledMethods(Spencer("SpencerRig").GetMethod("RefreshPose", flags)).ToArray();
+        var refresh = Spencer("SpencerRig").GetMethod("RefreshPose", flags);
+        var pose = CalledMethods(refresh).ToArray();
         if (
             !pose.Any(m => m.Name == "get_WindCenter")
             || !pose.Any(m => m.Name == "Pose")
+            || !pose.Any(m => m.Name == "set_enabled")
             || !pose.Any(m => m.Name == "SetActive")
+            || !Instructions(refresh).Any(i => i.Operand is FieldInfo { Name: "Struck" })
         )
             throw new Exception(
-                "Spencer reefing must update the wind sensor, sail pose and securing ties."
+                "Spencer reefing must update the wind sensor, sail pose and struck visibility."
             );
-        Console.WriteLine("PASS: Spencer category, paired controls, reefing and power hooks.");
+        var color = Spencer("SpencerRig").GetMethod("SyncColor", flags);
+        if (
+            !Instructions(color).Any(i => i.Operand is FieldInfo { Name: "StruckRenderer" })
+            || !CalledMethods(color).Any(m => m.Name == "RestoreCanvas")
+        )
+            throw new Exception("Spencer struck cloth must follow the deployed canvas color.");
+        Console.WriteLine(
+            "PASS: Spencer category, paired controls, reefing, struck assembly and power hooks."
+        );
     }
 }

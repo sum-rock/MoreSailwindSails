@@ -6,7 +6,6 @@ using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 using Object = UnityEngine.Object;
-using Struck = MoreSailwindSails.Sails.TopsailGaff.TopsailGaffStruck;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
 {
@@ -189,7 +188,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 var shared = directory.GetComponent<TopsailGaffAssets>();
                 if (!shared)
                     shared = directory.gameObject.AddComponent<TopsailGaffAssets>();
-                var blocks = TopsailGaffFittings.Blocks;
+                var blocks = data.Struck.Blocks;
                 rig.MastFittings = new Transform[blocks.Length];
                 for (int i = 0; i < blocks.Length; i++)
                     rig.MastFittings[i] = Hardware(
@@ -200,13 +199,13 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     );
                 rig.PinRails = Hardware(
                     name: "Pinrails",
-                    part: Struck.PinRails,
+                    part: data.Struck.PinRails,
                     parent: rig.Frame,
                     owner: shared
                 );
                 rig.StowedHoops = Hardware(
                     name: "Stowed hoops",
-                    part: Struck.StowedHoops,
+                    part: data.Struck.StowedHoops,
                     parent: rig.PinRails,
                     owner: shared
                 );
@@ -214,33 +213,33 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 for (int i = 0; i < rig.Hoops.Length; i++)
                     rig.Hoops[i] = Hardware(
                         name: "Mast hoop " + i,
-                        part: Struck.Hoop,
+                        part: data.Struck.Hoop,
                         parent: rig.Frame,
                         owner: shared
                     );
                 rig.StruckGaffSpar = NewNode(name: "Struck gaff", parent: rig.AssemblyRoot);
                 var shaft = Hardware(
                     name: "Shaft",
-                    part: Struck.Shaft,
+                    part: data.Struck.Shaft,
                     parent: rig.StruckGaffSpar,
                     owner: shared
                 );
                 rig.StruckFittings = Hardware(
                     name: "Struck fittings",
-                    part: Struck.Fittings,
+                    part: data.Struck.Fittings,
                     parent: shaft,
                     owner: shared
                 );
                 shaft.localScale = new Vector3(x: 1, y: 1, z: data.StruckShaftScale);
                 Hardware(
                     name: "Heel cap",
-                    part: Struck.Heel,
+                    part: data.Struck.Heel,
                     parent: rig.StruckGaffSpar,
                     owner: shared
                 );
                 var tip = Hardware(
                     name: "Tip cap and halyard",
-                    part: Struck.Tip,
+                    part: data.Struck.Tip,
                     parent: rig.StruckGaffSpar,
                     owner: shared
                 );
@@ -251,7 +250,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 rig.GaffJaws = Hardware(name: "Gaff jaws", part: data.GaffJaws, parent: rig.Frame);
                 rig.StruckGaffJaws = Hardware(
                     name: "Struck gaff jaws",
-                    part: Struck.Jaws,
+                    part: data.Struck.Jaws,
                     parent: rig.Frame,
                     owner: shared
                 );
@@ -304,7 +303,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     );
                     root.gameObject.SetActive(value: false);
                 }
-                var roll = Struck.Roll;
+                var roll = data.Struck.Roll;
                 struck.localScale = new Vector3(x: 1, y: 1, z: data.StruckScale);
                 struck.localPosition = Vector3.forward * data.StruckOffset;
                 struck.gameObject.AddComponent<MeshFilter>().sharedMesh = shared.GetMesh(

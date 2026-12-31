@@ -14,6 +14,9 @@ internal static class BakedMeshChecks
             .Gaffs.Cuts.Select(c => c.Asset)
             .Concat(SailRegistry.Spritsails.Cuts.Select(c => c.Asset))
             .Concat(SailRegistry.Spencers.Cuts.Select(c => c.Asset))
+            .Append(SailRegistry.Gaffs.Definition.StruckAsset)
+            .Append(SailRegistry.Spritsails.Definition.StruckAsset)
+            .Append(SailRegistry.Spencers.Definition.StruckAsset)
             .ToHashSet();
         foreach (
             var (asset, kind) in new[]
@@ -23,8 +26,6 @@ internal static class BakedMeshChecks
                 ("FishermansStaysailMkABakedMesh", BakeKind.Staysail),
                 ("FishermansStaysailMkBBakedMesh", BakeKind.Staysail),
                 ("FishermansStaysailMkCBakedMesh", BakeKind.Staysail),
-                ("TopsailGaffStruckBakedAsset", BakeKind.GaffStruck),
-                ("LooseFootedSpritsailStruckBakedAsset", BakeKind.SpritsailStruck),
             }
         )
         {

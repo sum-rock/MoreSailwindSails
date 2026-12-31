@@ -12,7 +12,8 @@ internal static class SpencerChecks
     internal static void Run()
     {
         var data = new SpencerReader(
-            BakedMeshResource.Load(asset: "SpencerMkABakedAsset", expected: BakeKind.Spencer)
+            resource: Utils.BakeParity.Configured("SpencerMkA", "asset", BakeKind.Spencer),
+            struck: Utils.BakeParity.Configured("Spencer", "struckAsset", BakeKind.SpencerStruck)
         ).Create();
         var geometry = new SpencerGeometry(data: data);
         float scale = SpencerGeometry.BaseScale(data: data, height: 8.8f);
@@ -26,6 +27,7 @@ internal static class SpencerChecks
             || SpencerGeometry.Area(data.Sail) < 80
         )
             throw new Exception("Invalid Spencer fitting");
+        CheckRoll(data, geometry);
         CheckJackstay(data);
         CheckTackle(data);
         CheckSplices(data);
@@ -74,7 +76,9 @@ internal static class SpencerChecks
                 if (
                     (
                         geometry.Vertices[SpencerGeometry.Clew]
-                        - data.Poses[pose].Vertices[SpencerGeometry.Clew]
+                        - (pose == 2 ? data.Struck.Pose : data.Poses[pose]).Vertices[
+                            SpencerGeometry.Clew
+                        ]
                     ).magnitude > .001f
                     || (pose < 2 && (geometry.WindCenter - data.Wind[pose]).magnitude > .001f)
                 )
@@ -97,6 +101,39 @@ internal static class SpencerChecks
         Console.WriteLine(
             "PASS: Spencer canvas, hardware palette, tapered collars, deck jackstay, fitted height, supported gaff, reef poses, sliding hanks, wind center and projected area."
         );
+    }
+
+    private static void CheckRoll(SpencerAssetData data, SpencerGeometry geometry)
+    {
+        geometry.Pose(deployment: 0);
+        var roll = data.Struck.Sail;
+        var throat = data.Sail.Vertices[SpencerGeometry.Throat];
+        var peak = data.Sail.Vertices[SpencerGeometry.Peak];
+        float Drop(Vector3 point) =>
+            throat.y + (peak.y - throat.y) * (point.z - throat.z) / (peak.z - throat.z) - point.y;
+        foreach (var point in roll.Vertices.Concat(geometry.Vertices))
+            if (Math.Abs(point.x) > .42f || Drop(point) is < -.01f or > .85f)
+                throw new Exception("Struck Spencer must gather tightly under the raised gaff.");
+        if (
+            roll.BoundsMax.x - roll.BoundsMin.x < .4f
+            || geometry.Hanks[0].y - geometry.Hanks[7].y > .4f
+            || roll.UV.Any(uv => !float.IsFinite(uv.x) || !float.IsFinite(uv.y))
+        )
+            throw new Exception("Invalid Spencer roll, canvas layout or hank spacing.");
+        foreach (
+            int corner in new[]
+            {
+                SpencerGeometry.Throat,
+                SpencerGeometry.Peak,
+                SpencerGeometry.Tack,
+                SpencerGeometry.Clew,
+            }
+        )
+            if (!roll.Vertices.Any(v => (v - geometry.Vertices[corner]).magnitude < .001f))
+                throw new Exception("Spencer roll misses a corner of the reef target.");
+        foreach (var point in geometry.Vertices)
+            if (!roll.Vertices.Any(v => (v - point).magnitude < .12f))
+                throw new Exception("Spencer reef target leaves the roll.");
     }
 
     private static void CheckSplices(SpencerAssetData data)
@@ -289,7 +326,7 @@ internal static class SpencerChecks
                 data.Bracket,
                 data.PeakCollar,
                 data.Hank,
-                data.Ties,
+                data.Struck.Ties,
             }
         )
         foreach (var material in part.Materials)

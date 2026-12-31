@@ -193,7 +193,14 @@ namespace MoreSailwindSails.Sails.Spencer
                     part: data.TackRing,
                     parent: rig.Frame
                 );
-                rig.Ties = Hardware(name: "Struck ties", part: data.Ties, parent: rig.ClothBone);
+                rig.Struck = NewNode(name: "Struck Spencer", parent: rig.ClothBone);
+                var bundle = MeshFor(name: "Gathered Spencer", part: data.Struck.Sail);
+                ApplyCanvas(mesh: bundle, canvas: data.Struck.Sail.UV);
+                rig.Struck.gameObject.AddComponent<MeshFilter>().sharedMesh = bundle;
+                rig.StruckRenderer = rig.Struck.gameObject.AddComponent<MeshRenderer>();
+                rig.StruckRenderer.sharedMaterial = clothMaterial;
+                Hardware(name: "Struck ties", part: data.Struck.Ties, parent: rig.Struck);
+                rig.Struck.gameObject.SetActive(value: false);
                 rig.Hanks = new Transform[data.Poses[0].Hanks.Length];
                 rig.Hanks[0] = Hardware(name: "Hank", part: data.Hank, parent: rig.ClothBone);
                 for (int i = 1; i < rig.Hanks.Length; i++)

@@ -2,7 +2,6 @@
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
-using Struck = MoreSailwindSails.Sails.LooseFootedSpritsail.LooseFootedSpritsailStruck;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 {
@@ -153,12 +152,13 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     node.gameObject.SetActive(value: struck);
                 if (!struck)
                     continue;
-                var part = Struck.Fittings[i];
+                var part = rig.Data.Struck.Fittings[i];
                 if (part.Kind == SpritsailMount.Bundle)
                     continue;
                 var pose = Seat(
                     height: rig.ClothGeometry.Pivot.y
-                        + (part.Mesh.RestTransform.m13 - Struck.Mesh.RestTransform.m13) * scale,
+                        + (part.Mesh.RestTransform.m13 - rig.Data.Struck.Mesh.RestTransform.m13)
+                            * scale,
                     kind: part.Kind
                 );
                 Apply(node: node, pose: pose);

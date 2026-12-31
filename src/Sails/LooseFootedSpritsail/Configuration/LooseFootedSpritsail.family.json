@@ -2,6 +2,7 @@
   "version": 1,
   "family": "LooseFootedSpritsail",
   "category": "other",
+  "struckAsset": "LooseFootedSpritsailStruckBakedAsset",
   "balance": {
     "priceMultiplier": 1.0,
     "powerMultiplier": 0.8,

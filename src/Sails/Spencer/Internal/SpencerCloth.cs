@@ -47,17 +47,22 @@ namespace MoreSailwindSails.Sails.Spencer
 
         internal void Render(float deployment)
         {
+            if (deployment <= 0)
+            {
+                rig.FlutterAudio.Silence();
+                strength = 0;
+                previous = -1;
+                return;
+            }
             var sail = rig.Sail;
             bool preview = GameState.currentShipyard && rig.Mast && rig.Boat;
-            bool active =
-                deployment > 0
-                && SailFlutter.CanAnimate(
-                    sailing: rig.SailingReady && GameState.playing,
-                    preview: preview,
-                    loading: GameState.currentlyLoading,
-                    updatingOrder: GameState.shipyardUpdatingOrder,
-                    sunk: sail.damage && sail.damage.sunk
-                );
+            bool active = SailFlutter.CanAnimate(
+                sailing: rig.SailingReady && GameState.playing,
+                preview: preview,
+                loading: GameState.currentlyLoading,
+                updatingOrder: GameState.shipyardUpdatingOrder,
+                sunk: sail.damage && sail.damage.sunk
+            );
             float oldSide = side,
                 oldStrength = strength;
             if (active)

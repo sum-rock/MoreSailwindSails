@@ -6,6 +6,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 {
     internal sealed class LooseFootedSpritsailAssetData
     {
+        internal LooseFootedSpritsailStruck Struck;
+
         // Fixed sensor poses in Sail-local metres, Y-up; main-only exists on topsail cuts.
         internal LooseFootedSpritsailWindCenter WindCenter;
         internal LooseFootedSpritsailWindCenter? WindCenterMain;

@@ -74,25 +74,34 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
                 )
             )
             {
-                if (record.Family == "TopsailGaff")
+                if (record.Family == "TopsailGaff" && Gaffs.Definition != null)
                     Gaffs.Cuts.Add(
                         new SailDefinition<TopsailGaffAssetData>(
                             record: record,
-                            factory: new TopsailGaffReader(Resource(record)).Create
+                            factory: new TopsailGaffReader(
+                                resource: Resource(record),
+                                struck: Gaffs.Definition.StruckResource
+                            ).Create
                         )
                     );
-                else if (record.Family == "Spencer")
+                else if (record.Family == "Spencer" && Spencers.Definition != null)
                     Spencers.Cuts.Add(
                         new SailDefinition<SpencerAssetData>(
                             record: record,
-                            factory: new SpencerReader(Resource(record)).Create
+                            factory: new SpencerReader(
+                                resource: Resource(record),
+                                struck: Spencers.Definition.StruckResource
+                            ).Create
                         )
                     );
-                else
+                else if (record.Family == "LooseFootedSpritsail" && Spritsails.Definition != null)
                     Spritsails.Cuts.Add(
                         new SailDefinition<LooseFootedSpritsailAssetData>(
                             record: record,
-                            factory: new LooseFootedSpritsailReader(Resource(record)).Create
+                            factory: new LooseFootedSpritsailReader(
+                                resource: Resource(record),
+                                struck: Spritsails.Definition.StruckResource
+                            ).Create
                         )
                     );
             }

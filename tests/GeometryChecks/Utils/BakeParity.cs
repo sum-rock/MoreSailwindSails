@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Text.Json;
 using MoreSailwindSails.FishermansStay;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.FishermansStaysail;
@@ -55,6 +56,15 @@ internal static class BakeParity
                             .OrderBy(f => f.Name, StringComparer.Ordinal)
                     )
                     {
+                        // Struck assemblies have their own legacy fingerprints below.
+                        if (
+                            field.Name == "Struck"
+                            && (
+                                value is TopsailGaffAssetData
+                                || value is LooseFootedSpritsailAssetData
+                            )
+                        )
+                            continue;
                         writer.Write(field.Name);
                         Write(field.GetValue(value));
                     }
@@ -65,24 +75,38 @@ internal static class BakeParity
         return Convert.ToHexString(SHA256.HashData(stream.ToArray()));
     }
 
+    internal static BakedMeshResource Configured(string definition, string field, BakeKind expected)
+    {
+        using var stream = typeof(BakeParity).Assembly.GetManifestResourceStream(
+            definition + (field == "struckAsset" ? ".family.json" : ".sail.json")
+        );
+        using var json = JsonDocument.Parse(stream);
+        return BakedMeshResource.Load(
+            asset: json.RootElement.GetProperty(field).GetString(),
+            expected: expected
+        );
+    }
+
     internal static TopsailGaffReader Gaff(string mark) =>
         new(
-            BakedMeshResource.Load(asset: $"TopsailGaffMk{mark}BakedAsset", expected: BakeKind.Gaff)
+            resource: Configured($"TopsailGaffMk{mark}", "asset", BakeKind.Gaff),
+            struck: Configured("TopsailGaff", "struckAsset", BakeKind.GaffStruck)
         );
 
     internal static LooseFootedSpritsailReader Spritsail(string mark) =>
         new(
-            BakedMeshResource.Load(
-                asset: $"LooseFootedSpritsailMk{mark}BakedAsset",
-                expected: BakeKind.Spritsail
-            )
+            resource: Configured($"LooseFootedSpritsailMk{mark}", "asset", BakeKind.Spritsail),
+            struck: Configured("LooseFootedSpritsail", "struckAsset", BakeKind.SpritsailStruck)
         );
 
-    private static object[] Shared(Type type) =>
-        type.GetFields(BindingFlags.Static | BindingFlags.NonPublic)
-            .Where(f => !f.IsPrivate)
+    private static object[] Shared(Type type, object instance = null) =>
+        type.GetFields(
+                (instance == null ? BindingFlags.Static : BindingFlags.Instance)
+                    | BindingFlags.NonPublic
+            )
+            .Where(f => !f.IsPrivate && f.Name != "Blocks")
             .OrderBy(f => f.Name, StringComparer.Ordinal)
-            .Select(f => f.GetValue(null))
+            .Select(f => f.GetValue(instance))
             .ToArray();
 
     internal static void Run()
@@ -149,7 +173,7 @@ internal static class BakeParity
         Check(
             "LooseFootedSpritsailStruckBakedAsset",
             "C3DDEFEAE67DFA4D08C0279182A55B39B38067D09B17B03FCC52B29F171F6A7E",
-            Shared(typeof(LooseFootedSpritsailStruck))
+            Shared(typeof(LooseFootedSpritsailStruck), Spritsail("A").Create().Struck)
         );
         Check(
             "TopsailGaffMkABakedAsset",
@@ -194,7 +218,7 @@ internal static class BakeParity
         Check(
             "TopsailGaffStruckBakedAsset",
             "DB538E4959E218BCD6309F7E21C910B41295D9D5C8454789C291229586F865E8",
-            Shared(typeof(TopsailGaffStruck))
+            Shared(typeof(TopsailGaffStruck), Gaff("A").Create().Struck)
         );
         Console.WriteLine("PASS: 19 decoded assets match the original factories.");
     }

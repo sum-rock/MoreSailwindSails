@@ -1,26 +1,22 @@
 // Fits the pinrails, blocks and sliding hoops to the mast without moving the sail hinge.
 using MoreSailwindSails.Sails.Utils.Fitting;
 using UnityEngine;
-using Struck = MoreSailwindSails.Sails.TopsailGaff.TopsailGaffStruck;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
 {
     internal sealed class TopsailGaffFittings
     {
-        // Same order as the three halyards in the bake.
-        internal static readonly TopsailGaffMeshPart[] Blocks =
-        {
-            Struck.ThroatBlock,
-            Struck.PeakBlock,
-            Struck.TopsailBlock,
-        };
         private readonly TopsailGaffRig rig;
         private readonly MastFittingSections sections = new MastFittingSections();
-        private readonly Matrix4x4[] routes = new Matrix4x4[Blocks.Length];
+        private readonly Matrix4x4[] routes;
         private Quaternion swing = Quaternion.identity;
         private Quaternion lastRotation;
 
-        internal TopsailGaffFittings(TopsailGaffRig rig) => this.rig = rig;
+        internal TopsailGaffFittings(TopsailGaffRig rig)
+        {
+            this.rig = rig;
+            routes = new Matrix4x4[rig.Data.Struck.Blocks.Length];
+        }
 
         internal void Fit(Vector3 origin) => sections.Fit(origin: origin);
 
@@ -39,9 +35,9 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 return true;
             float scale = rig.AssemblyRoot.localScale.y;
             float ceiling = sections.Highest;
-            for (int i = Blocks.Length - 1; i >= 0; i--)
+            for (int i = rig.Data.Struck.Blocks.Length - 1; i >= 0; i--)
             {
-                var part = Blocks[i];
+                var part = rig.Data.Struck.Blocks[i];
                 float height = rig.AssemblyRoot.localPosition.y + part.RestTransform.m13 * scale;
                 height = Mathf.Min(height, ceiling - part.BoundsMax.y * scale);
                 var block = rig.MastFittings[i];

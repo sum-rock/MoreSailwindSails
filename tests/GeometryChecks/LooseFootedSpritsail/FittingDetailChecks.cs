@@ -11,12 +11,6 @@ internal static class FittingDetailChecks
 {
     internal static void Run()
     {
-        var stowed = LooseFootedSpritsailStruck.Fittings;
-        if (
-            !stowed.Any(f => f.Kind == SpritsailMount.Bundle)
-            || !stowed.Any(f => f.Kind == SpritsailMount.Rail)
-        )
-            throw new Exception("Struck fittings need gaskets and a stowed rail.");
         foreach (
             var data in new[]
             {
@@ -27,6 +21,12 @@ internal static class FittingDetailChecks
             }
         )
         {
+            var stowed = data.Struck.Fittings;
+            if (
+                !stowed.Any(f => f.Kind == SpritsailMount.Bundle)
+                || !stowed.Any(f => f.Kind == SpritsailMount.Rail)
+            )
+                throw new Exception("Struck fittings need gaskets and a stowed rail.");
             int brails = data.HasTopsail ? 4 : 3;
             if (
                 data.Canvas.Length != data.Sail.Vertices.Length
