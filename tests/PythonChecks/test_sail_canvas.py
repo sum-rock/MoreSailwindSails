@@ -54,6 +54,7 @@ def test_spritsail_canvas(cut):
     [
         ("gaff_struck", (1024, 32)),
         ("spencer_struck", (1024, 192)),
+        ("staysail_struck", (1024, 128)),
         ("loose_foot_spritsail_struck", (64, 64)),
     ],
 )
@@ -81,6 +82,7 @@ def test_family_struck_canvas(kind, size):
         "gaff_struck",
         "loose_foot_spritsail_struck",
         "spencer_struck",
+        "staysail_struck",
     ],
 )
 @pytest.mark.skipif(not shutil.which("blender"), reason="Requires Blender")
@@ -145,3 +147,17 @@ def test_fishermans_canvas(kind, cut):
     row = pixels[(min(y[:2]) + max(y[2:])) // 2]
     runs = np.count_nonzero(np.diff((row < 245).astype(int)) > 0)
     assert runs == (30 if kind == "staysail" else 11)
+
+
+def test_struck_staysail_ties():
+    mesh = resolve("staysail_struck").output
+    _, fields = sections(mesh.read_bytes())
+    vertices = np.frombuffer(fields["Vertices"][1], dtype="<f4").reshape(-1, 3)
+    uv = np.frombuffer(fields["UV"][1], dtype="<f4").reshape(-1, 2)
+    with Image.open(mesh.with_name("FishermansStaysailStruck.png")) as image:
+        pixels = np.asarray(image)[::-1]
+    x, y = (uv * [1024, 128]).astype(int).T
+    ties = x >= 996
+    stations = np.sort(vertices[ties, 2])
+    assert np.count_nonzero(np.diff(stations) > 0.05) == 9
+    assert pixels[y[ties], x[ties]].mean() < pixels[y[~ties], x[~ties]].mean() * 0.6

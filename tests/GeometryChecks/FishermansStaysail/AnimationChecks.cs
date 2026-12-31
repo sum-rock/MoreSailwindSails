@@ -1,5 +1,6 @@
 // Verifies the authored control surface at samples, between samples and across tacks.
 using System;
+using System.Linq;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using static MoreSailwindSails.Tests.GeometryChecks.Utils.BakeParity;
 
@@ -9,6 +10,16 @@ internal static class AnimationChecks
 {
     internal static void Run()
     {
+        var struck = Configured("FishermansStaysail", "struckAsset", BakeKind.StaysailStruck)
+            .Read(r => new FishermansStaysailStruck(r: r));
+        if (
+            Math.Abs(struck.Vertices.Min(v => v.z)) > 0.00001f
+            || Math.Abs(struck.Vertices.Max(v => v.z) - 1f) > 0.00001f
+            || struck.Vertices.Average(v => v.y) >= 0
+            || struck.UV.Any(uv => uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1)
+        )
+            throw new Exception("The gathered staysail must span the unit head and hang below it.");
+
         // The old 4% substitution must not return, including after repeated furl/unfurl cycles.
         foreach (
             float unroll in new[] { 0f, float.Epsilon, 0.001f, 0.039f, 0.04f, 1f, 0f, 0.001f, 0f }
@@ -16,7 +27,7 @@ internal static class AnimationChecks
         {
             bool expectedBundle = unroll == 0f;
             if (FishermansStaysailGeometry.IsFurled(unroll: unroll) != expectedBundle)
-                throw new Exception("The native bundle must appear only at fully reefed.");
+                throw new Exception("The struck bundle must appear only at fully reefed.");
         }
         if (!FishermansStaysailGeometry.IsFurled(unroll: -0.001f))
             throw new Exception("Negative deployment must remain furled.");

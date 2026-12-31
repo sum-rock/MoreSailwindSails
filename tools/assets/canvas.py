@@ -27,7 +27,7 @@ def project(points, rect, *, height=SIZE):
     return (xy / (SIZE, height)).tolist()
 
 
-def target(mesh, uv, image):
+def target(mesh, uv, image, base_color):
     if uv is not None:
         layer = mesh.uv_layers.new(name="Atlas", do_init=False)
         mesh.uv_layers.active = layer
@@ -45,7 +45,7 @@ def target(mesh, uv, image):
     base = nodes["Flax canvas"].inputs[1] if "Flax canvas" in nodes else color
     divide = tree.nodes.new("ShaderNodeVectorMath")
     divide.operation = "DIVIDE"
-    divide.inputs[1].default_value = base.default_value[:3]
+    divide.inputs[1].default_value = base_color or base.default_value[:3]
     if color.is_linked:
         tree.links.new(color.links[0].from_socket, divide.inputs[0])
     else:
@@ -63,7 +63,7 @@ def target(mesh, uv, image):
     bpy.context.view_layer.objects.active = obj
 
 
-def export(meshes, uv, path, *, width=SIZE, height=SIZE):
+def export(meshes, uv, path, *, width=SIZE, height=SIZE, base_color=None):
     # Extraction is complete. Only the disposable background process sees this scene.
     scene = bpy.data.scenes.new("Canvas")
     bpy.context.window.scene = scene
@@ -73,7 +73,7 @@ def export(meshes, uv, path, *, width=SIZE, height=SIZE):
     image.colorspace_settings.name = "Non-Color"
     image.generated_color = (1, 1, 1, 1)
     for mesh in meshes:
-        target(mesh, uv, image)
+        target(mesh, uv, image, base_color)
         if uv is not None:
             uv = uv[len(mesh.vertices) :]
     bpy.ops.object.bake(type="EMIT", margin=3, margin_type="EXTEND", use_clear=False)

@@ -15,6 +15,7 @@ KINDS = (
     "stay",
     "spencer",
     "spencer_struck",
+    "staysail_struck",
 )
 HEADER = Struct("<III")  # kind, file length, section count
 ENTRY = Struct(

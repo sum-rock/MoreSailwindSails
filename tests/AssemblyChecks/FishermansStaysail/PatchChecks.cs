@@ -209,6 +209,14 @@ internal static class PatchChecks
             throw new Exception(
                 "The deployed cloth and peak must share the neutral frame of the baked sheet poses."
             );
+        var createBundle = CalledMethods(Method("FishermansStaysailReefing", "Create")).ToArray();
+        if (
+            createBundle.Any(m => m.Name == "Instantiate")
+            || !createBundle.Any(m =>
+                m.DeclaringType == Type("FishermansStaysailBundle") && m.Name == "get_Mesh"
+            )
+        )
+            throw new Exception("The struck renderer must use the shared staysail mesh.");
         var bundleCalls = CalledMethods(Method("FishermansStaysailReefing", "DrawBundle"))
             .ToArray();
         if (
@@ -220,7 +228,7 @@ internal static class PatchChecks
                 )
         )
             throw new Exception(
-                "The fitted native bundle must track visibility and the current sail material."
+                "The fitted authored bundle must track visibility and the current sail material."
             );
         if (
             Type("FishermansStaysailTravel").GetField("MaximumAngle", all) != null

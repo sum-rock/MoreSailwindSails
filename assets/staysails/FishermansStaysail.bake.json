@@ -48,5 +48,14 @@
         }
       }
     }
+  },
+  "struck": {
+    "source": "fishermans_staysail-struck.blend",
+    "asset": "FishermansStaysailStruckBakedAsset",
+    "cloth": {
+      "main": {
+        "object": "Fishermans Staysail.struck"
+      }
+    }
   }
 }

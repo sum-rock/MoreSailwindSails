@@ -120,7 +120,8 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             Sail sail,
             FishermansStaysailMeshData data,
             Mesh mesh,
-            Mesh shadowMesh
+            Mesh shadowMesh,
+            FishermansStaysailBundle bundle
         )
         {
             var cloth = sail.cloth;
@@ -129,7 +130,6 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             var reef = sail.GetComponent<ReefEffectAnimUniversal>();
             if (!reef || !reef.overrideAnimator)
                 throw new InvalidOperationException("Expected the brig jib's furl animator.");
-            var nativeReefing = FishermansStaysailReefing.Create(sail: sail, donor: reef);
             // WindCloth can re-enable the solver and renderer during visibility refreshes.
             var windCloth = cloth.GetComponent<WindCloth>();
             if (windCloth)
@@ -137,7 +137,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             renderer.enabled = false;
             reef.enabled = false;
             reef.overrideAnimator.enabled = false;
-            // Hide the original donor bundle; the fitted copy follows the authored head.
+            // Retire the native bundle before redirecting the sail colour reference.
             if (reef.furledSail)
                 reef.furledSail.enabled = false;
             // Retain the disabled Animator as Shipyard Expansion's scaling reference.
@@ -150,8 +150,8 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             var rig = sail.gameObject.AddComponent<FishermansStaysailRig>();
             rig.Sail = sail;
             rig.flutterAudio = SailFlutterAudio.Configure(sail: sail);
-            rig.Reefing = nativeReefing;
-            reef.furledSail = nativeReefing.Bundle;
+            rig.Reefing = FishermansStaysailReefing.Create(sail: sail, bundle: bundle);
+            reef.furledSail = rig.Reefing.Bundle;
             rig.Corners = data.Corners;
             var originalHinge = sail.GetComponent<HingeJoint>();
             rig.OriginalHingeAxis = originalHinge.axis;

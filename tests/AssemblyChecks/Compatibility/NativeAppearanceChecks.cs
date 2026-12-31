@@ -51,11 +51,12 @@ internal static class NativeAppearanceChecks
                     )
                     .ToArray();
                 if (
-                    !bundle.Any(m => m.Name == "get_whiteTexture")
+                    bundle.Any(m => m.Name == "get_whiteTexture")
+                    || !bundle.Any(m => m.DeclaringType.Name == "SailTexture" && m.Name == "Apply")
                     || !bundle.Any(m => m.Name == "set_color")
                 )
                     throw new Exception(
-                        "The native bundle must receive the dye without the deployed pattern."
+                        "The struck staysail must use its own canvas and the current dye."
                     );
             }
             // Verify the installed native behavior relied on for donor isolation.

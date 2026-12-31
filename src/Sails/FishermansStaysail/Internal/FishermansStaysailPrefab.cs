@@ -97,7 +97,13 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 );
                 // SailShadowCol reads only vertices; its separate BoxCollider receives rays.
                 shadowMesh.RecalculateBounds();
-                FishermansStaysailRig.Configure(sail, geometry, mesh, shadowMesh);
+                FishermansStaysailRig.Configure(
+                    sail: sail,
+                    data: geometry,
+                    mesh: mesh,
+                    shadowMesh: shadowMesh,
+                    bundle: FishermansStaysailBundle.Get(directory: directory)
+                );
                 FishermansStaysailAppearance.Configure(sail: sail, canvas: assets.Canvas);
                 clone.SetActive(true);
                 sail.SetSailArea();
