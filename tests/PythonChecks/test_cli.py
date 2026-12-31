@@ -274,9 +274,12 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
     def extract(args, **kw):
         calls.append((args, kw))
         Path(args[-1]).write_text(json.dumps(data))
+        if asset == "gaff":
+            Path(args[-1]).with_suffix(".png").write_bytes(b"canvas")
 
     def render(**kwargs):
-        assert kwargs == dict(definition=runner.resolve(asset, cut), data=data)
+        expected = dict(data, CanvasPNG=b"canvas") if asset == "gaff" else data
+        assert kwargs == dict(definition=runner.resolve(asset, cut), data=expected)
         return b"MSS2\x00"
 
     monkeypatch.setattr(runner.subprocess, "run", extract)
@@ -288,7 +291,17 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
     assert str(runner.paths(asset=asset, cut=cut)[0]) in args
     assert args[args.index("--python") + 1].endswith("/extract.py")
     assert not Path(args[-1]).exists()
-    assert list(tmp_path.iterdir()) == [output]
+    png = output.with_suffix(".png")
+    assert set(tmp_path.iterdir()) == ({output, png} if asset == "gaff" else {output})
+    if asset == "gaff":
+        assert png.read_bytes() == b"canvas"
+        png.write_bytes(b"stale")
+        with pytest.raises(ValueError, match="out.png"):
+            runner.run(
+                blender="blender", asset=asset, cut=cut, output=output, check=True
+            )
+        assert png.read_bytes() == b"stale"
+        png.write_bytes(b"canvas")
     runner.run(blender="blender", asset=asset, cut=cut, output=output, check=True)
     mesh = output
     assert mesh.read_bytes() == b"MSS2\x00"

@@ -56,7 +56,7 @@ def collect(*, definition):
     gaff = objects["GaffJaws"].matrix_world.copy()
     data = dict(
         Sail=sail,
-        Canvas=canvas.deployed(cloth),
+        CanvasUV=canvas.deployed(cloth),
         ReefLines=reef.collect(scale),
         GaffLength=objects["Gaff"].dimensions.y,
         BoomLength=objects["Boom"].dimensions.y,

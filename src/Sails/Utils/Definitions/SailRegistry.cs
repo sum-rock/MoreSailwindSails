@@ -31,6 +31,9 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
 
         [DataMember(Name = "asset", IsRequired = true)]
         public string Asset;
+
+        [DataMember(Name = "texture")]
+        public string Texture;
     }
 
     internal static class SailRegistry
@@ -156,6 +159,15 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
                 return $"Unknown family '{cut.Family}'.";
             if (string.IsNullOrWhiteSpace(cut.Asset) || !resources.Contains(cut.Asset + ".g.mesh"))
                 return $"Missing asset {cut.Asset}.g.mesh.";
+            if (
+                cut.Family == "TopsailGaff"
+                && (
+                    string.IsNullOrWhiteSpace(cut.Texture)
+                    || !cut.Texture.EndsWith(".png", StringComparison.Ordinal)
+                    || !resources.Contains(cut.Texture)
+                )
+            )
+                return $"Missing PNG texture '{cut.Texture}'.";
             try
             {
                 Resource(cut);

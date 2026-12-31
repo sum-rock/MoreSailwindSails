@@ -141,29 +141,11 @@ internal static class TopsailGaffChecks
 
     private static void CheckReefGear(TopsailGaffAssetData data)
     {
-        var pixels = TopsailGaffReefGeometry.Pixels(data: data);
-        const int size = TopsailGaffReefGeometry.CanvasSize;
-        if (pixels.Length != size * size || pixels.Any(p => p.a != 255))
-            throw new Exception("Expected one opaque base level for the gaff canvas.");
-        bool Shaded(int x0, int y0, int width, int height)
-        {
-            for (int y = y0; y < y0 + height; y++)
-            for (int x = x0; x < x0 + width; x++)
-                if (pixels[y * size + x].r < 240)
-                    return true;
-            return false;
-        }
         if (
             data.CanvasUV.Length != data.Sail.Vertices.Length
-            || data.CanvasUV.Any(p => !(p.x > 0 && p.x < 1 && p.y > 32f / size && p.y < 1))
-            || !Shaded(0, 0, size, 32)
-            || !Shaded(0, 32, size, 512)
-            || !Shaded(0, 544, 512, 480)
-            || Shaded(512, 544, 512, 480) != data.HasRingtail
+            || data.CanvasUV.Any(p => !(p.x > 0 && p.x < 1 && p.y > 32f / 1024 && p.y < 1))
         )
-            throw new Exception(
-                "Gaff canvas panels and roll must each have their own shaded UV region."
-            );
+            throw new Exception("Deployed gaff UVs must stay above the roll strip.");
 
         var mesh = new TopsailGaffReefGeometry(data: data);
         int boom = data.ReefAnchors.Length;

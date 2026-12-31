@@ -100,6 +100,7 @@ internal static class DefinitionChecks
             var cut = family.Cuts.Single(c => c.PrefabIndex == first + i);
             if (
                 cut.DisplayName != $"{label} Mk.{marks[i]}"
+                || (name == "TopsailGaff" && cut.Texture != $"{name}Mk{marks[i]}.png")
                 || cut.Asset != $"{name}Mk{marks[i]}BakedAsset"
             )
                 throw new Exception($"Incorrect identity or resource for {name} {marks[i]}.");
@@ -157,6 +158,8 @@ internal static class DefinitionChecks
         Reject(sample with { PrefabIndex = 400 }, "reserved");
         Reject(sample with { Family = "unknown" }, "family");
         Reject(sample with { Family = "LooseFootedSpritsail" }, "asset");
+        Reject(sample with { Texture = null }, "texture");
+        Reject(sample with { Texture = "absent.png" }, "absent.png");
         Reject(sample with { Asset = "absent" }, "absent");
         resources = resources.Where(r => r != sample.Asset + ".g.mesh").ToArray();
         records.Remove("extra");

@@ -7,6 +7,7 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
     internal sealed class SailDefinition<T>
     {
         internal readonly string Asset;
+        internal readonly string Texture;
         internal readonly int PrefabIndex;
         internal readonly string DisplayName;
         internal readonly Func<T> CreateAsset;
@@ -15,6 +16,7 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
         internal SailDefinition(SailRecord record, Func<T> factory)
         {
             Asset = record.Asset;
+            Texture = record.Texture;
             PrefabIndex = record.PrefabIndex;
             DisplayName = record.DisplayName;
             CreateAsset = factory;

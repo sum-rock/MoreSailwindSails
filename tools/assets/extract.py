@@ -42,9 +42,17 @@ def main():
     parser.add_argument("--cut")
     parser.add_argument("--output", type=Path, required=True)
     options = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
-    write(
-        data=collect(asset=options.asset, cut=options.cut or "A"), output=options.output
-    )
+    cut = options.cut or "A"
+    data = collect(asset=options.asset, cut=cut)
+    write(data=data, output=options.output)
+    if options.asset == "gaff":
+        from tools.assets.gaff import canvas
+
+        canvas.export(
+            resolve(options.asset, cut),
+            data["CanvasUV"],
+            options.output.with_suffix(".png"),
+        )
 
 
 if __name__ == "__main__":

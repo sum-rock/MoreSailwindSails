@@ -14,6 +14,10 @@
       Include="Sails/*/Configuration/*.sail.json;Sails/*/Configuration/*.rig.json;Sails/*/Configuration/*.family.json"
       LogicalName="%(Filename)%(Extension)"
     />
+    <EmbeddedResource
+      Include="Sails/*/Internal/Bakes/*.png"
+      LogicalName="%(Filename)%(Extension)"
+    />
     <EmbeddedResource Include="**/*.g.mesh" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
@@ -28,6 +32,10 @@
     </Reference>
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(SailwindDir)/Sailwind_Data/Managed/UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>$(SailwindDir)/Sailwind_Data/Managed/UnityEngine.ImageConversionModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.AudioModule">

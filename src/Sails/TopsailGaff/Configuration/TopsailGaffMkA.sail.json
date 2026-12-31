@@ -3,5 +3,6 @@
   "family": "TopsailGaff",
   "prefabIndex": 408,
   "displayName": "Topsail Gaff Mk.A",
-  "asset": "TopsailGaffMkABakedAsset"
+  "asset": "TopsailGaffMkABakedAsset",
+  "texture": "TopsailGaffMkA.png"
 }

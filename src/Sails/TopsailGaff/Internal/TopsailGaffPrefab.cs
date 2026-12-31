@@ -103,7 +103,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     )
                 );
                 clothMaterial.name = definition.DisplayName + " Plain Cloth";
-                rig.Canvas = assets.Canvas(data: data);
+                rig.Canvas = assets.Canvas(resource: definition.Texture);
                 clothMaterial.mainTexture = rig.Canvas;
                 clothMaterial.mainTextureScale = Vector2.one;
                 clothMaterial.mainTextureOffset = Vector2.zero;

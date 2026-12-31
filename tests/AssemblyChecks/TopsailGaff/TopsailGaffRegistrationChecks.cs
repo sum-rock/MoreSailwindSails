@@ -2,7 +2,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
+using MoreSailwindSails.Sails.Utils;
 using static MoreSailwindSails.Tests.AssemblyChecks.Shared.IlReader;
 
 namespace MoreSailwindSails.Tests.AssemblyChecks.TopsailGaff;
@@ -17,23 +17,15 @@ internal static class TopsailGaffRegistrationChecks
         var builder = TopsailGaff("TopsailGaffPrefab").GetMethod("Register", flags);
         var cloth = TopsailGaff("TopsailGaffCloth");
         const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
-        var canvas = Instructions(TopsailGaff("TopsailGaffAssets").GetMethod("Canvas", instance))
-            .ToArray();
-        int Call(string name) =>
-            Array.FindIndex(canvas, i => i.Operand is MethodInfo m && m.Name == name);
-        int upload = Call("SetPixels32");
-        int apply = Call("Apply");
+        var canvas = TopsailGaff("TopsailGaffAssets").GetMethod("Canvas", instance);
+        var load = typeof(SailTexture).GetMethod("Load", flags);
         if (
-            Call("LoadRawTextureData") >= 0
-            || upload < 2
-            || canvas[upload - 1].Code != OpCodes.Ldc_I4_0
-            || apply <= upload
-            || canvas[apply - 2].Code != OpCodes.Ldc_I4_1
+            !CalledMethods(builder).Contains(canvas)
+            || !CalledMethods(canvas).Contains(load)
+            || !CalledMethods(load).Any(m => m.Name == "LoadImage")
         )
-            throw new Exception(
-                "Gaff canvas must upload only mip level zero and generate mipmaps on Apply."
-            );
-        Console.WriteLine("PASS: gaff canvas uploads the base image before generating mipmaps.");
+            throw new Exception("Gaff prefabs must load their embedded canvas PNG.");
+        Console.WriteLine("PASS: gaff canvas uses the shared PNG loader.");
         var update = cloth.GetMethod("UpdateReefGear", instance);
         var reefCalls = CalledMethods(update).ToArray();
         if (
