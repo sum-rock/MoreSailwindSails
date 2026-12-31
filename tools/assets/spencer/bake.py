@@ -17,8 +17,16 @@ def bake(*, data, cut):
         writer.part(name, part)
     writer.fields(
         data,
-        floats=("radius", "pivot", "supportHeight", "deckDrop", "lineFoot"),
-        vectors=("reef",),
+        floats=(
+            "radius",
+            "pivot",
+            "supportHeight",
+            "deckDrop",
+            "lineFoot",
+            "sheaveRadius",
+            "spliceLength",
+        ),
+        vectors=("reef", "block", "peakEye"),
     )
     writer.array("SupportWidths", "f", data["widths"])
     for name in ("wind", "supports"):

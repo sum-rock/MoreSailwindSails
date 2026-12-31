@@ -45,6 +45,9 @@ internal static class DefinitionChecks
             !spencer.UsesGuide
             || spencer.Hardware.ReefAttachment.Parent != "Gaff"
             || spencer.Halyard.Name != "Spencer halyard"
+            || !spencer.Halyard.Anchors.SequenceEqual(
+                new[] { "ReefController", "MastGuide", "ReefAttachment", "SheetAttachment" }
+            )
         )
             throw new Exception("Invalid Spencer rig");
         var embedded = typeof(SailRegistry)

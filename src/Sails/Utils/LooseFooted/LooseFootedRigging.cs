@@ -32,7 +32,7 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
         private Transform reefGuide;
         private bool guideDirty = true;
         private bool guideWarned;
-        private LooseFootedRopes ropes;
+        private ILooseFootedHalyard ropes;
         private readonly Mast[] supports = new Mast[1];
         private BoatRefs boat;
         private Mast mast;
@@ -48,9 +48,7 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
             leftRope = Left.GetComponent<RopeEffect>();
             rightRope = Right.GetComponent<RopeEffect>();
             var layout = Rig.Layout;
-            ropes = new LooseFootedRopes(
-                rig: Rig,
-                layout: layout,
+            ropes = Rig.CreateHalyard(
                 source: layout.Halyard.Material == "Angle"
                     ? leftRope
                     : Reef.GetComponent<RopeEffect>()
@@ -172,7 +170,7 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
 
         internal void Draw()
         {
-            if (group != null && ropes.UsesGuide)
+            if (group != null && Rig.Layout.UsesGuide)
                 RefreshGuide();
             ropes.Draw(
                 winch: Reef.gameObject.activeInHierarchy ? Reef.transform : null,

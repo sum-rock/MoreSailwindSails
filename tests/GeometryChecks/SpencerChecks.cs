@@ -27,6 +27,8 @@ internal static class SpencerChecks
         )
             throw new Exception("Invalid Spencer fitting");
         CheckJackstay(data);
+        CheckTackle(data);
+        CheckSplices(data);
         CheckFinishes(data);
         CheckCollars(data, scale);
         float previous = 1,
@@ -94,6 +96,111 @@ internal static class SpencerChecks
         }
         Console.WriteLine(
             "PASS: Spencer canvas, hardware palette, tapered collars, deck jackstay, fitted height, supported gaff, reef poses, sliding hanks, wind center and projected area."
+        );
+    }
+
+    private static void CheckSplices(SpencerAssetData data)
+    {
+        var eye = data.Splice;
+        if (
+            !eye.Materials.Contains(SpencerMaterial.Metal)
+            || !eye.Materials.Contains(SpencerMaterial.Rope)
+            || eye.BoundsMin.y >= 0
+            || eye.BoundsMax.y < data.SpliceLength
+            || eye.BoundsMax.y - data.SpliceLength > .01f
+        )
+            throw new Exception("Peak support needs a thimble, rope bight and overlapping tail.");
+        foreach (var pin in data.Supports)
+        {
+            if (
+                !data.Gaff.Vertices.Any(v => v.x > .04f && (v - pin).magnitude < .08f)
+                || !data.Gaff.Vertices.Any(v => v.x < -.04f && (v - pin).magnitude < .08f)
+            )
+                throw new Exception("Missing clevis cheek at the peak support.");
+            foreach (float side in new[] { -1f, 0f, 1f })
+            foreach (float width in new[] { .2f, 1f, 3f })
+            {
+                var lead = new Vector3(side, data.SupportHeight, side * .6f / width);
+                var direction = SpencerGeometry.SpliceDirection(pin: pin, lead: lead);
+                var projected = lead - pin;
+                projected.x = 0;
+                if (
+                    direction.x != 0
+                    || Vector3.Dot(direction, projected.normalized) < .9999f
+                    || direction.y <= 0
+                )
+                    throw new Exception("Splice must pivot on the pin toward its mast lead.");
+            }
+        }
+    }
+
+    private static void CheckTackle(SpencerAssetData data)
+    {
+        if (
+            !data.Block.Materials.Contains(SpencerMaterial.Ash)
+            || !data.Block.Materials.Contains(SpencerMaterial.Metal)
+            || !data.Block.Materials.Contains(SpencerMaterial.Rope)
+            || !data.ClewRing.Materials.Contains(SpencerMaterial.Metal)
+            || data.BlockCenter.x - data.Block.BoundsMax.x <= data.Reef.x
+        )
+            throw new Exception(
+                "Spencer requires stropped blocks clear of the spar and a lined clew."
+            );
+        var geometry = new SpencerGeometry(data: data);
+        var points = new Vector3[SpencerSheave.PointCount];
+        foreach (float side in new[] { -1f, 1f })
+        foreach (float width in new[] { .2f, 1f, 3f })
+            for (int i = 0; i <= 20; i++)
+            {
+                geometry.Pose(deployment: i / 20f);
+                var size = new Vector3(width, 1, width);
+                var mast = new Vector3(side * .25f, 4, -.15f);
+                var gaff = Vector3.Scale(a: size, b: data.BlockCenter);
+                var clew = Vector3.Scale(a: size, b: geometry.Vertices[SpencerGeometry.Clew]);
+                var winch = new Vector3(side * 1.5f, -10, 1);
+                float radius = (data.SheaveRadius + .012f) * Math.Min(width, 1);
+                var blocks = SpencerSheave.Route(
+                    points: points,
+                    winch: winch,
+                    mast: mast,
+                    gaff: gaff,
+                    clew: clew,
+                    radius: radius
+                );
+                if (points[0] != winch || points[points.Length - 1] != clew)
+                    throw new Exception("Spencer halyard lost an endpoint.");
+                CheckBlock(start: 1, center: mast, block: blocks.mast);
+                CheckBlock(start: 1 + SpencerSheave.Samples, center: gaff, block: blocks.gaff);
+
+                void CheckBlock(int start, Vector3 center, SpencerSheave block)
+                {
+                    var axle = Vector3.Cross(lhs: block.Up, rhs: block.Forward);
+                    int end = start + SpencerSheave.Samples - 1;
+                    for (int j = start; j <= end; j++)
+                    {
+                        var delta = points[j] - center;
+                        if (
+                            !float.IsFinite(delta.magnitude)
+                            || Math.Abs(delta.magnitude - radius) > 1e-5f
+                            || Math.Abs(Vector3.Dot(delta, axle)) > 1e-5f
+                        )
+                            throw new Exception("Halyard left the sheave groove.");
+                    }
+                    foreach (int j in new[] { start, end })
+                    {
+                        var lead = (points[j == start ? j - 1 : j + 1] - points[j]).normalized;
+                        if (
+                            Math.Abs(Vector3.Dot((points[j] - center).normalized, lead)) > .001f
+                            || Math.Abs(Vector3.Dot(axle, lead)) > .001f
+                        )
+                            throw new Exception(
+                                "Halyard must approach both sheaves tangentially between the cheeks."
+                            );
+                    }
+                }
+            }
+        Console.WriteLine(
+            "PASS: Spencer block cheeks, sheave contacts and clew lead across both tacks and full reef travel."
         );
     }
 
@@ -171,6 +278,10 @@ internal static class SpencerChecks
             var part in new[]
             {
                 data.Gaff,
+                data.Block,
+                data.Splice,
+                data.ClewRing,
+                data.TackRing,
                 data.Standing,
                 data.Deck,
                 data.Jackstay,

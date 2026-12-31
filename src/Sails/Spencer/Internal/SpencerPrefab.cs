@@ -152,6 +152,47 @@ namespace MoreSailwindSails.Sails.Spencer
                     part: data.PeakCollar,
                     parent: rig.FixedFrame
                 );
+                rig.Splices = new Transform[data.Supports.Length];
+                for (int i = 0; i < rig.Splices.Length; i++)
+                {
+                    var eye =
+                        i == 0
+                            ? Hardware(
+                                name: "Peak support splice",
+                                part: data.Splice,
+                                parent: rig.ClothBone
+                            )
+                            : Object.Instantiate(
+                                original: rig.Splices[0],
+                                parent: rig.ClothBone,
+                                worldPositionStays: false
+                            );
+                    eye.localPosition = data.Supports[i];
+                    rig.Splices[i] = eye;
+                }
+                rig.MastBlock = Hardware(
+                    name: "Mast halyard block",
+                    part: data.Block,
+                    parent: rig.Frame
+                );
+                rig.GaffBlock = Object.Instantiate(
+                    original: rig.MastBlock,
+                    parent: rig.Frame,
+                    worldPositionStays: false
+                );
+                rig.GaffBlock.name = "Gaff halyard block";
+                rig.MastBlock.gameObject.SetActive(value: false);
+                rig.GaffBlock.gameObject.SetActive(value: false);
+                rig.ClewRing = Hardware(
+                    name: "Clew cringle and thimble",
+                    part: data.ClewRing,
+                    parent: rig.Frame
+                );
+                rig.TackRing = Hardware(
+                    name: "Tack cringle",
+                    part: data.TackRing,
+                    parent: rig.Frame
+                );
                 rig.Ties = Hardware(name: "Struck ties", part: data.Ties, parent: rig.ClothBone);
                 rig.Hanks = new Transform[data.Poses[0].Hanks.Length];
                 rig.Hanks[0] = Hardware(name: "Hank", part: data.Hank, parent: rig.ClothBone);

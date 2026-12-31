@@ -11,6 +11,7 @@ namespace MoreSailwindSails.Sails.Spencer
         Metal,
         DarkWood,
         Rope,
+        Ash,
     }
 
     internal struct SpencerPart
@@ -34,6 +35,10 @@ namespace MoreSailwindSails.Sails.Spencer
     {
         internal SpencerPart Sail,
             Gaff,
+            Block,
+            Splice,
+            ClewRing,
+            TackRing,
             Collars,
             Bracket,
             PeakCollar,
@@ -49,7 +54,11 @@ namespace MoreSailwindSails.Sails.Spencer
         internal Vector3[] Wind,
             Supports;
         internal float[] SupportWidths;
-        internal Vector3 Reef;
+        internal Vector3 Reef,
+            BlockCenter,
+            PeakEye;
+        internal float SheaveRadius,
+            SpliceLength;
         internal float Radius,
             Pivot,
             SupportHeight,
@@ -99,6 +108,14 @@ namespace MoreSailwindSails.Sails.Spencer
                 Canvas = r.UVs("Canvas", sail.Vertices.Length),
                 Panel = CanvasPanel.Read(r),
                 Gaff = Part("Gaff"),
+                Block = Part("Block"),
+                Splice = Part("Splice"),
+                SpliceLength = r.Float("spliceLength"),
+                ClewRing = Part("ClewRing"),
+                TackRing = Part("TackRing"),
+                BlockCenter = r.Vector("block"),
+                PeakEye = r.Vector("peakEye"),
+                SheaveRadius = r.Float("sheaveRadius"),
                 Collars = Part("Collars"),
                 PeakCollar = Part("PeakCollar"),
                 Standing = Part("Standing"),
@@ -127,6 +144,10 @@ namespace MoreSailwindSails.Sails.Spencer
             };
             r.Require(
                 result.Radius > 0
+                    && result.SpliceLength > 0
+                    && result.SpliceLength <= result.Splice.BoundsMax.y
+                    && result.SheaveRadius > 0
+                    && result.SheaveRadius < result.Block.BoundsMax.z
                     && result.DeckDrop > result.LineFoot
                     && result.LineFoot > 0
                     && result.Jackstay.BoundsMax.y > 0

@@ -1,6 +1,8 @@
 """Check the authored Spencer poses against the shipped binary."""
 
 import shutil
+import subprocess
+from pathlib import Path
 
 from click.testing import CliRunner
 import pytest
@@ -28,6 +30,10 @@ def test_spencer_bake(tmp_path):
         "Sail",
         "Gaff",
         "Standing",
+        "Block",
+        "Splice",
+        "ClewRing",
+        "TackRing",
         "Deck",
         "Jackstay",
         "Collars",
@@ -36,3 +42,23 @@ def test_spencer_bake(tmp_path):
         "Ties",
     ):
         assert fields[f"{part}.Vertices"][1]
+
+
+@pytest.mark.skipif(not shutil.which("blender"), reason="Requires Blender")
+def test_spencer_animation():
+    source, _ = runner.paths(asset="spencer", cut="A")
+    check = Path(__file__).parents[1] / "BlenderChecks" / "check_spencer_animation.py"
+    subprocess.run(
+        [
+            "blender",
+            "--background",
+            str(source),
+            "--threads",
+            "2",
+            "--python-exit-code",
+            "1",
+            "--python",
+            str(check),
+        ],
+        check=True,
+    )

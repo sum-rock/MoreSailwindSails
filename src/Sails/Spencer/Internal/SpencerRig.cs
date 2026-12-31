@@ -24,10 +24,15 @@ namespace MoreSailwindSails.Sails.Spencer
             Collars,
             Bracket,
             PeakCollar,
+            MastBlock,
+            GaffBlock,
+            TackRing,
+            ClewRing,
             Ties;
 
         [SerializeField]
-        internal Transform[] Hanks;
+        internal Transform[] Hanks,
+            Splices;
 
         [SerializeField]
         internal BoxCollider[] Clearance;
@@ -42,6 +47,10 @@ namespace MoreSailwindSails.Sails.Spencer
 
         internal override void SyncColor() => RestoreCanvas();
 
+        internal override ILooseFootedHalyard CreateHalyard(RopeEffect source) =>
+            new SpencerHalyard(rig: this, source: source);
+
+        internal SpencerAssetData Data => data;
         private SpencerAssetData data;
         private SpencerGeometry geometry;
         private SpencerCloth cloth;
@@ -157,15 +166,27 @@ namespace MoreSailwindSails.Sails.Spencer
                 );
             }
             var start = Frame.InverseTransformPoint(
-                position: PeakCollar.TransformPoint(position: Vector3.back * data.Radius)
+                position: PeakCollar.TransformPoint(position: data.PeakEye)
+            );
+            var scale = ClothBone.localScale;
+            var inSpar = new Vector3(
+                x: start.x / scale.x,
+                y: start.y / scale.y,
+                z: start.z / scale.z
             );
             for (int i = 0; i < supports.Length; i++)
             {
                 var rope = supports[i].rope;
+                var pin = data.Supports[i];
+                var direction = SpencerGeometry.SpliceDirection(pin: pin, lead: inSpar);
+                Splices[i].localRotation = Quaternion.FromToRotation(
+                    fromDirection: Vector3.up,
+                    toDirection: direction
+                );
                 rope.Local.SetPosition(index: 0, position: start);
                 rope.Local.SetPosition(
                     index: 1,
-                    position: Vector3.Scale(a: data.Supports[i], b: ClothBone.localScale)
+                    position: Vector3.Scale(a: pin + direction * data.SpliceLength, b: scale)
                 );
                 rope.Local.Visible = true;
                 rope.RefreshLocal();
@@ -219,6 +240,14 @@ namespace MoreSailwindSails.Sails.Spencer
                 Hanks[i].localPosition = geometry.Hanks[i];
             Ties.gameObject.SetActive(value: set == 0);
             SheetLineAttachment.localPosition = geometry.Vertices[SpencerGeometry.Clew];
+            ClewRing.localPosition = Vector3.Scale(
+                a: SheetLineAttachment.localPosition,
+                b: ClothBone.localScale
+            );
+            TackRing.localPosition = Vector3.Scale(
+                a: geometry.Vertices[SpencerGeometry.Tack],
+                b: ClothBone.localScale
+            );
             Sail.windcenter.localPosition = geometry.WindCenter;
         }
 
@@ -312,6 +341,9 @@ namespace MoreSailwindSails.Sails.Spencer
             UpdateBodyMotion();
             rigging.AngleMaster.UpdateInitialAngle();
             ClothBone.localScale = scale;
+            // A width-only resize should leave the thimble round.
+            ClewRing.localScale = TackRing.localScale =
+                Vector3.one * Mathf.Min(a: scale.y, b: scale.z);
             for (int i = 0; i < supports.Length; i++)
             {
                 var line = supports[i].line;

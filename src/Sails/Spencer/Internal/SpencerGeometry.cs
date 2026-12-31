@@ -29,6 +29,14 @@ namespace MoreSailwindSails.Sails.Spencer
             bundleArea = Projected(data.Poses[2].Vertices);
         }
 
+        // A seized eye can turn about the cross-pin, but cannot slide along it.
+        internal static Vector3 SpliceDirection(Vector3 pin, Vector3 lead)
+        {
+            var direction = lead - pin;
+            direction.x = 0;
+            return direction.sqrMagnitude > 1e-8f ? direction.normalized : Vector3.up;
+        }
+
         internal static float BaseScale(SpencerAssetData data, float height) =>
             // The swivel and foot of the standing jackstay bound the installation.
             MastFittingGeometry.BaseScale(

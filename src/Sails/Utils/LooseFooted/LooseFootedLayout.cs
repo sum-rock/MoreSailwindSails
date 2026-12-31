@@ -53,7 +53,7 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
         [DataMember(Name = "halyard", IsRequired = true)]
         internal RopeDefinition Halyard;
 
-        internal bool UsesGuide => Halyard.Anchors.Length == 3;
+        internal bool UsesGuide => Halyard.Anchors.Length >= 3;
 
         internal void Validate(string resource = Resource, string spar = "Sprit")
         {
@@ -78,7 +78,21 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
                     $"{resource}: invalid halyard.visibility '{Halyard.Visibility}'."
                 );
             var anchors = Halyard.Anchors;
-            if (
+            if (spar == "Gaff")
+            {
+                if (
+                    anchors == null
+                    || anchors.Length != 4
+                    || anchors[0] != "ReefController"
+                    || anchors[1] != "MastGuide"
+                    || anchors[2] != "ReefAttachment"
+                    || anchors[3] != "SheetAttachment"
+                )
+                    throw new InvalidDataException(
+                        $"{resource}: halyard.anchors must lead through the mast and gaff blocks to the clew."
+                    );
+            }
+            else if (
                 anchors == null
                 || (anchors.Length != 2 && anchors.Length != 3)
                 || anchors[0] != "ReefController"

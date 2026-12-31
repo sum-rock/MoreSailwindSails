@@ -9,6 +9,6 @@
     "name": "Spencer halyard",
     "material": "Reef",
     "visibility": "ReefBound",
-    "anchors": ["ReefController", "MastGuide", "ReefAttachment"]
+    "anchors": ["ReefController", "MastGuide", "ReefAttachment", "SheetAttachment"]
   }
 }

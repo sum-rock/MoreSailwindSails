@@ -39,6 +39,19 @@ internal static class SpencerChecks
                 .Any(m => m.Name == "get_DeckPoint")
         )
             throw new Exception("Spencer must use the connected mast base and walking deck.");
+        var draw = CalledMethods(
+                Spencer("SpencerHalyard").GetMethod("Draw", flags | BindingFlags.Public)
+            )
+            .ToArray();
+        if (
+            !draw.Any(m => m.DeclaringType.Name == "SpencerSheave" && m.Name == "Route")
+            || draw.Count(m => m.Name == "Place") != 2
+            || !draw.Any(m => m.Name == "SetPositions")
+            || !draw.Any(m => m.Name == "Hide")
+        )
+            throw new Exception(
+                "Spencer needs both live blocks and a halyard that hides with its controls."
+            );
         var power = CalledMethods(Spencer("Patches.SpencerPowerPatch").GetMethod("Postfix", flags))
             .ToArray();
         if (

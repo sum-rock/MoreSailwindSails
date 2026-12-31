@@ -5,7 +5,13 @@ using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Utils.LooseFooted
 {
-    internal sealed class LooseFootedRopes
+    internal interface ILooseFootedHalyard
+    {
+        void Draw(Transform winch, Transform guide);
+        void Hide();
+    }
+
+    internal sealed class LooseFootedRopes : ILooseFootedHalyard
     {
         private readonly LooseFootedRig rig;
         private readonly BoundRope halyard;
@@ -71,13 +77,13 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
             return RoutedRope.Attach(line: line);
         }
 
-        internal void Draw(Transform winch, Transform guide)
+        public void Draw(Transform winch, Transform guide)
         {
             this.winch = winch;
             this.guide = guide;
             halyard.Draw();
         }
 
-        internal void Hide() => Draw(winch: null, guide: null);
+        public void Hide() => Draw(winch: null, guide: null);
     }
 }

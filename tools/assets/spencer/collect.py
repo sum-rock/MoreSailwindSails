@@ -53,7 +53,38 @@ def collect():
     line_frame = Matrix.Translation(objects["Jackstay"].matrix_world.translation)
     gaff = names("Gaff") + ["SupportBand00", "SupportBand01"]
     shaft = Matrix.Translation((0, 0, origin.translation.z))
+    sheave = objects["ReefBlockSheave"]
+    block = [name for name in names("Reef tackle") if name.startswith("ReefBlock")]
+    if (point("ReefLineAttachment") - point("Reef pendant eye")).length > 0.001:
+        raise ValueError("Reef attachment misses the gaff block eye")
+    # The two eyes rotate around transverse pins. Bake one eye in pin space
+    # and check that both lines leave the serving at the same local station.
+    splice_length = (point("PeakSupportControl00") - point("SpanPin00")).length
+    splice = hardware(
+        ["Span splice 00", "Span thimble 00"]
+        + [f"Span seizing 00 {i}" for i in range(6)],
+        objects["Span splice 00"].matrix_world,
+    )
+    for i in range(2):
+        frame = objects[f"Span splice {i:02}"].matrix_world
+        pin = point(f"SpanPin{i:02}")
+        tail = objects[f"PeakSupportControl{i:02}"].matrix_world.translation
+        end = CONVERSION @ (frame.inverted() @ tail)
+        if (pin - point(f"Span splice {i:02}")).length > 0.0001 or (
+            end - Vector((0, splice_length, 0))
+        ).length > 0.0001:
+            raise ValueError(f"Peak support {i} misses its pin or rope splice")
     parts = {
+        "Splice": splice,
+        "Block": hardware(block, Matrix.Translation(sheave.matrix_world.translation)),
+        "ClewRing": hardware(
+            ["Clew rope cringle", "Clew thimble"],
+            Matrix.Translation(objects["SheetLineAttachment"].matrix_world.translation),
+        ),
+        "TackRing": hardware(
+            ["Tack cringle"],
+            Matrix.Translation(objects["TackControl"].matrix_world.translation),
+        ),
         "Gaff": hardware(gaff),
         "Standing": hardware(standing),
         "Deck": hardware(deck, deck_frame),
@@ -61,7 +92,7 @@ def collect():
         "Collars": hardware(["TrussHoop"], shaft),
         "Bracket": hardware(["JackstayBracketCollar"], shaft),
         "PeakCollar": hardware(
-            ["PeakSupportCollar"],
+            ["PeakSupportCollar", "Peak pendant eye"],
             Matrix.Translation(objects["PeakSupportCollar"].matrix_world.translation),
         ),
         "Hank": hardware(
@@ -108,12 +139,16 @@ def collect():
         parts=parts,
         Canvas=canvas(objects["Sail"]),
         Panel=panel(objects["Sail"]),
-        Palette=list(palette(("Metal", "DarkWood", "Rope"))),
+        Palette=list(palette(("Metal", "DarkWood", "Rope", "Ash"))),
         poses=poses,
         reef=point("ReefLineAttachment"),
+        block=point("ReefBlockSheave"),
+        sheaveRadius=sheave.dimensions.y / 2,
+        spliceLength=splice_length,
+        peakEye=point("Peak pendant eye") - point("PeakSupportCollar"),
         wind=[point("WindCenter"), point("WindCenter.partial")],
         widths=[objects[f"PeakSupport{i:02}"].data.bevel_depth * 2 for i in range(2)],
-        supports=[point(f"PeakSupportControl{i:02}") for i in range(2)],
+        supports=[point(f"SpanPin{i:02}") for i in range(2)],
         pivot=-origin.translation.y,
         deckDrop=origin.translation.z,
         lineFoot=line_frame.translation.z,

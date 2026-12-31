@@ -43,6 +43,10 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
         internal bool SailingReady { get; private protected set; }
         internal Mast Mast => mast;
         internal bool Fitted => fitted;
+
+        internal virtual ILooseFootedHalyard CreateHalyard(RopeEffect source) =>
+            new LooseFootedRopes(rig: this, layout: Layout, source: source);
+
         internal abstract bool CanRoute(Vector3 guide);
         internal abstract LooseFootedLayout Layout { get; }
         internal abstract float TopsailRise { get; }
