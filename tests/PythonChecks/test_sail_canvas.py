@@ -126,7 +126,7 @@ def test_fishermans_canvas(kind, cut):
     item = resolve(kind, cut)
     mesh = item.output
     stem = item.asset.removesuffix("BakedMesh")
-    family = mesh.parents[2 if kind == "staysail" else 1]
+    family = mesh.parents[2]
     config = family / "Configuration" / f"{stem}.sail.json"
     record = json.loads(config.read_text())
     assert record["asset"] == item.asset

@@ -15,7 +15,7 @@
       LogicalName="%(Filename)%(Extension)"
     />
     <EmbeddedResource
-      Include="Sails/*/Internal/Bakes/*.png;Sails/*/Internal/*.png"
+      Include="Sails/*/Internal/Bakes/*.png"
       LogicalName="%(Filename)%(Extension)"
     />
     <EmbeddedResource Include="**/*.g.mesh" LogicalName="%(Filename)%(Extension)" />

@@ -62,12 +62,10 @@ class BakeDefinition:
 
     @property
     def output(self):
-        directory = ROOT / "src"
-        if self.kind != "stay":
-            directory /= "Sails"
-        directory = directory / self.family / "Internal"
-        if self.kind not in ("stay", "flying_sail"):
-            directory /= "Bakes"
+        if self.kind == "stay":
+            directory = ROOT / "src" / self.family / "Internal"
+        else:
+            directory = ROOT / "src/Sails" / self.family / "Internal/Bakes"
         return directory / (self.asset + ".g.mesh")
 
     @property
