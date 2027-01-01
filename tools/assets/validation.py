@@ -23,8 +23,8 @@ def reef_channel(item):
 
 
 def grid(item, *, sheet_count, reef_count=None):
-    if not item.cloth["main"].grid:
-        raise ValueError("Missing cloth.main.grid")
+    if item.cloth["main"].grid != (24, 32):
+        raise ValueError("Fisherman readers require a 24 by 32 grid")
     item.require("objects", "WindCenter")
     layers(item)
     animation = item.animation
@@ -53,6 +53,13 @@ def grid_channels(item):
             ("ReefOut", "reefOut"),
         )
     )
+
+
+def check_motion(item, role, mode, stage=None):
+    item.require("motions", role)
+    motion = item.motions[role]
+    if motion.mode != mode or motion.stage != stage:
+        raise ValueError(f"motion.{role}: expected {mode} motion with stage {stage}")
 
 
 def wind_centers(item):

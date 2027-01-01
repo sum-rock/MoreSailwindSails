@@ -1,9 +1,10 @@
 """Sample the cloth simulations and moving spars in one forward pass."""
 
 import bpy
-from tools.assets.validation import wind_centers
+
 from tools.assets.gaff import canvas, reef, rigging
-from tools.assets.mesh import CONVERSION, unity, sensor
+from tools.assets.mesh import CONVERSION
+from tools.assets.components import Animation
 from tools.assets.collector import BaseCollector
 from mathutils import Matrix, Vector
 
@@ -91,14 +92,7 @@ class GaffCollector(BaseCollector):
         data["GaffJawReach"] = (
             self.origin("gaffJaw").translation - gaff_rest.translation
         ).length
-        for name in wind_centers(definition):
-            m = objects[name].matrix_world
-            data[name] = dict(
-                Position=CONVERSION @ m.translation, Rotation=sensor(m.to_quaternion())
-            )
         if ringtail:
-            club = objects["club"]
-            extension = objects["extension"]
             ties = self.groups["RingtailClubTies"]
             data.update(
                 RingtailVertexStart=sum(
@@ -122,7 +116,7 @@ class GaffCollector(BaseCollector):
         strikes = {s.name: s.frames[-1] for s in reef_channel.stages[:-1]}
         holds = {s.frames[0] for s in reef_channel.stages[1:]}
         data["ReefPoses"] = []
-        samples = {}
+        animation = Animation(self)
         for frame, sample in self.frames():
             graph = bpy.context.evaluated_depsgraph_get()
             for role in self.roles:
@@ -136,15 +130,10 @@ class GaffCollector(BaseCollector):
                         )
                     if frame > strikes[role]:
                         continue
-                with self.evaluated_panel(role, graph) as (obj, mesh):
-                    if sample:
-                        samples[role] = [
-                            tuple(CONVERSION @ obj.matrix_world @ v.co)
-                            for v in mesh.vertices
-                        ]
+                animation.panel(role, graph, sample=sample)
             if not sample:
                 continue
-            points = [point for role in self.roles for point in samples[role]]
+            points = animation.points(self.roles)
             if len(points) != len(sail["Vertices"]):
                 raise ValueError(f"Cloth topology changed at frame {frame}")
             # End each auxiliary strike with the remaining sails already in
@@ -155,11 +144,9 @@ class GaffCollector(BaseCollector):
                     start = data["TopsailVertexStart"]
                     points[start:] = previous["points"][start:]
                 previous["points"] = points
-            pose = dict(points=points, spar=unity(objects["gaff"].matrix_world))
+            pose = dict(points=points, **animation.motions(graph, frame, sample=sample))
             if ringtail and frame in reef_channel.stages[0].frames:
                 pose.update(
-                    ClubTransform=unity(club.matrix_world),
-                    BoomTransform=unity(extension.matrix_world),
                     ClubTiesVisible=not scene.objects[ties[0]].hide_viewport,
                     Halyard=line_points(objects["halyard"], graph),
                     ClewTie=line_points(objects["clewTie"], graph),
@@ -175,8 +162,8 @@ class GaffCollector(BaseCollector):
             "HalyardRoute",
         ):
             data[key] *= scale
-        for name in wind_centers(definition):
-            data[name]["Position"] *= scale
+        for name in definition.sensors:
+            data[name]["Position"] = Vector(data[name]["Position"]) * scale
         if "ForwardHalyard" in data:
             data["ForwardHalyard"] = tuple(v * scale for v in data["ForwardHalyard"])
         for pose in data["ReefPoses"]:

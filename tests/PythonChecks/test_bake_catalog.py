@@ -13,8 +13,8 @@ from tools.settings import ROOT
 
 def test_catalog_matches_assets_and_runtime():
     definitions = catalog()
-    assert set(definitions) == set(KINDS)
     items = [item for cuts in definitions.values() for item in cuts.values()]
+    assert {item.kind for item in items} == set(KINDS)
     assert {item.source for item in items} == set((ROOT / "assets").glob("*/*.blend"))
     assert {item.output for item in items} == set((ROOT / "src").rglob("*.g.mesh"))
     sails = ROOT / "src/Sails"
@@ -47,9 +47,9 @@ def test_catalog_matches_assets_and_runtime():
 
 
 def test_all_deployed_sails_declare_animation():
-    for kind, cuts in catalog().items():
+    for cuts in catalog().values():
         for item in cuts.values():
-            if kind.endswith("_struck"):
+            if item.kind.endswith("_struck"):
                 assert not item.animation
                 continue
             assert "main" in item.cloth
@@ -376,3 +376,98 @@ def test_geometry_resolves_per_cut(tmp_path):
     assert cuts["AR"].canvas.bounds("ringtail") == (512, 512, 1024, 1024)
     assert resolve("staysail").cloth["main"].grid_corners == (0, 24, 800, 824)
     assert resolve("spencer_struck").cloth["target"].grid_corners == (0, 16, 255, 271)
+
+
+def test_component_variants_keep_fitting_order_and_parent_frames():
+    main = resolve("loose_foot_spritsail")
+    top = resolve("loose_foot_spritsail", "D")
+    assert main.motions["SpritRotation"].mode == "hinge"
+    assert "SparTransform" not in main.motions
+    assert top.motions["SparTransform"].source == "spar"
+    assert top.sensors["WindCenterMain"] == "main"
+    assert sorted(top.bindings, key=lambda role: top.bindings[role].order)[:4] == [
+        "Sprit",
+        "Top sheet",
+        "Yard",
+        "Heel",
+    ]
+    hoops = top.bindings["Luff hoop {:02}"]
+    assert (hoops.extra, hoops.start, hoops.offset) == ("fairlead", 2, -1)
+    assert top.bindings["corners"].mode == "vertex"
+    assert resolve("gaff", "AR").motions["ClubTransform"].stage == "ringtail"
+    struck = resolve("gaff_struck")
+    assert struck.hardware["Shaft"].relative_to == "roll"
+    assert struck.hardware["ThroatBlock"].relative_to == "mast"
+
+
+@pytest.mark.parametrize(
+    "resource,reason",
+    [
+        (dict(kind="motion", role="SpritRotation", source="absent"), "unknown source"),
+        (dict(kind="motion", role="SpritRotation", mode="rigid"), "expected hinge"),
+        (dict(kind="sensor", role="WindCenter", origin="absent"), "unknown origin"),
+        (dict(kind="binding", role="Heel", target="invalid"), "unknown mount"),
+        (dict(kind="binding", role="Rails", order=1), "duplicate fitting order"),
+        (dict(kind="binding", role="Heel", source="absent"), "unknown source"),
+        (
+            dict(kind="binding", role="Luff hoop {:02}", extra="absent"),
+            "patterns.absent",
+        ),
+        (
+            dict(kind="binding", role="Luff hoop {:02}", pattern="heel"),
+            "numbered pattern",
+        ),
+        (dict(kind="hardware", role="Sprit", relativeTo="absent"), "unknown origin"),
+    ],
+)
+def test_invalid_component_references(tmp_path, resource, reason):
+    source = next(resolve("loose_foot_spritsail").source.parent.glob("*.bake.yaml"))
+    data = YAML(typ="safe").load(source)
+    data["cuts"]["A"]["resources"] = [resource]
+    target = tmp_path / "family" / source.name
+    target.parent.mkdir()
+    YAML(typ="safe").dump(data, target)
+    with pytest.raises(ValueError, match=reason):
+        load_catalog(tmp_path)
+
+
+def test_another_family_can_reuse_a_collector(tmp_path, monkeypatch):
+    from tools.assets import catalog as manifests, runner
+
+    source = next(resolve("staysail").source.parent.glob("*.bake.yaml"))
+    for folder in ("first", "second"):
+        target = tmp_path / folder / source.name
+        target.parent.mkdir()
+        data = YAML(typ="safe").load(source)
+        if folder == "second":
+            data.update(family="AnotherStay", command="another_stay")
+            for entry in [*data["cuts"].values(), data["struck"]]:
+                entry["asset"] = "Another" + entry["asset"]
+        YAML(typ="safe").dump(data, target)
+    definitions = load_catalog(tmp_path)
+    monkeypatch.setattr(manifests, "catalog", lambda: definitions)
+    for suffix in ("", "_struck"):
+        key = "another_stay" + suffix
+        item = resolve(key)
+        assert item.kind == "staysail" + suffix
+        assert item.source.parent == tmp_path / "second"
+        assert item.output.parent == ROOT / "src/Sails/AnotherStay/Internal/Bakes"
+        assert resolve(item.kind).source.parent == tmp_path / "first"
+        calls = []
+
+        def extract(**kwargs):
+            calls.append(kwargs)
+            return {}
+
+        monkeypatch.setattr(runner, "extract", extract)
+        monkeypatch.setattr(runner.rendering, "bake", lambda **kwargs: b"mesh")
+        runner.run(
+            blender="blender",
+            asset=key,
+            cut="A",
+            output=tmp_path / "temporary.mesh",
+            check=False,
+        )
+        assert calls == [
+            dict(asset=key, cut="A", source=item.source, blender="blender")
+        ]

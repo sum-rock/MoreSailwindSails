@@ -22,7 +22,7 @@ def run(
     data = extract(
         blender=blender,
         source=definition.source,
-        asset=definition.kind,
+        asset=asset,
         cut=definition.cut,
     )
     mesh = output if output is not None else definition.output

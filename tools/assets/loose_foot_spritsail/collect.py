@@ -10,13 +10,10 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from tools.assets.validation import wind_centers
 from tools.assets.collector import BaseCollector
+from tools.assets.components import Animation, wind_pose
 from tools.assets.mesh import (
-    CONVERSION,
-    unity,
-    sensor,
-    local_point,
+    CONVERSION as CONVERSION,  # Also exposed to the Blender geometry checks.
     MeshChecks,
 )
 
@@ -285,7 +282,7 @@ def validate_topology(obj, mesh, *, closed):
         topology.free()
 
 
-def windcenter(name, *, sail):
+def windcenter(name, *, sail=None, origin=None):
     """Export an unanimated marker relative to the sail's authored rest frame."""
     marker = object_named(name, "EMPTY")
     require(marker.parent is None, f"{name}: windcenter must be unparented")
@@ -293,12 +290,7 @@ def windcenter(name, *, sail):
         all(abs(value - 1) < 1e-6 for value in marker.matrix_world.to_scale()),
         f"{name}: windcenter must have unit scale",
     )
-    position = local_point(sail.matrix_world, marker)
-    relative_rotation = (
-        sail.matrix_world.to_quaternion().inverted()
-        @ marker.matrix_world.to_quaternion()
-    )
-    return {"Position": tuple(position), "Rotation": sensor(relative_rotation)}
+    return wind_pose(marker, sail.matrix_world if sail else origin)
 
 
 class SpritsailCollector(BaseCollector):
@@ -309,6 +301,9 @@ class SpritsailCollector(BaseCollector):
             self.definition.attachments["SheetLineAttachment"].object_name,
             self.objects["sprit"].name,
         }
+
+    def collect_sensor(self, marker, origin):
+        return windcenter(marker.name, origin=origin)
 
     def collect_hardware(self, role, names, origin):
         if self.scene.objects[names[0]].matrix_world != origin:
@@ -365,10 +360,6 @@ class SpritsailCollector(BaseCollector):
             with self.resource("attachments." + role, name):
                 object_named(name, "EMPTY", animated=self.animated)
         data = super().collect()
-        for role in wind_centers(d):
-            name = self.objects[role].name
-            with self.resource("objects." + role, name):
-                data[role] = windcenter(name, sail=sail)
         collar = extract_part("Collar", (self.objects["collar"].name,), collector=self)
         points = [collar["RestTransform"] @ Vector(v) for v in collar["Vertices"]]
         data["CollarInnerRadius"] = min(math.hypot(p.x, p.z) for p in points)
@@ -392,7 +383,7 @@ class SpritsailCollector(BaseCollector):
         if d.rigging.spar:
             data["Spar"] = extract_part("Spar", (d.rigging.spar,), collector=self)
         with self.resource("animation.reef", sail.name):
-            data["ReefPoses"] = reef_poses(sail, collector=self)
+            data["ReefPoses"] = reef_poses(collector=self)
         self.scene.frame_set(self.definition.rest_frame)
         data["CanvasUV"] = canvas.deployed(d)
         with self.resource("rigging", list(d.collections.values())):
@@ -429,22 +420,17 @@ def append_topsail(data, part):
         mesh[field] = tuple(operation(v[a] for v in mesh["Vertices"]) for a in range(3))
 
 
-def reef_poses(sail, *, collector):
+def reef_poses(*, collector):
     """Evaluate both cloth simulations together in one forward pass, without rewinding."""
     definition = collector.definition
     reef_frames = definition.animation["reef"].frames
     panel = definition.cloth.get("topsail")
     topsail_hide_frame = panel.hide_frame if panel else None
     spar = definition.rigging.spar
-    inverse = sail.matrix_world.inverted()
-    sprit = collector.objects["sprit"]
-    rest = unity(sprit.matrix_world)
-    rest_rotation = rest.to_quaternion()
-    pivot = sprit.matrix_world.translation.copy()
-    scale = sprit.matrix_world.to_scale()
+    animation = Animation(collector)
     top = collector.objects.get("topsail")
     poses = {}
-    for frame, sample in collector.frames(start=0):
+    for frame, sample in collector.frames(start=definition.rest_frame):
         if top:
             require(
                 topsail_hide_frame is None
@@ -454,39 +440,15 @@ def reef_poses(sail, *, collector):
             if top.hide_viewport:
                 top.hide_viewport = False
         depsgraph = bpy.context.evaluated_depsgraph_get()
-        points = []
-        for role in ("main", "topsail") if top else ("main",):
-            with collector.evaluated_panel(role, depsgraph) as (evaluated, mesh):
-                if sample or role == "main":
-                    transform = CONVERSION @ inverse @ evaluated.matrix_world
-                    vertices = [tuple(transform @ v.co) for v in mesh.vertices]
-                    require(
-                        all(finite(p) for p in vertices),
-                        f"non-finite pose at frame {frame}",
-                    )
-                    points.extend(vertices)
-        matrix = sprit.evaluated_get(depsgraph).matrix_world
-        require(
-            all(finite(row) for row in matrix)
-            and (matrix.translation - pivot).length < 1e-5
-            and (matrix.to_scale() - scale).length < 1e-5,
-            f"{sprit.name}: animation must rotate about a fixed hinge at frame {frame}",
-        )
+        roles = ("main", "topsail") if top else ("main",)
+        for role in roles:
+            animation.panel(role, depsgraph, sample=sample or role == "main")
+        motions = animation.motions(depsgraph, frame, sample=sample)
         if sample:
-            rotation = unity(matrix).to_quaternion() @ rest_rotation.inverted()
-            if spar:
-                spar_matrix = (
-                    collector.objects["spar"].evaluated_get(depsgraph).matrix_world
-                )
-                require(
-                    all(finite(row) for row in spar_matrix)
-                    and spar_matrix.to_3x3().determinant() > 1e-10,
-                    f"Spar: invalid transform at frame {frame}",
-                )
             poses[frame] = (
-                points,
-                (rotation.x, rotation.y, rotation.z, rotation.w),
-                unity(spar_matrix) if spar else None,
+                animation.points(roles),
+                motions["SpritRotation"],
+                motions.get("SparTransform"),
             )
     return [poses[frame] if spar else poses[frame][:2] for frame in reef_frames]
 

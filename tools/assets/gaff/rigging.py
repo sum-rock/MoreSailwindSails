@@ -3,8 +3,7 @@
 import json
 
 from tools.assets.mesh import CONVERSION
-
-
+from tools.assets.fittings import route_points
 from tools.assets.gaff.validation import GAFF_ROUTES
 from tools.settings import ROOT
 
@@ -23,11 +22,11 @@ def routes(collector, scale):
         path = "".join(codes[anchor] for anchor in route.anchors)
         curve = collector.scene.objects[name]
         points = []
-        for point, anchor in zip(curve.data.splines[0].points, path, strict=True):
+        for label, world in route_points(curve, route):
+            anchor = codes[label]
             if anchor == "C":
                 points.append((0, 0, 0))
             else:
-                world = curve.matrix_world @ point.co.xyz
                 points.append((CONVERSION @ frames[anchor].inverted() @ world) * scale)
         yield dict(
             name=name,
@@ -43,7 +42,8 @@ def sheet_path(collector, scale):
     sheet = collector.objects["sheet"]
     deck = collector.origin("sheetBlock").inverted()
     boom = collector.origin("boom").inverted()
-    config = ROOT / "src/Sails/TopsailGaff/Configuration/TopsailGaff.family.json"
+    family = collector.definition.family
+    config = ROOT / "src/Sails" / family / "Configuration" / f"{family}.family.json"
     anchors = json.loads(config.read_text())["rig"]["sheet"]["anchors"]
     if not anchors or anchors[-1] != "AngleController":
         raise ValueError(

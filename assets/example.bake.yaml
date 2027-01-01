@@ -4,9 +4,10 @@
 #
 # This skeleton uses the flying_sail grid. Choose an existing collector and
 # follow its family manifest for the exact roles and animation requirements.
-# Each kind has one catalog entry per cut. Add cuts to the existing family.
+# Give another family sharing the same collector a unique command name.
 version: 3
 family: "" # C# family directory under src/Sails
+# command: my_flying_sail # Defaults to kind. Static bakes append _struck
 kind: "" # flying_sail, staysail, spencer, loose_foot_spritsail or gaff
 
 # Defaults apply to all deployed cuts. Maps merge by key. Only resources merge by kind and role.
@@ -106,8 +107,31 @@ defaults:
     #   axis: x
     #   factor: 0.5 # Defaults to 1
 
+    # - kind: sensor
+    #   role: WindCenter # Same role as the marker object
+    #   origin: main # Relative to a panel, object, origin or world
+
+    # - kind: motion
+    #   role: SparTransform
+    #   source: spar
+    #   mode: rigid # Use hinge for rotation around a fixed pivot
+    #   # stage: ringtail # Restrict samples to a named reef stage
+
+    # - kind: binding
+    #   role: "Luff hoop {:02}" # Output label, formatted for numbered groups
+    #   order: 12 # Lower orders claim matching collection objects first
+    #   target: Hoop # Runtime fitting type
+    #   mode: numbered # Also object, station, children or vertex
+    #   source: hoops # Series for numbered, object for other fixed groups
+    #   pattern: hoop # Pattern role used to select group members
+    #   extra: fairlead # Optional second pattern for later groups
+    #   start: 2 # First group to receive the extra fittings
+    #   offset: -1 # Extra pattern number relative to the group index
+    #   # top: true # Follows the topsail
+
     # - kind: hardware
     #   role: Block
+    #   # relativeTo: roll # Store this part relative to a parent frame
     #   origin: mast # Object or origin role, or world
     #   collection: fittings # Or children: mast, or a scene-wide prefix
     #   prefix:
@@ -188,6 +212,10 @@ cuts:
 # struck:
 #   source: ""
 #   asset: ""
+#   restFrame: 0
+#   canvas:
+#     width: 1024
+#     height: 128
 #   cloth:
 #     main: { object: "", layout: "", material: canvas }
 #   resources: []

@@ -67,6 +67,16 @@ defaults:
     baseNode: Flax canvas
 
   resources:
+    - kind: sensor
+      role: "WindCenter"
+      origin: world
+    - kind: sensor
+      role: "WindCenterMain"
+      origin: world
+    - kind: motion
+      role: "spar"
+      mode: rigid
+      source: gaff
     - kind: measurement
       role: ReferenceMastRadius
       source: mast
@@ -367,6 +377,19 @@ variants:
               - 0.5
               - 1
     resources:
+      - kind: sensor
+        role: "WindCenterMainTop"
+        origin: world
+      - kind: motion
+        role: "ClubTransform"
+        mode: rigid
+        source: club
+        stage: ringtail
+      - kind: motion
+        role: "BoomTransform"
+        mode: rigid
+        source: extension
+        stage: ringtail
       - kind: object
         role: club
         name: RingtailClub
@@ -563,16 +586,19 @@ struck:
       source: mast
     - kind: hardware
       role: Roll
+      relativeTo: roll
       origin: roll
       prefix:
         - StruckSail
     - kind: hardware
       role: Shaft
+      relativeTo: roll
       origin: gaff
       objects:
         - StruckGaff
     - kind: hardware
       role: Jaws
+      relativeTo: roll
       origin: gaffJaw
       objects:
         - StruckGaffJaws
@@ -583,11 +609,13 @@ struck:
         - Parrel
     - kind: hardware
       role: Heel
+      relativeTo: gaff
       origin: gaff
       objects:
         - StruckGaffCap01
     - kind: hardware
       role: Tip
+      relativeTo: gaff
       origin: gaff
       objects:
         - StruckGaffCap02
@@ -627,6 +655,7 @@ struck:
         - TopsailSheet
     - kind: hardware
       role: ThroatBlock
+      relativeTo: mast
       origin: Throat
       objects:
         - MastBand00
@@ -635,6 +664,7 @@ struck:
         - Throat
     - kind: hardware
       role: PeakBlock
+      relativeTo: mast
       origin: Peak
       objects:
         - MastBand01
@@ -643,6 +673,7 @@ struck:
         - Peak
     - kind: hardware
       role: TopsailBlock
+      relativeTo: mast
       origin: Topsail
       objects:
         - MastBand02

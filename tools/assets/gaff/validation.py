@@ -1,6 +1,12 @@
 """Validate the gaff runtime contract without loading Blender."""
 
-from tools.assets.validation import layers, layout, reef_channel, wind_centers
+from tools.assets.validation import (
+    check_motion,
+    layers,
+    layout,
+    reef_channel,
+    wind_centers,
+)
 
 GAFF_ROUTES = (
     "throatHalyard",
@@ -79,9 +85,12 @@ def validate(item):
             require("hardware", role + "Block")
         layout(item)
     else:
-        require("objects", *wind_centers(item))
+        require("sensors", *wind_centers(item))
+        check_motion(item, "spar", "rigid")
         if "ringtail" in panels:
             layers(item, "ringtail")
+            for role in ("ClubTransform", "BoomTransform"):
+                check_motion(item, role, "rigid", "ringtail")
         reef = reef_channel(item)
         order = (
             ["ringtail", "topsail", "main"]

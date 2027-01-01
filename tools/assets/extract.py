@@ -45,22 +45,18 @@ def main():
     cut = options.cut or "A"
     data = collect(asset=options.asset, cut=cut)
     write(data=data, output=options.output)
-    if options.asset in ("staysail", "flying_sail"):
+    definition = resolve(options.asset, cut)
+    path = options.output.with_suffix(".png")
+    if "UV" in data and definition.cloth["main"].grid and definition.animation:
         from tools.assets.sail_grid import export_canvas
 
-        export_canvas(
-            definition=resolve(options.asset, cut),
-            uv=data["UV"],
-            path=options.output.with_suffix(".png"),
-        )
-    elif "CanvasUV" in data or options.asset.endswith("_struck"):
-        canvas = importlib.import_module(f"tools.assets.{options.asset}.canvas")
-        definition = resolve(options.asset, cut)
-        path = options.output.with_suffix(".png")
-        if options.asset.endswith("_struck"):
-            canvas.export(definition, path)
-        else:
+        export_canvas(definition=definition, uv=data["UV"], path=path)
+    else:
+        canvas = importlib.import_module(f"tools.assets.{definition.kind}.canvas")
+        if definition.animation:
             canvas.export(definition, data["CanvasUV"], path)
+        else:
+            canvas.export(definition, path)
 
 
 if __name__ == "__main__":

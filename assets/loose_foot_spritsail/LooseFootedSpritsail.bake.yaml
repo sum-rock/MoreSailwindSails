@@ -9,6 +9,7 @@ defaults:
     height: 1024
   cloth:
     main:
+      animationOrigin: main
       object: Sail
       uv: authored
       layer: ClothUV
@@ -31,6 +32,91 @@ defaults:
     baseNode: Flax canvas
 
   resources:
+    - kind: sensor
+      role: "WindCenter"
+      origin: main
+    - kind: motion
+      role: "SpritRotation"
+      mode: hinge
+      source: sprit
+    - kind: measurement
+      role: "MastRadius"
+      source: mast
+      attribute: dimensions
+      axis: x
+      factor: 0.5
+    - kind: binding
+      role: "Sprit"
+      order: 1
+      target: Sprit
+      mode: children
+      source: sprit
+      exclude: top
+    - kind: binding
+      role: "Heel"
+      order: 4
+      target: Collar
+      mode: object
+      source: collar
+      pattern: heel
+    - kind: binding
+      role: "Rails"
+      order: 5
+      target: Rail
+      mode: station
+      source: rail
+      collection: mast
+      exclude: truck
+    - kind: binding
+      role: "Truck"
+      order: 6
+      target: Truck
+      mode: station
+      source: truck
+      pattern: truck
+    - kind: binding
+      role: "Leads"
+      order: 7
+      target: Lead
+      mode: station
+      source: lead
+      pattern: lead
+    - kind: binding
+      role: "Throat purchase"
+      order: 8
+      target: Hoop
+      mode: station
+      source: purchase
+      pattern: purchase
+    - kind: binding
+      role: "Throat"
+      order: 9
+      target: Block
+      mode: station
+      source: throatBlock
+      pattern: throatBlock
+    - kind: binding
+      role: "Sprit lift"
+      order: 10
+      target: Block
+      mode: station
+      source: liftBlock
+      pattern: liftBlock
+    - kind: binding
+      role: "Luff hoop {:02}"
+      order: 12
+      target: Hoop
+      mode: numbered
+      source: hoops
+      pattern: hoop
+      extra: fairlead
+      start: 2
+      offset: -1
+    - kind: binding
+      role: "corners"
+      order: 14
+      target: Corner
+      mode: vertex
     - kind: object
       role: mast
       name: Mast
@@ -244,6 +330,7 @@ variants:
           - 1024
     cloth:
       topsail:
+        animationOrigin: main
         indices: { peak: 0, clew: 2 }
         object: Topsail
         uv: generated
@@ -251,6 +338,31 @@ variants:
         layout: Canvas layout
         material: Cloth
     resources:
+      - kind: sensor
+        role: "WindCenterMain"
+        origin: main
+      - kind: binding
+        role: "Top sheet"
+        order: 2
+        target: Sprit
+        mode: children
+        source: sprit
+        top: true
+      - kind: binding
+        role: "Topsail"
+        order: 11
+        target: Block
+        mode: station
+        source: topBlock
+        pattern: topBlock
+      - kind: binding
+        role: "Topsail hoop {}"
+        order: 13
+        target: TopHoop
+        mode: numbered
+        source: topHoops
+        pattern: topHoop
+        top: true
       - kind: object
         role: WindCenterMain
         name: WindCenterMain
@@ -417,6 +529,17 @@ cuts:
           - 0.8125
           - 1
     resources:
+      - kind: binding
+        role: "Yard"
+        order: 3
+        target: Yard
+        mode: children
+        source: spar
+        top: true
+      - kind: motion
+        role: "SparTransform"
+        mode: rigid
+        source: spar
       - kind: spar
         role: spar
         name: Spar
@@ -445,6 +568,20 @@ struck:
       Black cord: Black
 
   resources:
+    - kind: binding
+      role: "Stowed sprit"
+      order: 1
+      target: Bundle
+      mode: children
+      source: spar
+      pattern: gasket
+    - kind: binding
+      role: "Stowed rail"
+      order: 2
+      target: Rail
+      mode: station
+      source: rail
+      pattern: rail
     - kind: measurement
       role: SpritLength
       source: spar

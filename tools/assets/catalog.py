@@ -76,6 +76,7 @@ class Attachment:
 
 @dataclass(frozen=True)
 class Hardware:
+    relative_to: str | None
     origin: str
     objects: tuple[str, ...]
     collection: str | None
@@ -114,7 +115,32 @@ class Canvas:
 
 
 @dataclass(frozen=True)
+class Motion:
+    source: str
+    mode: str
+    stage: str | None
+
+
+@dataclass(frozen=True)
+class Binding:
+    order: int
+    target: str
+    mode: str
+    source: str | None
+    pattern: str | None
+    exclude: str | None
+    collection: str | None
+    extra: str | None
+    start: int
+    offset: int
+    top: bool
+
+
+@dataclass(frozen=True)
 class BakeDefinition:
+    motions: Mapping[str, Motion]
+    sensors: Mapping[str, str]
+    bindings: Mapping[str, Binding]
     rest_frame: int
     canvas: Canvas
     measurements: Mapping[str, Measurement]
@@ -213,6 +239,7 @@ def hardware(data):
         (
             "origin",
             "objects",
+            "relativeTo",
             "series",
             "collection",
             "children",
@@ -243,6 +270,7 @@ def hardware(data):
     ):
         raise ValueError(f"Invalid hardware selection {data}")
     return Hardware(
+        relative_to=optional(data, "relativeTo"),
         origin=name(data["origin"]),
         objects=objects,
         collection=optional(data, "collection"),
@@ -309,11 +337,11 @@ def panel(data):
     if grid is not None and (
         not isinstance(grid, list)
         or len(grid) != 2
-        or any(type(x) != int or x < 1 for x in grid)
+        or any(type(x) is not int or x < 1 for x in grid)
     ):
         raise ValueError("Expected positive grid columns and rows")
     indices = data.get("indices", {})
-    if any(type(x) != int or x < 0 for x in indices.values()) or len(
+    if any(type(x) is not int or x < 0 for x in indices.values()) or len(
         set(indices.values())
     ) != len(indices):
         raise ValueError("Expected distinct non-negative vertex indices")
@@ -348,6 +376,67 @@ def route(data):
         object_name=name(data["name"]),
         anchors=tuple(map(name, anchors)),
         corner=corner,
+    )
+
+
+def motion(data):
+    check_fields(data, ("source", "mode", "stage"))
+    if data["mode"] not in ("rigid", "hinge"):
+        raise ValueError("Expected rigid or hinge motion")
+    return Motion(name(data["source"]), data["mode"], optional(data, "stage"))
+
+
+def binding(data):
+    check_fields(
+        data,
+        (
+            "order",
+            "target",
+            "mode",
+            "source",
+            "pattern",
+            "exclude",
+            "collection",
+            "extra",
+            "start",
+            "offset",
+            "top",
+        ),
+    )
+    mode = data["mode"]
+    if mode not in ("children", "station", "object", "numbered", "vertex"):
+        raise ValueError("Unknown fitting binding mode")
+    if (
+        any(type(data.get(k, 0)) is not int for k in ("order", "start", "offset"))
+        or type(data.get("top", False)) is not bool
+    ):
+        raise ValueError("Invalid fitting order, range or top flag")
+    if mode == "numbered" and (
+        "exclude" in data
+        or data.get("start", 0) < 0
+        or (("start" in data or "offset" in data) and "extra" not in data)
+    ):
+        raise ValueError("Invalid numbered fitting selector")
+    if mode == "vertex" and {"pattern", "source", "exclude"} & data.keys():
+        raise ValueError("Vertex bindings follow Blender parents")
+    if mode != "numbered" and any(k in data for k in ("extra", "start", "offset")):
+        raise ValueError("Only numbered fittings support extra patterns")
+    if mode in ("station", "object", "numbered") and not (
+        "pattern" in data or "collection" in data and mode != "numbered"
+    ):
+        raise ValueError("Missing fitting selector")
+    return Binding(
+        order=data["order"],
+        target=name(data["target"]),
+        mode=mode,
+        source=name(data["source"]) if mode != "vertex" else None,
+        pattern=optional(data, "pattern"),
+        exclude=optional(data, "exclude"),
+        collection=optional(data, "collection"),
+        extra=optional(data, "extra"),
+        start=data.get("start", 0),
+        offset=data.get("offset", 0),
+        top=data.get("top", False),
     )
 
 
@@ -388,14 +477,14 @@ def measurement(data):
 def canvas_layout(data):
     check_fields(data, ("width", "height", "regions"))
     width, height = data["width"], data["height"]
-    if any(type(x) != int or x < 1 for x in (width, height)):
+    if any(type(x) is not int or x < 1 for x in (width, height)):
         raise ValueError("Invalid canvas dimensions")
 
     def region(rect):
         if (
             not isinstance(rect, list)
             or len(rect) != 4
-            or any(type(x) != int for x in rect)
+            or any(type(x) is not int for x in rect)
             or not 0 <= rect[0] < rect[2] - 8 <= width - 8
             or not 0 <= rect[1] < rect[3] - 8 <= height - 8
         ):
@@ -417,7 +506,11 @@ def validate(item):
     roles = set(item.objects) | set(item.cloth)
     if item.rigging.spar:
         roles.add("spar")
-    if type(item.rest_frame) != int or item.rest_frame < 0:
+    if set(item.sensors) & (
+        item.hardware.keys() | item.attachments.keys() | item.cloth.keys()
+    ):
+        raise ValueError("Duplicate sensor output role")
+    if type(item.rest_frame) is not int or item.rest_frame < 0:
         raise ValueError("Invalid restFrame")
     for role, frame in item.origins.items():
         if frame.mode != "stay" and (
@@ -438,10 +531,41 @@ def validate(item):
         origin(f"cloth.{role}", p.animation_origin)
         if p.material is not None and p.material not in item.materials:
             raise ValueError(f"cloth.{role}: unknown material {p.material}")
+    stages = {
+        stage.name for channel in item.animation.values() for stage in channel.stages
+    }
+    for role, m in item.motions.items():
+        if m.source not in roles or (m.stage and m.stage not in stages):
+            raise ValueError(f"motion.{role}: unknown source or stage")
+    for role, frame in item.sensors.items():
+        item.require("objects", role)
+        origin("sensor." + role, frame)
+    orders = set()
+    for role, b in item.bindings.items():
+        if b.order in orders:
+            raise ValueError(f"binding.{role}: duplicate fitting order {b.order}")
+        orders.add(b.order)
+        if b.collection:
+            item.require("collections", b.collection)
+        if b.mode == "numbered":
+            numbered_pattern(role)
+            item.require("series", b.source)
+        elif b.source and b.source not in roles:
+            raise ValueError(f"binding.{role}: unknown source {b.source}")
+        for pattern in (b.pattern, b.exclude, b.extra):
+            if pattern:
+                item.require("patterns", pattern)
+        if b.mode == "numbered":
+            for key in (b.pattern, b.extra):
+                if key:
+                    for value in item.patterns[key]:
+                        numbered_pattern(value)
     for role, point in item.attachments.items():
         origin(f"attachment.{role} ({point.object_name})", point.origin)
     for role, h in item.hardware.items():
         origin(f"hardware.{role}", h.origin)
+        if h.relative_to:
+            origin(f"hardware.{role}", h.relative_to)
         if (
             h.collection
             and h.collection not in item.collections
@@ -544,6 +668,9 @@ def single_field(key, parse):
 RESOURCE_PARSERS = {
     "object": object_spec,
     "collection": single_field("name", name),
+    "motion": motion,
+    "sensor": single_field("origin", name),
+    "binding": binding,
     "origin": reference_frame,
     "measurement": measurement,
     "hardware": hardware,
@@ -620,6 +747,9 @@ def parse_definition(path, family, kind, cut, options):
         canvas=canvas,
         rest_frame=rest_frame,
         measurements=resources["measurement"],
+        motions=resources["motion"],
+        sensors=resources["sensor"],
+        bindings=resources["binding"],
         origins=resources["origin"],
         attachments=resources["attachment"],
         hardware=resources["hardware"],
@@ -643,6 +773,9 @@ def load_family(path):
     data = read_manifest(path)
     family = data.pop("family")
     kind = data.pop("kind")
+    command = name(data.pop("command", kind))
+    if not command.isidentifier() or command.endswith("_struck"):
+        raise ValueError(f"Invalid bake command {command}")
     version = data.pop("version")
     if (
         type(version) is not int
@@ -660,14 +793,20 @@ def load_family(path):
         try:
             entry = entry.copy()
             variant = variants[entry.pop("variant")] if "variant" in entry else None
-            yield definition(
-                path, family, kind, cut, entry, defaults=defaults, variant=variant
+            yield (
+                command,
+                definition(
+                    path, family, kind, cut, entry, defaults=defaults, variant=variant
+                ),
             )
         except (AttributeError, KeyError, TypeError, ValueError) as error:
             raise ValueError(f"Cut {cut}: {error}") from error
     if "struck" in data:
         struck = data.pop("struck")
-        yield definition(path, family, kind + "_struck", "A", struck, defaults=defaults)
+        yield (
+            command + "_struck",
+            definition(path, family, kind + "_struck", "A", struck, defaults=defaults),
+        )
     if data:
         raise ValueError(f"Unknown family fields: {', '.join(data)}")
 
@@ -677,11 +816,11 @@ def load_catalog(directory):
     resources = set()
     for path in sorted(directory.glob("*/*.bake.yaml")):
         try:
-            for item in load_family(path):
-                cuts = catalog.setdefault(item.kind, {})
+            for command, item in load_family(path):
+                cuts = catalog.setdefault(command, {})
                 if item.cut in cuts or item.asset in resources:
                     raise ValueError(
-                        f"Duplicate bake {item.kind}/{item.cut} or resource {item.asset}"
+                        f"Duplicate bake {command}/{item.cut} or resource {item.asset}"
                     )
                 cuts[item.cut] = item
                 resources.add(item.asset)

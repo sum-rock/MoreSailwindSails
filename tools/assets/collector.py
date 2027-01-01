@@ -7,12 +7,15 @@ import bpy
 from mathutils import Matrix, Vector
 
 from tools.assets import mesh
+from tools.assets.components import wind_pose
 
 
 class BaseCollector:
     def __init__(self, *, definition):
         self.definition = definition
         self.scene = bpy.context.scene
+        if not definition.animation:
+            self.scene.frame_set(definition.rest_frame)
         self.objects = {}
         self.collections = {}
         self.series = {}
@@ -202,18 +205,34 @@ class BaseCollector:
     def collect_hardware(self, role, names, origin):
         return self.part(names, origin)
 
+    def collect_sensor(self, marker, origin):
+        return wind_pose(marker, origin)
+
     def collect(self):
         d = self.definition
         data = self.collect_cloth()
         for role, h in d.hardware.items():
             names = self.groups[role]
             with self.resource("hardware." + role, names):
-                data[role] = self.collect_hardware(role, names, self.origin(h.origin))
+                frame = self.origin(h.origin)
+                data[role] = self.collect_hardware(role, names, frame)
+                if h.relative_to:
+                    data[role]["RestTransform"] = (
+                        Matrix.Identity(4)
+                        if h.relative_to == h.origin
+                        else mesh.unity(self.origin(h.relative_to).inverted() @ frame)
+                    )
         for role, point in d.attachments.items():
             name = point.object_name
             with self.resource("attachments." + role, name):
                 data[role] = mesh.local_point(
                     self.origin(point.origin), self.scene.objects[name]
+                )
+        for role, origin in d.sensors.items():
+            marker = self.objects[role]
+            with self.resource("objects." + role, marker.name):
+                data[role] = self.collect_sensor(
+                    marker, None if origin == "world" else self.origin(origin)
                 )
         if d.palette:
             data["Palette"] = []
