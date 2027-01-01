@@ -17,8 +17,7 @@ from tools.assets.mesh import (
     unity,
     sensor,
     local_point,
-    add_corner,
-    assembled,
+    MeshChecks,
 )
 
 MATERIALS = ("Cloth", "Metal", "DarkWood", "Black")
@@ -230,125 +229,60 @@ def extract_part(name, sources, *, collector, struck_cloth=None, layer=None):
         )
         for source in sources
     ]
-    root = objects[0]
-    vertices = (
-        [tuple(CONVERSION.to_3x3() @ v.co) for v in root.data.vertices] if cloth else []
+
+    def topology(obj, mesh):
+        validate_topology(obj, mesh, closed=not cloth and obj.name != struck_cloth)
+
+    return collector.part(
+        sources,
+        objects[0].matrix_world,
+        cloth=cloth,
+        panel_uv={objects[0].name: layer} if cloth else None,
+        checks=MeshChecks(
+            topology=topology, materials=MATERIALS, check_winding=struck_cloth is None
+        ),
     )
-    normals = [None] * len(vertices)
-    uvs = [None] * len(vertices)
-    by_material = {}
-    indices = {}
-    depsgraph = bpy.context.evaluated_depsgraph_get()
-    for obj in objects:
-        relative = (
-            CONVERSION
-            if obj == root
-            else CONVERSION @ root.matrix_world.inverted() @ obj.matrix_world
+
+
+def validate_topology(obj, mesh, *, closed):
+    """Only rigid fittings need positive volume in every disconnected shell."""
+    topology = bmesh.new()
+    try:
+        topology.from_mesh(mesh)
+        require(
+            all(v.link_faces for v in topology.verts),
+            f"{obj.name}: loose vertex",
         )
-        normal_matrix = relative.to_3x3().inverted().transposed()
-        evaluated = obj.evaluated_get(depsgraph)
-        mesh = evaluated.to_mesh(preserve_all_data_layers=True, depsgraph=depsgraph)
-        try:
-            require(len(mesh.polygons) > 0, f"{obj.name}: empty mesh")
-            topology = bmesh.new()
-            try:
-                topology.from_mesh(mesh)
-                require(
-                    all(v.link_faces for v in topology.verts),
-                    f"{obj.name}: loose vertex",
+        if closed:
+            require(
+                all(e.is_manifold and e.is_contiguous for e in topology.edges),
+                f"{obj.name}: hardware must be closed with consistent winding",
+            )
+            # Joined hardware can contain disconnected closed components.
+            pending = set(topology.faces)
+            while pending:
+                stack = [next(iter(pending))]
+                component = set()
+                while stack:
+                    face = stack.pop()
+                    if face not in pending:
+                        continue
+                    pending.remove(face)
+                    component.add(face)
+                    stack.extend(
+                        f for e in face.edges for f in e.link_faces if f in pending
+                    )
+                volume = sum(
+                    f.verts[0].co.dot(f.verts[i].co.cross(f.verts[i + 1].co)) / 6
+                    for f in component
+                    for i in range(1, len(f.verts) - 1)
                 )
-                if not cloth and obj.name != struck_cloth:
-                    require(
-                        all(e.is_manifold and e.is_contiguous for e in topology.edges),
-                        f"{obj.name}: hardware must be closed with consistent winding",
-                    )
-                    # Joined hardware can contain disconnected closed components.
-                    pending = set(topology.faces)
-                    while pending:
-                        stack = [next(iter(pending))]
-                        component = set()
-                        while stack:
-                            face = stack.pop()
-                            if face not in pending:
-                                continue
-                            pending.remove(face)
-                            component.add(face)
-                            stack.extend(
-                                f
-                                for e in face.edges
-                                for f in e.link_faces
-                                if f in pending
-                            )
-                        volume = sum(
-                            f.verts[0].co.dot(f.verts[i].co.cross(f.verts[i + 1].co))
-                            / 6
-                            for f in component
-                            for i in range(1, len(f.verts) - 1)
-                        )
-                        require(
-                            volume > 1e-12,
-                            f"{obj.name}: inward or zero-volume hardware component",
-                        )
-            finally:
-                topology.free()
-            layer = mesh.uv_layers.get(layer) if cloth else mesh.uv_layers.active
-            require(layer is not None, f"{obj.name}: missing UV map")
-            mesh.calc_loop_triangles()
-            for triangle in mesh.loop_triangles:
-                if cloth:
-                    material = "Cloth"
-                else:
-                    slot = triangle.material_index
-                    require(
-                        slot < len(obj.material_slots)
-                        and obj.material_slots[slot].material is not None,
-                        f"{obj.name}: missing material assignment",
-                    )
-                    source = obj.material_slots[slot].material.name
-                    material = collector.materials.get(source)
-                    require(
-                        material in MATERIALS,
-                        f"{obj.name}: unsupported material {source}",
-                    )
-                triangles = by_material.setdefault(material, [])
-                for li in reversed(triangle.loops):
-                    vi = mesh.loops[li].vertex_index
-                    point = relative @ mesh.vertices[vi].co
-                    normal = (
-                        normal_matrix @ mesh.corner_normals[li].vector
-                    ).normalized()
-                    uv = layer.data[li].uv
-                    require(
-                        finite(point)
-                        and finite(normal)
-                        and normal.length > 0.99
-                        and finite(uv),
-                        f"{obj.name}: invalid evaluated vertex/normal/UV",
-                    )
-                    if cloth:
-                        index = vi
-                        normals[index], uvs[index] = tuple(normal), tuple(uv)
-                    else:
-                        index = add_corner(
-                            indices, vertices, normals, uvs, point, normal, uv
-                        )
-                    triangles.append(index)
-                a, b, c = [Vector(vertices[i]) for i in triangles[-3:]]
-                cross = (b - a).cross(c - a)
                 require(
-                    cross.length > 1e-10, f"{obj.name}: degenerate evaluated triangle"
+                    volume > 1e-12,
+                    f"{obj.name}: inward or zero-volume hardware component",
                 )
-                # Folded smooth surfaces can have corner normals beyond a triangle's
-                # hemisphere. Topology and nondegeneracy are checked independently.
-                require(
-                    name == "Struck"
-                    or all(cross.dot(Vector(normals[i])) > 0 for i in triangles[-3:]),
-                    f"{obj.name}: normals disagree with winding",
-                )
-        finally:
-            evaluated.to_mesh_clear()
-    groups = {m: by_material[m] for m in MATERIALS if m in by_material}
-    return assembled(root.matrix_world, vertices, normals, uvs, groups)
+    finally:
+        topology.free()
 
 
 def windcenter(name, *, sail):
