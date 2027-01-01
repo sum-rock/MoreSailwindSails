@@ -1,29 +1,19 @@
 // Checks the shared control layout before constructing any gaff hardware.
 using System;
 using System.IO;
-using System.Runtime.Serialization;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Ropes;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
 {
-    [DataContract]
     internal struct GaffHardware
     {
-        [DataMember(Name = "sheetBlock", IsRequired = true)]
-        public HardwareDefinition SheetBlock;
-
-        [DataMember(Name = "sheetAttachment", IsRequired = true)]
-        public HardwareDefinition SheetAttachment;
-
-        [DataMember(Name = "halyardRoute", IsRequired = true)]
-        public HardwareDefinition HalyardRoute;
-
-        [DataMember(Name = "halyardTie", IsRequired = true)]
-        public HardwareDefinition HalyardTie;
+        public required HardwareDefinition SheetBlock;
+        public required HardwareDefinition SheetAttachment;
+        public required HardwareDefinition HalyardRoute;
+        public required HardwareDefinition HalyardTie;
     }
 
-    [DataContract]
     internal sealed class TopsailGaffLayout
     {
         internal const string Resource = "TopsailGaff.family.yaml";
@@ -32,14 +22,9 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         );
         internal static TopsailGaffLayout Shared => layout.Value;
 
-        [DataMember(Name = "hardware", IsRequired = true)]
-        internal GaffHardware Hardware;
-
-        [DataMember(Name = "sheet", IsRequired = true)]
-        internal RopeDefinition Sheet;
-
-        [DataMember(Name = "halyard", IsRequired = true)]
-        internal RopeDefinition Halyard;
+        public required GaffHardware Hardware;
+        public required RopeDefinition Sheet;
+        public required RopeDefinition Halyard;
 
         internal void Validate(int sheetPoints)
         {

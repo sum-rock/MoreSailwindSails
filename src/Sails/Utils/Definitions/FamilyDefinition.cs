@@ -1,59 +1,40 @@
 // Resolves the shared struck assembly and accounts for Sailwind's category factors.
 using System.IO;
-using System.Runtime.Serialization;
 
 namespace MoreSailwindSails.Sails.Utils.Definitions
 {
-    [DataContract]
     internal struct SailBalance
     {
-        [DataMember(Name = "priceMultiplier", IsRequired = true)]
-        internal float PriceMultiplier;
-
-        [DataMember(Name = "powerMultiplier", IsRequired = true)]
-        internal float PowerMultiplier;
-
-        [DataMember(Name = "upwindEfficiencyMultiplier", IsRequired = true)]
-        internal float UpwindEfficiencyMultiplier;
-
-        [DataMember(Name = "massPerSquareMeter", IsRequired = true)]
-        internal float MassPerSquareMeter;
-
-        [DataMember(Name = "badTackMultiplier")]
-        internal float? BadTackMultiplier;
+        public required float PriceMultiplier;
+        public required float PowerMultiplier;
+        public required float UpwindEfficiencyMultiplier;
+        public required float MassPerSquareMeter;
+        public float? BadTackMultiplier;
     }
 
-    [DataContract]
     internal struct FamilyFitting
     {
-        [DataMember(Name = "baseHeightMultiplier", IsRequired = true)]
-        internal float BaseHeightMultiplier;
-
-        [DataMember(Name = "maximumSheetAngle", IsRequired = true)]
-        internal int MaximumSheetAngle;
+        public required float BaseHeightMultiplier;
+        public required int MaximumSheetAngle;
     }
 
-    [DataContract]
     internal struct FamilyControls
     {
-        [DataMember(Name = "initialSheetTrim", IsRequired = true)]
-        internal float InitialSheetTrim;
+        public required float InitialSheetTrim;
     }
 
-    [DataContract]
-    internal sealed class FamilyDefinition : StruckDefinition
+    // Read the shared settings without choosing a rig type until the layout is requested.
+    internal sealed class FamilyRig<T> : FamilyDefinition
     {
-        [DataMember(Name = "category", IsRequired = true)]
-        internal string Category;
+        public required T Rig;
+    }
 
-        [DataMember(Name = "balance", IsRequired = true)]
-        internal SailBalance Balance;
-
-        [DataMember(Name = "fitting", IsRequired = true)]
-        internal FamilyFitting Fitting;
-
-        [DataMember(Name = "controls")]
-        internal FamilyControls? Controls;
+    internal class FamilyDefinition : StruckDefinition
+    {
+        public required string Category;
+        public required SailBalance Balance;
+        public required FamilyFitting Fitting;
+        public FamilyControls? Controls;
 
         internal float PriceFactor { get; private set; }
         internal float PowerFactor { get; private set; }
@@ -62,7 +43,7 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
 
         internal static FamilyDefinition Load(string family)
         {
-            var definition = DefinitionReader.Read<FamilyDefinition>(
+            var definition = DefinitionReader.Read<FamilyRig<object>>(
                 resource: family + ".family.yaml"
             );
             definition.Validate(family: family);

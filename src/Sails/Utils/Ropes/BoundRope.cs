@@ -1,34 +1,21 @@
 // Binds authored world-space routes once and samples only live positions and visibility on draw.
 using System;
-using System.Runtime.Serialization;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Utils.Ropes
 {
-    [DataContract]
     internal struct HardwareDefinition
     {
-        [DataMember(Name = "name", IsRequired = true)]
-        public string Name;
-
-        [DataMember(Name = "parent", IsRequired = true)]
-        public string Parent;
+        public required string Name;
+        public required string Parent;
     }
 
-    [DataContract]
     internal struct RopeDefinition
     {
-        [DataMember(Name = "name", IsRequired = true)]
-        public string Name;
-
-        [DataMember(Name = "material", IsRequired = true)]
-        public string Material;
-
-        [DataMember(Name = "visibility", IsRequired = true)]
-        public string Visibility;
-
-        [DataMember(Name = "anchors", IsRequired = true)]
-        public string[] Anchors;
+        public required string Name;
+        public required string Material;
+        public required string Visibility;
+        public required string[] Anchors;
     }
 
     internal sealed class BoundRope

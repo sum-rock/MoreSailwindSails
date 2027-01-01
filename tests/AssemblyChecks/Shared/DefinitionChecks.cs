@@ -285,11 +285,13 @@ internal static class DefinitionChecks
             }
             catch (InvalidDataException error) when (error.Message.Contains(message)) { }
         }
-        RejectYaml("version: 1", "missing family");
+        const string cut =
+            "version: 1\nfamily: Spencer\nprefabIndex: 416\ndisplayName: Example\nasset: A\ntexture: A.png\n";
+        RejectYaml("version: 1", "family");
         RejectYaml("version: [", "Invalid YAML");
-        RejectYaml("version: 1\nversion: 2", "Invalid YAML");
-        RejectYaml("version: invalid", "version");
-        RejectYaml("version: 1\n---\nversion: 2", "one YAML document");
+        RejectYaml(cut + "version: 2", "duplicate key");
+        RejectYaml("version: invalid", "Invalid YAML");
+        RejectYaml(cut + "---\n" + cut, "Invalid YAML");
 
         const string struckOnly = "FishermansStaysail.family.yaml";
         try
