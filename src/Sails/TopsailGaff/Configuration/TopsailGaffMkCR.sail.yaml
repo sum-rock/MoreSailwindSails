@@ -1,0 +1,6 @@
+version: 1
+family: TopsailGaff
+prefabIndex: 413
+displayName: Topsail Gaff Mk.CR
+asset: TopsailGaffMkCRBakedAsset
+texture: TopsailGaffMkCR.png

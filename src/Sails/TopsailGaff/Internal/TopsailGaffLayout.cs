@@ -26,7 +26,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
     [DataContract]
     internal sealed class TopsailGaffLayout
     {
-        internal const string Resource = "TopsailGaff.family.json";
+        internal const string Resource = "TopsailGaff.family.yaml";
         private static readonly Lazy<TopsailGaffLayout> layout = new Lazy<TopsailGaffLayout>(() =>
             DefinitionReader.ReadRig<TopsailGaffLayout>(resource: Resource)
         );

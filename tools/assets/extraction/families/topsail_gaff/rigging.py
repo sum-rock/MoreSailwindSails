@@ -1,7 +1,6 @@
 """Collect gaff fittings and the moving anchors of the Blender rope paths."""
 
-import json
-
+from tools.assets.yaml_config import read_mapping
 from tools.assets.extraction.mesh import CONVERSION
 from tools.assets.extraction.fittings import route_points
 from tools.assets.extraction.families.topsail_gaff.validation import GAFF_ROUTES
@@ -43,8 +42,8 @@ def sheet_path(collector, scale):
     deck = collector.origin("sheetBlock").inverted()
     boom = collector.origin("boom").inverted()
     family = collector.definition.family
-    config = ROOT / "src/Sails" / family / "Configuration" / f"{family}.family.json"
-    anchors = json.loads(config.read_text())["rig"]["sheet"]["anchors"]
+    config = ROOT / "src/Sails" / family / "Configuration" / f"{family}.family.yaml"
+    anchors = read_mapping(config)["rig"]["sheet"]["anchors"]
     if not anchors or anchors[-1] != "AngleController":
         raise ValueError(
             f"{config.name}: rig.sheet.anchors must end with AngleController"

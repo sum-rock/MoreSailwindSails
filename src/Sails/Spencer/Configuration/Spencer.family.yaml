@@ -1,0 +1,35 @@
+version: 1
+family: Spencer
+category: gaff
+struckAsset: SpencerStruckBakedAsset
+struckTexture: SpencerStruck.png
+balance:
+  priceMultiplier: 1.25
+  powerMultiplier: 0.85
+  upwindEfficiencyMultiplier: 1.0
+  massPerSquareMeter: 40.0
+fitting:
+  baseHeightMultiplier: 1.0
+  maximumSheetAngle: 70
+controls:
+  initialSheetTrim: 0.2
+rig:
+  hardware:
+    sheetAttachment:
+      name: SheetLineAttachment
+      parent: ClothBone
+    reefAttachment:
+      name: ReefLineAttachment
+      parent: Gaff
+  sheet:
+    name: clew tie
+    parent: SheetAttachment
+  halyard:
+    name: Spencer halyard
+    material: Reef
+    visibility: ReefBound
+    anchors:
+      - ReefController
+      - MastGuide
+      - ReefAttachment
+      - SheetAttachment

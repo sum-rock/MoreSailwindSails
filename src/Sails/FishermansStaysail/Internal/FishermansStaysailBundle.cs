@@ -17,7 +17,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         )
         {
             var definition = DefinitionReader.Read<StruckDefinition>(
-                resource: "FishermansStaysail.family.json"
+                resource: "FishermansStaysail.family.yaml"
             );
             definition.ValidateStruck(family: "FishermansStaysail", kind: BakeKind.StaysailStruck);
             return new FishermansStaysailBundle

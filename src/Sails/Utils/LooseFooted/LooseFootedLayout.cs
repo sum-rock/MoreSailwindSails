@@ -20,13 +20,13 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
     [DataContract]
     internal sealed class LooseFootedLayout
     {
-        internal const string Resource = "LooseFootedSpritsail.family.json";
+        internal const string Resource = "LooseFootedSpritsail.family.yaml";
         private static readonly Lazy<LooseFootedLayout> spritsail = Load(
             resource: Resource,
             spar: "Sprit"
         );
         private static readonly Lazy<LooseFootedLayout> spencer = Load(
-            resource: "Spencer.family.json",
+            resource: "Spencer.family.yaml",
             spar: "Gaff"
         );
         internal static LooseFootedLayout Spritsail => spritsail.Value;

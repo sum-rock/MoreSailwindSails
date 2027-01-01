@@ -73,9 +73,17 @@ internal static class DefinitionChecks
             prefix: "FishermansStaysail"
         );
         var resources = typeof(SailRegistry).Assembly.GetManifestResourceNames();
-        if (resources.Any(n => n.EndsWith(".rig.json", StringComparison.Ordinal)))
+        if (
+            typeof(SailRegistry).Assembly.GetReferencedAssemblies().Any(a => a.Name == "YamlDotNet")
+            || !resources.Contains("YamlDotNet.LICENSE.txt")
+            || resources.Any(n => n.EndsWith(".sail.json") || n.EndsWith(".family.json"))
+        )
+            throw new Exception(
+                "Expected a standalone plugin with YAML definitions and parser license."
+            );
+        if (resources.Any(n => n.EndsWith(".rig.yaml", StringComparison.Ordinal)))
             throw new Exception("Standalone rig resource still embedded.");
-        var embedded = resources.Count(n => n.EndsWith(".sail.json", StringComparison.Ordinal));
+        var embedded = resources.Count(n => n.EndsWith(".sail.yaml", StringComparison.Ordinal));
         if (
             SailRegistry.Gaffs.Cuts.Count
                 + SailRegistry.Spritsails.Cuts.Count
@@ -228,7 +236,7 @@ internal static class DefinitionChecks
 
     private static void CheckValidation()
     {
-        var sample = DefinitionReader.Read<SailRecord>(resource: "TopsailGaffMkA.sail.json");
+        var sample = DefinitionReader.Read<SailRecord>(resource: "TopsailGaffMkA.sail.yaml");
         sample.PrefabIndex = 417;
         sample.DisplayName = "Example cut";
         var records = new Dictionary<string, SailRecord> { { "extra", sample } };
@@ -283,7 +291,7 @@ internal static class DefinitionChecks
         RejectYaml("version: invalid", "version");
         RejectYaml("version: 1\n---\nversion: 2", "one YAML document");
 
-        const string struckOnly = "FishermansStaysail.family.json";
+        const string struckOnly = "FishermansStaysail.family.yaml";
         try
         {
             DefinitionReader.ReadRig<LooseFootedLayout>(resource: struckOnly);

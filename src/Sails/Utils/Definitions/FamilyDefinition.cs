@@ -63,7 +63,7 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
         internal static FamilyDefinition Load(string family)
         {
             var definition = DefinitionReader.Read<FamilyDefinition>(
-                resource: family + ".family.json"
+                resource: family + ".family.yaml"
             );
             definition.Validate(family: family);
             return definition;
@@ -71,7 +71,7 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
 
         internal void Validate(string family)
         {
-            string resource = family + ".family.json";
+            string resource = family + ".family.yaml";
             ValidateStruck(
                 family: family,
                 kind: family == "TopsailGaff" ? BakeKind.GaffStruck
@@ -125,7 +125,7 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
 
             category = Category == "gaff" ? SailCategory.gaff : SailCategory.other;
             // GetSailPrice has already applied its category factor. ApplyForce applies
-            // its own after GetRealSailPower. JSON expresses the desired totals.
+            // its own after GetRealSailPower. YAML expresses the desired totals.
             PriceFactor = Balance.PriceMultiplier / (category == SailCategory.gaff ? 1.25f : 1f);
             PowerFactor = Balance.PowerMultiplier / (category == SailCategory.gaff ? .85f : 1f);
         }

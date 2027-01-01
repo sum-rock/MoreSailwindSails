@@ -14,7 +14,7 @@
     <EmbeddedResource Include="YamlDotNet.LICENSE.txt" LogicalName="YamlDotNet.LICENSE.txt" />
     <InternalsVisibleTo Include="AssemblyChecks" />
     <EmbeddedResource
-      Include="Sails/*/Configuration/*.sail.json;Sails/*/Configuration/*.family.json"
+      Include="Sails/*/Configuration/*.sail.yaml;Sails/*/Configuration/*.family.yaml"
       LogicalName="%(Filename)%(Extension)"
     />
     <EmbeddedResource

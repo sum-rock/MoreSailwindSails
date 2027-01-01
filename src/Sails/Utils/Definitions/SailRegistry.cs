@@ -62,7 +62,7 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
             var resources = typeof(SailRegistry).Assembly.GetManifestResourceNames();
             var records = new Dictionary<string, SailRecord>();
             foreach (
-                var name in resources.Where(n => n.EndsWith(".sail.json", StringComparison.Ordinal))
+                var name in resources.Where(n => n.EndsWith(".sail.yaml", StringComparison.Ordinal))
             )
             {
                 try

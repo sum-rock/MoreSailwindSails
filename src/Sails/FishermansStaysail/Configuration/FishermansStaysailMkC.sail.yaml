@@ -1,0 +1,6 @@
+version: 1
+family: FishermansStaysail
+prefabIndex: 403
+displayName: Fisherman's Staysail Mk.C
+asset: FishermansStaysailMkCBakedMesh
+texture: FishermansStaysailMkC.png

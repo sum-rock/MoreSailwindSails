@@ -1,0 +1,35 @@
+version: 1
+family: LooseFootedSpritsail
+category: other
+struckAsset: LooseFootedSpritsailStruckBakedAsset
+struckTexture: LooseFootedSpritsailStruck.png
+balance:
+  priceMultiplier: 1.0
+  powerMultiplier: 0.8
+  upwindEfficiencyMultiplier: 1.0
+  badTackMultiplier: 0.9
+  massPerSquareMeter: 24.0
+fitting:
+  baseHeightMultiplier: 1.0
+  maximumSheetAngle: 85
+controls:
+  initialSheetTrim: 0.2
+rig:
+  hardware:
+    sheetAttachment:
+      name: SheetLineAttachment
+      parent: ClothBone
+    reefAttachment:
+      name: ReefLineAttachment
+      parent: Sprit
+  sheet:
+    name: clew tie
+    parent: SheetAttachment
+  halyard:
+    name: Spritsail halyard
+    material: Reef
+    visibility: ReefBound
+    anchors:
+      - ReefController
+      - MastGuide
+      - ReefAttachment

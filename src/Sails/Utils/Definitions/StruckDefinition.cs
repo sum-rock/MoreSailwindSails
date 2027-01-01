@@ -23,7 +23,7 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
 
         internal void ValidateStruck(string family, BakeKind kind)
         {
-            string resource = family + ".family.json";
+            string resource = family + ".family.yaml";
             if (Version != 1 || Family != family)
                 throw new InvalidDataException(
                     $"{resource}: expected version 1 and family '{family}'."

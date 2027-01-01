@@ -1,6 +1,5 @@
 """Check the sail PNGs with the UV origin used by the sail meshes."""
 
-import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,6 +8,7 @@ import numpy as np
 from PIL import Image
 import pytest
 
+from tools.assets.yaml_config import read_mapping
 from tools.assets.extraction.catalog import Catalog
 from tools.assets.inspection import sections
 
@@ -16,8 +16,8 @@ from tools.assets.inspection import sections
 @pytest.mark.parametrize("cut", ["A", "AR", "B", "BR", "C", "CR", "D", "DR"])
 def test_gaff_canvas(cut):
     mesh = Catalog.resolve("gaff", cut).output
-    config = mesh.parents[2] / "Configuration" / f"TopsailGaffMk{cut}.sail.json"
-    texture = json.loads(config.read_text())["texture"]
+    config = mesh.parents[2] / "Configuration" / f"TopsailGaffMk{cut}.sail.yaml"
+    texture = read_mapping(config)["texture"]
     assert "Canvas" not in sections(mesh.read_bytes())[1]
     with Image.open(mesh.with_name(texture)) as image:
         assert image.format == "PNG" and image.mode == "RGB"
@@ -35,9 +35,9 @@ def test_gaff_canvas(cut):
 def test_spritsail_canvas(cut):
     mesh = Catalog.resolve("loose_foot_spritsail", cut).output
     config = (
-        mesh.parents[2] / "Configuration" / f"LooseFootedSpritsailMk{cut}.sail.json"
+        mesh.parents[2] / "Configuration" / f"LooseFootedSpritsailMk{cut}.sail.yaml"
     )
-    texture = json.loads(config.read_text())["texture"]
+    texture = read_mapping(config)["texture"]
     fields = sections(mesh.read_bytes())[1]
     assert "CanvasUV" in fields and "Canvas" not in fields
     assert not any(name.startswith("Panel.") for name in fields)
@@ -60,8 +60,8 @@ def test_spritsail_canvas(cut):
 )
 def test_family_struck_canvas(kind, size):
     item = Catalog.resolve(kind)
-    config = item.output.parents[2] / "Configuration" / f"{item.family}.family.json"
-    texture = json.loads(config.read_text())["struckTexture"]
+    config = item.output.parents[2] / "Configuration" / f"{item.family}.family.yaml"
+    texture = read_mapping(config)["struckTexture"]
     with Image.open(item.output.with_name(texture)) as image:
         assert image.format == "PNG" and image.mode == "RGB" and image.size == size
         pixels = np.asarray(image)
@@ -129,8 +129,8 @@ def test_fishermans_canvas(kind, cut):
     mesh = item.output
     stem = item.asset.removesuffix("BakedMesh")
     family = mesh.parents[2]
-    config = family / "Configuration" / f"{stem}.sail.json"
-    record = json.loads(config.read_text())
+    config = family / "Configuration" / f"{stem}.sail.yaml"
+    record = read_mapping(config)
     assert record["asset"] == item.asset
     with Image.open(mesh.with_name(record["texture"])) as image:
         assert (
