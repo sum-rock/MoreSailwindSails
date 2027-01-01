@@ -1,4 +1,4 @@
-version: 2
+version: 3
 family: FishermansStaysail
 kind: staysail
 
@@ -19,9 +19,11 @@ defaults:
     names:
       canvas: Fisherman's flax canvas
     baseNode: Flax canvas
-  objects:
-    WindCenter:
-      object: WindCenter
+
+  resources:
+    - kind: object
+      role: WindCenter
+      name: WindCenter
       type: EMPTY
 
 cuts:
@@ -58,10 +60,13 @@ struck:
       canvas: Fisherman's struck flax canvas
       ties: Flax sail ties
     baseNode: Flax canvas
-  hardware:
-    ties:
+
+  resources:
+    - kind: origin
+      role: stay
+      mode: custom
+    - kind: hardware
+      role: ties
       origin: stay
       children: main
       sort: true
-  origins:
-    stay: custom

@@ -1,4 +1,4 @@
-version: 2
+version: 3
 family: FishermansFlyingSail
 kind: flying_sail
 
@@ -19,9 +19,11 @@ defaults:
     names:
       canvas: Fisherman's flax canvas
     baseNode: Flax canvas
-  objects:
-    WindCenter:
-      object: WindCenter
+
+  resources:
+    - kind: object
+      role: WindCenter
+      name: WindCenter
       type: EMPTY
 
 cuts:

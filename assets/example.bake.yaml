@@ -5,11 +5,11 @@
 # This skeleton uses the flying_sail grid. Choose an existing collector and
 # follow its family manifest for the exact roles and animation requirements.
 # Each kind has one catalog entry per cut. Add cuts to the existing family.
-version: 2
+version: 3
 family: "" # C# family directory under src/Sails
 kind: "" # flying_sail, staysail, spencer, loose_foot_spritsail or gaff
 
-# Defaults apply to all deployed cuts. Maps merge by key and lists replace.
+# Defaults apply to all deployed cuts. Maps merge by key. Only resources merge by kind and role.
 defaults:
   cloth:
     main:
@@ -24,11 +24,6 @@ defaults:
       # animationOrigin: "" # Moving frame, defaults to origin
       # hideFrame: 1 # First hidden frame
       # corners: { throat: "", peak: "", tack: "", clew: "" }
-
-  objects:
-    WindCenter:
-      object: "" # Blender object name
-      type: EMPTY # EMPTY, MESH or CURVE
 
   materials:
     names:
@@ -53,47 +48,89 @@ defaults:
     # Gaffs use reef.stages in strike order. Each stage has name, frames
     # and a fraction range. See topsail_gaff/TopsailGaff.bake.yaml.
 
-  # Optional sections below illustrate role references. Use the role names
-  # expected by your collector. The Spencer manifest shows a complete rig.
-  # collections:
-  #   fittings: "" # Blender collection name
-  # origins:
-  #   mast: translation # Use the position of objects.mast without rotation
-  #   deck: custom # Frame computed by the collector
-  # hardware:
-  #   Block:
-  #     origin: mast
-  #     collection: fittings # Or children: mast, or a scene-wide prefix
-  #     prefix: [] # Remove unused filters and empty lists
-  #     contains: ""
-  #     exclude: []
-  #     excludePrefix: []
-  #     sort: false
-  #     objects: [] # Explicit names come before selected members
-  #     append: [] # Extra names come last
-  # series:
-  #   hanks: { pattern: "Hank{:02}", start: 1, count: 8 }
-  # patterns:
-  #   hoop: ["Hoop {:02}", "Seizing {:02}"]
-  # properties:
-  #   reef: "" # Custom property on the animation controls
-  # attachments:
-  #   reef: { object: "", type: EMPTY, origin: mast }
-  # rigging:
-  #   spar: ""
-  #   fittings: { tie1: "" }
-  #   routes:
-  #     topsailSheet:
-  #       object: "" # Blender curve
-  #       anchors: [Cloth, Gaff, Pinrail] # One owner per curve point
-  #       corner: 0 # Cloth corner index
+  # Each entry has a kind and a role. The collector uses the role to find
+  # a resource. The name is the exact Blender name, including spaces.
+  # A role can appear once per kind in each list. Keep the order of groups
+  # and fittings, since it can affect the order of parts in the baked asset.
+  resources:
+    - kind: object
+      role: WindCenter
+      name: ""
+      type: EMPTY # EMPTY, MESH or CURVE
 
-# Optional named overrides apply after defaults and before individual cuts.
+    # Use the entries your collector requires. See spencer/Spencer.bake.yaml
+    # for a complete rig. A collection and an object can share a role.
+    # - kind: object
+    #   role: mast
+    #   name: ""
+    #   type: MESH
+
+    # - kind: collection
+    #   role: fittings
+    #   name: ""
+
+    # - kind: origin
+    #   role: mast
+    #   mode: translation # Position only. Use deck to zero the height
+    #   # or custom for a frame the collector computes.
+
+    # - kind: hardware
+    #   role: Block
+    #   origin: mast # Object or origin role, or world
+    #   collection: fittings # Or children: mast, or a scene-wide prefix
+    #   prefix: [Block]
+    #   # Optional selectors and ordering
+    #   # contains: Sheave
+    #   # exclude: [BlockGuide]
+    #   # excludePrefix: [BlockPin]
+    #   # sort: false
+    #   # objects: [Bracket] # Explicit names come first
+    #   # series: { pattern: "Bolt{:02}", start: 1, count: 2 }
+    #   # append: [Cap] # Extra names come last
+
+    # - kind: attachment
+    #   role: reef
+    #   name: ""
+    #   type: EMPTY
+    #   origin: mast
+
+    # - kind: series
+    #   role: hanks
+    #   pattern: "Hank{:02}" # Hank01 through Hank08
+    #   start: 1
+    #   count: 8
+
+    # - kind: pattern
+    #   role: hoop
+    #   patterns: ["Hoop {:02}", "Seizing {:02}"]
+
+    # - kind: property
+    #   role: reef
+    #   name: "" # Custom property on the animation controls
+
+    # - kind: route
+    #   role: topsailSheet
+    #   name: "" # Blender curve
+    #   anchors: [Cloth, Gaff, Pinrail] # One owner per curve point
+    #   corner: 0 # Cloth corner index
+
+    # - kind: spar
+    #   role: spar # The single auxiliary spar in a spritsail rig
+    #   name: ""
+
+    # - kind: fitting
+    #   role: tie1
+    #   name: ""
+
+# Overrides apply in order from defaults to variant to cut. Repeat kind and
+# role to change individual fields. New entries append in declaration order.
+# Lists inside an entry, such as anchors, replace the whole inherited list.
 # variants:
 #   tall:
-#     cloth:
-#       main:
-#         object: ""
+#     resources:
+#       - kind: object
+#         role: WindCenter
+#         name: "" # Inherits type from defaults
 
 cuts:
   A: # Required default cut. Use uppercase letters and digits for other cuts.
@@ -105,11 +142,12 @@ cuts:
   #   asset: ""
 
 # Optional shared static assembly. Supply its own panels and materials.
-# Gaff routes inherit deployed route fields unless overridden here.
+# Declaring a struck route inherits the default routes and overrides their fields.
 # struck:
 #   source: ""
 #   asset: ""
 #   cloth:
 #     main: { object: "", layout: "", material: canvas }
+#   resources: []
 #   materials:
 #     names: { canvas: "" }

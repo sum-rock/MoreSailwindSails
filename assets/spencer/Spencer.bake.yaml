@@ -1,4 +1,4 @@
-version: 2
+version: 3
 family: Spencer
 kind: spencer
 
@@ -30,119 +30,147 @@ defaults:
       Cloth: Cloth
     palette: [Metal, DarkWood, Rope, Ash]
     baseNode: Flax canvas
-  objects:
-    gaff:
-      object: GaffAssembly
+
+  resources:
+    - kind: object
+      role: gaff
+      name: GaffAssembly
       type: EMPTY
-    swivel:
-      object: Spencer Controls
+    - kind: object
+      role: swivel
+      name: Spencer Controls
       type: EMPTY
-    wind:
-      object: WindCenter.anim
+    - kind: object
+      role: wind
+      name: WindCenter.anim
       type: EMPTY
-    mast:
-      object: Mast
+    - kind: object
+      role: mast
+      name: Mast
       type: MESH
-    jackstay:
-      object: Jackstay
+    - kind: object
+      role: jackstay
+      name: Jackstay
       type: MESH
-    pin0:
-      object: SpanPin00
+    - kind: object
+      role: pin0
+      name: SpanPin00
       type: MESH
-    pin1:
-      object: SpanPin01
+    - kind: object
+      role: pin1
+      name: SpanPin01
       type: MESH
-    support0:
-      object: PeakSupport00
+    - kind: object
+      role: support0
+      name: PeakSupport00
       type: CURVE
-    support1:
-      object: PeakSupport01
+    - kind: object
+      role: support1
+      name: PeakSupport01
       type: CURVE
-    tail0:
-      object: PeakSupportControl00
+    - kind: object
+      role: tail0
+      name: PeakSupportControl00
       type: EMPTY
-    tail1:
-      object: PeakSupportControl01
+    - kind: object
+      role: tail1
+      name: PeakSupportControl01
       type: EMPTY
-    splice0:
-      object: Span splice 00
+    - kind: object
+      role: splice0
+      name: Span splice 00
       type: CURVE
-    splice1:
-      object: Span splice 01
+    - kind: object
+      role: splice1
+      name: Span splice 01
       type: CURVE
-    sheave:
-      object: ReefBlockSheave
+    - kind: object
+      role: sheave
+      name: ReefBlockSheave
       type: MESH
-    clew:
-      object: SheetLineAttachment
+    - kind: object
+      role: clew
+      name: SheetLineAttachment
       type: EMPTY
-    tack:
-      object: TackControl
+    - kind: object
+      role: tack
+      name: TackControl
       type: EMPTY
-    peak:
-      object: PeakSupportCollar
+    - kind: object
+      role: peak
+      name: PeakSupportCollar
       type: MESH
-    hank:
-      object: Hank01
+    - kind: object
+      role: hank
+      name: Hank01
       type: MESH
-  collections:
-    animation: Animation
-    standing: Standing Rigging
-    gaff: Gaff
-    tackle: Reef tackle
-  properties:
-    reef: Reef
-  series:
-    hanks:
-      pattern: "Hank{:02}.anim"
-      count: 8
-      start: 1
-  origins:
-    gaff: translation
-    sheave: translation
-    clew: translation
-    tack: translation
-    jackstay: translation
-    peak: translation
-    hank: translation
-    shaft: custom
-    deck: custom
-  attachments:
-    reef:
-      object: ReefLineAttachment
-      origin: gaff
-      type: EMPTY
-    reefEye:
-      object: Reef pendant eye
-      origin: gaff
-      type: CURVE
-    peakEye:
-      object: Peak pendant eye
-      origin: gaff
-      type: CURVE
-  hardware:
-    Splice:
+    - kind: collection
+      role: animation
+      name: Animation
+    - kind: collection
+      role: standing
+      name: Standing Rigging
+    - kind: collection
+      role: gaff
+      name: Gaff
+    - kind: collection
+      role: tackle
+      name: Reef tackle
+    - kind: origin
+      role: gaff
+      mode: translation
+    - kind: origin
+      role: sheave
+      mode: translation
+    - kind: origin
+      role: clew
+      mode: translation
+    - kind: origin
+      role: tack
+      mode: translation
+    - kind: origin
+      role: jackstay
+      mode: translation
+    - kind: origin
+      role: peak
+      mode: translation
+    - kind: origin
+      role: hank
+      mode: translation
+    - kind: origin
+      role: shaft
+      mode: custom
+    - kind: origin
+      role: deck
+      mode: custom
+    - kind: hardware
+      role: Splice
       origin: splice0
       objects: [Span splice 00, Span thimble 00]
       series:
         pattern: "Span seizing 00 {}"
         count: 6
         start: 0
-    Block:
+    - kind: hardware
+      role: Block
       origin: sheave
       collection: tackle
       prefix: [ReefBlock]
-    ClewRing:
+    - kind: hardware
+      role: ClewRing
       origin: clew
       objects: [Clew rope cringle, Clew thimble]
-    TackRing:
+    - kind: hardware
+      role: TackRing
       origin: tack
       objects: [Tack cringle]
-    Gaff:
+    - kind: hardware
+      role: Gaff
       origin: gaff
       collection: gaff
       append: [SupportBand00, SupportBand01]
-    Standing:
+    - kind: hardware
+      role: Standing
       origin: gaff
       collection: standing
       exclude:
@@ -161,7 +189,8 @@ defaults:
         - Seizing00
         - Seizing01
         - Seizing02
-    Deck:
+    - kind: hardware
+      role: Deck
       origin: deck
       objects:
         - DeckBolt
@@ -174,21 +203,49 @@ defaults:
         - Seizing00
         - Seizing01
         - Seizing02
-    Jackstay:
+    - kind: hardware
+      role: Jackstay
       origin: jackstay
       objects: [Jackstay]
-    Collars:
+    - kind: hardware
+      role: Collars
       origin: shaft
       objects: [TrussHoop]
-    Bracket:
+    - kind: hardware
+      role: Bracket
       origin: shaft
       objects: [JackstayBracketCollar]
-    PeakCollar:
+    - kind: hardware
+      role: PeakCollar
       origin: peak
       objects: [PeakSupportCollar, Peak pendant eye]
-    Hank:
+    - kind: hardware
+      role: Hank
       origin: hank
       objects: [Hank01, HankTie01]
+    - kind: series
+      role: hanks
+      pattern: "Hank{:02}.anim"
+      count: 8
+      start: 1
+    - kind: property
+      role: reef
+      name: Reef
+    - kind: attachment
+      role: reef
+      name: ReefLineAttachment
+      origin: gaff
+      type: EMPTY
+    - kind: attachment
+      role: reefEye
+      name: Reef pendant eye
+      origin: gaff
+      type: CURVE
+    - kind: attachment
+      role: peakEye
+      name: Peak pendant eye
+      origin: gaff
+      type: CURVE
 
 cuts:
   A:
@@ -212,26 +269,29 @@ struck:
         peak: PeakControl
         tack: TackControl.struck
         clew: SheetLineAttachment.struck
-  objects:
-    gaff:
-      object: GaffAssembly
-      type: EMPTY
   materials:
     names:
       Cloth: Cloth
       Rope: Rope
     baseNode: Flax canvas
-  origins:
-    gaff: translation
-  series:
-    hanks:
-      pattern: "Hank{:02}.struck"
-      count: 8
-      start: 1
-  hardware:
-    ties:
+
+  resources:
+    - kind: object
+      role: gaff
+      name: GaffAssembly
+      type: EMPTY
+    - kind: origin
+      role: gaff
+      mode: translation
+    - kind: hardware
+      role: ties
       origin: gaff
       series:
         pattern: "Tie{:02}.struck"
         count: 6
         start: 1
+    - kind: series
+      role: hanks
+      pattern: "Hank{:02}.struck"
+      count: 8
+      start: 1

@@ -232,15 +232,15 @@ def hardware(data):
 
 
 def object_spec(data):
-    check_fields(data, ("object", "type"))
+    check_fields(data, ("name", "type"))
     if data["type"] not in ("MESH", "EMPTY", "CURVE"):
         raise ValueError(f"Invalid object type {data}")
-    return name(data["object"]), data["type"]
+    return name(data["name"]), data["type"]
 
 
 def attachment(data):
-    check_fields(data, ("object", "type", "origin"))
-    obj, kind = object_spec({"object": data["object"], "type": data["type"]})
+    check_fields(data, ("name", "type", "origin"))
+    obj, kind = object_spec({"name": data["name"], "type": data["type"]})
     return Attachment(object_name=obj, kind=kind, origin=name(data["origin"]))
 
 
@@ -293,7 +293,7 @@ def panel(data):
 
 
 def route(data):
-    check_fields(data, ("object", "anchors", "corner"))
+    check_fields(data, ("name", "anchors", "corner"))
     anchors = data["anchors"]
     corner = data.get("corner")
     if (
@@ -304,7 +304,7 @@ def route(data):
     ):
         raise ValueError("Invalid route anchors or corner")
     return RopeRoute(
-        object_name=name(data["object"]),
+        object_name=name(data["name"]),
         anchors=tuple(map(name, anchors)),
         corner=corner,
     )
@@ -499,7 +499,9 @@ def validate(item):
         if mode not in ("custom", "translation", "deck") or (
             mode != "custom" and role not in roles
         ):
-            raise ValueError(f"Invalid origin {role}: {mode}")
+            raise ValueError(
+                f"origin.{role}: invalid mode or missing object for {mode}"
+            )
 
     def origin(key, role):
         if role != "world" and role not in roles and role not in item.origins:
@@ -511,7 +513,7 @@ def validate(item):
         if role != "target" and p.material not in item.materials:
             raise ValueError(f"cloth.{role}: unknown material {p.material}")
     for role, point in item.attachments.items():
-        origin(f"attachments.{role} ({point.object_name})", point.origin)
+        origin(f"attachment.{role} ({point.object_name})", point.origin)
     for role, h in item.hardware.items():
         origin(f"hardware.{role}", h.origin)
         if (
@@ -633,11 +635,78 @@ def read_manifest(path):
     return data
 
 
-def definition(path, family, kind, cut, options):
+def resource_groups(entries):
+    """Index one declaration list before merging, preserving order within each kind."""
+    if not isinstance(entries, list):
+        raise ValueError("resources must be a list")
+    groups = {}
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            raise ValueError(f"resources[{index}] must be a mapping")
+        fields = entry.copy()
+        try:
+            kind = name(fields.pop("kind"))
+            role = name(fields.pop("role"))
+        except (KeyError, ValueError) as error:
+            raise ValueError(
+                f"resources[{index}] {entry}: invalid kind or role ({error})"
+            ) from error
+        if kind not in RESOURCE_PARSERS:
+            raise ValueError(f"Unknown resource kind {kind}.{role}")
+        if kind == "spar" and role != "spar":
+            raise ValueError(f"spar.{role}: expected role spar")
+        group = groups.setdefault(kind, {})
+        if role in group:
+            raise ValueError(f"Duplicate resource {kind}.{role}")
+        group[role] = fields
+    return groups
+
+
+def single_field(key, parse):
+    def read(fields):
+        check_fields(fields, (key,))
+        return parse(fields[key])
+
+    return read
+
+
+RESOURCE_PARSERS = {
+    "object": object_spec,
+    "collection": single_field("name", name),
+    "origin": single_field("mode", name),
+    "hardware": hardware,
+    "attachment": attachment,
+    "series": numbered,
+    "pattern": single_field("patterns", names),
+    "property": single_field("name", name),
+    "route": route,
+    "fitting": single_field("name", name),
+    "spar": single_field("name", name),
+}
+
+
+def indexed(layer):
+    return {**layer, "resources": resource_groups(layer.get("resources", []))}
+
+
+def definition(path, family, kind, cut, entry, *, defaults, variant=None):
     try:
-        return parse_definition(path, family, kind, cut, options.copy())
+        base = indexed(defaults)
+        options = indexed(entry)
+        if kind.endswith("_struck"):
+            # The roll has its own scene. Only its routes use deployed defaults.
+            if "route" in options["resources"]:
+                routes = base["resources"].get("route", {})
+                options["resources"]["route"] = merge(
+                    routes, options["resources"]["route"]
+                )
+        else:
+            if variant is not None:
+                base = merge(base, indexed(variant))
+            options = merge(base, options)
+        return parse_definition(path, family, kind, cut, options)
     except (AttributeError, KeyError, TypeError, ValueError) as error:
-        raise ValueError(f"{options.get('asset', kind)}: {error}") from error
+        raise ValueError(f"{entry.get('asset', kind)}: {error}") from error
 
 
 def parse_definition(path, family, kind, cut, options):
@@ -653,22 +722,13 @@ def parse_definition(path, family, kind, cut, options):
         raise ValueError(f"Invalid source or resource {source}, {asset}")
     cloth = options.pop("cloth", {})
     animation = options.pop("animation", {})
-    rig = options.pop("rigging", {})
+    groups = options.pop("resources")
+    resources = {
+        key: section(key, groups.get(key, {}), parse)
+        for key, parse in RESOURCE_PARSERS.items()
+    }
     materials = options.pop("materials", {})
-    check_fields(
-        options,
-        (
-            "objects",
-            "origins",
-            "attachments",
-            "hardware",
-            "collections",
-            "series",
-            "patterns",
-            "properties",
-        ),
-    )
-    check_fields(rig, ("routes", "fittings", "spar"))
+    check_fields(options, ())
     check_fields(materials, ("palette", "names", "baseNode", "aliases"))
     if not isinstance(materials.get("palette", []), list):
         raise ValueError("Expected a list of palette materials")
@@ -682,21 +742,19 @@ def parse_definition(path, family, kind, cut, options):
         materials=named(materials["names"]),
         aliases=named(materials.get("aliases", {})),
         base_node=optional(materials, "baseNode"),
-        objects=section("objects", options.get("objects", {}), object_spec),
-        origins=named(options.get("origins", {})),
-        attachments=section("attachments", options.get("attachments", {}), attachment),
-        hardware=section("hardware", options.get("hardware", {}), hardware),
-        collections=named(options.get("collections", {})),
-        series=section("series", options.get("series", {}), numbered),
-        patterns=section("patterns", options.get("patterns", {}), names),
-        properties=named(options.get("properties", {})),
+        objects=resources["object"],
+        origins=resources["origin"],
+        attachments=resources["attachment"],
+        hardware=resources["hardware"],
+        collections=resources["collection"],
+        series=resources["series"],
+        patterns=resources["pattern"],
+        properties=resources["property"],
         animation=section("animation", animation, channel),
         rigging=Rigging(
-            routes=section("rigging.routes", rig.get("routes", {}), route),
-            fittings=MappingProxyType(
-                {key: name(value) for key, value in rig.get("fittings", {}).items()}
-            ),
-            spar=name(rig["spar"]) if "spar" in rig else None,
+            routes=resources["route"],
+            fittings=resources["fitting"],
+            spar=resources["spar"].get("spar"),
         ),
         palette=tuple(map(name, materials.get("palette", []))),
     )
@@ -711,7 +769,7 @@ def load_family(path):
     version = data.pop("version")
     if (
         type(version) is not int
-        or version != 2
+        or version != 3
         or not family.isidentifier()
         or kind.endswith("_struck")
     ):
@@ -724,20 +782,15 @@ def load_family(path):
     for cut, entry in cuts.items():
         try:
             entry = entry.copy()
-            variant = variants[entry.pop("variant")] if "variant" in entry else {}
+            variant = variants[entry.pop("variant")] if "variant" in entry else None
             yield definition(
-                path, family, kind, cut, merge(merge(defaults, variant), entry)
+                path, family, kind, cut, entry, defaults=defaults, variant=variant
             )
         except (AttributeError, KeyError, TypeError, ValueError) as error:
             raise ValueError(f"Cut {cut}: {error}") from error
     if "struck" in data:
         struck = data.pop("struck")
-        # A shared roll has its own cloth but can override the deployed route anchors.
-        if "routes" in struck.get("rigging", {}):
-            struck = merge(
-                {"rigging": {"routes": defaults["rigging"]["routes"]}}, struck
-            )
-        yield definition(path, family, kind + "_struck", "A", struck)
+        yield definition(path, family, kind + "_struck", "A", struck, defaults=defaults)
     if data:
         raise ValueError(f"Unknown family fields: {', '.join(data)}")
 

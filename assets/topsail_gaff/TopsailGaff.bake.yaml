@@ -1,4 +1,4 @@
-version: 2
+version: 3
 family: TopsailGaff
 kind: gaff
 
@@ -21,42 +21,6 @@ defaults:
         - name: main
           frames: [160, 180, 200, 220, 240, 260]
           fractions: [0.25, 1]
-  rigging:
-    routes:
-      throatHalyard:
-        object: ThroatHalyard
-        anchors:
-          - Mast
-          - Gaff
-          - Gaff
-          - Gaff
-          - Mast
-          - Mast
-          - Mast
-          - Pinrail
-      peakHalyard:
-        object: PeakHalyard
-        anchors:
-          - Mast
-          - Gaff
-          - Gaff
-          - Gaff
-          - Mast
-          - Mast
-          - Mast
-          - Pinrail
-      topsailHalyard:
-        object: TopsailHalyard
-        anchors: [Cloth, Mast, Mast, Mast, Pinrail]
-        corner: 1
-      topsailSheet:
-        object: TopsailSheet
-        anchors: [Cloth, Gaff, Gaff, Gaff, Gaff, Pinrail]
-        corner: 0
-      topsailDownhaul:
-        object: TopsailDownhaul
-        anchors: [Cloth, Pinrail]
-        corner: 2
   materials:
     names:
       Ash: Ash
@@ -66,77 +30,66 @@ defaults:
       Metal: Metal
     palette: [Ash, Black, Cloth, DarkWood, Metal]
     baseNode: Flax canvas
-  collections:
-    jaws: Jaws and parrels
-    reef: Reef points and pendants
-  origins:
-    mast: deck
-    sheetBlock: custom
-  objects:
-    assembly:
-      object: GaffAssembly
+
+  resources:
+    - kind: object
+      role: assembly
+      name: GaffAssembly
       type: EMPTY
-    mast:
-      object: Mast
+    - kind: object
+      role: mast
+      name: Mast
       type: MESH
-    boom:
-      object: Boom
+    - kind: object
+      role: boom
+      name: Boom
       type: MESH
-    gaff:
-      object: Gaff
+    - kind: object
+      role: gaff
+      name: Gaff
       type: MESH
-    boomJaw:
-      object: BoomJaws
+    - kind: object
+      role: boomJaw
+      name: BoomJaws
       type: MESH
-    gaffJaw:
-      object: GaffJaws
+    - kind: object
+      role: gaffJaw
+      name: GaffJaws
       type: MESH
-    sheet:
-      object: MainSheet
+    - kind: object
+      role: sheet
+      name: MainSheet
       type: CURVE
-    pin:
-      object: SheetTailBlockPin
+    - kind: object
+      role: pin
+      name: SheetTailBlockPin
       type: MESH
-    WindCenter:
-      object: WindCenter
+    - kind: object
+      role: WindCenter
+      name: WindCenter
       type: EMPTY
-    WindCenterMain:
-      object: WindCenterMain
+    - kind: object
+      role: WindCenterMain
+      name: WindCenterMain
       type: EMPTY
-  properties:
-    reefUV: Reef layout
-    modifier: Reef points and pendant
-    profile: Laid cord
-    anchor: Cloth anchor
-    offset: Stand off
-    weight: Boom weight
-  series:
-    mainHoops:
-      pattern: "MainSailLuffControl{:02}"
-      count: 3
-      start: 1
-    topHoops:
-      pattern: "TopsailLuffControl{:02}"
-      count: 3
-      start: 1
-  attachments:
-    SheetLineAttachment:
-      object: SheetingLineAttachment
-      origin: boom
-      type: EMPTY
-    HalyardTie:
-      object: HalyardTie
-      origin: boom
-      type: MESH
-    HalyardRoute:
-      object: HalyardRout
-      origin: gaff
-      type: MESH
-  hardware:
-    Boom:
+    - kind: collection
+      role: jaws
+      name: Jaws and parrels
+    - kind: collection
+      role: reef
+      name: Reef points and pendants
+    - kind: origin
+      role: mast
+      mode: deck
+    - kind: origin
+      role: sheetBlock
+      mode: custom
+    - kind: hardware
+      role: Boom
       origin: boom
       objects: [Boom, BoomCap01, BoomCap02, HalyardTie]
-    BoomFittings:
+    - kind: hardware
+      role: BoomFittings
       origin: boom
       children: boom
       prefix:
@@ -147,29 +100,116 @@ defaults:
         - LowerSheetBlock
         - BoomGasket
         - BoomFootLashing
-    GaffSpar:
+    - kind: hardware
+      role: GaffSpar
       origin: gaff
       prefix: [Gaff, ThroatLowerBlock, PeakLowerBlock, HalyardRout]
       exclude: [GaffJaws, GaffAssembly]
-    TopBlock:
+    - kind: hardware
+      role: TopBlock
       origin: gaff
       children: gaff
       prefix: [TopsailSheet]
-    BoomJaws:
+    - kind: hardware
+      role: BoomJaws
       origin: boomJaw
       objects: [BoomJaws]
       contains: Boom
       collection: jaws
       prefix: [JawBolt, Parrel]
-    GaffJaws:
+    - kind: hardware
+      role: GaffJaws
       origin: gaffJaw
       objects: [GaffJaws]
       contains: Gaff
       collection: jaws
       prefix: [JawBolt, Parrel]
-    SheetBlock:
+    - kind: hardware
+      role: SheetBlock
       origin: sheetBlock
       prefix: [SheetTailBlock, SheetDeck]
+    - kind: series
+      role: mainHoops
+      pattern: "MainSailLuffControl{:02}"
+      count: 3
+      start: 1
+    - kind: series
+      role: topHoops
+      pattern: "TopsailLuffControl{:02}"
+      count: 3
+      start: 1
+    - kind: property
+      role: reefUV
+      name: Reef layout
+    - kind: property
+      role: modifier
+      name: Reef points and pendant
+    - kind: property
+      role: profile
+      name: Laid cord
+    - kind: property
+      role: anchor
+      name: Cloth anchor
+    - kind: property
+      role: offset
+      name: Stand off
+    - kind: property
+      role: weight
+      name: Boom weight
+    - kind: attachment
+      role: SheetLineAttachment
+      name: SheetingLineAttachment
+      origin: boom
+      type: EMPTY
+    - kind: attachment
+      role: HalyardTie
+      name: HalyardTie
+      origin: boom
+      type: MESH
+    - kind: attachment
+      role: HalyardRoute
+      name: HalyardRout
+      origin: gaff
+      type: MESH
+    - kind: route
+      role: throatHalyard
+      name: ThroatHalyard
+      anchors:
+        - Mast
+        - Gaff
+        - Gaff
+        - Gaff
+        - Mast
+        - Mast
+        - Mast
+        - Pinrail
+    - kind: route
+      role: peakHalyard
+      name: PeakHalyard
+      anchors:
+        - Mast
+        - Gaff
+        - Gaff
+        - Gaff
+        - Mast
+        - Mast
+        - Mast
+        - Pinrail
+    - kind: route
+      role: topsailHalyard
+      name: TopsailHalyard
+      anchors: [Cloth, Mast, Mast, Mast, Pinrail]
+      corner: 1
+    - kind: route
+      role: topsailSheet
+      name: TopsailSheet
+      anchors: [Cloth, Gaff, Gaff, Gaff, Gaff, Pinrail]
+      corner: 0
+    - kind: route
+      role: topsailDownhaul
+      name: TopsailDownhaul
+      anchors: [Cloth, Pinrail]
+      corner: 2
 
 variants:
   ringtail:
@@ -219,37 +259,45 @@ variants:
           - name: main
             frames: [260, 280, 300, 320, 340, 360]
             fractions: [0.5, 1]
-    objects:
-      club:
-        object: RingtailClub
+    resources:
+      - kind: object
+        role: club
+        name: RingtailClub
         type: MESH
-      extension:
-        object: RingtailBoom
+      - kind: object
+        role: extension
+        name: RingtailBoom
         type: MESH
-      halyard:
-        object: RingtailHalyard
+      - kind: object
+        role: halyard
+        name: RingtailHalyard
         type: CURVE
-      clewTie:
-        object: RingtailClewTie
+      - kind: object
+        role: clewTie
+        name: RingtailClewTie
         type: CURVE
-      WindCenterMainTop:
-        object: WindCenterMainTop
+      - kind: object
+        role: WindCenterMainTop
+        name: WindCenterMainTop
         type: EMPTY
-    hardware:
-      RingtailBoom:
+      - kind: hardware
+        role: RingtailBoom
         origin: extension
         objects: [RingtailBoom]
         children: extension
         exclude: [RingtailClewTie]
-      RingtailClub:
+      - kind: hardware
+        role: RingtailClub
         origin: club
         objects: [RingtailClub]
         children: club
         excludePrefix: [RingtailClubTie]
-      RingtailClubTies:
+      - kind: hardware
+        role: RingtailClubTies
         origin: club
         prefix: [RingtailClubTie]
-      RingtailBoomLashings:
+      - kind: hardware
+        role: RingtailBoomLashings
         origin: boom
         prefix: [RingtailBoomLashing]
 
@@ -261,9 +309,10 @@ cuts:
     source: topsail_gaff-mkAR.blend
     asset: TopsailGaffMkARBakedAsset
     variant: ringtail
-    objects:
-      forward:
-        object: RingtailForwardHalyard
+    resources:
+      - kind: object
+        role: forward
+        name: RingtailForwardHalyard
         type: CURVE
   B:
     source: topsail_gaff-mkB.blend
@@ -272,9 +321,10 @@ cuts:
     source: topsail_gaff-mkBR.blend
     asset: TopsailGaffMkBRBakedAsset
     variant: ringtail
-    objects:
-      forward:
-        object: RingtailForwardHalyard
+    resources:
+      - kind: object
+        role: forward
+        name: RingtailForwardHalyard
         type: CURVE
   C:
     source: topsail_gaff-mkC.blend
@@ -299,14 +349,6 @@ struck:
       object: StruckSail
       layout: Canvas layout
       material: Cloth
-  rigging:
-    routes:
-      topsailHalyard:
-        anchors: [Pinrail, Mast, Mast, Mast, Pinrail]
-      topsailSheet:
-        anchors: [Gaff, Gaff, Gaff, Gaff, Gaff, Pinrail]
-      topsailDownhaul:
-        anchors: [Pinrail, Pinrail]
   materials:
     names:
       Ash: Ash
@@ -316,77 +358,102 @@ struck:
       Metal: Metal
     palette: [Ash, Black, Cloth, DarkWood, Metal]
     baseNode: Flax canvas
-  collections:
-    jaws: Jaws and parrels
-    blocks: Mast fittings
-  origins:
-    mast: deck
-    hoop: custom
-    Throat: custom
-    Peak: custom
-    Topsail: custom
-  objects:
-    assembly:
-      object: GaffAssembly
+
+  resources:
+    - kind: object
+      role: assembly
+      name: GaffAssembly
       type: EMPTY
-    mast:
-      object: StruckMast
+    - kind: object
+      role: mast
+      name: StruckMast
       type: MESH
-    gaff:
-      object: StruckGaff
+    - kind: object
+      role: gaff
+      name: StruckGaff
       type: MESH
-    gaffJaw:
-      object: StruckGaffJaws
+    - kind: object
+      role: gaffJaw
+      name: StruckGaffJaws
       type: MESH
-    roll:
-      object: StruckOrigin
+    - kind: object
+      role: roll
+      name: StruckOrigin
       type: EMPTY
-    hoop:
-      object: MastHoop00
+    - kind: object
+      role: hoop
+      name: MastHoop00
       type: CURVE
-    Throat:
-      object: ThroatCrane
+    - kind: object
+      role: Throat
+      name: ThroatCrane
       type: MESH
-    ThroatBand:
-      object: MastBand00
+    - kind: object
+      role: ThroatBand
+      name: MastBand00
       type: MESH
-    Peak:
-      object: PeakCrane
+    - kind: object
+      role: Peak
+      name: PeakCrane
       type: MESH
-    PeakBand:
-      object: MastBand01
+    - kind: object
+      role: PeakBand
+      name: MastBand01
       type: MESH
-    Topsail:
-      object: TopsailCrane
+    - kind: object
+      role: Topsail
+      name: TopsailCrane
       type: MESH
-    TopsailBand:
-      object: MastBand02
+    - kind: object
+      role: TopsailBand
+      name: MastBand02
       type: MESH
-  attachments:
-    HalyardRoute:
-      object: StruckHalyardRout
-      origin: gaff
-      type: MESH
-  hardware:
-    Roll:
+    - kind: collection
+      role: jaws
+      name: Jaws and parrels
+    - kind: collection
+      role: blocks
+      name: Mast fittings
+    - kind: origin
+      role: mast
+      mode: deck
+    - kind: origin
+      role: hoop
+      mode: custom
+    - kind: origin
+      role: Throat
+      mode: custom
+    - kind: origin
+      role: Peak
+      mode: custom
+    - kind: origin
+      role: Topsail
+      mode: custom
+    - kind: hardware
+      role: Roll
       origin: roll
       prefix: [StruckSail]
-    Shaft:
+    - kind: hardware
+      role: Shaft
       origin: gaff
       objects: [StruckGaff]
-    Jaws:
+    - kind: hardware
+      role: Jaws
       origin: gaffJaw
       objects: [StruckGaffJaws]
       contains: Gaff
       collection: jaws
       prefix: [JawBolt, Parrel]
-    Heel:
+    - kind: hardware
+      role: Heel
       origin: gaff
       objects: [StruckGaffCap01]
-    Tip:
+    - kind: hardware
+      role: Tip
       origin: gaff
       objects: [StruckGaffCap02, StruckHalyardRout]
-    PinRails:
+    - kind: hardware
+      role: PinRails
       origin: mast
       children: mast
       prefix:
@@ -397,13 +464,16 @@ struck:
         - PortPin
         - PortBracket
         - StarboardBracket
-    Hoop:
+    - kind: hardware
+      role: Hoop
       origin: hoop
       objects: [MastHoop00]
-    StowedHoops:
+    - kind: hardware
+      role: StowedHoops
       origin: mast
       prefix: [MastHoop, TopmastHoop, HoopSeizing]
-    Fittings:
+    - kind: hardware
+      role: Fittings
       origin: gaff
       children: gaff
       prefix:
@@ -411,18 +481,35 @@ struck:
         - ThroatLowerBlock
         - PeakLowerBlock
         - TopsailSheet
-    ThroatBlock:
+    - kind: hardware
+      role: ThroatBlock
       origin: Throat
       objects: [MastBand00]
       collection: blocks
       prefix: [Throat]
-    PeakBlock:
+    - kind: hardware
+      role: PeakBlock
       origin: Peak
       objects: [MastBand01]
       collection: blocks
       prefix: [Peak]
-    TopsailBlock:
+    - kind: hardware
+      role: TopsailBlock
       origin: Topsail
       objects: [MastBand02]
       collection: blocks
       prefix: [Topsail]
+    - kind: attachment
+      role: HalyardRoute
+      name: StruckHalyardRout
+      origin: gaff
+      type: MESH
+    - kind: route
+      role: topsailHalyard
+      anchors: [Pinrail, Mast, Mast, Mast, Pinrail]
+    - kind: route
+      role: topsailSheet
+      anchors: [Gaff, Gaff, Gaff, Gaff, Gaff, Pinrail]
+    - kind: route
+      role: topsailDownhaul
+      anchors: [Pinrail, Pinrail]

@@ -181,9 +181,11 @@ def test_new_cut_overrides_scene_roles(tmp_path):
     data["cuts"]["Z"] = dict(
         source="other.blend",
         asset="Other",
-        objects={"swivel": {"object": "Pivot"}},
+        resources=[
+            {"kind": "object", "role": "swivel", "name": "Pivot"},
+            {"kind": "series", "role": "hanks", "pattern": "Hook{:02}"},
+        ],
         cloth={"main": {"rest": "Panel", "layer": "Layout"}},
-        series={"hanks": {"pattern": "Hook{:02}"}},
     )
     target = tmp_path / "spencer" / source.name
     target.parent.mkdir()
@@ -201,9 +203,9 @@ def test_new_cut_overrides_scene_roles(tmp_path):
 @pytest.mark.parametrize(
     "section,role,override",
     [
-        ("objects", "swivel", {"type": "UNKNOWN"}),
+        ("object", "swivel", {"type": "UNKNOWN"}),
         ("hardware", "Block", {"collection": "absent"}),
-        ("attachments", "reef", {"origin": "absent"}),
+        ("attachment", "reef", {"origin": "absent"}),
         ("cloth", "main", {"material": "absent"}),
         ("series", "hanks", {"pattern": "Hank"}),
     ],
@@ -211,7 +213,10 @@ def test_new_cut_overrides_scene_roles(tmp_path):
 def test_invalid_resource_reports_asset_and_role(tmp_path, section, role, override):
     source = next(resolve("spencer").source.parent.glob("*.bake.yaml"))
     data = YAML(typ="safe").load(source)
-    data["cuts"]["A"][section] = {role: override}
+    if section == "cloth":
+        data["cuts"]["A"]["cloth"] = {role: override}
+    else:
+        data["cuts"]["A"]["resources"] = [dict(kind=section, role=role, **override)]
     target = tmp_path / "spencer" / source.name
     target.parent.mkdir()
     YAML(typ="safe").dump(data, target)
@@ -227,7 +232,7 @@ def test_blank_template_can_describe_the_flying_sail(tmp_path):
     defaults["cloth"]["main"].update(object="Fishermans Flying Sail", layer="ClothUV")
     defaults["materials"]["names"]["canvas"] = "Fisherman's flax canvas"
     defaults["materials"]["baseNode"] = "Flax canvas"
-    defaults["objects"]["WindCenter"]["object"] = "WindCenter"
+    defaults["resources"][0]["name"] = "WindCenter"
     for key, start in (("sheet", 100), ("reefIn", 500), ("reefOut", 250)):
         defaults["animation"][key]["frames"] = list(range(start, start + 101, 20))
     item = resolve("flying_sail")
@@ -247,3 +252,86 @@ def test_invalid_yaml_reports_path(tmp_path, invalid):
     path.write_text(invalid)
     with pytest.raises(ValueError, match="Bad.bake.yaml"):
         load_catalog(tmp_path)
+
+
+def test_resources_merge_by_kind_and_role_in_declaration_order(tmp_path):
+    source = next(resolve("spencer").source.parent.glob("*.bake.yaml"))
+    data = YAML(typ="safe").load(source)
+    data["variants"] = {
+        "tall": {
+            "resources": [
+                dict(kind="object", role="gaff", name="Variant frame"),
+                dict(kind="collection", role="gaff", name="Variant hardware"),
+                dict(kind="object", role="extra", name="Extra", type="EMPTY"),
+            ]
+        }
+    }
+    data["cuts"]["B"] = dict(
+        source="tall.blend",
+        asset="Tall",
+        variant="tall",
+        resources=[
+            dict(kind="object", role="gaff", name="Cut frame"),
+            dict(kind="object", role="last", name="Last", type="MESH"),
+            dict(kind="hardware", role="Gaff", append=["New band"]),
+        ],
+    )
+    path = tmp_path / "spencer" / source.name
+    path.parent.mkdir()
+    YAML(typ="safe").dump(data, path)
+    cuts = load_catalog(tmp_path)["spencer"]
+    base, cut = cuts["A"], cuts["B"]
+    assert base.objects["gaff"] == ("GaffAssembly", "EMPTY")
+    assert cut.objects["gaff"] == ("Cut frame", "EMPTY")
+    assert cut.collections["gaff"] == "Variant hardware"
+    assert cut.origins["gaff"] == "translation"
+    assert list(cut.objects) == [*base.objects, "extra", "last"]
+    assert cut.hardware["Gaff"].append == ("New band",)
+    assert cut.hardware["Gaff"].collection == "gaff"
+
+
+@pytest.mark.parametrize(
+    "entries,reason",
+    [
+        ([dict(kind="object", role="gaff")] * 2, "Duplicate resource object.gaff"),
+        ([dict(kind="unknown", role="mast")], "unknown.mast"),
+        (
+            [dict(kind="object", role="mast", location="x")],
+            "object.mast.*Unknown fields",
+        ),
+        ([dict(kind="collection", role="extra")], "collection.extra.*name"),
+        ([dict(kind="object")], "invalid kind or role"),
+        ([dict(role="mast")], "invalid kind or role"),
+        ({}, "resources must be a list"),
+    ],
+)
+def test_invalid_resource_list(tmp_path, entries, reason):
+    source = next(resolve("spencer").source.parent.glob("*.bake.yaml"))
+    data = YAML(typ="safe").load(source)
+    data["cuts"]["A"]["resources"] = entries
+    path = tmp_path / "spencer" / source.name
+    path.parent.mkdir()
+    YAML(typ="safe").dump(data, path)
+    with pytest.raises(ValueError, match=rf"SpencerMkABakedAsset.*{reason}"):
+        load_catalog(tmp_path)
+
+
+def test_spritsail_resources_preserve_roles_across_variants_and_struck():
+    base = resolve("loose_foot_spritsail")
+    top = resolve("loose_foot_spritsail", "D")
+    struck = resolve("loose_foot_spritsail_struck")
+    assert len(base.series["hoops"]) == 5
+    assert top.series["hoops"] == (*base.series["hoops"], "Luff hoop 05")
+    assert top.patterns["topHoop"] == ("Topsail hoop {}", "Topsail lashing {}")
+    assert top.rigging.spar == "Spar"
+    assert struck.rigging.spar == "Sprit.struck"
+    assert list(struck.rigging.fittings.values()) == [
+        "Tie.01",
+        "Tie.02",
+        "Tie.03",
+        "Tie.04",
+    ]
+    assert not struck.rigging.routes
+    spencer = resolve("spencer")
+    assert spencer.properties["reef"] == "Reef"
+    assert spencer.attachments["reef"].object_name == "ReefLineAttachment"
