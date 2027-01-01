@@ -1,0 +1,237 @@
+version: 2
+family: Spencer
+kind: spencer
+
+defaults:
+  cloth:
+    main:
+      object: Sail.anim
+      uv: authored
+      rest: Sail
+      origin: gaff
+      animationOrigin: swivel
+      layer: ClothUV
+      layout: Canvas layout
+      material: Cloth
+      corners:
+        throat: ThroatControl.anim
+        peak: PeakControl.anim
+        tack: TackControl.anim
+        clew: SheetLineAttachment.anim
+  animation:
+    reef:
+      frames: [588, 636, 684]
+  materials:
+    names:
+      Metal: Metal
+      DarkWood: DarkWood
+      Rope: Rope
+      Ash: Ash
+      Cloth: Cloth
+    palette: [Metal, DarkWood, Rope, Ash]
+    baseNode: Flax canvas
+  objects:
+    gaff:
+      object: GaffAssembly
+      type: EMPTY
+    swivel:
+      object: Spencer Controls
+      type: EMPTY
+    wind:
+      object: WindCenter.anim
+      type: EMPTY
+    mast:
+      object: Mast
+      type: MESH
+    jackstay:
+      object: Jackstay
+      type: MESH
+    pin0:
+      object: SpanPin00
+      type: MESH
+    pin1:
+      object: SpanPin01
+      type: MESH
+    support0:
+      object: PeakSupport00
+      type: CURVE
+    support1:
+      object: PeakSupport01
+      type: CURVE
+    tail0:
+      object: PeakSupportControl00
+      type: EMPTY
+    tail1:
+      object: PeakSupportControl01
+      type: EMPTY
+    splice0:
+      object: Span splice 00
+      type: CURVE
+    splice1:
+      object: Span splice 01
+      type: CURVE
+    sheave:
+      object: ReefBlockSheave
+      type: MESH
+    clew:
+      object: SheetLineAttachment
+      type: EMPTY
+    tack:
+      object: TackControl
+      type: EMPTY
+    peak:
+      object: PeakSupportCollar
+      type: MESH
+    hank:
+      object: Hank01
+      type: MESH
+  collections:
+    animation: Animation
+    standing: Standing Rigging
+    gaff: Gaff
+    tackle: Reef tackle
+  properties:
+    reef: Reef
+  series:
+    hanks:
+      pattern: "Hank{:02}.anim"
+      count: 8
+      start: 1
+  origins:
+    gaff: translation
+    sheave: translation
+    clew: translation
+    tack: translation
+    jackstay: translation
+    peak: translation
+    hank: translation
+    shaft: custom
+    deck: custom
+  attachments:
+    reef:
+      object: ReefLineAttachment
+      origin: gaff
+      type: EMPTY
+    reefEye:
+      object: Reef pendant eye
+      origin: gaff
+      type: CURVE
+    peakEye:
+      object: Peak pendant eye
+      origin: gaff
+      type: CURVE
+  hardware:
+    Splice:
+      origin: splice0
+      objects: [Span splice 00, Span thimble 00]
+      series:
+        pattern: "Span seizing 00 {}"
+        count: 6
+        start: 0
+    Block:
+      origin: sheave
+      collection: tackle
+      prefix: [ReefBlock]
+    ClewRing:
+      origin: clew
+      objects: [Clew rope cringle, Clew thimble]
+    TackRing:
+      origin: tack
+      objects: [Tack cringle]
+    Gaff:
+      origin: gaff
+      collection: gaff
+      append: [SupportBand00, SupportBand01]
+    Standing:
+      origin: gaff
+      collection: standing
+      exclude:
+        - TrussHoop
+        - JackstayBracketCollar
+        - PeakSupportCollar
+        - Mast
+        - Jackstay
+        - DeckBolt
+        - DeckEyebolt
+        - UpperDeadeye
+        - LowerDeadeye
+        - UpperStrop
+        - LowerStrop
+        - Lanyard
+        - Seizing00
+        - Seizing01
+        - Seizing02
+    Deck:
+      origin: deck
+      objects:
+        - DeckBolt
+        - DeckEyebolt
+        - UpperDeadeye
+        - LowerDeadeye
+        - UpperStrop
+        - LowerStrop
+        - Lanyard
+        - Seizing00
+        - Seizing01
+        - Seizing02
+    Jackstay:
+      origin: jackstay
+      objects: [Jackstay]
+    Collars:
+      origin: shaft
+      objects: [TrussHoop]
+    Bracket:
+      origin: shaft
+      objects: [JackstayBracketCollar]
+    PeakCollar:
+      origin: peak
+      objects: [PeakSupportCollar, Peak pendant eye]
+    Hank:
+      origin: hank
+      objects: [Hank01, HankTie01]
+
+cuts:
+  A:
+    source: spencer-mkA.blend
+    asset: SpencerMkABakedAsset
+
+struck:
+  source: spencer-struck.blend
+  asset: SpencerStruckBakedAsset
+  cloth:
+    main:
+      object: Canvas roll
+      origin: gaff
+      layout: Canvas layout
+      material: Cloth
+    target:
+      object: Reef target
+      origin: gaff
+      corners:
+        throat: ThroatControl
+        peak: PeakControl
+        tack: TackControl.struck
+        clew: SheetLineAttachment.struck
+  objects:
+    gaff:
+      object: GaffAssembly
+      type: EMPTY
+  materials:
+    names:
+      Cloth: Cloth
+      Rope: Rope
+    baseNode: Flax canvas
+  origins:
+    gaff: translation
+  series:
+    hanks:
+      pattern: "Hank{:02}.struck"
+      count: 8
+      start: 1
+  hardware:
+    ties:
+      origin: gaff
+      series:
+        pattern: "Tie{:02}.struck"
+        count: 6
+        start: 1

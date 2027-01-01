@@ -1,8 +1,10 @@
 """Check authored bake inputs against the shipped resources and runtime registrations."""
 
+from dataclasses import replace
 import json
 
 import pytest
+from ruamel.yaml import YAML
 
 from tools.assets.catalog import catalog, load_catalog, resolve
 from tools.assets.rendering import KINDS
@@ -79,8 +81,8 @@ def test_timing_and_holds():
 
 
 def test_variant_and_cut_overrides(tmp_path):
-    source = next(resolve("gaff").source.parent.glob("*.bake.json"))
-    data = json.loads(source.read_text())
+    source = next(resolve("gaff").source.parent.glob("*.bake.yaml"))
+    data = YAML(typ="safe").load(source)
     stages = data["variants"]["ringtail"]["animation"]["reef"]["stages"]
     stages[0]["fractions"] = [0, 0.15]
     data["cuts"]["AR"]["animation"] = {
@@ -88,7 +90,7 @@ def test_variant_and_cut_overrides(tmp_path):
     }
     target = tmp_path / "gaff" / source.name
     target.parent.mkdir()
-    target.write_text(json.dumps(data))
+    YAML(typ="safe").dump(data, target)
     definitions = load_catalog(tmp_path)
     cuts = definitions["gaff"]
     assert cuts["AR"].animation["reef"].fractions[:3] == pytest.approx([0, 0.075, 0.15])
@@ -144,21 +146,21 @@ def test_variant_and_cut_overrides(tmp_path):
     ],
 )
 def test_invalid_cut(tmp_path, kind, cut, changes, reason):
-    source = next(resolve(kind).source.parent.glob("*.bake.json"))
-    data = json.loads(source.read_text())
+    source = next(resolve(kind).source.parent.glob("*.bake.yaml"))
+    data = YAML(typ="safe").load(source)
     data["cuts"][cut].update(changes)
     target = tmp_path / kind / source.name
     target.parent.mkdir()
-    target.write_text(json.dumps(data))
+    YAML(typ="safe").dump(data, target)
     with pytest.raises(ValueError, match=reason):
         load_catalog(tmp_path)
 
 
-def test_duplicate_json_cut(tmp_path):
+def test_duplicate_yaml_cut(tmp_path):
     folder = tmp_path / "test"
     folder.mkdir()
-    (folder / "duplicate.bake.json").write_text('{"cuts":{"A":{},"A":{}}}')
-    with pytest.raises(ValueError, match="Duplicate field or cut A"):
+    (folder / "duplicate.bake.yaml").write_text("cuts:\n  A: {}\n  A: {}\n")
+    with pytest.raises(ValueError, match='duplicate key "A"'):
         load_catalog(tmp_path)
 
 
@@ -174,8 +176,8 @@ def test_brail_anchors_follow_the_number_of_blender_hooks():
 
 
 def test_new_cut_overrides_scene_roles(tmp_path):
-    source = next(resolve("spencer").source.parent.glob("*.bake.json"))
-    data = json.loads(source.read_text())
+    source = next(resolve("spencer").source.parent.glob("*.bake.yaml"))
+    data = YAML(typ="safe").load(source)
     data["cuts"]["Z"] = dict(
         source="other.blend",
         asset="Other",
@@ -185,7 +187,7 @@ def test_new_cut_overrides_scene_roles(tmp_path):
     )
     target = tmp_path / "spencer" / source.name
     target.parent.mkdir()
-    target.write_text(json.dumps(data))
+    YAML(typ="safe").dump(data, target)
     cuts = load_catalog(tmp_path)["spencer"]
     assert cuts["Z"].objects["swivel"] == ("Pivot", "EMPTY")
     assert cuts["Z"].cloth["main"].animation_origin == "swivel"
@@ -207,11 +209,41 @@ def test_new_cut_overrides_scene_roles(tmp_path):
     ],
 )
 def test_invalid_resource_reports_asset_and_role(tmp_path, section, role, override):
-    source = next(resolve("spencer").source.parent.glob("*.bake.json"))
-    data = json.loads(source.read_text())
+    source = next(resolve("spencer").source.parent.glob("*.bake.yaml"))
+    data = YAML(typ="safe").load(source)
     data["cuts"]["A"][section] = {role: override}
     target = tmp_path / "spencer" / source.name
     target.parent.mkdir()
-    target.write_text(json.dumps(data))
+    YAML(typ="safe").dump(data, target)
     with pytest.raises(ValueError, match=rf"SpencerMkABakedAsset.*{section}\.{role}"):
+        load_catalog(tmp_path)
+
+
+def test_blank_template_can_describe_the_flying_sail(tmp_path):
+    template = ROOT / "assets/example.bake.yaml"
+    data = YAML(typ="safe").load(template)
+    data.update(family="FishermansFlyingSail", kind="flying_sail")
+    defaults = data["defaults"]
+    defaults["cloth"]["main"].update(object="Fishermans Flying Sail", layer="ClothUV")
+    defaults["materials"]["names"]["canvas"] = "Fisherman's flax canvas"
+    defaults["materials"]["baseNode"] = "Flax canvas"
+    defaults["objects"]["WindCenter"]["object"] = "WindCenter"
+    for key, start in (("sheet", 100), ("reefIn", 500), ("reefOut", 250)):
+        defaults["animation"][key]["frames"] = list(range(start, start + 101, 20))
+    item = resolve("flying_sail")
+    data["cuts"]["A"].update(source=item.source.name, asset=item.asset)
+    target = tmp_path / "family" / "Filled.bake.yaml"
+    target.parent.mkdir()
+    YAML(typ="safe").dump(data, target)
+    assert load_catalog(tmp_path)["flying_sail"]["A"] == replace(
+        item, source=target.parent / item.source.name
+    )
+
+
+@pytest.mark.parametrize("invalid", ["cuts: [", "[]", "!!python/object:unknown {}"])
+def test_invalid_yaml_reports_path(tmp_path, invalid):
+    path = tmp_path / "family" / "Bad.bake.yaml"
+    path.parent.mkdir()
+    path.write_text(invalid)
+    with pytest.raises(ValueError, match="Bad.bake.yaml"):
         load_catalog(tmp_path)

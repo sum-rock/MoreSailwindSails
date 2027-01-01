@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
-import json
+import sys
 import re
 from pathlib import Path
 from types import MappingProxyType
@@ -595,13 +595,42 @@ def validate(item):
         raise ValueError("Static assets cannot have animation")
 
 
-def unique_fields(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"Duplicate field or cut {key}")
-        result[key] = value
-    return result
+@cache
+def yaml_parser():
+    try:
+        from ruamel.yaml import YAML, YAMLError
+    except ModuleNotFoundError:
+        if "bpy" not in sys.modules:
+            raise
+        return blender_yaml()
+    return YAML, YAMLError
+
+
+def blender_yaml():
+    # Blender runs a separate interpreter. Expose the project's pure Python YAML
+    # package only during import, leaving Blender's own libraries in place.
+    packages = next(
+        (ROOT / ".venv").glob("lib/python*/site-packages/ruamel/yaml"), None
+    )
+    if packages is None:
+        raise ValueError("Run uv sync --locked to install the bake tools")
+    sys.path.insert(0, str(packages.parents[1]))
+    try:
+        from ruamel.yaml import YAML, YAMLError
+    finally:
+        sys.path.pop(0)
+    return YAML, YAMLError
+
+
+def read_manifest(path):
+    YAML, YAMLError = yaml_parser()
+    try:
+        data = YAML(typ="safe").load(path)
+    except YAMLError as error:
+        raise ValueError(str(error)) from error
+    if not isinstance(data, dict):
+        raise ValueError("Expected a YAML mapping for the bake manifest")
+    return data
 
 
 def definition(path, family, kind, cut, options):
@@ -676,7 +705,7 @@ def parse_definition(path, family, kind, cut, options):
 
 
 def load_family(path):
-    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+    data = read_manifest(path)
     family = data.pop("family")
     kind = data.pop("kind")
     version = data.pop("version")
@@ -694,6 +723,7 @@ def load_family(path):
         raise ValueError("Missing default cut A")
     for cut, entry in cuts.items():
         try:
+            entry = entry.copy()
             variant = variants[entry.pop("variant")] if "variant" in entry else {}
             yield definition(
                 path, family, kind, cut, merge(merge(defaults, variant), entry)
@@ -715,7 +745,7 @@ def load_family(path):
 def load_catalog(directory):
     catalog = {}
     resources = set()
-    for path in sorted(directory.glob("*/*.bake.json")):
+    for path in sorted(directory.glob("*/*.bake.yaml")):
         try:
             for item in load_family(path):
                 cuts = catalog.setdefault(item.kind, {})
