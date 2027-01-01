@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Runtime.Serialization;
 using System.Text;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.TopsailGaff;
@@ -268,13 +267,21 @@ internal static class DefinitionChecks
         records["bad"] = sample;
         if (Check().Length != 0 || !errors.Single().Contains(sample.Asset + ".g.mesh"))
             throw new Exception("Missing binary was accepted.");
-        try
+        void RejectYaml(string yaml, string message)
         {
-            using var stream = new MemoryStream(Encoding.UTF8.GetBytes("{\"version\":1}"));
-            DefinitionReader.Parse<SailRecord>(stream: stream);
-            throw new Exception("Incomplete definition accepted.");
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(yaml));
+            try
+            {
+                DefinitionReader.Parse<SailRecord>(stream: stream);
+                throw new Exception($"Invalid definition accepted: {yaml}");
+            }
+            catch (InvalidDataException error) when (error.Message.Contains(message)) { }
         }
-        catch (SerializationException) { }
+        RejectYaml("version: 1", "missing family");
+        RejectYaml("version: [", "Invalid YAML");
+        RejectYaml("version: 1\nversion: 2", "Invalid YAML");
+        RejectYaml("version: invalid", "version");
+        RejectYaml("version: 1\n---\nversion: 2", "one YAML document");
 
         const string struckOnly = "FishermansStaysail.family.json";
         try

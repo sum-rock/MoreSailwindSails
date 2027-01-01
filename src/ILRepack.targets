@@ -1,0 +1,20 @@
+<Project>
+  <!-- Always start from the compiler output, even when rebuilding incrementally. -->
+  <Target Name="MergeYamlDotNet" AfterTargets="Build">
+    <ItemGroup>
+      <MergeInput Include="@(IntermediateAssembly)" />
+      <MergeInput
+        Include="@(ReferencePath)"
+        Condition="'%(ReferencePath.Filename)' == 'YamlDotNet'"
+      />
+      <MergeDirectory Include="%(ReferencePath.RelativeDir)" />
+    </ItemGroup>
+    <ILRepack
+      InputAssemblies="@(MergeInput)"
+      LibraryPath="@(MergeDirectory)"
+      Internalize="true"
+      TargetKind="Dll"
+      OutputFile="$(TargetPath)"
+    />
+  </Target>
+</Project>
