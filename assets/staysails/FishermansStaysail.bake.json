@@ -5,7 +5,9 @@
   "defaults": {
     "cloth": {
       "main": {
-        "uv": "authored"
+        "uv": "authored",
+        "layer": "ClothUV",
+        "material": "canvas"
       }
     },
     "animation": {
@@ -17,6 +19,18 @@
       },
       "reefOut": {
         "frames": [500, 540, 580, 620, 660, 700, 720]
+      }
+    },
+    "materials": {
+      "names": {
+        "canvas": "Fisherman's flax canvas"
+      },
+      "baseNode": "Flax canvas"
+    },
+    "objects": {
+      "WindCenter": {
+        "object": "WindCenter",
+        "type": "EMPTY"
       }
     }
   },
@@ -54,8 +68,28 @@
     "asset": "FishermansStaysailStruckBakedAsset",
     "cloth": {
       "main": {
-        "object": "Fishermans Staysail.struck"
+        "object": "Fishermans Staysail.struck",
+        "layer": "ClothUV",
+        "material": "canvas",
+        "origin": "stay"
       }
+    },
+    "materials": {
+      "names": {
+        "canvas": "Fisherman's struck flax canvas",
+        "ties": "Flax sail ties"
+      },
+      "baseNode": "Flax canvas"
+    },
+    "hardware": {
+      "ties": {
+        "origin": "stay",
+        "children": "main",
+        "sort": true
+      }
+    },
+    "origins": {
+      "stay": "custom"
     }
   }
 }

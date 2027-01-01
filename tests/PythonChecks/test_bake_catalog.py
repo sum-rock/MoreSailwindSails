@@ -171,3 +171,47 @@ def test_brail_anchors_follow_the_number_of_blender_hooks():
         )
     with pytest.raises(ValueError, match="missing hooked points"):
         route.expand(3)
+
+
+def test_new_cut_overrides_scene_roles(tmp_path):
+    source = next(resolve("spencer").source.parent.glob("*.bake.json"))
+    data = json.loads(source.read_text())
+    data["cuts"]["Z"] = dict(
+        source="other.blend",
+        asset="Other",
+        objects={"swivel": {"object": "Pivot"}},
+        cloth={"main": {"rest": "Panel", "layer": "Layout"}},
+        series={"hanks": {"pattern": "Hook{:02}"}},
+    )
+    target = tmp_path / "spencer" / source.name
+    target.parent.mkdir()
+    target.write_text(json.dumps(data))
+    cuts = load_catalog(tmp_path)["spencer"]
+    assert cuts["Z"].objects["swivel"] == ("Pivot", "EMPTY")
+    assert cuts["Z"].cloth["main"].animation_origin == "swivel"
+    assert cuts["Z"].cloth["main"].rest == "Panel"
+    assert cuts["Z"].cloth["main"].layer == "Layout"
+    assert cuts["Z"].series["hanks"][-1] == "Hook08"
+    assert cuts["A"].series["hanks"][-1] == "Hank08.anim"
+    assert cuts["Z"].hardware["Splice"].objects[-1] == "Span seizing 00 5"
+
+
+@pytest.mark.parametrize(
+    "section,role,override",
+    [
+        ("objects", "swivel", {"type": "UNKNOWN"}),
+        ("hardware", "Block", {"collection": "absent"}),
+        ("attachments", "reef", {"origin": "absent"}),
+        ("cloth", "main", {"material": "absent"}),
+        ("series", "hanks", {"pattern": "Hank"}),
+    ],
+)
+def test_invalid_resource_reports_asset_and_role(tmp_path, section, role, override):
+    source = next(resolve("spencer").source.parent.glob("*.bake.json"))
+    data = json.loads(source.read_text())
+    data["cuts"]["A"][section] = {role: override}
+    target = tmp_path / "spencer" / source.name
+    target.parent.mkdir()
+    target.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match=rf"SpencerMkABakedAsset.*{section}\.{role}"):
+        load_catalog(tmp_path)

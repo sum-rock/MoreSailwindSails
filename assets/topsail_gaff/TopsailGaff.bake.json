@@ -5,10 +5,14 @@
   "defaults": {
     "cloth": {
       "main": {
-        "object": "MainSail"
+        "object": "MainSail",
+        "layout": "Canvas layout",
+        "material": "Cloth"
       },
       "topsail": {
-        "object": "TopSail"
+        "object": "TopSail",
+        "layout": "Canvas layout",
+        "material": "Cloth"
       }
     },
     "animation": {
@@ -71,13 +75,161 @@
           "corner": 2
         }
       }
+    },
+    "materials": {
+      "names": {
+        "Ash": "Ash",
+        "Black": "Black cord",
+        "Cloth": "Cloth",
+        "DarkWood": "DarkWood",
+        "Metal": "Metal"
+      },
+      "palette": ["Ash", "Black", "Cloth", "DarkWood", "Metal"],
+      "baseNode": "Flax canvas"
+    },
+    "collections": {
+      "jaws": "Jaws and parrels",
+      "reef": "Reef points and pendants"
+    },
+    "origins": {
+      "mast": "deck",
+      "sheetBlock": "custom"
+    },
+    "objects": {
+      "assembly": {
+        "object": "GaffAssembly",
+        "type": "EMPTY"
+      },
+      "mast": {
+        "object": "Mast",
+        "type": "MESH"
+      },
+      "boom": {
+        "object": "Boom",
+        "type": "MESH"
+      },
+      "gaff": {
+        "object": "Gaff",
+        "type": "MESH"
+      },
+      "boomJaw": {
+        "object": "BoomJaws",
+        "type": "MESH"
+      },
+      "gaffJaw": {
+        "object": "GaffJaws",
+        "type": "MESH"
+      },
+      "sheet": {
+        "object": "MainSheet",
+        "type": "CURVE"
+      },
+      "pin": {
+        "object": "SheetTailBlockPin",
+        "type": "MESH"
+      },
+      "WindCenter": {
+        "object": "WindCenter",
+        "type": "EMPTY"
+      },
+      "WindCenterMain": {
+        "object": "WindCenterMain",
+        "type": "EMPTY"
+      }
+    },
+    "properties": {
+      "reefUV": "Reef layout",
+      "modifier": "Reef points and pendant",
+      "profile": "Laid cord",
+      "anchor": "Cloth anchor",
+      "offset": "Stand off",
+      "weight": "Boom weight"
+    },
+    "series": {
+      "mainHoops": {
+        "pattern": "MainSailLuffControl{:02}",
+        "count": 3,
+        "start": 1
+      },
+      "topHoops": {
+        "pattern": "TopsailLuffControl{:02}",
+        "count": 3,
+        "start": 1
+      }
+    },
+    "attachments": {
+      "SheetLineAttachment": {
+        "object": "SheetingLineAttachment",
+        "origin": "boom",
+        "type": "EMPTY"
+      },
+      "HalyardTie": {
+        "object": "HalyardTie",
+        "origin": "boom",
+        "type": "MESH"
+      },
+      "HalyardRoute": {
+        "object": "HalyardRout",
+        "origin": "gaff",
+        "type": "MESH"
+      }
+    },
+    "hardware": {
+      "Boom": {
+        "origin": "boom",
+        "objects": ["Boom", "BoomCap01", "BoomCap02", "HalyardTie"]
+      },
+      "BoomFittings": {
+        "origin": "boom",
+        "children": "boom",
+        "prefix": [
+          "BoomIron",
+          "BoomRivet",
+          "BoomServing",
+          "BoomSheet",
+          "LowerSheetBlock",
+          "BoomGasket",
+          "BoomFootLashing"
+        ]
+      },
+      "GaffSpar": {
+        "origin": "gaff",
+        "prefix": ["Gaff", "ThroatLowerBlock", "PeakLowerBlock", "HalyardRout"],
+        "exclude": ["GaffJaws", "GaffAssembly"]
+      },
+      "TopBlock": {
+        "origin": "gaff",
+        "children": "gaff",
+        "prefix": ["TopsailSheet"]
+      },
+      "BoomJaws": {
+        "origin": "boomJaw",
+        "objects": ["BoomJaws"],
+        "contains": "Boom",
+        "collection": "jaws",
+        "prefix": ["JawBolt", "Parrel"]
+      },
+      "GaffJaws": {
+        "origin": "gaffJaw",
+        "objects": ["GaffJaws"],
+        "contains": "Gaff",
+        "collection": "jaws",
+        "prefix": ["JawBolt", "Parrel"]
+      },
+      "SheetBlock": {
+        "origin": "sheetBlock",
+        "prefix": ["SheetTailBlock", "SheetDeck"]
+      }
     }
   },
   "variants": {
     "ringtail": {
       "cloth": {
         "ringtail": {
-          "object": "RingtailSail"
+          "object": "RingtailSail",
+          "layer": "UVMap",
+          "layout": "Canvas layout",
+          "material": "Cloth"
         }
       },
       "animation": {
@@ -103,6 +255,50 @@
             }
           ]
         }
+      },
+      "objects": {
+        "club": {
+          "object": "RingtailClub",
+          "type": "MESH"
+        },
+        "extension": {
+          "object": "RingtailBoom",
+          "type": "MESH"
+        },
+        "halyard": {
+          "object": "RingtailHalyard",
+          "type": "CURVE"
+        },
+        "clewTie": {
+          "object": "RingtailClewTie",
+          "type": "CURVE"
+        },
+        "WindCenterMainTop": {
+          "object": "WindCenterMainTop",
+          "type": "EMPTY"
+        }
+      },
+      "hardware": {
+        "RingtailBoom": {
+          "origin": "extension",
+          "objects": ["RingtailBoom"],
+          "children": "extension",
+          "exclude": ["RingtailClewTie"]
+        },
+        "RingtailClub": {
+          "origin": "club",
+          "objects": ["RingtailClub"],
+          "children": "club",
+          "excludePrefix": ["RingtailClubTie"]
+        },
+        "RingtailClubTies": {
+          "origin": "club",
+          "prefix": ["RingtailClubTie"]
+        },
+        "RingtailBoomLashings": {
+          "origin": "boom",
+          "prefix": ["RingtailBoomLashing"]
+        }
       }
     }
   },
@@ -114,7 +310,13 @@
     "AR": {
       "source": "topsail_gaff-mkAR.blend",
       "asset": "TopsailGaffMkARBakedAsset",
-      "variant": "ringtail"
+      "variant": "ringtail",
+      "objects": {
+        "forward": {
+          "object": "RingtailForwardHalyard",
+          "type": "CURVE"
+        }
+      }
     },
     "B": {
       "source": "topsail_gaff-mkB.blend",
@@ -123,7 +325,13 @@
     "BR": {
       "source": "topsail_gaff-mkBR.blend",
       "asset": "TopsailGaffMkBRBakedAsset",
-      "variant": "ringtail"
+      "variant": "ringtail",
+      "objects": {
+        "forward": {
+          "object": "RingtailForwardHalyard",
+          "type": "CURVE"
+        }
+      }
     },
     "C": {
       "source": "topsail_gaff-mkC.blend",
@@ -149,7 +357,9 @@
     "asset": "TopsailGaffStruckBakedAsset",
     "cloth": {
       "main": {
-        "object": "StruckSail"
+        "object": "StruckSail",
+        "layout": "Canvas layout",
+        "material": "Cloth"
       }
     },
     "rigging": {
@@ -163,6 +373,154 @@
         "topsailDownhaul": {
           "anchors": ["Pinrail", "Pinrail"]
         }
+      }
+    },
+    "materials": {
+      "names": {
+        "Ash": "Ash",
+        "Black": "Black cord",
+        "Cloth": "Cloth",
+        "DarkWood": "DarkWood",
+        "Metal": "Metal"
+      },
+      "palette": ["Ash", "Black", "Cloth", "DarkWood", "Metal"],
+      "baseNode": "Flax canvas"
+    },
+    "collections": {
+      "jaws": "Jaws and parrels",
+      "blocks": "Mast fittings"
+    },
+    "origins": {
+      "mast": "deck",
+      "hoop": "custom",
+      "Throat": "custom",
+      "Peak": "custom",
+      "Topsail": "custom"
+    },
+    "objects": {
+      "assembly": {
+        "object": "GaffAssembly",
+        "type": "EMPTY"
+      },
+      "mast": {
+        "object": "StruckMast",
+        "type": "MESH"
+      },
+      "gaff": {
+        "object": "StruckGaff",
+        "type": "MESH"
+      },
+      "gaffJaw": {
+        "object": "StruckGaffJaws",
+        "type": "MESH"
+      },
+      "roll": {
+        "object": "StruckOrigin",
+        "type": "EMPTY"
+      },
+      "hoop": {
+        "object": "MastHoop00",
+        "type": "CURVE"
+      },
+      "Throat": {
+        "object": "ThroatCrane",
+        "type": "MESH"
+      },
+      "ThroatBand": {
+        "object": "MastBand00",
+        "type": "MESH"
+      },
+      "Peak": {
+        "object": "PeakCrane",
+        "type": "MESH"
+      },
+      "PeakBand": {
+        "object": "MastBand01",
+        "type": "MESH"
+      },
+      "Topsail": {
+        "object": "TopsailCrane",
+        "type": "MESH"
+      },
+      "TopsailBand": {
+        "object": "MastBand02",
+        "type": "MESH"
+      }
+    },
+    "attachments": {
+      "HalyardRoute": {
+        "object": "StruckHalyardRout",
+        "origin": "gaff",
+        "type": "MESH"
+      }
+    },
+    "hardware": {
+      "Roll": {
+        "origin": "roll",
+        "prefix": ["StruckSail"]
+      },
+      "Shaft": {
+        "origin": "gaff",
+        "objects": ["StruckGaff"]
+      },
+      "Jaws": {
+        "origin": "gaffJaw",
+        "objects": ["StruckGaffJaws"],
+        "contains": "Gaff",
+        "collection": "jaws",
+        "prefix": ["JawBolt", "Parrel"]
+      },
+      "Heel": {
+        "origin": "gaff",
+        "objects": ["StruckGaffCap01"]
+      },
+      "Tip": {
+        "origin": "gaff",
+        "objects": ["StruckGaffCap02", "StruckHalyardRout"]
+      },
+      "PinRails": {
+        "origin": "mast",
+        "children": "mast",
+        "prefix": [
+          "PinRail",
+          "BelayingPin",
+          "PinHead",
+          "FallCoil",
+          "PortPin",
+          "PortBracket",
+          "StarboardBracket"
+        ]
+      },
+      "Hoop": {
+        "origin": "hoop",
+        "objects": ["MastHoop00"]
+      },
+      "StowedHoops": {
+        "origin": "mast",
+        "prefix": ["MastHoop", "TopmastHoop", "HoopSeizing"]
+      },
+      "Fittings": {
+        "origin": "gaff",
+        "children": "gaff",
+        "prefix": ["Gaff", "ThroatLowerBlock", "PeakLowerBlock", "TopsailSheet"]
+      },
+      "ThroatBlock": {
+        "origin": "Throat",
+        "objects": ["MastBand00"],
+        "collection": "blocks",
+        "prefix": ["Throat"]
+      },
+      "PeakBlock": {
+        "origin": "Peak",
+        "objects": ["MastBand01"],
+        "collection": "blocks",
+        "prefix": ["Peak"]
+      },
+      "TopsailBlock": {
+        "origin": "Topsail",
+        "objects": ["MastBand02"],
+        "collection": "blocks",
+        "prefix": ["Topsail"]
       }
     }
   }

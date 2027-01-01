@@ -6,7 +6,10 @@
     "cloth": {
       "main": {
         "object": "Sail",
-        "uv": "authored"
+        "uv": "authored",
+        "layer": "ClothUV",
+        "layout": "Canvas layout",
+        "material": "Cloth"
       }
     },
     "rigging": {
@@ -54,7 +57,126 @@
       }
     },
     "materials": {
-      "palette": ["DarkWood", "Ash", "Metal", "Black cord", "Hemp"]
+      "names": {
+        "DarkWood": "DarkWood",
+        "Ash": "Ash",
+        "Metal": "Metal",
+        "Black": "Black cord",
+        "Hemp": "Hemp",
+        "Cloth": "Sailcloth"
+      },
+      "palette": ["DarkWood", "Ash", "Metal", "Black", "Hemp"],
+      "baseNode": "Flax canvas"
+    },
+    "objects": {
+      "mast": {
+        "object": "Mast",
+        "type": "MESH"
+      },
+      "sprit": {
+        "object": "Sprit",
+        "type": "MESH"
+      },
+      "collar": {
+        "object": "Snotter",
+        "type": "MESH"
+      },
+      "rail": {
+        "object": "Rail clamp",
+        "type": "MESH"
+      },
+      "truck": {
+        "object": "Head iron",
+        "type": "MESH"
+      },
+      "lead": {
+        "object": "Sprit lift lead",
+        "type": "CURVE"
+      },
+      "purchase": {
+        "object": "Luff hoop 01",
+        "type": "CURVE"
+      },
+      "throatBlock": {
+        "object": "Throat hounds",
+        "type": "MESH"
+      },
+      "liftBlock": {
+        "object": "Sprit lift hounds",
+        "type": "MESH"
+      },
+      "WindCenter": {
+        "object": "WindCenter",
+        "type": "EMPTY"
+      },
+      "plate": {
+        "object": "RotationPlate",
+        "type": "MESH"
+      }
+    },
+    "collections": {
+      "mast": "Mast fittings",
+      "sprit": "Sprit irons and servings",
+      "running": "Running rigging",
+      "lashings": "Sail lashings",
+      "brails": "Brails and fairleads"
+    },
+    "hardware": {
+      "Sprit": {
+        "origin": "sprit",
+        "objects": ["Sprit"]
+      },
+      "SnotterAssembly": {
+        "origin": "collar",
+        "objects": ["Snotter", "SpritMountRod"]
+      },
+      "RotationPlate": {
+        "origin": "plate",
+        "objects": ["RotationPlate"]
+      }
+    },
+    "patterns": {
+      "heel": ["Snotter", "Collar", "Heel strop", "Pivot"],
+      "truck": ["Head iron", "Mast truck"],
+      "lead": ["Sprit lift lead", "Throat lead"],
+      "purchase": ["Throat lower", "Throat strop"],
+      "top": ["Topsail"],
+      "brail": ["Brail"],
+      "hoop": ["Luff hoop {:02}", "Luff seizing {:02}"],
+      "fairlead": ["Brail {:02} fairlead", "Brail {:02} bullseye"],
+      "throatBlock": [
+        "Throat hounds",
+        "Throat crane",
+        "Throat brace",
+        "Throat pendant",
+        "Throat upper"
+      ],
+      "liftBlock": [
+        "Sprit lift hounds",
+        "Sprit lift crane",
+        "Sprit lift brace",
+        "Sprit lift pendant",
+        "Sprit lift upper"
+      ]
+    },
+    "series": {
+      "hoops": {
+        "pattern": "Luff hoop {:02}",
+        "count": 5,
+        "start": 0
+      }
+    },
+    "attachments": {
+      "ReefLineAttachment": {
+        "object": "ReefLineAttachment",
+        "origin": "sprit",
+        "type": "EMPTY"
+      },
+      "SheetLineAttachment": {
+        "object": "SheetLineAttachment",
+        "origin": "main",
+        "type": "EMPTY"
+      }
     }
   },
   "variants": {
@@ -62,7 +184,10 @@
       "cloth": {
         "topsail": {
           "object": "Topsail",
-          "uv": "generated"
+          "uv": "generated",
+          "layer": "ClothUV",
+          "layout": "Canvas layout",
+          "material": "Cloth"
         }
       },
       "rigging": {
@@ -83,6 +208,39 @@
             "object": "Brail 04 fall",
             "anchors": ["Luff hoop 05", "Hooks", "Luff hoop 05", "Rails"]
           }
+        }
+      },
+      "objects": {
+        "WindCenterMain": {
+          "object": "WindCenterMain",
+          "type": "EMPTY"
+        },
+        "topBlock": {
+          "object": "Topsail hounds",
+          "type": "MESH"
+        }
+      },
+      "collections": {
+        "top": "Topsail rigging"
+      },
+      "patterns": {
+        "topHoop": ["Topsail hoop {}", "Topsail lashing {}"],
+        "topBlock": [
+          "Topsail hounds",
+          "Topsail crane",
+          "Topsail brace",
+          "Topsail pendant",
+          "Topsail upper"
+        ]
+      },
+      "series": {
+        "hoops": {
+          "count": 6
+        },
+        "topHoops": {
+          "pattern": "Topsail hoop {}",
+          "count": 3,
+          "start": 0
         }
       }
     }
@@ -141,6 +299,12 @@
             0.7666666666666667, 1
           ]
         }
+      },
+      "objects": {
+        "peakControl": {
+          "object": "TopsailPeakControl",
+          "type": "EMPTY"
+        }
       }
     },
     "D": {
@@ -170,7 +334,9 @@
     "asset": "LooseFootedSpritsailStruckBakedAsset",
     "cloth": {
       "main": {
-        "object": "Sail.struck"
+        "object": "Sail.struck",
+        "layer": "ClothUV",
+        "material": "Cloth"
       }
     },
     "rigging": {
@@ -180,6 +346,44 @@
         "tie2": "Tie.02",
         "tie3": "Tie.03",
         "tie4": "Tie.04"
+      }
+    },
+    "materials": {
+      "names": {
+        "Ash": "Ash",
+        "Black": "Black",
+        "Cloth": "Cloth",
+        "DarkWood": "DarkWood",
+        "Hemp": "Hemp",
+        "Metal": "Metal"
+      },
+      "aliases": {
+        "Black cord": "Black"
+      }
+    },
+    "objects": {
+      "rail": {
+        "object": "Struck rail clamp",
+        "type": "CURVE"
+      }
+    },
+    "collections": {
+      "fittings": "Struck fittings"
+    },
+    "patterns": {
+      "gasket": ["Gasket"],
+      "rail": ["Stowed ", "Struck rail"]
+    },
+    "attachments": {
+      "ReefLineAttachment": {
+        "object": "ReefLineAttachment.struck",
+        "origin": "spar",
+        "type": "EMPTY"
+      },
+      "SheetLineAttachment": {
+        "object": "SheetLineAttachment.struck",
+        "origin": "spar",
+        "type": "EMPTY"
       }
     }
   }

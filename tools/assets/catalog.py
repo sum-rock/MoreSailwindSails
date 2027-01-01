@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
 import json
+import re
 from pathlib import Path
 from types import MappingProxyType
 
@@ -15,6 +16,13 @@ from tools.settings import ROOT
 @dataclass(frozen=True)
 class ClothPanel:
     object_name: str
+    rest: str
+    origin: str
+    animation_origin: str
+    layer: str | None
+    layout: str | None
+    material: str | None
+    corners: Mapping[str, str]
     uv: str = "authored"
     hide_frame: int | None = None
 
@@ -49,6 +57,27 @@ class Rigging:
 
 
 @dataclass(frozen=True)
+class Attachment:
+    object_name: str
+    kind: str
+    origin: str
+
+
+@dataclass(frozen=True)
+class Hardware:
+    origin: str
+    objects: tuple[str, ...]
+    collection: str | None
+    children: str | None
+    prefix: tuple[str, ...]
+    contains: str
+    exclude: tuple[str, ...]
+    exclude_prefix: tuple[str, ...]
+    append: tuple[str, ...]
+    sort: bool
+
+
+@dataclass(frozen=True)
 class BakeDefinition:
     family: str
     kind: str
@@ -59,6 +88,17 @@ class BakeDefinition:
     animation: Mapping[str, AnimationChannel]
     rigging: Rigging
     palette: tuple[str, ...]
+    materials: Mapping[str, str]
+    aliases: Mapping[str, str]
+    base_node: str | None
+    objects: Mapping[str, tuple[str, str]]
+    origins: Mapping[str, str]
+    attachments: Mapping[str, Attachment]
+    hardware: Mapping[str, Hardware]
+    collections: Mapping[str, str]
+    series: Mapping[str, tuple[str, ...]]
+    patterns: Mapping[str, tuple[str, ...]]
+    properties: Mapping[str, str]
 
     @property
     def output(self):
@@ -111,15 +151,145 @@ def name(value):
     return value
 
 
+def named(data):
+    return MappingProxyType({name(k): name(v) for k, v in data.items()})
+
+
+def names(values):
+    if not isinstance(values, list) or not values:
+        raise ValueError("Expected a nonempty list of names")
+    return tuple(map(name, values))
+
+
+def numbered_pattern(pattern):
+    # Only an integer placeholder is supported, e.g. Hank{:02}.anim.
+    if not re.fullmatch(r"[^{}]*\{(?::0[1-9])?\}[^{}]*", pattern):
+        raise ValueError(f"Invalid numbered pattern {pattern!r}")
+    return pattern
+
+
+def numbered(data):
+    check_fields(data, ("pattern", "count", "start"))
+    pattern = numbered_pattern(name(data["pattern"]))
+    count = data["count"]
+    start = data.get("start", 0)
+    if type(start) is not int or type(count) is not int or count < 1:
+        raise ValueError(f"Invalid numbered group {data}")
+    return tuple(pattern.format(i) for i in range(start, start + count))
+
+
+def optional(data, key):
+    return name(data[key]) if key in data else None
+
+
+def hardware(data):
+    check_fields(
+        data,
+        (
+            "origin",
+            "objects",
+            "series",
+            "collection",
+            "children",
+            "prefix",
+            "contains",
+            "exclude",
+            "excludePrefix",
+            "append",
+            "sort",
+        ),
+    )
+
+    def group(key):
+        return names(data[key]) if key in data else ()
+
+    objects = group("objects")
+    if "series" in data:
+        objects += numbered(data["series"])
+    if (
+        not (
+            objects
+            or data.get("collection")
+            or data.get("children")
+            or data.get("prefix")
+        )
+        or ("children" in data and "collection" in data)
+        or type(data.get("sort", False)) is not bool
+    ):
+        raise ValueError(f"Invalid hardware selection {data}")
+    return Hardware(
+        origin=name(data["origin"]),
+        objects=objects,
+        collection=optional(data, "collection"),
+        children=optional(data, "children"),
+        prefix=group("prefix"),
+        contains=optional(data, "contains") or "",
+        exclude=group("exclude"),
+        exclude_prefix=group("excludePrefix"),
+        append=group("append"),
+        sort=data.get("sort", False),
+    )
+
+
+def object_spec(data):
+    check_fields(data, ("object", "type"))
+    if data["type"] not in ("MESH", "EMPTY", "CURVE"):
+        raise ValueError(f"Invalid object type {data}")
+    return name(data["object"]), data["type"]
+
+
+def attachment(data):
+    check_fields(data, ("object", "type", "origin"))
+    obj, kind = object_spec({"object": data["object"], "type": data["type"]})
+    return Attachment(object_name=obj, kind=kind, origin=name(data["origin"]))
+
+
+def section(key, data, parse):
+    result = {}
+    for role, value in data.items():
+        try:
+            result[name(role)] = parse(value)
+        except (ValueError, TypeError, AttributeError, KeyError) as error:
+            raise ValueError(f"{key}.{role}: {value!r}: {error}") from error
+    return MappingProxyType(result)
+
+
 def panel(data):
-    check_fields(data, ("object", "uv", "hideFrame"))
+    check_fields(
+        data,
+        (
+            "object",
+            "uv",
+            "hideFrame",
+            "rest",
+            "layer",
+            "layout",
+            "material",
+            "origin",
+            "animationOrigin",
+            "corners",
+        ),
+    )
     hide = data.get("hideFrame")
     uv = data.get("uv", "authored")
     if uv not in ("authored", "generated") or (
         hide is not None and (type(hide) is not int or hide < 1)
     ):
         raise ValueError("Invalid panel UV mode or hide frame")
-    return ClothPanel(object_name=name(data["object"]), uv=uv, hide_frame=hide)
+    obj = name(data["object"])
+    origin = name(data.get("origin", "world"))
+    return ClothPanel(
+        object_name=obj,
+        rest=name(data.get("rest", obj)),
+        origin=origin,
+        animation_origin=name(data.get("animationOrigin", origin)),
+        layer=optional(data, "layer"),
+        layout=optional(data, "layout"),
+        material=optional(data, "material"),
+        corners=named(data.get("corners", {})),
+        uv=uv,
+        hide_frame=hide,
+    )
 
 
 def route(data):
@@ -149,8 +319,214 @@ GAFF_ROUTES = (
 )
 
 
+def validate_resources(item):
+    """Require the roles consumed by each family, independently of Blender spelling."""
+
+    def require(section, *roles):
+        for role in roles:
+            if role not in getattr(item, section):
+                raise ValueError(f"Missing {section}.{role}")
+
+    kind = item.kind
+    if kind in ("staysail", "flying_sail", "gaff", "loose_foot_spritsail"):
+        require("objects", *item.wind_centers)
+    if kind in ("spencer", "spencer_struck"):
+        require("series", "hanks")
+        if len(item.series["hanks"]) != 8:
+            raise ValueError("series.hanks requires eight points")
+        role = "main" if kind == "spencer" else "target"
+        if set(item.cloth[role].corners) != {"throat", "peak", "tack", "clew"}:
+            raise ValueError(
+                f"cloth.{role}.corners requires throat, peak, tack and clew"
+            )
+    if kind == "spencer":
+        require(
+            "objects",
+            "gaff",
+            "wind",
+            "mast",
+            "jackstay",
+            "sheave",
+            "peak",
+            item.cloth["main"].animation_origin,
+        )
+        for i in range(2):
+            require("objects", f"pin{i}", f"tail{i}", f"splice{i}", f"support{i}")
+        require("properties", "reef")
+        require("collections", "animation")
+        require("attachments", "reef", "reefEye", "peakEye")
+        require(
+            "hardware",
+            "Deck",
+            "Gaff",
+            "Standing",
+            "Block",
+            "Splice",
+            "ClewRing",
+            "TackRing",
+            "Jackstay",
+            "Collars",
+            "Bracket",
+            "PeakCollar",
+            "Hank",
+        )
+    if kind in ("staysail_struck", "spencer_struck"):
+        require("hardware", "ties")
+    if kind == "staysail_struck":
+        require("materials", "ties")
+    if kind in ("gaff", "gaff_struck"):
+        require("objects", "assembly", "mast", "gaff")
+        require("attachments", "HalyardRoute")
+    if kind == "gaff":
+        require("objects", "boom", "gaffJaw", "sheet", "pin")
+        require("series", "mainHoops", "topHoops")
+        require("collections", "reef")
+        require(
+            "properties", "reefUV", "modifier", "profile", "anchor", "offset", "weight"
+        )
+        require("attachments", "SheetLineAttachment", "HalyardTie")
+        require(
+            "hardware",
+            "Boom",
+            "BoomFittings",
+            "GaffSpar",
+            "TopBlock",
+            "BoomJaws",
+            "GaffJaws",
+            "SheetBlock",
+        )
+        if "ringtail" in item.cloth:
+            require("objects", "club", "extension", "halyard", "clewTie")
+            require(
+                "hardware",
+                "RingtailBoom",
+                "RingtailClub",
+                "RingtailClubTies",
+                "RingtailBoomLashings",
+            )
+    if kind == "gaff_struck":
+        require("objects", "roll", "hoop")
+        require(
+            "hardware",
+            "Roll",
+            "Shaft",
+            "Jaws",
+            "Heel",
+            "Tip",
+            "PinRails",
+            "Hoop",
+            "StowedHoops",
+            "Fittings",
+        )
+        for role in ("Throat", "Peak", "Topsail"):
+            require("objects", role, role + "Band")
+            require("hardware", role + "Block")
+    if kind.startswith("loose_foot_spritsail"):
+        require("objects", "rail")
+        require("attachments", "ReefLineAttachment", "SheetLineAttachment")
+        if kind.endswith("_struck"):
+            require("patterns", "gasket", "rail")
+            require("collections", "fittings")
+        else:
+            require(
+                "objects",
+                "mast",
+                "sprit",
+                "collar",
+                "truck",
+                "lead",
+                "purchase",
+                "liftBlock",
+                "throatBlock",
+            )
+            require("hardware", "Sprit", "RotationPlate", "SnotterAssembly")
+            require("series", "hoops")
+            require("collections", "mast")
+            require(
+                "patterns",
+                "heel",
+                "truck",
+                "lead",
+                "purchase",
+                "top",
+                "brail",
+                "hoop",
+                "fairlead",
+                "throatBlock",
+                "liftBlock",
+            )
+            if "topsail" in item.cloth:
+                require("objects", "topBlock")
+                require("series", "topHoops")
+                require("patterns", "topHoop", "topBlock")
+            for role in ("hoop", "fairlead", "topHoop"):
+                for pattern in item.patterns.get(role, ()):
+                    numbered_pattern(pattern)
+
+    for role, p in item.cloth.items():
+        if (
+            kind
+            in (
+                "staysail",
+                "staysail_struck",
+                "flying_sail",
+                "spencer",
+                "loose_foot_spritsail",
+                "loose_foot_spritsail_struck",
+            )
+            or role == "ringtail"
+        ) and not p.layer:
+            raise ValueError(f"cloth.{role}: missing UV layer for {p.rest}")
+        if (
+            kind in ("gaff_struck", "spencer_struck")
+            and role == "main"
+            and not p.layout
+        ):
+            raise ValueError(f"cloth.{role}: missing canvas layout for {p.rest}")
+
+
 def validate(item):
     """Enforce the channel and panel layouts understood by the existing runtime readers."""
+    if (
+        item.objects.keys() & item.cloth.keys()
+        or item.hardware.keys() & item.attachments.keys()
+    ):
+        raise ValueError("Duplicate scene or output role")
+    roles = set(item.objects) | set(item.cloth)
+    if item.rigging.spar:
+        roles.add("spar")
+    for role, mode in item.origins.items():
+        if mode not in ("custom", "translation", "deck") or (
+            mode != "custom" and role not in roles
+        ):
+            raise ValueError(f"Invalid origin {role}: {mode}")
+
+    def origin(key, role):
+        if role != "world" and role not in roles and role not in item.origins:
+            raise ValueError(f"{key}: unknown origin {role}")
+
+    for role, p in item.cloth.items():
+        origin(f"cloth.{role}", p.origin)
+        origin(f"cloth.{role}", p.animation_origin)
+        if role != "target" and p.material not in item.materials:
+            raise ValueError(f"cloth.{role}: unknown material {p.material}")
+    for role, point in item.attachments.items():
+        origin(f"attachments.{role} ({point.object_name})", point.origin)
+    for role, h in item.hardware.items():
+        origin(f"hardware.{role}", h.origin)
+        if (
+            h.collection
+            and h.collection not in item.collections
+            or h.children
+            and h.children not in roles
+        ):
+            raise ValueError(
+                f"hardware.{role}: unknown collection or parent {h.collection or h.children}"
+            )
+    if (set(item.aliases.values()) | set(item.palette)) - item.materials.keys() or len(
+        set(item.materials.values())
+    ) != len(item.materials):
+        raise ValueError(f"Invalid material mapping {item.materials}")
     animation = item.animation
     panels = item.cloth
     kind = item.kind
@@ -170,6 +546,7 @@ def validate(item):
         raise ValueError("Struck Spencer requires a reef target")
     if "main" not in panels:
         raise ValueError("Missing main cloth")
+    validate_resources(item)
     if kind in ("staysail", "flying_sail"):
         if set(animation) != {"sheet", "reefIn", "reefOut"}:
             raise ValueError("Expected sheet, reefIn and reefOut channels")
@@ -228,6 +605,13 @@ def unique_fields(pairs):
 
 
 def definition(path, family, kind, cut, options):
+    try:
+        return parse_definition(path, family, kind, cut, options.copy())
+    except (AttributeError, KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"{options.get('asset', kind)}: {error}") from error
+
+
+def parse_definition(path, family, kind, cut, options):
     if kind not in KINDS or not cut.isalnum() or cut != cut.upper():
         raise ValueError(f"Invalid bake kind or cut {kind}/{cut}")
     source = options.pop("source")
@@ -242,9 +626,21 @@ def definition(path, family, kind, cut, options):
     animation = options.pop("animation", {})
     rig = options.pop("rigging", {})
     materials = options.pop("materials", {})
-    check_fields(options, ())
+    check_fields(
+        options,
+        (
+            "objects",
+            "origins",
+            "attachments",
+            "hardware",
+            "collections",
+            "series",
+            "patterns",
+            "properties",
+        ),
+    )
     check_fields(rig, ("routes", "fittings", "spar"))
-    check_fields(materials, ("palette",))
+    check_fields(materials, ("palette", "names", "baseNode", "aliases"))
     if not isinstance(materials.get("palette", []), list):
         raise ValueError("Expected a list of palette materials")
     item = BakeDefinition(
@@ -253,14 +649,21 @@ def definition(path, family, kind, cut, options):
         cut=cut,
         source=path.parent / source,
         asset=asset,
-        cloth=MappingProxyType({key: panel(value) for key, value in cloth.items()}),
-        animation=MappingProxyType(
-            {key: channel(value) for key, value in animation.items()}
-        ),
+        cloth=section("cloth", cloth, panel),
+        materials=named(materials["names"]),
+        aliases=named(materials.get("aliases", {})),
+        base_node=optional(materials, "baseNode"),
+        objects=section("objects", options.get("objects", {}), object_spec),
+        origins=named(options.get("origins", {})),
+        attachments=section("attachments", options.get("attachments", {}), attachment),
+        hardware=section("hardware", options.get("hardware", {}), hardware),
+        collections=named(options.get("collections", {})),
+        series=section("series", options.get("series", {}), numbered),
+        patterns=section("patterns", options.get("patterns", {}), names),
+        properties=named(options.get("properties", {})),
+        animation=section("animation", animation, channel),
         rigging=Rigging(
-            routes=MappingProxyType(
-                {key: route(value) for key, value in rig.get("routes", {}).items()}
-            ),
+            routes=section("rigging.routes", rig.get("routes", {}), route),
             fittings=MappingProxyType(
                 {key: name(value) for key, value in rig.get("fittings", {}).items()}
             ),

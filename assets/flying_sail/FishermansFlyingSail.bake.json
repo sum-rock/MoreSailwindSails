@@ -5,7 +5,9 @@
   "defaults": {
     "cloth": {
       "main": {
-        "uv": "authored"
+        "uv": "authored",
+        "layer": "ClothUV",
+        "material": "canvas"
       }
     },
     "animation": {
@@ -17,6 +19,18 @@
       },
       "reefOut": {
         "frames": [250, 270, 290, 310, 330, 350]
+      }
+    },
+    "materials": {
+      "names": {
+        "canvas": "Fisherman's flax canvas"
+      },
+      "baseNode": "Flax canvas"
+    },
+    "objects": {
+      "WindCenter": {
+        "object": "WindCenter",
+        "type": "EMPTY"
       }
     }
   },

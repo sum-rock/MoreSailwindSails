@@ -250,5 +250,7 @@ def collect(data, *, definition):
 
     data["MastRadius"] = objects["Mast"].dimensions.x / 2
     data["Fittings"] = groups
-    data["Palette"] = list(palette(definition.palette))
+    data["Palette"] = list(
+        palette(definition.materials[role] for role in definition.palette)
+    )
     data["Routes"] = [route(o) for o in pending.values()]
