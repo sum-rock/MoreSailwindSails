@@ -85,14 +85,16 @@ namespace MoreSailwindSails.FishermansStay
                 node: fore,
                 collar: donor.Fore.Frame,
                 mast: references.Fore,
-                point: references.Definition.ForePoint + references.Definition.ForeCollarOffset,
+                point: references.Definition.ForePoint,
+                offset: references.Definition.ForeCollarOffset,
                 radius: references.Definition.ForeCollarRadius
             );
             PlaceCollar(
                 node: aft,
                 collar: donor.Aft.Frame,
                 mast: references.Aft,
-                point: references.Definition.AftPoint + references.Definition.AftCollarOffset,
+                point: references.Definition.AftPoint,
+                offset: references.Definition.AftCollarOffset,
                 radius: references.Definition.AftCollarRadius
             );
         }
@@ -102,6 +104,7 @@ namespace MoreSailwindSails.FishermansStay
             FishermansStayCollarFrame collar,
             Mast mast,
             Vector3 point,
+            Vector3 offset,
             float radius
         )
         {
@@ -116,12 +119,16 @@ namespace MoreSailwindSails.FishermansStay
                 * Matrix4x4.Rotate(
                     Quaternion.FromToRotation(fromDirection: Vector3.forward, toDirection: axis)
                 );
-            node.localPosition = mastToOwner.MultiplyPoint3x4(point);
-            node.localRotation = frame.rotation;
-            node.localScale = Vector3.Scale(
-                frame.lossyScale,
-                FishermansStayGeometry.CollarScale(radius: radius, frame: collar)
+            var scale = FishermansStayGeometry.CollarScale(radius: radius, frame: collar);
+            var center = FishermansStayGeometry.CollarCenter(
+                point: point,
+                offset: offset,
+                axis: axis,
+                halfHeight: collar.HalfHeight * scale.z
             );
+            node.localPosition = mastToOwner.MultiplyPoint3x4(center);
+            node.localRotation = frame.rotation;
+            node.localScale = Vector3.Scale(frame.lossyScale, scale);
         }
     }
 }

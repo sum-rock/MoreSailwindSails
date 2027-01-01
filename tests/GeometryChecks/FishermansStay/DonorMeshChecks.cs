@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MoreSailwindSails.FishermansStay;
+using MoreSailwindSails.FishermansStay.Configuration.Boats;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.FishermansStay;
@@ -67,6 +68,29 @@ internal static class DonorMeshChecks
             "Donor arrays were modified."
         );
         var ring = points.Skip(ropeEnd).Take(foreEnd - ropeEnd).ToArray();
+        var sanbuq = SanbuqStays
+            .Definition.Stays.SelectMany(group => group.Variants)
+            .Single(stay => stay.MountIndex == 140);
+        var seat = FishermansStayGeometry.CollarCenter(
+            point: sanbuq.ForePoint,
+            offset: sanbuq.ForeCollarOffset,
+            axis: Vector3.forward,
+            halfHeight: 0.12f
+        );
+        Check(
+            (seat - new Vector3(0, 0, sanbuq.ForePoint.z)).magnitude < 0.00001f,
+            "A taller Sanbuq coil must stay centered at the rope attachment."
+        );
+        var tip = FishermansStayGeometry.CollarCenter(
+            point: Vector3.up,
+            offset: Vector3.down * 0.05f,
+            axis: Vector3.up,
+            halfHeight: 0.12f
+        );
+        Check(
+            Math.Abs(tip.y + 0.12f - 1) < 0.00001f,
+            "A taller masthead coil must stay below the tip."
+        );
         foreach (float scale in new[] { 0.5f, 1f, 3f })
         foreach (bool raked in new[] { false, true })
         {
@@ -92,14 +116,18 @@ internal static class DonorMeshChecks
                 Math.Abs(frame.HalfHeight - 0.04f * scale) < 0.0001f,
                 "Collar height changed with its donor pose."
             );
-            var fit = FishermansStayGeometry.CollarScale(radius: 0.09f, frame: frame);
-            Check(
-                Math.Abs(fit.x * frame.InnerRadius - 0.09f) < 0.0001f
-                    && fit.y == fit.x
-                    && Math.Abs(fit.z * frame.HalfHeight - Math.Min(0.05f, 0.04f * scale))
-                        < 0.0001f,
-                "The coil must fit the shaft and stay within the configured seat."
-            );
+            foreach (
+                float radius in new[] { 0.09f, sanbuq.ForeCollarRadius, sanbuq.AftCollarRadius }
+            )
+            {
+                var fit = FishermansStayGeometry.CollarScale(radius: radius, frame: frame);
+                Check(
+                    Math.Abs(fit.x * frame.InnerRadius - radius) < 0.0001f
+                        && fit.y == fit.x
+                        && fit.z == fit.x,
+                    "Fitting the coil to a mast must preserve the proportions of each rope turn."
+                );
+            }
             foreach (var point in shifted)
             {
                 var local = frame.Point(point: point);

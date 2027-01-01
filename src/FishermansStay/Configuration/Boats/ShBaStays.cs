@@ -10,10 +10,8 @@ namespace MoreSailwindSails.FishermansStay.Configuration.Boats
         );
 
         // Measured from the installed Shattered Seas Small/shroud small bundle, 2026-11-27.
-        // Native stay 46 supplies material, pricing and control templates only;
-        // construction uses the shared Fisherman's Stay rope and collar meshes.
-        // Masthead guides retain their native radial offset. The aft bands sit
-        // 5 cm below the visible tips so their full height remains on the spars.
+        // Masthead guides retain their native radial offset. Aft collars sit at
+        // least 5 cm below the visible tips to keep the donor coils on the spars.
         private static FishermansStayGroupDefinition[] Stays() =>
             new[]
             {
