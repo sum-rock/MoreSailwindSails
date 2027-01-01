@@ -1,7 +1,5 @@
 """Resolve family defaults, optional variants and individual cuts for Blender and Python."""
 
-import sys
-from functools import cache
 from pathlib import Path
 
 from tools.assets.extraction.animation import channel
@@ -18,7 +16,7 @@ from tools.assets.extraction.resource_factory import (
     panel,
     section,
 )
-from tools.settings import ROOT
+from tools.assets.yaml_config import read_mapping
 
 
 def merge(base, override):
@@ -29,44 +27,6 @@ def merge(base, override):
             value = merge(result[key], value)
         result[key] = value
     return result
-
-
-@cache
-def yaml_parser():
-    try:
-        from ruamel.yaml import YAML, YAMLError
-    except ModuleNotFoundError:
-        if "bpy" not in sys.modules:
-            raise
-        return blender_yaml()
-    return YAML, YAMLError
-
-
-def blender_yaml():
-    # Blender runs a separate interpreter. Expose the project's pure Python YAML
-    # package only during import, leaving Blender's own libraries in place.
-    packages = next(
-        (ROOT / ".venv").glob("lib/python*/site-packages/ruamel/yaml"), None
-    )
-    if packages is None:
-        raise ValueError("Run uv sync --locked to install the bake tools")
-    sys.path.insert(0, str(packages.parents[1]))
-    try:
-        from ruamel.yaml import YAML, YAMLError
-    finally:
-        sys.path.pop(0)
-    return YAML, YAMLError
-
-
-def read_manifest(path):
-    YAML, YAMLError = yaml_parser()
-    try:
-        data = YAML(typ="safe").load(path)
-    except YAMLError as error:
-        raise ValueError(str(error)) from error
-    if not isinstance(data, dict):
-        raise ValueError("Expected a YAML mapping for the bake manifest")
-    return data
 
 
 def indexed(layer):
@@ -163,7 +123,7 @@ class Manifest:
 
     @classmethod
     def load(cls, path):
-        data = read_manifest(path)
+        data = read_mapping(path)
         family = data.pop("family")
         kind = data.pop("kind")
         command = name(data.pop("command", kind))
