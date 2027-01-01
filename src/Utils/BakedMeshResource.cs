@@ -16,8 +16,7 @@ namespace MoreSailwindSails
         SpritsailStruck,
         Staysail,
         FlyingSail,
-        Stay,
-        Spencer,
+        Spencer = 7, // Preserve the MSS2 wire IDs after retiring kind 6.
         SpencerStruck,
         StaysailStruck,
     }

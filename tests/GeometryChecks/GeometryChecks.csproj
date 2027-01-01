@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/Sails/Utils/LooseFooted/HardwareFinish.cs;../../src/Sails/Spencer/Internal/SpencerGeometry.cs;../../src/Sails/Spencer/Internal/SpencerSheave.cs" />
-    <Compile Include="../../src/Utils/BakeReader.cs;../../src/Sails/*/Internal/*Reader.cs;../../src/Sails/*/Internal/*Struck.cs;../../src/FishermansStay/Internal/FishermansStayReader.cs" />
+    <Compile Include="../../src/Utils/BakeReader.cs;../../src/Sails/*/Internal/*Reader.cs;../../src/Sails/*/Internal/*Struck.cs" />
     <Compile Include="../../src/Utils/BakedMeshResource.cs" Link="Utils/BakedMeshResource.cs" />
     <EmbeddedResource
       Include="../../src/**/*.sail.json;../../src/**/*.family.json"
@@ -73,9 +73,10 @@
       Include="../../src/Sails/Utils/Ropes/RoutedRopeGeometry.cs"
       Link="Ropes/RoutedRopeGeometry.cs"
     />
+    <Compile Include="../../src/FishermansStay/Internal/FishermansStayCollarFrame.cs" />
     <Compile
-      Include="../../src/FishermansStay/Internal/FishermansStayMeshData.cs"
-      Link="FishermansStay/FishermansStayMeshData.cs"
+      Include="../../src/FishermansStay/Internal/FishermansStayMeshRegions.cs"
+      Link="FishermansStay/FishermansStayMeshRegions.cs"
     />
 
     <Compile

@@ -11,7 +11,8 @@ def sections(data):
     if data[:4] != b"MSS2":
         raise ValueError("unsupported version or magic (expected MSS2)")
     kind, length, count = HEADER.unpack_from(data, 36)
-    if kind >= len(KINDS):
+    names = {value: name for name, value in KINDS.items()}
+    if kind not in names:
         raise ValueError(f"unknown asset kind {kind}")
     if length != len(data):
         raise ValueError("invalid file length or truncated resource")
@@ -41,7 +42,7 @@ def sections(data):
     if sha256(data[36:]).digest() != data[4:36]:
         raise ValueError("SHA-256 integrity failure")
     payload = memoryview(data)[cursor:]
-    return KINDS[kind], {
+    return names[kind], {
         key: (row, payload[a:b]) for key, (row, a, b) in directory.items()
     }
 
@@ -67,8 +68,6 @@ def describe(data):
     parts = sum(key.endswith(".RestTransform") for key in fields)
     if kind in ("staysail", "flying_sail"):
         parts = 1
-    elif kind == "stay":
-        parts = 2
     yield f"Format: MSS2 (version 2)   Kind: {kind}   SHA-256: OK"
     yield f"Parts: {parts}   Animation samples: {sum(map(samples, channels))}"
     for key, (row, block) in fields.items():

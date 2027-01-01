@@ -20,16 +20,25 @@ namespace MoreSailwindSails.FishermansStay
             return span;
         }
 
-        // Keep the authored cross-section; only the rope's length follows its mounts.
-        internal static Vector3 RopeScale(float span) =>
-            new Vector3(1, 1, span / FishermansStayReader.RopeLength);
+        // The mount origin is aft. Map the donor's actual Z range to [-span, 0].
+        internal static Vector3 RopeScale(float span, float length, Vector3 transverse)
+        {
+            if (!(length > 0) || float.IsInfinity(length))
+                throw new ArgumentException("Donor stay has no usable length.");
+            return new Vector3(transverse.x, transverse.y, span / length);
+        }
 
-        // Existing mast collision dimensions provide a simple, shared sizing rule.
-        internal static Vector3 CollarScale(float radius) =>
+        internal static Vector3 RopeOffset(Vector3 center, float maxZ, Vector3 scale) =>
+            new Vector3(-center.x * scale.x, -center.y * scale.y, -maxZ * scale.z);
+
+        // The configured seats allow 5 cm above and below each band center.
+        internal const float CollarHalfHeight = 0.05f;
+
+        internal static Vector3 CollarScale(float radius, FishermansStayCollarFrame frame) =>
             new Vector3(
-                radius / FishermansStayReader.CollarInnerRadius,
-                radius / FishermansStayReader.CollarInnerRadius,
-                1
+                radius / frame.InnerRadius,
+                radius / frame.InnerRadius,
+                Math.Min(1f, CollarHalfHeight / frame.HalfHeight)
             );
 
         internal static Vector3 FrameUp(Vector3 donorUp, Vector3 donorRight, Vector3 forward)

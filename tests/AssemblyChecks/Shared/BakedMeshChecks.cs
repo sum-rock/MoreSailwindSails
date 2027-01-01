@@ -21,7 +21,6 @@ internal static class BakedMeshChecks
         foreach (
             var (asset, kind) in new[]
             {
-                ("FishermansStayBakedMesh", BakeKind.Stay),
                 ("FishermansStaysailStruckBakedAsset", BakeKind.StaysailStruck),
                 ("FishermansFlyingSailBakedMesh", BakeKind.FlyingSail),
                 ("FishermansStaysailMkABakedMesh", BakeKind.Staysail),

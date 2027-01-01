@@ -5,18 +5,18 @@ from importlib import import_module
 from pathlib import Path
 from struct import Struct
 
-KINDS = (
-    "gaff",
-    "gaff_struck",
-    "loose_foot_spritsail",
-    "loose_foot_spritsail_struck",
-    "staysail",
-    "flying_sail",
-    "stay",
-    "spencer",
-    "spencer_struck",
-    "staysail_struck",
-)
+# MSS2 IDs are stable across bakes. ID 6 is retired.
+KINDS = {
+    "gaff": 0,
+    "gaff_struck": 1,
+    "loose_foot_spritsail": 2,
+    "loose_foot_spritsail_struck": 3,
+    "staysail": 4,
+    "flying_sail": 5,
+    "spencer": 7,
+    "spencer_struck": 8,
+    "staysail_struck": 9,
+}
 HEADER = Struct("<III")  # kind, file length, section count
 ENTRY = Struct(
     "<BBIII"
@@ -130,7 +130,7 @@ class Writer:
             payload.extend(block)
         length = 36 + HEADER.size + len(directory) + len(payload)
         body = (
-            HEADER.pack(KINDS.index(self.kind), length, len(self.sections))
+            HEADER.pack(KINDS[self.kind], length, len(self.sections))
             + directory
             + payload
         )
