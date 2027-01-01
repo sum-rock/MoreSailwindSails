@@ -52,5 +52,6 @@ internal static class Program
         FishermansStaysail.FixedHeadChecks.Run();
         FishermansStaysail.TravelChecks.Run();
         FishermansStaysail.FurledPlacementChecks.Run();
+        Utils.MeshLifecycleChecks.Run();
     }
 }

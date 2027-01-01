@@ -5,6 +5,16 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
 {
     internal sealed class FishermansStaysailMeshData
     {
+        // Fitting mutates the positions. The cloned template already has UVs and topology.
+        internal FishermansStaysailMeshData FittingCopy() =>
+            new FishermansStaysailMeshData
+            {
+                Vertices = (Vector3[])Vertices.Clone(),
+                Center = Center,
+                WindRotation = WindRotation,
+                Animation = Animation,
+            };
+
         internal FishermansStaysailAnimationData Animation;
         internal Vector3[] Vertices;
         internal Vector2[] UV;

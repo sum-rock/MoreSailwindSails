@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="../../src/Sails/Utils/LooseFooted/HardwareFinish.cs;../../src/Sails/Spencer/Internal/SpencerGeometry.cs;../../src/Sails/Spencer/Internal/SpencerSheave.cs" />
     <Compile Include="../../src/Utils/BakeReader.cs;../../src/Sails/*/Internal/*Reader.cs;../../src/Sails/*/Internal/*Struck.cs" />
+    <Compile Include="../../src/Sails/Utils/Resources/SailMeshPart.cs;../../src/Sails/Utils/Resources/SailBake.cs;../../src/Sails/Utils/Resources/MeshSet.cs" />
     <Compile Include="../../src/Utils/BakedMeshResource.cs" Link="Utils/BakedMeshResource.cs" />
     <EmbeddedResource
       Include="../../src/**/*.sail.json;../../src/**/*.family.json"

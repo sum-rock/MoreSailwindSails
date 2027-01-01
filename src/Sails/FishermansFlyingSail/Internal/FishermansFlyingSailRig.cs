@@ -2,31 +2,13 @@ using System;
 using MoreSailwindSails.Controls;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Sails.Utils;
+using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail
 {
-    // Only the inactive template container owns meshes. Installed copies share
-    // these read-only assets and must not destroy them when an individual sail is removed.
-    internal sealed class FishermansFlyingSailAssets : MonoBehaviour
-    {
-        public Mesh[] Meshes;
-        public Texture2D Canvas;
-
-        private void OnDestroy()
-        {
-            if (Canvas)
-                UnityEngine.Object.Destroy(Canvas);
-            if (Meshes == null)
-                return;
-            foreach (var mesh in Meshes)
-                if (mesh)
-                    UnityEngine.Object.Destroy(mesh);
-        }
-    }
-
     // Serialized fields are intentionally copied into each installed prefab instance.
     [DefaultExecutionOrder(100)]
     internal sealed class FishermansFlyingSailRig : MonoBehaviour, INativeSailControlRig
@@ -35,7 +17,11 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
         private FishermansFlyingSailAnimation animation;
         private FishermansFlyingSailAnimation Animation =>
             animation
-            ?? (animation = FishermansFlyingSailPrefab.GetAnimation(prefabIndex: Sail.prefabIndex));
+            ?? (
+                animation = SailRegistry
+                    .FlyingSails.Runtime(prefabIndex: Sail.prefabIndex)
+                    .Animation
+            );
         internal FishermansFlyingSailTravel Travel => Animation.Travel;
 
         public Texture2D Canvas;

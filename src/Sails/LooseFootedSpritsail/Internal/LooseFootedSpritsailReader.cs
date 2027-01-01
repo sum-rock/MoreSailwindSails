@@ -38,6 +38,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             );
             return new LooseFootedSpritsailMeshPart
             {
+                Key = (r.Resource, name),
                 Vertices = vertices,
                 Normals = r.Vectors(key: p + "Normals", count: vertices.Length),
                 UV = uv ? r.UVs(key: p + "UV", count: vertices.Length) : null,

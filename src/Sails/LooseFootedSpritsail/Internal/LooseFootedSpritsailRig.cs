@@ -105,7 +105,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         private void Awake()
         {
             Initialize();
-            Data = LooseFootedSpritsailPrefab.CreateAsset(prefabIndex: Sail.prefabIndex);
+            Data = SailRegistry.Spritsails.Runtime(prefabIndex: Sail.prefabIndex);
             details = new LooseFootedSpritsailFittings(rig: this);
             clothMotion = new LooseFootedSpritsailCloth(rig: this, renderer: clothRenderer);
         }

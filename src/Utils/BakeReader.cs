@@ -9,28 +9,28 @@ namespace MoreSailwindSails
     internal sealed class BakeReader : IDisposable
     {
         private readonly BinaryReader input;
-        private readonly BakedMeshResource resource;
+        internal readonly BakedMeshResource Resource;
 
         internal BakeReader(BakedMeshResource resource, BinaryReader input)
         {
-            this.resource = resource;
+            Resource = resource;
             this.input = input;
         }
 
         public void Dispose() => input.Dispose();
 
-        internal bool Has(string name) => resource.Has(name);
+        internal bool Has(string name) => Resource.Has(name);
 
-        internal void Require(bool valid, string reason) => resource.Require(valid, reason);
+        internal void Require(bool valid, string reason) => Resource.Require(valid, reason);
 
         private int Seek(string key, SectionType type, int? count = null)
         {
-            var section = resource.Section(key);
+            var section = Resource.Section(key);
             if (section.Type != type || (count.HasValue && count.Value != section.Count))
-                throw resource.Error(
+                throw Resource.Error(
                     $"{key}: expected {type} count {count}, found {section.Type} count {section.Count}"
                 );
-            input.BaseStream.Position = resource.PayloadStart + section.Offset;
+            input.BaseStream.Position = Resource.PayloadStart + section.Offset;
             return section.Count;
         }
 
@@ -48,7 +48,7 @@ namespace MoreSailwindSails
             int count = Int(name + ".count");
             Require(
                 count > 0
-                    && count <= resource.SectionCount
+                    && count <= Resource.SectionCount
                     && (!expected.HasValue || expected == count),
                 name + ": invalid record count"
             );
@@ -70,7 +70,7 @@ namespace MoreSailwindSails
                 || result.ToString() != label
                 || !Enum.IsDefined(typeof(T), result)
             )
-                throw resource.Error($"{key}: unknown {typeof(T).Name} '{label}'");
+                throw Resource.Error($"{key}: unknown {typeof(T).Name} '{label}'");
             return result;
         }
 
@@ -85,7 +85,7 @@ namespace MoreSailwindSails
 
         internal int Int(string key)
         {
-            if (resource.Section(key).Type == SectionType.Short)
+            if (Resource.Section(key).Type == SectionType.Short)
             {
                 Seek(key, SectionType.Short, 1);
                 return input.ReadUInt16();
@@ -109,7 +109,7 @@ namespace MoreSailwindSails
         }
 
         internal int[] Indices(string key, int? count = null) =>
-            resource.Section(key).Type == SectionType.Short
+            Resource.Section(key).Type == SectionType.Short
                 ? Array<int>(key, SectionType.Short, () => input.ReadUInt16(), count)
                 : Array(key, SectionType.Integer, input.ReadInt32, count);
 

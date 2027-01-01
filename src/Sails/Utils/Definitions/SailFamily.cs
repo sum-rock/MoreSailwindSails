@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Utils.Definitions
@@ -11,12 +12,10 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
     {
         internal readonly FamilyDefinition Definition;
         internal readonly List<SailDefinition<T>> Cuts = new List<SailDefinition<T>>();
-        private readonly Func<PrefabsDirectory, SailDefinition<T>, GameObject, GameObject> register;
 
-        internal SailFamily(
-            Func<PrefabsDirectory, SailDefinition<T>, GameObject, GameObject> register,
-            string family = null
-        )
+        private readonly SailResources.Builder<T> register;
+
+        internal SailFamily(SailResources.Builder<T> register, string family = null)
         {
             this.register = register;
             // Only families with a shared struck assembly have a family definition.
@@ -32,14 +31,19 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
             }
         }
 
-        internal void Add(SailRecord record, Func<T> factory) =>
+        internal void Add(SailRecord record, Func<BakedMeshResource, T> factory) =>
             Cuts.Add(new SailDefinition<T>(record: record, factory: factory));
 
-        internal void Register(PrefabsDirectory directory)
-        {
-            foreach (var cut in Cuts)
-                cut.Prefab = register(directory, cut, cut.Prefab);
-        }
+        internal T Runtime(int prefabIndex) =>
+            Cuts.Single(cut => cut.PrefabIndex == prefabIndex).Runtime;
+
+        internal void Register(PrefabsDirectory directory) =>
+            SailResources.Register(
+                directory: directory,
+                cuts: Cuts,
+                struck: Definition?.StruckResource,
+                build: register
+            );
 
         internal void AddToShipyard(Shipyard shipyard)
         {

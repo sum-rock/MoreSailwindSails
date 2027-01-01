@@ -17,7 +17,7 @@ internal static class TopsailGaffRegistrationChecks
         var builder = TopsailGaff("TopsailGaffPrefab").GetMethod("Register", flags);
         var cloth = TopsailGaff("TopsailGaffCloth");
         const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
-        var canvas = TopsailGaff("TopsailGaffAssets").GetMethod("Canvas", instance);
+        var canvas = typeof(Sails.Utils.Resources.SailResources).GetMethod("LoadCanvas", instance);
         var load = typeof(SailTexture).GetMethod("Load", flags);
         if (
             !CalledMethods(builder).Contains(canvas)

@@ -23,11 +23,18 @@ internal static class PatchChecks
         var registration = Patch("Registration", "Postfix");
         if (Method("FishermansStaysailGeometry", "Create") != null)
             throw new Exception("Procedural staysail mesh creation must be removed.");
+        var fit = CalledMethods(Method("FishermansStaysailRig", "InitializeCut")).ToArray();
         if (
-            !CalledMethods(Method("FishermansStaysailRig", "InitializeCut"))
+            !CalledMethods(Method("FishermansStaysailPrefab", "Register"))
                 .Any(m => m.Name == "set_uv")
+            || !fit.Any(m => m.Name == "get_sharedMesh")
+            || !fit.Any(m => m.Name == "Instantiate")
+            || !fit.Any(m => m.Name == "FittingCopy")
+            || fit.Any(m => m.Name == "set_uv")
         )
-            throw new Exception("Fitted staysail UVs must reach the initialized mesh.");
+            throw new Exception(
+                "Fitted staysails must inherit template UVs and fit private vertices."
+            );
         if (
             !registration
                 .GetCustomAttribute<HarmonyAfter>()

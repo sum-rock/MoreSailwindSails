@@ -85,36 +85,41 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
                 if (record.Family == "FishermansFlyingSail")
                     FlyingSails.Add(
                         record: record,
-                        factory: new FishermansFlyingSailReader(resource: Resource(record)).Create
+                        factory: resource =>
+                            new FishermansFlyingSailReader(resource: resource).Create()
                     );
                 else if (record.Family == "FishermansStaysail")
                     Staysails.Add(
                         record: record,
-                        factory: new FishermansStaysailReader(resource: Resource(record)).Create
+                        factory: resource =>
+                            new FishermansStaysailReader(resource: resource).Create()
                     );
                 else if (record.Family == "TopsailGaff" && Gaffs.Definition != null)
                     Gaffs.Add(
                         record: record,
-                        factory: new TopsailGaffReader(
-                            resource: Resource(record),
-                            struck: Gaffs.Definition.StruckResource
-                        ).Create
+                        factory: resource =>
+                            new TopsailGaffReader(
+                                resource: resource,
+                                struck: Gaffs.Definition.StruckResource
+                            ).Create()
                     );
                 else if (record.Family == "Spencer" && Spencers.Definition != null)
                     Spencers.Add(
                         record: record,
-                        factory: new SpencerReader(
-                            resource: Resource(record),
-                            struck: Spencers.Definition.StruckResource
-                        ).Create
+                        factory: resource =>
+                            new SpencerReader(
+                                resource: resource,
+                                struck: Spencers.Definition.StruckResource
+                            ).Create()
                     );
                 else if (record.Family == "LooseFootedSpritsail" && Spritsails.Definition != null)
                     Spritsails.Add(
                         record: record,
-                        factory: new LooseFootedSpritsailReader(
-                            resource: Resource(record),
-                            struck: Spritsails.Definition.StruckResource
-                        ).Create
+                        factory: resource =>
+                            new LooseFootedSpritsailReader(
+                                resource: resource,
+                                struck: Spritsails.Definition.StruckResource
+                            ).Create()
                     );
             }
         }
@@ -173,7 +178,7 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
             }
         }
 
-        private static BakedMeshResource Resource(SailRecord cut)
+        internal static BakedMeshResource Resource(SailRecord cut)
         {
             BakeKind kind;
             switch (cut.Family)

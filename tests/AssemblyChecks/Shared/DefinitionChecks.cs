@@ -4,12 +4,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.Serialization;
 using System.Text;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.TopsailGaff;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
+using MoreSailwindSails.Sails.Utils.Resources;
 using MoreSailwindSails.Sails.Utils.Ropes;
 using static MoreSailwindSails.Tests.AssemblyChecks.Shared.IlReader;
 
@@ -19,6 +21,7 @@ internal static class DefinitionChecks
 {
     internal static void Run()
     {
+        CheckResourceLifetime();
         CheckCuts(
             family: SailRegistry.Gaffs,
             first: 408,
@@ -91,6 +94,47 @@ internal static class DefinitionChecks
         );
     }
 
+    private static void CheckResourceLifetime()
+    {
+        const BindingFlags flags =
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        var resources = typeof(SailResources);
+        var setup = Instructions(resources.GetMethod("CreateContainer", flags)).ToArray();
+        int attach = Array.FindIndex(
+            setup,
+            i => i.Operand is MethodBase m && m.Name == "AddComponent"
+        );
+        int inactive = Array.FindIndex(
+            setup,
+            i => i.Operand is MethodBase m && m.Name == "SetActive"
+        );
+        int parent = Array.FindIndex(
+            setup,
+            i => i.Operand is MethodBase m && m.Name == "SetParent"
+        );
+        if (
+            attach < 0
+            || inactive <= attach
+            || setup[inactive - 1].Code != OpCodes.Ldc_I4_0
+            || parent <= inactive
+        )
+            throw new Exception(
+                "Attach the canvas owner before deactivating and parenting the template."
+            );
+
+        var rollback = CalledMethods(resources.GetMethod("Dispose", flags)).ToArray();
+        var teardown = CalledMethods(typeof(SailCanvas).GetMethod("OnDestroy", flags)).ToArray();
+        if (
+            !rollback.Any(m => m.Name == "Destroy")
+            || !rollback.Any(m => m.Name == "Dispose")
+            || !teardown.Any(m => m.Name == "Destroy")
+            || !teardown.Any(m => m.Name == "Clear")
+        )
+            throw new Exception(
+                "Failed builds must release pending meshes, container, canvas and materials."
+            );
+    }
+
     private static void CheckCuts<T>(
         SailFamily<T> family,
         int first,
@@ -100,6 +144,42 @@ internal static class DefinitionChecks
     )
     {
         string name = label.Replace(" ", "").Replace("'", "");
+        const BindingFlags flags =
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        var builder = typeof(T).Assembly.GetType($"{typeof(T).Namespace}.{name}Prefab", true);
+        var register = builder.GetMethod("Register", flags | BindingFlags.Static);
+        var buildCalls = CalledMethods(register).ToArray();
+        var container = Array.FindIndex(
+            buildCalls,
+            m => m.DeclaringType == typeof(SailResources) && m.Name == "CreateContainer"
+        );
+        var clone = Array.FindIndex(buildCalls, m => m.Name == "Instantiate");
+        if (
+            container < 0
+            || clone <= container
+            || register.GetMethodBody().ExceptionHandlingClauses.Count == 0
+        )
+            throw new Exception(
+                $"{name} must create its inactive template before cloning and handle build failure."
+            );
+        var resourceCalls = buildCalls
+            .Where(m => m.DeclaringType == typeof(SailResources))
+            .ToArray();
+        if (!resourceCalls.Any(m => m.Name == "LoadCanvas"))
+            throw new Exception($"{name} must use the shared canvas owner.");
+        if (
+            family.Definition == null
+                ? resourceCalls.Count(m => m.Name == "CreateMesh") != 2
+                : !resourceCalls.Any(m => m.Name == "GetMesh")
+        )
+            throw new Exception($"{name} must register template meshes with the shared owner.");
+
+        var rig = typeof(T).Assembly.GetType($"{typeof(T).Namespace}.{name}Rig", true);
+        var instructions = rig.GetMethods(flags | BindingFlags.Instance | BindingFlags.Static)
+            .SelectMany(Instructions);
+        if (instructions.Any(i => i.Operand is MemberInfo member && member.Name == "CreateAsset"))
+            throw new Exception($"{name} decodes the bake during rig initialization.");
+
         var ids = family.Cuts.Select(c => c.PrefabIndex).ToArray();
         if (!ids.SequenceEqual(ids.OrderBy(i => i)))
             throw new Exception($"Unexpected {name} ordering.");

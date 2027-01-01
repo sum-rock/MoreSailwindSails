@@ -1,7 +1,7 @@
 // Builds a staysail template from the configured cut and the native jib donor.
 using System;
-using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.Definitions;
+using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -15,13 +15,11 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
         internal static GameObject Register(
             PrefabsDirectory directory,
             SailDefinition<FishermansStaysailMeshData> definition,
-            GameObject current
+            GameObject current,
+            SailResources resources
         )
         {
             int prefabIndex = definition.PrefabIndex;
-            GameObject container = null;
-            Mesh mesh = null;
-            Mesh shadowMesh = null;
             try
             {
                 if (
@@ -52,14 +50,15 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
 
                 // An inactive parent prevents Awake/Start from running on our
                 // template. Installed copies retain activeSelf=true and initialize normally.
-                container = new GameObject(definition.DisplayName + " Prefabs");
-                var assets = container.AddComponent<FishermansStaysailAssets>();
-                assets.Canvas = SailTexture.Load(resource: definition.Texture);
-                container.SetActive(false);
-                container.transform.SetParent(directory.transform, false);
+                var container = resources.CreateContainer(
+                    name: definition.DisplayName + " Prefabs"
+                );
+                var canvas = resources.LoadCanvas(resource: definition.Texture);
                 var clone = Object.Instantiate(source, container.transform, false);
+                var sourceData = definition.CreateAsset();
+                definition.Runtime = sourceData.FittingCopy();
                 var geometry = FishermansStaysailMeshFitting.Fit(
-                    data: definition.CreateAsset(),
+                    data: sourceData,
                     width: sourceSail.installHeight,
                     headSlope: TemplateHeadSlope
                 );
@@ -83,7 +82,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 body.mass = 0.1f;
                 body.angularDrag = 1f;
 
-                mesh = new Mesh { name = definition.DisplayName + " Trapezoid Cloth" };
+                var mesh = resources.CreateMesh(name: definition.DisplayName + " Trapezoid Cloth");
                 mesh.vertices = geometry.Vertices;
                 mesh.triangles = geometry.Triangles;
                 mesh.uv = geometry.UV;
@@ -91,7 +90,9 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 mesh.RecalculateNormals();
                 mesh.RecalculateTangents();
                 mesh.RecalculateBounds();
-                shadowMesh = new Mesh { name = definition.DisplayName + " Shadow Samples" };
+                var shadowMesh = resources.CreateMesh(
+                    name: definition.DisplayName + " Shadow Samples"
+                );
                 shadowMesh.vertices = FishermansStaysailShadowGeometry.Samples(
                     vertices: geometry.Vertices
                 );
@@ -102,9 +103,9 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                     data: geometry,
                     mesh: mesh,
                     shadowMesh: shadowMesh,
-                    bundle: FishermansStaysailBundle.Get(directory: directory)
+                    bundle: FishermansStaysailBundle.Get(directory: directory, resources: resources)
                 );
-                FishermansStaysailAppearance.Configure(sail: sail, canvas: assets.Canvas);
+                FishermansStaysailAppearance.Configure(sail: sail, canvas: canvas);
                 clone.SetActive(true);
                 sail.SetSailArea();
 
@@ -116,18 +117,11 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 if (directory.sails.Length <= prefabIndex)
                     Array.Resize(ref directory.sails, prefabIndex + 1);
                 directory.sails[prefabIndex] = clone;
-                assets.Meshes = new[] { mesh, shadowMesh };
                 Plugin.Log.LogInfo(registrationMessage);
                 return clone;
             }
             catch (Exception exception)
             {
-                if (container)
-                    Object.Destroy(container);
-                if (mesh)
-                    Object.Destroy(mesh);
-                if (shadowMesh)
-                    Object.Destroy(shadowMesh);
                 Plugin.Log.LogError($"Could not register {definition.DisplayName}: {exception}");
                 return null;
             }

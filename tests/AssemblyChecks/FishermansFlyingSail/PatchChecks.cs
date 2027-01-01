@@ -22,7 +22,7 @@ internal static class PatchChecks
         if (
             geometry.GetMethod("RestPoint", methods) != null
             || !build.Any(m => m.DeclaringType == geometry && m.Name == "Create")
-            || !build.Any(m => m.DeclaringType.Name == "SailTexture" && m.Name == "Load")
+            || !build.Any(m => m.DeclaringType.Name == "SailResources" && m.Name == "LoadCanvas")
         )
             throw new Exception(
                 "Flying Sail registration must construct its rest mesh from the bake."

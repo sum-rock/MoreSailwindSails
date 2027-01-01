@@ -9,6 +9,7 @@ using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.TopsailGaff;
+using MoreSailwindSails.Sails.Utils.Resources;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.Utils;
 
@@ -46,14 +47,17 @@ internal static class BakeParity
                         Write(item);
                     break;
                 default:
-                    foreach (
-                        var field in value
-                            .GetType()
-                            .GetFields(
-                                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
-                            )
-                            .OrderBy(f => f.Name, StringComparer.Ordinal)
-                    )
+                    // Compare the original bake schema independently of cache keys and storage.
+                    const BindingFlags flags =
+                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                    var fields = value.GetType().GetFields(flags).Cast<MemberInfo>();
+                    if (value is ISailBake)
+                        fields = fields
+                            .Where(f => f.Name != "Build")
+                            .Concat(value.GetType().GetProperties(flags).Where(p => p.CanWrite));
+                    if (value is SailMeshPart)
+                        fields = fields.Where(f => f.Name != "Key");
+                    foreach (var field in fields.OrderBy(f => f.Name, StringComparer.Ordinal))
                     {
                         // Animation channels and struck assemblies have separate legacy fingerprints.
                         if (
@@ -73,7 +77,20 @@ internal static class BakeParity
                         )
                             continue;
                         writer.Write(field.Name);
-                        Write(field.GetValue(value));
+                        if (field is PropertyInfo property)
+                            Write(property.GetValue(value));
+                        else
+                        {
+                            var info = (FieldInfo)field;
+                            var item = info.GetValue(value);
+                            // Absent optional parts used to be zero-initialized structs.
+                            if (
+                                item == null
+                                && typeof(SailMeshPart).IsAssignableFrom(info.FieldType)
+                            )
+                                item = Activator.CreateInstance(info.FieldType);
+                            Write(item);
+                        }
                     }
                     break;
             }

@@ -31,6 +31,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             var triangles = r.Submeshes<TopsailGaffMaterial>(p, vertices.Length, out var materials);
             return new TopsailGaffMeshPart
             {
+                Key = (r.Resource, name),
                 Vertices = vertices,
                 Normals = r.Vectors(key: p + "Normals", count: vertices.Length),
                 UV = r.UVs(key: p + "UV", count: vertices.Length),

@@ -1,5 +1,6 @@
 // Preserves native controller identities while replacing the jib visuals and sheet endpoints.
 using System;
+using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -57,14 +58,14 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
 
         internal static Material ConfigureCanvas(
             LooseFootedRig rig,
-            LooseFootedAssets assets,
+            SailResources resources,
             Sail donor,
             PrefabsDirectory directory,
             Texture2D canvas
         )
         {
             var sail = rig.Sail;
-            var clothMaterial = assets.Own(
+            var clothMaterial = resources.Own(
                 material: new Material(
                     donor.cloth.GetComponent<SkinnedMeshRenderer>().sharedMaterial
                 )

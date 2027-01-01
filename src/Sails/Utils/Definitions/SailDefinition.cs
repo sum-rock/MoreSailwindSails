@@ -1,4 +1,4 @@
-// Resolves a validated cut to its embedded resource, without loading any mesh arrays.
+// Holds the resource and registered runtime data. Readers live only for one build.
 using System;
 using UnityEngine;
 
@@ -10,16 +10,22 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
         internal readonly string Texture;
         internal readonly int PrefabIndex;
         internal readonly string DisplayName;
-        internal readonly Func<T> CreateAsset;
-        internal GameObject Prefab;
+        internal readonly BakedMeshResource Resource;
+        private readonly Func<BakedMeshResource, T> factory;
 
-        internal SailDefinition(SailRecord record, Func<T> factory)
+        internal T CreateAsset() => factory(Resource);
+
+        internal GameObject Prefab;
+        internal T Runtime;
+
+        internal SailDefinition(SailRecord record, Func<BakedMeshResource, T> factory)
         {
             Asset = record.Asset;
             Texture = record.Texture;
             PrefabIndex = record.PrefabIndex;
             DisplayName = record.DisplayName;
-            CreateAsset = factory;
+            Resource = SailRegistry.Resource(cut: record);
+            this.factory = factory;
         }
     }
 }

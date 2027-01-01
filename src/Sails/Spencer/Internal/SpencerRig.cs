@@ -81,7 +81,7 @@ namespace MoreSailwindSails.Sails.Spencer
         private void Awake()
         {
             Initialize();
-            data = SpencerPrefab.CreateAsset(prefabIndex: Sail.prefabIndex);
+            data = SailRegistry.Spencers.Runtime(prefabIndex: Sail.prefabIndex);
             geometry = new SpencerGeometry(data: data);
             cloth = new SpencerCloth(
                 rig: this,
