@@ -1,10 +1,10 @@
 // Builds cut-specific spritsails with native sheet controllers and owned baked meshes.
 using System;
 using System.Linq;
-using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
+using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 using static MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedDonor;
 using Object = UnityEngine.Object;
@@ -20,11 +20,9 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             PrefabsDirectory directory,
             SailDefinition<LooseFootedSpritsailAssetData> definition,
             GameObject existing,
-            SailMeshes.Registration meshes
+            SailResources resources
         )
         {
-            GameObject container = null;
-            LooseFootedAssets assets = null;
             try
             {
                 if (
@@ -60,13 +58,12 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 var layout = LooseFootedLayout.Spritsail;
                 var data = definition.CreateAsset();
                 definition.Runtime = data;
-                container = new GameObject(name: definition.DisplayName + " Prefabs");
-                // Activate the asset owner before making its template container inactive.
-                // Unity only sends OnDestroy to components that have been active.
-                assets = container.AddComponent<LooseFootedAssets>();
+                var container = resources.CreateContainer(
+                    name: definition.DisplayName + " Prefabs"
+                );
                 // Sanbuq capture: structure/mast_1 uses dhow_medium_paint. Keep the
                 // plate's authored UV islands inside clean mast wood, above the painted band.
-                var plateWood = assets.Own(
+                var plateWood = resources.Own(
                     material: new Material(
                         Resources
                             .FindObjectsOfTypeAll<Material>()
@@ -77,11 +74,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                         mainTextureScale = new Vector2(x: 0.004f, y: 0.04f),
                         mainTextureOffset = new Vector2(x: 0.945f, y: 0.12f),
                     }
-                );
-                container.SetActive(value: false);
-                container.transform.SetParent(
-                    parent: directory.transform,
-                    worldPositionStays: false
                 );
                 var clone = Object.Instantiate(
                     original: donor.gameObject,
@@ -120,15 +112,15 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 sail.windcenter = NewNode(name: "Spritsail wind center", parent: rig.ScaleRoot);
                 var clothMaterial = ConfigureCanvas(
                     rig: rig,
-                    assets: assets,
+                    resources: resources,
                     donor: donor,
                     directory: directory,
-                    canvas: assets.LoadCanvas(resource: definition.Texture)
+                    canvas: resources.LoadCanvas(resource: definition.Texture)
                 );
                 rig.Sprit = NewNode(name: "Sprit", parent: rig.Frame);
                 rig.SnotterAssembly = NewNode(name: "Snotter and mounting rod", parent: rig.Frame);
                 rig.RotationPlate = NewNode(name: "Rotation plate", parent: sail.transform);
-                var clothMesh = meshes.Get(
+                var clothMesh = resources.GetMesh(
                     name: "Spritsail cloth",
                     part: data.Sail,
                     usage: MeshUsage.AnimatedClothWithoutUV,
@@ -139,7 +131,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 {
                     rig.Spar = NewNode(name: "Topsail spar", parent: rig.ClothBone);
                     AddHardware(
-                        meshes: meshes,
+                        resources: resources,
                         node: rig.Spar,
                         data: data.Spar,
                         wood: wood,
@@ -147,7 +139,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     );
                 }
                 AddHardware(
-                    meshes: meshes,
+                    resources: resources,
                     node: rig.Sprit,
                     usage: MeshUsage.RenderWithFittingVertices,
                     data: data.Sprit,
@@ -155,20 +147,21 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     metal: metal
                 );
                 AddHardware(
-                    meshes: meshes,
+                    resources: resources,
                     node: rig.SnotterAssembly,
                     data: data.SnotterAssembly,
                     wood: wood,
                     metal: metal
                 );
                 AddHardware(
-                    meshes: meshes,
+                    resources: resources,
                     node: rig.RotationPlate,
                     data: data.RotationPlate,
                     wood: plateWood,
                     metal: metal
                 );
-                var finishes = assets.Finishes(
+                var finishes = LooseFootedAssets.Finishes(
+                    resources: resources,
                     palette: data.Palette,
                     cloth: clothMaterial,
                     prefix: "Spritsail"
@@ -198,7 +191,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                             break;
                     }
                     var node = NewNode(name: fitting.Name, parent: parent);
-                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = meshes.Get(
+                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = resources.GetMesh(
                         usage: MeshUsage.RenderOnly,
                         name: fitting.Name,
                         part: fitting.Mesh
@@ -209,7 +202,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     node.gameObject.SetActive(value: false);
                     return node;
                 }
-                var black = assets.Own(material: new Material(clothMaterial));
+                var black = resources.Own(material: new Material(clothMaterial));
                 black.name = "Spritsail black ties";
                 black.color = Color.black;
                 black.mainTexture = Texture2D.whiteTexture;
@@ -217,12 +210,12 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     array: data.Struck.Mesh.Materials,
                     value: LooseFootedSpritsailMaterial.Cloth
                 );
-                var bundle = meshes.Get(
+                var bundle = resources.GetMesh(
                     usage: MeshUsage.RenderOnly,
                     name: "Struck spritsail",
                     part: data.Struck.Mesh
                 );
-                var struckCloth = assets.Own(
+                var struckCloth = resources.Own(
                     material: rig.CreateStruckTemplate(directory: directory, cloth: clothMaterial)
                 );
                 rig.Struck.gameObject.AddComponent<MeshFilter>().sharedMesh = bundle;
@@ -270,10 +263,6 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             }
             catch (Exception error)
             {
-                if (assets)
-                    assets.Release();
-                if (container)
-                    Object.Destroy(obj: container);
                 Plugin.Log.LogError($"Could not register {definition.DisplayName}: {error}");
                 return null;
             }
@@ -309,7 +298,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         }
 
         private static void AddHardware(
-            SailMeshes.Registration meshes,
+            SailResources resources,
             Transform node,
             LooseFootedSpritsailMeshPart data,
             Material wood,
@@ -317,7 +306,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             MeshUsage usage = MeshUsage.RenderOnly
         )
         {
-            node.gameObject.AddComponent<MeshFilter>().sharedMesh = meshes.Get(
+            node.gameObject.AddComponent<MeshFilter>().sharedMesh = resources.GetMesh(
                 usage: usage,
                 name: node.name,
                 part: data

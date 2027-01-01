@@ -1,20 +1,14 @@
-// Owns only prefab-created canvas and materials; installed instances borrow these assets.
+// Builds the hardware finish palette shared by loose-footed sail builders.
 using System.Collections.Generic;
+using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Utils.LooseFooted
 {
-    internal sealed class LooseFootedAssets : MonoBehaviour
+    internal static class LooseFootedAssets
     {
-        private readonly List<Material> materials = new List<Material>();
-
-        internal Material Own(Material material)
-        {
-            materials.Add(item: material);
-            return material;
-        }
-
-        internal Dictionary<T, Material> Finishes<T>(
+        internal static Dictionary<T, Material> Finishes<T>(
+            SailResources resources,
             HardwareFinish<T>[] palette,
             Material cloth,
             string prefix
@@ -26,7 +20,7 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
             foreach (var finish in palette)
             {
                 var color = finish.Color;
-                var material = Own(material: new Material(shader));
+                var material = resources.Own(material: new Material(shader));
                 material.name = prefix + " " + finish.Material;
                 material.color = new Color(r: color.x, g: color.y, b: color.z).gamma;
                 if (material.HasProperty("_Metallic"))
@@ -36,28 +30,6 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
                 finishes.Add(key: finish.Material, value: material);
             }
             return finishes;
-        }
-
-        private Texture2D canvas;
-
-        internal Texture2D LoadCanvas(string resource)
-        {
-            canvas = SailTexture.Load(resource: resource);
-            return canvas;
-        }
-
-        private void OnDestroy() => Release();
-
-        internal void Release()
-        {
-            foreach (var material in materials)
-                if (material)
-                    Destroy(obj: material);
-            if (canvas)
-                Destroy(obj: canvas);
-            canvas = null;
-
-            materials.Clear();
         }
     }
 }

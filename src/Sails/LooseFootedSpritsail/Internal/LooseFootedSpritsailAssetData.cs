@@ -1,6 +1,6 @@
 // Holds independent authored mesh parts and attachment metadata for any spritsail cut.
-using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
+using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail

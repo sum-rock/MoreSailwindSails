@@ -2,9 +2,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Flutter;
+using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -18,11 +18,9 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             PrefabsDirectory directory,
             SailDefinition<TopsailGaffAssetData> definition,
             GameObject existing,
-            SailMeshes.Registration meshes
+            SailResources resources
         )
         {
-            GameObject container = null;
-            TopsailGaffAssets assets = null;
             try
             {
                 if (
@@ -46,14 +44,8 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 var layout = TopsailGaffLayout.Shared;
                 layout.Validate(sheetPoints: data.SheetPath.Length);
                 var hardware = layout.Hardware;
-                container = new GameObject(name: definition.DisplayName + " Prefabs");
-                // Activate the asset owner before making its template container inactive.
-                // Unity only sends OnDestroy to components that have been active.
-                assets = container.AddComponent<TopsailGaffAssets>();
-                container.SetActive(value: false);
-                container.transform.SetParent(
-                    parent: directory.transform,
-                    worldPositionStays: false
+                var container = resources.CreateContainer(
+                    name: definition.DisplayName + " Prefabs"
                 );
                 var clone = Object.Instantiate(
                     original: fullGaff.gameObject,
@@ -96,13 +88,13 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 rig.FlutterAudio = SailFlutterAudio.Configure(sail: sail);
                 StripDonor(sail: sail);
                 sail.windcenter = NewNode(name: "Gaff wind center", parent: rig.ScaleRoot);
-                var clothMaterial = assets.Own(
+                var clothMaterial = resources.Own(
                     material: new Material(
                         fullGaff.cloth.GetComponent<SkinnedMeshRenderer>().sharedMaterial
                     )
                 );
                 clothMaterial.name = definition.DisplayName + " Plain Cloth";
-                rig.Canvas = assets.Canvas(resource: definition.Texture);
+                rig.Canvas = resources.LoadCanvas(resource: definition.Texture);
                 clothMaterial.mainTexture = rig.Canvas;
                 clothMaterial.mainTextureScale = Vector2.one;
                 clothMaterial.mainTextureOffset = Vector2.zero;
@@ -110,7 +102,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 rig.TemplateMaterial = clothMaterial;
                 rig.Frame = NewNode(name: "Mast fitting frame", parent: sail.transform);
                 rig.AssemblyRoot = NewNode(name: "Fitted sail and spars", parent: rig.Frame);
-                var clothMesh = meshes.Get(
+                var clothMesh = resources.GetMesh(
                     name: "Gaff cloth",
                     part: data.Sail,
                     usage: MeshUsage.AnimatedCloth,
@@ -140,7 +132,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     bool cloth = finish.Material == TopsailGaffMaterial.Cloth;
                     var material = cloth
                         ? clothMaterial
-                        : assets.Own(material: new Material(shader));
+                        : resources.Own(material: new Material(shader));
                     if (!cloth)
                         material.name = "Gaff " + finish.Material;
                     // Blender stores linear RGB. Native dye changes still replace the cloth color.
@@ -160,7 +152,10 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     bones[i] = NewNode(name: "Reef anchor " + data.ReefAnchors[i], parent: reef);
                 bones[bones.Length - 1] = rig.Boom;
                 rig.ReefGear = reef.gameObject.AddComponent<SkinnedMeshRenderer>();
-                rig.ReefGear.sharedMesh = assets.ReefMesh(data: data, meshes: meshes);
+                rig.ReefGear.sharedMesh = TopsailGaffAssets.ReefMesh(
+                    data: data,
+                    resources: resources
+                );
                 rig.ReefGear.rootBone = rig.AssemblyRoot;
                 rig.ReefGear.bones = bones;
                 rig.ReefGear.quality = SkinQuality.Bone4;
@@ -244,7 +239,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 Transform Hardware(string name, TopsailGaffMeshPart part, Transform parent)
                 {
                     var node = NewNode(name: name, parent: parent);
-                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = meshes.Get(
+                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = resources.GetMesh(
                         name: name,
                         part: part,
                         usage: MeshUsage.RenderOnly
@@ -289,7 +284,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 var roll = data.Struck.Roll;
                 struck.localScale = new Vector3(x: 1, y: 1, z: data.StruckScale);
                 struck.localPosition = Vector3.forward * data.StruckOffset;
-                struck.gameObject.AddComponent<MeshFilter>().sharedMesh = meshes.Get(
+                struck.gameObject.AddComponent<MeshFilter>().sharedMesh = resources.GetMesh(
                     name: "Struck sail",
                     part: roll,
                     usage: MeshUsage.RenderOnly
@@ -300,7 +295,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     value: TopsailGaffMaterial.Cloth
                 );
                 var rollMaterials = Materials(roll);
-                rollMaterials[rig.StruckClothMaterialIndex] = assets.Own(
+                rollMaterials[rig.StruckClothMaterialIndex] = resources.Own(
                     material: rig.CreateStruckTemplate(directory: directory, cloth: clothMaterial)
                 );
                 rig.StruckRenderer.sharedMaterials = rollMaterials;
@@ -339,10 +334,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             }
             catch (Exception error)
             {
-                if (assets)
-                    assets.Release();
-                if (container)
-                    Object.Destroy(obj: container);
                 Plugin.Log.LogError($"Could not register {definition.DisplayName}: {error}");
                 return null;
             }

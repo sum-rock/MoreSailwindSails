@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Sails.Spencer;
-using MoreSailwindSails.Sails.Utils;
+using MoreSailwindSails.Sails.Utils.Resources;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.Utils;
 

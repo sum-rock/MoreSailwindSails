@@ -9,7 +9,7 @@ using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.TopsailGaff;
-using MoreSailwindSails.Sails.Utils;
+using MoreSailwindSails.Sails.Utils.Resources;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.Utils;
 

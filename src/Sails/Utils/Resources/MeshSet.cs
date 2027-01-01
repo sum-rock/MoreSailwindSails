@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace MoreSailwindSails.Sails.Utils
+namespace MoreSailwindSails.Sails.Utils.Resources
 {
     internal sealed class MeshSet<T> : IDisposable
         where T : class

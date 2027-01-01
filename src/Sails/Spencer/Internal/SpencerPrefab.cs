@@ -1,10 +1,10 @@
 // Builds cut-specific Spencers with native sheet controllers and owned baked meshes.
 using System;
 using System.Linq;
-using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
+using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 using static MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedDonor;
 using Object = UnityEngine.Object;
@@ -20,11 +20,9 @@ namespace MoreSailwindSails.Sails.Spencer
             PrefabsDirectory directory,
             SailDefinition<SpencerAssetData> definition,
             GameObject existing,
-            SailMeshes.Registration meshes
+            SailResources resources
         )
         {
-            GameObject container = null;
-            LooseFootedAssets assets = null;
             try
             {
                 if (
@@ -53,16 +51,10 @@ namespace MoreSailwindSails.Sails.Spencer
                 var layout = LooseFootedLayout.Spencer;
                 var data = definition.CreateAsset();
                 definition.Runtime = data;
-                container = new GameObject(name: definition.DisplayName + " Prefabs");
-                // Activate the asset owner before making its template container inactive.
-                // Unity only sends OnDestroy to components that have been active.
-                assets = container.AddComponent<LooseFootedAssets>();
-
-                container.SetActive(value: false);
-                container.transform.SetParent(
-                    parent: directory.transform,
-                    worldPositionStays: false
+                var container = resources.CreateContainer(
+                    name: definition.DisplayName + " Prefabs"
                 );
+
                 var clone = Object.Instantiate(
                     original: donor.gameObject,
                     parent: container.transform,
@@ -97,19 +89,20 @@ namespace MoreSailwindSails.Sails.Spencer
                 sail.windcenter = NewNode(name: "Spencer wind center", parent: rig.ScaleRoot);
                 var clothMaterial = ConfigureCanvas(
                     rig: rig,
-                    assets: assets,
+                    resources: resources,
                     donor: fullGaff,
                     directory: directory,
-                    canvas: assets.LoadCanvas(resource: definition.Texture)
+                    canvas: resources.LoadCanvas(resource: definition.Texture)
                 );
-                var clothMesh = meshes.Get(
+                var clothMesh = resources.GetMesh(
                     name: "Spencer cloth",
                     part: data.Sail,
                     usage: MeshUsage.AnimatedCloth,
                     canvasUV: data.CanvasUV
                 );
                 BindCloth(rig: rig, clothMesh: clothMesh);
-                var finishes = assets.Finishes(
+                var finishes = LooseFootedAssets.Finishes(
+                    resources: resources,
                     palette: data.Palette,
                     cloth: clothMaterial,
                     prefix: "Spencer"
@@ -196,14 +189,14 @@ namespace MoreSailwindSails.Sails.Spencer
                     parent: rig.Frame
                 );
                 rig.Struck = NewNode(name: "Struck Spencer", parent: rig.ClothBone);
-                var bundle = meshes.Get(
+                var bundle = resources.GetMesh(
                     usage: MeshUsage.RenderOnly,
                     name: "Gathered Spencer",
                     part: data.Struck.Sail
                 );
                 rig.Struck.gameObject.AddComponent<MeshFilter>().sharedMesh = bundle;
                 rig.StruckRenderer = rig.Struck.gameObject.AddComponent<MeshRenderer>();
-                rig.StruckRenderer.sharedMaterial = assets.Own(
+                rig.StruckRenderer.sharedMaterial = resources.Own(
                     material: rig.CreateStruckTemplate(directory: directory, cloth: clothMaterial)
                 );
                 Hardware(name: "Struck ties", part: data.Struck.Ties, parent: rig.Struck);
@@ -230,7 +223,7 @@ namespace MoreSailwindSails.Sails.Spencer
                 Transform Hardware(string name, SpencerPart part, Transform parent)
                 {
                     var node = NewNode(name: name, parent: parent);
-                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = meshes.Get(
+                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = resources.GetMesh(
                         usage: MeshUsage.RenderOnly,
                         name: name,
                         part: part
@@ -262,10 +255,6 @@ namespace MoreSailwindSails.Sails.Spencer
             }
             catch (Exception error)
             {
-                if (assets)
-                    assets.Release();
-                if (container)
-                    Object.Destroy(obj: container);
                 Plugin.Log.LogError($"Could not register {definition.DisplayName}: {error}");
                 return null;
             }

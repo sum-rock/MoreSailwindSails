@@ -1,7 +1,7 @@
 // Reads immutable cloth poses and rigid fittings in the gaff swivel frame.
 using System;
-using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
+using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Spencer

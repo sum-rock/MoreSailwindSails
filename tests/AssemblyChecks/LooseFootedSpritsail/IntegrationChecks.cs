@@ -29,10 +29,7 @@ internal static class IntegrationChecks
             )
                 throw new Exception($"Spritsail {fieldName} must survive Unity prefab cloning.");
         }
-        var assets = assembly.GetType(
-            "MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedAssets",
-            true
-        );
+        var resources = typeof(Sails.Utils.Resources.SailResources);
         if (
             (int)prefab.GetField(name: "SourceIndex", bindingAttr: All).GetRawConstantValue() != 110
             || (int)prefab.GetField(name: "FullGaffIndex", bindingAttr: All).GetRawConstantValue()
@@ -58,7 +55,7 @@ internal static class IntegrationChecks
         )
             throw new Exception("Spritsail sheets must use the family trim.");
         var registerCalls = CalledMethods(method: register).ToArray();
-        var loadCanvas = assets.GetMethod("LoadCanvas", All);
+        var loadCanvas = resources.GetMethod("LoadCanvas", All);
         if (
             !registerCalls.Contains(loadCanvas)
             || !CalledMethods(loadCanvas)
@@ -75,27 +72,6 @@ internal static class IntegrationChecks
             )
         )
             throw new Exception("Shared spritsail registration must initialize both sheets.");
-        var instructions = Instructions(method: register).ToArray();
-        int inactive = Array.FindIndex(
-            array: instructions,
-            match: i => i.Operand is MethodBase m && m.Name == "SetActive"
-        );
-        int clone = Array.FindIndex(
-            array: instructions,
-            match: i => i.Operand is MethodBase m && m.Name == "Instantiate"
-        );
-        if (
-            inactive < 0
-            || clone <= inactive
-            || instructions[inactive - 1].Code != OpCodes.Ldc_I4_0
-        )
-            throw new Exception("Spritsail donor must be cloned beneath an inactive container.");
-        if (
-            !CalledMethods(method: register)
-                .Any(m => m.DeclaringType == assets && m.Name == "Release")
-            || register.GetMethodBody().ExceptionHandlingClauses.Count == 0
-        )
-            throw new Exception("Failed prefab construction must release its allocated assets.");
         foreach (
             string patch in new[]
             {
@@ -186,14 +162,6 @@ internal static class IntegrationChecks
                 )
         )
             throw new Exception("Stripping a sail must not change native mast fields.");
-        var ownerRelease = CalledMethods(
-                method: assets.GetMethod(name: "Release", bindingAttr: All)
-            )
-            .ToArray();
-        if (
-            !ownerRelease.Any(m => m.Name == "Destroy") || !ownerRelease.Any(m => m.Name == "Clear")
-        )
-            throw new Exception("Owned meshes/materials require idempotent cleanup.");
         var destroy = rig.GetMethod(name: "OnDestroy", bindingAttr: All);
         if (
             !CalledMethods(destroy).Contains(rig.BaseType.GetMethod("Release", All))

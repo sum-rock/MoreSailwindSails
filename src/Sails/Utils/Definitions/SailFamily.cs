@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Utils.Definitions
@@ -11,16 +12,10 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
     {
         internal readonly FamilyDefinition Definition;
         internal readonly List<SailDefinition<T>> Cuts = new List<SailDefinition<T>>();
-        internal delegate GameObject Builder(
-            PrefabsDirectory directory,
-            SailDefinition<T> definition,
-            GameObject existing,
-            SailMeshes.Registration meshes
-        );
 
-        private readonly Builder register;
+        private readonly SailResources.Builder<T> register;
 
-        internal SailFamily(Builder register, string family = null)
+        internal SailFamily(SailResources.Builder<T> register, string family = null)
         {
             this.register = register;
             // Only families with a shared struck assembly have a family definition.
@@ -42,51 +37,13 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
         internal T Runtime(int prefabIndex) =>
             Cuts.Single(cut => cut.PrefabIndex == prefabIndex).Runtime;
 
-        internal void Register(PrefabsDirectory directory)
-        {
-            var materials = new HashSet<SailMeshPart>();
-            try
-            {
-                foreach (var cut in Cuts)
-                {
-                    using (var meshes = SailMeshes.Begin(directory: directory))
-                    {
-                        var previous = cut.Prefab;
-                        var prefab = register(directory, cut, previous, meshes);
-                        cut.Prefab = prefab;
-                        if (!prefab)
-                        {
-                            cut.Runtime = default;
-                            continue;
-                        }
-                        if (prefab == previous)
-                            continue;
-                        if (cut.Runtime is ISailBake bake)
-                            bake.Finish();
-                        meshes.Commit(
-                            materials: materials,
-                            release: () =>
-                            {
-                                if (ReferenceEquals(cut.Prefab, prefab))
-                                {
-                                    cut.Runtime = default;
-                                    cut.Prefab = null;
-                                }
-                            }
-                        );
-                    }
-                }
-            }
-            finally
-            {
-                foreach (var part in materials)
-                    part.ReleaseMaterials();
-                // Another directory must be able to rebuild the same shared parts.
-                foreach (var cut in Cuts)
-                    cut.Resource.ClearShared();
-                Definition?.StruckResource.ClearShared();
-            }
-        }
+        internal void Register(PrefabsDirectory directory) =>
+            SailResources.Register(
+                directory: directory,
+                cuts: Cuts,
+                struck: Definition?.StruckResource,
+                build: register
+            );
 
         internal void AddToShipyard(Shipyard shipyard)
         {

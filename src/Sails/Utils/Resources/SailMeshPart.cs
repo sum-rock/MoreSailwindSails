@@ -2,7 +2,7 @@
 // static geometry can lose its CPU buffers.
 using UnityEngine;
 
-namespace MoreSailwindSails.Sails.Utils
+namespace MoreSailwindSails.Sails.Utils.Resources
 {
     internal enum MeshUsage
     {

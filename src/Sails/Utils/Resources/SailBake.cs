@@ -1,5 +1,5 @@
 // Groups per-cut construction inputs that have no runtime consumers.
-namespace MoreSailwindSails.Sails.Utils
+namespace MoreSailwindSails.Sails.Utils.Resources
 {
     internal interface ISailBake
     {

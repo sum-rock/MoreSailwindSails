@@ -1,5 +1,5 @@
 // Holds independent authored mesh parts and attachment metadata for any gaff cut.
-using MoreSailwindSails.Sails.Utils;
+using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.TopsailGaff

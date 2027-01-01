@@ -1,6 +1,7 @@
 // Supplies the shared gathered staysail and its canvas to each cut.
 using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.Definitions;
+using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail
@@ -12,7 +13,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
 
         internal static FishermansStaysailBundle Get(
             PrefabsDirectory directory,
-            SailMeshes.Registration meshes
+            SailResources resources
         )
         {
             var definition = DefinitionReader.Read<StruckDefinition>(
@@ -25,13 +26,16 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                     directory: directory,
                     resource: definition.StruckTexture
                 ),
-                Mesh = meshes.Static(key: (definition.StruckResource, "Bundle"), build: Build),
+                Mesh = resources.GetStaticMesh(
+                    key: (definition.StruckResource, "Bundle"),
+                    build: Build
+                ),
             };
 
             Mesh Build()
             {
                 var data = definition.StruckResource.Read(r => new FishermansStaysailStruck(r: r));
-                var mesh = meshes.Create(name: "Gathered Fisherman's Staysail");
+                var mesh = resources.CreateMesh(name: "Gathered Fisherman's Staysail");
                 mesh.vertices = data.Vertices;
                 mesh.normals = data.Normals;
                 mesh.uv = data.UV;

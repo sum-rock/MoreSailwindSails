@@ -22,7 +22,7 @@ internal static class RegistrationChecks
         var parameters = register.GetParameters();
         if (
             parameters.Length != 4
-            || parameters[3].ParameterType != typeof(Sails.Utils.SailMeshes.Registration)
+            || parameters[3].ParameterType != typeof(Sails.Utils.Resources.SailResources)
             || parameters[0].ParameterType.Name != "PrefabsDirectory"
             || parameters[1].ParameterType.GetGenericArguments().Single()
                 != Type("FishermansStaysailMeshData")
@@ -39,13 +39,7 @@ internal static class RegistrationChecks
                 construction,
                 i => i.Operand is MethodBase m && m.DeclaringType == type && m.Name == name
             );
-        int inactive = Array.FindIndex(
-            construction,
-            i =>
-                i.Operand is MethodBase m
-                && m.DeclaringType.FullName == "UnityEngine.GameObject"
-                && m.Name == "SetActive"
-        );
+        int inactive = Call(typeof(Sails.Utils.Resources.SailResources), "CreateContainer");
         int clone = Array.FindIndex(
             construction,
             i =>
@@ -57,8 +51,7 @@ internal static class RegistrationChecks
         int configure = Call(Type("FishermansStaysailRig"), "Configure");
         int appearance = Call(Type("FishermansStaysailAppearance"), "Configure");
         if (
-            inactive < 1
-            || construction[inactive - 1].Code != OpCodes.Ldc_I4_0
+            inactive < 0
             || clone <= inactive
             || create <= clone
             || configure <= create
