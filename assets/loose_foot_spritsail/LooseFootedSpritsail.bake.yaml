@@ -18,7 +18,12 @@ defaults:
       Black: Black cord
       Hemp: Hemp
       Cloth: Sailcloth
-    palette: [DarkWood, Ash, Metal, Black, Hemp]
+    palette:
+      - DarkWood
+      - Ash
+      - Metal
+      - Black
+      - Hemp
     baseNode: Flax canvas
 
   resources:
@@ -84,15 +89,19 @@ defaults:
     - kind: hardware
       role: Sprit
       origin: sprit
-      objects: [Sprit]
+      objects:
+        - Sprit
     - kind: hardware
       role: SnotterAssembly
       origin: collar
-      objects: [Snotter, SpritMountRod]
+      objects:
+        - Snotter
+        - SpritMountRod
     - kind: hardware
       role: RotationPlate
       origin: plate
-      objects: [RotationPlate]
+      objects:
+        - RotationPlate
     - kind: series
       role: hoops
       pattern: "Luff hoop {:02}"
@@ -100,28 +109,44 @@ defaults:
       start: 0
     - kind: pattern
       role: heel
-      patterns: [Snotter, Collar, Heel strop, Pivot]
+      patterns:
+        - Snotter
+        - Collar
+        - Heel strop
+        - Pivot
     - kind: pattern
       role: truck
-      patterns: [Head iron, Mast truck]
+      patterns:
+        - Head iron
+        - Mast truck
     - kind: pattern
       role: lead
-      patterns: [Sprit lift lead, Throat lead]
+      patterns:
+        - Sprit lift lead
+        - Throat lead
     - kind: pattern
       role: purchase
-      patterns: [Throat lower, Throat strop]
+      patterns:
+        - Throat lower
+        - Throat strop
     - kind: pattern
       role: top
-      patterns: [Topsail]
+      patterns:
+        - Topsail
     - kind: pattern
       role: brail
-      patterns: [Brail]
+      patterns:
+        - Brail
     - kind: pattern
       role: hoop
-      patterns: ["Luff hoop {:02}", "Luff seizing {:02}"]
+      patterns:
+        - "Luff hoop {:02}"
+        - "Luff seizing {:02}"
     - kind: pattern
       role: fairlead
-      patterns: ["Brail {:02} fairlead", "Brail {:02} bullseye"]
+      patterns:
+        - "Brail {:02} fairlead"
+        - "Brail {:02} bullseye"
     - kind: pattern
       role: throatBlock
       patterns:
@@ -177,15 +202,27 @@ defaults:
     - kind: route
       role: brail1
       name: Brail 01 fall
-      anchors: [Luff hoop 02, Hooks, Luff hoop 02, Rails]
+      anchors:
+        - Luff hoop 02
+        - Hooks
+        - Luff hoop 02
+        - Rails
     - kind: route
       role: brail2
       name: Brail 02 fall
-      anchors: [Luff hoop 03, Hooks, Luff hoop 03, Rails]
+      anchors:
+        - Luff hoop 03
+        - Hooks
+        - Luff hoop 03
+        - Rails
     - kind: route
       role: brail3
       name: Brail 03 fall
-      anchors: [Luff hoop 04, Hooks, Luff hoop 04, Rails]
+      anchors:
+        - Luff hoop 04
+        - Hooks
+        - Luff hoop 04
+        - Rails
 
 variants:
   topsail:
@@ -218,7 +255,9 @@ variants:
         start: 0
       - kind: pattern
         role: topHoop
-        patterns: ["Topsail hoop {}", "Topsail lashing {}"]
+        patterns:
+          - "Topsail hoop {}"
+          - "Topsail lashing {}"
       - kind: pattern
         role: topBlock
         patterns:
@@ -241,7 +280,11 @@ variants:
       - kind: route
         role: brail4
         name: Brail 04 fall
-        anchors: [Luff hoop 05, Hooks, Luff hoop 05, Rails]
+        anchors:
+          - Luff hoop 05
+          - Hooks
+          - Luff hoop 05
+          - Rails
 
 cuts:
   A:
@@ -249,8 +292,18 @@ cuts:
     asset: LooseFootedSpritsailMkABakedAsset
     animation:
       reef:
-        frames: [10, 60, 120, 180, 240]
-        fractions: [0, 0.25, 0.5, 0.75, 1]
+        frames:
+          - 10
+          - 60
+          - 120
+          - 180
+          - 240
+        fractions:
+          - 0
+          - 0.25
+          - 0.5
+          - 0.75
+          - 1
   B:
     source: loose_foot_spritsail-mkB.blend
     asset: LooseFootedSpritsailMkBBakedAsset
@@ -259,8 +312,18 @@ cuts:
         uv: generated
     animation:
       reef:
-        frames: [40, 60, 120, 180, 240]
-        fractions: [0, 0.25, 0.5, 0.75, 1]
+        frames:
+          - 40
+          - 60
+          - 120
+          - 180
+          - 240
+        fractions:
+          - 0
+          - 0.25
+          - 0.5
+          - 0.75
+          - 1
   C:
     source: loose_foot_spritsail-mkC.blend
     asset: LooseFootedSpritsailMkCBakedAsset
@@ -272,19 +335,26 @@ cuts:
         hideFrame: 140
     animation:
       reef:
-        frames: [40, 60, 120, 140, 160, 160, 220, 280, 340]
+        frames:
+          - 40
+          - 60
+          - 120
+          - 140
+          - 160
+          - 160
+          - 220
+          - 280
+          - 340
         fractions:
-          [
-            0,
-            0.04,
-            0.16,
-            0.2,
-            0.25,
-            0.3,
-            0.5333333333333333,
-            0.7666666666666667,
-            1,
-          ]
+          - 0
+          - 0.04
+          - 0.16
+          - 0.2
+          - 0.25
+          - 0.3
+          - 0.5333333333333333
+          - 0.7666666666666667
+          - 1
     resources:
       - kind: object
         role: peakControl
@@ -293,7 +363,9 @@ cuts:
       - kind: route
         role: topsailSheet
         name: Topsail sheet
-        anchors: [TopsailClew, Hooks]
+        anchors:
+          - TopsailClew
+          - Hooks
   D:
     source: loose_foot_spritsail-mkD.blend
     asset: LooseFootedSpritsailMkDBakedAsset
@@ -303,9 +375,30 @@ cuts:
         uv: generated
     animation:
       reef:
-        frames: [40, 60, 80, 120, 150, 150, 151, 180, 210, 240, 270]
+        frames:
+          - 40
+          - 60
+          - 80
+          - 120
+          - 150
+          - 150
+          - 151
+          - 180
+          - 210
+          - 240
+          - 270
         fractions:
-          [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.26, 0.4375, 0.625, 0.8125, 1]
+          - 0
+          - 0.05
+          - 0.1
+          - 0.15
+          - 0.2
+          - 0.25
+          - 0.26
+          - 0.4375
+          - 0.625
+          - 0.8125
+          - 1
     resources:
       - kind: spar
         role: spar
@@ -340,10 +433,13 @@ struck:
       name: Struck fittings
     - kind: pattern
       role: gasket
-      patterns: [Gasket]
+      patterns:
+        - Gasket
     - kind: pattern
       role: rail
-      patterns: ["Stowed ", Struck rail]
+      patterns:
+        - "Stowed "
+        - Struck rail
     - kind: attachment
       role: ReefLineAttachment
       name: ReefLineAttachment.struck

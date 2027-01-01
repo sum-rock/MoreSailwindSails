@@ -10,11 +10,29 @@ defaults:
       material: canvas
   animation:
     sheet:
-      frames: [100, 120, 140, 160, 180, 200]
+      frames:
+        - 100
+        - 120
+        - 140
+        - 160
+        - 180
+        - 200
     reefIn:
-      frames: [500, 520, 540, 560, 580, 600]
+      frames:
+        - 500
+        - 520
+        - 540
+        - 560
+        - 580
+        - 600
     reefOut:
-      frames: [250, 270, 290, 310, 330, 350]
+      frames:
+        - 250
+        - 270
+        - 290
+        - 310
+        - 330
+        - 350
   materials:
     names:
       canvas: Fisherman's flax canvas

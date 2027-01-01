@@ -29,7 +29,8 @@ defaults:
     names:
       canvas: "" # Blender material assigned to the main panel
     baseNode: "" # Label of the node supplying the undyed cloth color
-    # palette: [Metal] # Ordered roles, each also declared in names
+    # palette: # Ordered roles, each also declared in names
+    #   - Metal
     # aliases: { "Other metal": Metal } # Extra Blender names for a role
 
   # Use positive frame numbers in playback order within each channel.
@@ -43,8 +44,14 @@ defaults:
       frames: [] # Set to struck with sheets eased
     # Spencer and spritsails use a single reef channel instead.
     # reef:
-    #   frames: [1, 50, 100]
-    #   fractions: [0, 0.5, 1]
+    #   frames:
+    #     - 1
+    #     - 50
+    #     - 100
+    #   fractions:
+    #     - 0
+    #     - 0.5
+    #     - 1
     # Gaffs use reef.stages in strike order. Each stage has name, frames
     # and a fraction range. See topsail_gaff/TopsailGaff.bake.yaml.
 
@@ -78,15 +85,20 @@ defaults:
     #   role: Block
     #   origin: mast # Object or origin role, or world
     #   collection: fittings # Or children: mast, or a scene-wide prefix
-    #   prefix: [Block]
+    #   prefix:
+    #     - Block
     #   # Optional selectors and ordering
     #   # contains: Sheave
-    #   # exclude: [BlockGuide]
-    #   # excludePrefix: [BlockPin]
+    #   # exclude:
+    #   #   - BlockGuide
+    #   # excludePrefix:
+    #   #   - BlockPin
     #   # sort: false
-    #   # objects: [Bracket] # Explicit names come first
+    #   # objects: # Explicit names come first
+    #   #   - Bracket
     #   # series: { pattern: "Bolt{:02}", start: 1, count: 2 }
-    #   # append: [Cap] # Extra names come last
+    #   # append: # Extra names come last
+    #   #   - Cap
 
     # - kind: attachment
     #   role: reef
@@ -102,7 +114,9 @@ defaults:
 
     # - kind: pattern
     #   role: hoop
-    #   patterns: ["Hoop {:02}", "Seizing {:02}"]
+    #   patterns:
+    #     - "Hoop {:02}"
+    #     - "Seizing {:02}"
 
     # - kind: property
     #   role: reef
@@ -111,7 +125,10 @@ defaults:
     # - kind: route
     #   role: topsailSheet
     #   name: "" # Blender curve
-    #   anchors: [Cloth, Gaff, Pinrail] # One owner per curve point
+    #   anchors: # One owner per curve point
+    #     - Cloth
+    #     - Gaff
+    #     - Pinrail
     #   corner: 0 # Cloth corner index
 
     # - kind: spar

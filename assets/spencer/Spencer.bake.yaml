@@ -20,7 +20,10 @@ defaults:
         clew: SheetLineAttachment.anim
   animation:
     reef:
-      frames: [588, 636, 684]
+      frames:
+        - 588
+        - 636
+        - 684
   materials:
     names:
       Metal: Metal
@@ -28,7 +31,11 @@ defaults:
       Rope: Rope
       Ash: Ash
       Cloth: Cloth
-    palette: [Metal, DarkWood, Rope, Ash]
+    palette:
+      - Metal
+      - DarkWood
+      - Rope
+      - Ash
     baseNode: Flax canvas
 
   resources:
@@ -146,7 +153,9 @@ defaults:
     - kind: hardware
       role: Splice
       origin: splice0
-      objects: [Span splice 00, Span thimble 00]
+      objects:
+        - Span splice 00
+        - Span thimble 00
       series:
         pattern: "Span seizing 00 {}"
         count: 6
@@ -155,20 +164,26 @@ defaults:
       role: Block
       origin: sheave
       collection: tackle
-      prefix: [ReefBlock]
+      prefix:
+        - ReefBlock
     - kind: hardware
       role: ClewRing
       origin: clew
-      objects: [Clew rope cringle, Clew thimble]
+      objects:
+        - Clew rope cringle
+        - Clew thimble
     - kind: hardware
       role: TackRing
       origin: tack
-      objects: [Tack cringle]
+      objects:
+        - Tack cringle
     - kind: hardware
       role: Gaff
       origin: gaff
       collection: gaff
-      append: [SupportBand00, SupportBand01]
+      append:
+        - SupportBand00
+        - SupportBand01
     - kind: hardware
       role: Standing
       origin: gaff
@@ -206,23 +221,30 @@ defaults:
     - kind: hardware
       role: Jackstay
       origin: jackstay
-      objects: [Jackstay]
+      objects:
+        - Jackstay
     - kind: hardware
       role: Collars
       origin: shaft
-      objects: [TrussHoop]
+      objects:
+        - TrussHoop
     - kind: hardware
       role: Bracket
       origin: shaft
-      objects: [JackstayBracketCollar]
+      objects:
+        - JackstayBracketCollar
     - kind: hardware
       role: PeakCollar
       origin: peak
-      objects: [PeakSupportCollar, Peak pendant eye]
+      objects:
+        - PeakSupportCollar
+        - Peak pendant eye
     - kind: hardware
       role: Hank
       origin: hank
-      objects: [Hank01, HankTie01]
+      objects:
+        - Hank01
+        - HankTie01
     - kind: series
       role: hanks
       pattern: "Hank{:02}.anim"

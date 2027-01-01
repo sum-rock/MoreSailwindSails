@@ -16,11 +16,25 @@ defaults:
     reef:
       stages:
         - name: topsail
-          frames: [60, 80, 100, 120]
-          fractions: [0, 0.2]
+          frames:
+            - 60
+            - 80
+            - 100
+            - 120
+          fractions:
+            - 0
+            - 0.2
         - name: main
-          frames: [160, 180, 200, 220, 240, 260]
-          fractions: [0.25, 1]
+          frames:
+            - 160
+            - 180
+            - 200
+            - 220
+            - 240
+            - 260
+          fractions:
+            - 0.25
+            - 1
   materials:
     names:
       Ash: Ash
@@ -28,7 +42,12 @@ defaults:
       Cloth: Cloth
       DarkWood: DarkWood
       Metal: Metal
-    palette: [Ash, Black, Cloth, DarkWood, Metal]
+    palette:
+      - Ash
+      - Black
+      - Cloth
+      - DarkWood
+      - Metal
     baseNode: Flax canvas
 
   resources:
@@ -87,7 +106,11 @@ defaults:
     - kind: hardware
       role: Boom
       origin: boom
-      objects: [Boom, BoomCap01, BoomCap02, HalyardTie]
+      objects:
+        - Boom
+        - BoomCap01
+        - BoomCap02
+        - HalyardTie
     - kind: hardware
       role: BoomFittings
       origin: boom
@@ -103,31 +126,46 @@ defaults:
     - kind: hardware
       role: GaffSpar
       origin: gaff
-      prefix: [Gaff, ThroatLowerBlock, PeakLowerBlock, HalyardRout]
-      exclude: [GaffJaws, GaffAssembly]
+      prefix:
+        - Gaff
+        - ThroatLowerBlock
+        - PeakLowerBlock
+        - HalyardRout
+      exclude:
+        - GaffJaws
+        - GaffAssembly
     - kind: hardware
       role: TopBlock
       origin: gaff
       children: gaff
-      prefix: [TopsailSheet]
+      prefix:
+        - TopsailSheet
     - kind: hardware
       role: BoomJaws
       origin: boomJaw
-      objects: [BoomJaws]
+      objects:
+        - BoomJaws
       contains: Boom
       collection: jaws
-      prefix: [JawBolt, Parrel]
+      prefix:
+        - JawBolt
+        - Parrel
     - kind: hardware
       role: GaffJaws
       origin: gaffJaw
-      objects: [GaffJaws]
+      objects:
+        - GaffJaws
       contains: Gaff
       collection: jaws
-      prefix: [JawBolt, Parrel]
+      prefix:
+        - JawBolt
+        - Parrel
     - kind: hardware
       role: SheetBlock
       origin: sheetBlock
-      prefix: [SheetTailBlock, SheetDeck]
+      prefix:
+        - SheetTailBlock
+        - SheetDeck
     - kind: series
       role: mainHoops
       pattern: "MainSailLuffControl{:02}"
@@ -198,17 +236,30 @@ defaults:
     - kind: route
       role: topsailHalyard
       name: TopsailHalyard
-      anchors: [Cloth, Mast, Mast, Mast, Pinrail]
+      anchors:
+        - Cloth
+        - Mast
+        - Mast
+        - Mast
+        - Pinrail
       corner: 1
     - kind: route
       role: topsailSheet
       name: TopsailSheet
-      anchors: [Cloth, Gaff, Gaff, Gaff, Gaff, Pinrail]
+      anchors:
+        - Cloth
+        - Gaff
+        - Gaff
+        - Gaff
+        - Gaff
+        - Pinrail
       corner: 0
     - kind: route
       role: topsailDownhaul
       name: TopsailDownhaul
-      anchors: [Cloth, Pinrail]
+      anchors:
+        - Cloth
+        - Pinrail
       corner: 2
 
 variants:
@@ -224,41 +275,55 @@ variants:
         stages:
           - name: ringtail
             frames:
-              [
-                60,
-                70,
-                71,
-                75,
-                79,
-                82,
-                84,
-                86,
-                89,
-                91,
-                93,
-                95,
-                96,
-                98,
-                99,
-                100,
-                101,
-                102,
-                103,
-                105,
-                107,
-                109,
-                111,
-                114,
-                117,
-                120,
-              ]
-            fractions: [0, 0.2]
+              - 60
+              - 70
+              - 71
+              - 75
+              - 79
+              - 82
+              - 84
+              - 86
+              - 89
+              - 91
+              - 93
+              - 95
+              - 96
+              - 98
+              - 99
+              - 100
+              - 101
+              - 102
+              - 103
+              - 105
+              - 107
+              - 109
+              - 111
+              - 114
+              - 117
+              - 120
+            fractions:
+              - 0
+              - 0.2
           - name: topsail
-            frames: [160, 180, 200, 220]
-            fractions: [0.25, 0.45]
+            frames:
+              - 160
+              - 180
+              - 200
+              - 220
+            fractions:
+              - 0.25
+              - 0.45
           - name: main
-            frames: [260, 280, 300, 320, 340, 360]
-            fractions: [0.5, 1]
+            frames:
+              - 260
+              - 280
+              - 300
+              - 320
+              - 340
+              - 360
+            fractions:
+              - 0.5
+              - 1
     resources:
       - kind: object
         role: club
@@ -283,23 +348,29 @@ variants:
       - kind: hardware
         role: RingtailBoom
         origin: extension
-        objects: [RingtailBoom]
+        objects:
+          - RingtailBoom
         children: extension
-        exclude: [RingtailClewTie]
+        exclude:
+          - RingtailClewTie
       - kind: hardware
         role: RingtailClub
         origin: club
-        objects: [RingtailClub]
+        objects:
+          - RingtailClub
         children: club
-        excludePrefix: [RingtailClubTie]
+        excludePrefix:
+          - RingtailClubTie
       - kind: hardware
         role: RingtailClubTies
         origin: club
-        prefix: [RingtailClubTie]
+        prefix:
+          - RingtailClubTie
       - kind: hardware
         role: RingtailBoomLashings
         origin: boom
-        prefix: [RingtailBoomLashing]
+        prefix:
+          - RingtailBoomLashing
 
 cuts:
   A:
@@ -356,7 +427,12 @@ struck:
       Cloth: Cloth
       DarkWood: DarkWood
       Metal: Metal
-    palette: [Ash, Black, Cloth, DarkWood, Metal]
+    palette:
+      - Ash
+      - Black
+      - Cloth
+      - DarkWood
+      - Metal
     baseNode: Flax canvas
 
   resources:
@@ -432,26 +508,34 @@ struck:
     - kind: hardware
       role: Roll
       origin: roll
-      prefix: [StruckSail]
+      prefix:
+        - StruckSail
     - kind: hardware
       role: Shaft
       origin: gaff
-      objects: [StruckGaff]
+      objects:
+        - StruckGaff
     - kind: hardware
       role: Jaws
       origin: gaffJaw
-      objects: [StruckGaffJaws]
+      objects:
+        - StruckGaffJaws
       contains: Gaff
       collection: jaws
-      prefix: [JawBolt, Parrel]
+      prefix:
+        - JawBolt
+        - Parrel
     - kind: hardware
       role: Heel
       origin: gaff
-      objects: [StruckGaffCap01]
+      objects:
+        - StruckGaffCap01
     - kind: hardware
       role: Tip
       origin: gaff
-      objects: [StruckGaffCap02, StruckHalyardRout]
+      objects:
+        - StruckGaffCap02
+        - StruckHalyardRout
     - kind: hardware
       role: PinRails
       origin: mast
@@ -467,11 +551,15 @@ struck:
     - kind: hardware
       role: Hoop
       origin: hoop
-      objects: [MastHoop00]
+      objects:
+        - MastHoop00
     - kind: hardware
       role: StowedHoops
       origin: mast
-      prefix: [MastHoop, TopmastHoop, HoopSeizing]
+      prefix:
+        - MastHoop
+        - TopmastHoop
+        - HoopSeizing
     - kind: hardware
       role: Fittings
       origin: gaff
@@ -484,21 +572,27 @@ struck:
     - kind: hardware
       role: ThroatBlock
       origin: Throat
-      objects: [MastBand00]
+      objects:
+        - MastBand00
       collection: blocks
-      prefix: [Throat]
+      prefix:
+        - Throat
     - kind: hardware
       role: PeakBlock
       origin: Peak
-      objects: [MastBand01]
+      objects:
+        - MastBand01
       collection: blocks
-      prefix: [Peak]
+      prefix:
+        - Peak
     - kind: hardware
       role: TopsailBlock
       origin: Topsail
-      objects: [MastBand02]
+      objects:
+        - MastBand02
       collection: blocks
-      prefix: [Topsail]
+      prefix:
+        - Topsail
     - kind: attachment
       role: HalyardRoute
       name: StruckHalyardRout
@@ -506,10 +600,23 @@ struck:
       type: MESH
     - kind: route
       role: topsailHalyard
-      anchors: [Pinrail, Mast, Mast, Mast, Pinrail]
+      anchors:
+        - Pinrail
+        - Mast
+        - Mast
+        - Mast
+        - Pinrail
     - kind: route
       role: topsailSheet
-      anchors: [Gaff, Gaff, Gaff, Gaff, Gaff, Pinrail]
+      anchors:
+        - Gaff
+        - Gaff
+        - Gaff
+        - Gaff
+        - Gaff
+        - Pinrail
     - kind: route
       role: topsailDownhaul
-      anchors: [Pinrail, Pinrail]
+      anchors:
+        - Pinrail
+        - Pinrail
