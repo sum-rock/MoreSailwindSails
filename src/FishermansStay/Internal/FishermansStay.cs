@@ -1,4 +1,4 @@
-// Owns a stay's controls and scene objects while borrowing the registry's meshes.
+// Owns a stay's controls and scene objects while borrowing the donor's geometry.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -55,7 +55,7 @@ namespace MoreSailwindSails.FishermansStay
                 ?? configurations[0];
         }
 
-        internal void Create(Mesh ropeMesh, Mesh collarMesh)
+        internal void Create(FishermansStayDonor donor)
         {
             var definition = references.Definition;
             // Preserve the root-relative scale, then join the native rigging hierarchy
@@ -116,13 +116,8 @@ namespace MoreSailwindSails.FishermansStay
             // Native sail fitting needs a walking frame, not stay collision surfaces.
             WalkObject = NewInactive(name: root.name + " Walk", parent: boat.walkCol);
             Mount.walkColMast = WalkObject.transform;
-            visual = new FishermansStayVisual(
-                owner: root.transform,
-                ropeMaterial: source.GetComponent<MeshRenderer>().sharedMaterial,
-                visualLayer: source.gameObject.layer,
-                ropeMesh: ropeMesh,
-                collarMesh: collarMesh
-            );
+            if (donor.Rope)
+                visual = new FishermansStayVisual(owner: root.transform, donor: donor);
             var original = source.GetComponent<BoatPartOption>();
             Option = root.AddComponent<BoatPartOption>();
             Option.optionName = DisplayName + " (" + definition.Label + ")";
@@ -224,7 +219,7 @@ namespace MoreSailwindSails.FishermansStay
             WalkObject.transform.localPosition = toWalk.MultiplyPoint3x4(Vector3.zero);
             WalkObject.transform.localRotation = toWalk.rotation;
             WalkObject.transform.localScale = toWalk.lossyScale;
-            visual.Place(references: references, span: span);
+            visual?.Place(references: references, span: span);
             foreach (var pair in anchors)
                 pair.Item2.SetPositionAndRotation(
                     pair.Item1 == references.Guide ? HalyardPoint : pair.Item1.position,

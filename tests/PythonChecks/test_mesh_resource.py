@@ -14,7 +14,7 @@ from tools.cli import main
 
 
 def test_mesh_layout():
-    writer = Writer("stay")
+    writer = Writer("staysail")
     # This midpoint rounds differently if passed directly to a float32 packer.
     writer.array("points", "3f", [[1 + 2**-24, -0.0, 2]])
     writer.array("indices", "i", [0, 1, 2])
@@ -23,7 +23,7 @@ def test_mesh_layout():
     assert result == writer.finish()
     assert result[:36] == b"MSS2" + sha256(result[36:]).digest()
     kind, fields = sections(result)
-    assert kind == "stay"
+    assert kind == "staysail"
     assert fields["points"] == ("3f", pack("<3f", 1 + 2**-23, 0, 2))
     assert fields["indices"] == ("H", pack("<3H", 0, 1, 2))
     assert fields["large"] == ("i", pack("<3i", 0, 65535, 65536))
@@ -65,7 +65,7 @@ def test_inspect_embedded_assets():
     ],
 )
 def test_inspect_invalid(tmp_path, offset, error):
-    writer = Writer("stay")
+    writer = Writer("staysail")
     writer.array("points", "3f", [[1, 2, 3]])
     data = bytearray(writer.finish())
     pack_into("<I", data, offset, 0xFFFFFFFF)

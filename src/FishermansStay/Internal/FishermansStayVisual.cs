@@ -1,48 +1,30 @@
-// Places decorative rope and bands using borrowed registry meshes and native materials.
-using System;
-using System.Linq;
+// Fits donor geometry on visual-only children, independent of the sail and walking frames.
 using UnityEngine;
 
 namespace MoreSailwindSails.FishermansStay
 {
     internal sealed class FishermansStayVisual
     {
-        private static Material lanternMetal;
-        private readonly Transform owner;
-        private readonly Transform[] parts = new Transform[3];
+        private readonly Transform owner,
+            rope,
+            fore,
+            aft;
+        private readonly FishermansStayDonor donor;
 
-        internal FishermansStayVisual(
-            Transform owner,
-            Material ropeMaterial,
-            int visualLayer,
-            Mesh ropeMesh,
-            Mesh collarMesh
-        )
+        internal FishermansStayVisual(Transform owner, FishermansStayDonor donor)
         {
             this.owner = owner;
-            if (!lanternMetal)
-                // Installed native lantern 114's root renderer uses sharedassets1/87.
-                lanternMetal = Resources
-                    .FindObjectsOfTypeAll<Material>()
-                    .FirstOrDefault(material => material.name == "metal2");
-            if (!lanternMetal || !ropeMaterial)
-                throw new InvalidOperationException(
-                    "Missing native lantern metal or stay rope material."
-                );
-            for (int i = 0; i < parts.Length; i++)
+            this.donor = donor;
+            rope = CreatePart(
+                name: "Rope",
+                parent: owner,
+                mesh: donor.Rope,
+                source: donor.Renderer
+            );
+            if (donor.Fore.Mesh)
             {
-                string name =
-                    i == 0 ? "Rope"
-                    : i == 1 ? "Fore collar"
-                    : "Aft collar";
-                var mesh = i == 0 ? ropeMesh : collarMesh;
-                parts[i] = CreatePart(
-                    name: name,
-                    parent: owner,
-                    mesh: mesh,
-                    material: i == 0 ? ropeMaterial : lanternMetal,
-                    layer: visualLayer
-                );
+                fore = CreateCollar(name: "Fore collar", collar: donor.Fore);
+                aft = CreateCollar(name: "Aft collar", collar: donor.Aft);
             }
         }
 
@@ -50,36 +32,81 @@ namespace MoreSailwindSails.FishermansStay
             string name,
             Transform parent,
             Mesh mesh,
-            Material material,
-            int layer
+            MeshRenderer source
         )
         {
             var node = new GameObject(name: "FishermansStay " + name);
-            node.layer = layer;
+            node.layer = source.gameObject.layer;
             node.transform.SetParent(parent: parent, worldPositionStays: false);
             node.AddComponent<MeshFilter>().sharedMesh = mesh;
-            node.AddComponent<MeshRenderer>().sharedMaterial = material;
+            var renderer = node.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = source.sharedMaterials;
+            renderer.shadowCastingMode = source.shadowCastingMode;
+            renderer.receiveShadows = source.receiveShadows;
             return node.transform;
+        }
+
+        private Transform CreateCollar(string name, FishermansStayDonor.Collar collar)
+        {
+            // Center and unroll the native coil inside a separately scalable mast frame.
+            var seat = new GameObject(name: name).transform;
+            seat.SetParent(parent: owner, worldPositionStays: false);
+            var part = CreatePart(
+                name: name,
+                parent: seat,
+                mesh: collar.Mesh,
+                source: collar.Renderer
+            );
+            var frame = collar.Frame;
+            part.localRotation = Quaternion.Inverse(
+                Quaternion.LookRotation(forward: frame.Axis, upwards: frame.Up)
+            );
+            part.localPosition = frame.Point(point: Vector3.zero);
+            return seat;
         }
 
         internal void Place(FishermansStayReferences references, float span)
         {
-            parts[0].localScale = FishermansStayGeometry.RopeScale(span: span);
+            var bounds = donor.Rope.bounds;
+            var relative = owner.worldToLocalMatrix * donor.Renderer.transform.localToWorldMatrix;
+            rope.localScale = FishermansStayGeometry.RopeScale(
+                span: span,
+                length: bounds.size.z,
+                transverse: relative.lossyScale
+            );
+            rope.localPosition = FishermansStayGeometry.RopeOffset(
+                center: bounds.center,
+                maxZ: bounds.max.z,
+                scale: rope.localScale
+            );
+            if (!fore)
+                return;
             PlaceCollar(
-                node: parts[1],
+                node: fore,
+                collar: donor.Fore.Frame,
                 mast: references.Fore,
-                point: references.Definition.ForePoint + references.Definition.ForeCollarOffset,
+                point: references.Definition.ForePoint,
+                offset: references.Definition.ForeCollarOffset,
                 radius: references.Definition.ForeCollarRadius
             );
             PlaceCollar(
-                node: parts[2],
+                node: aft,
+                collar: donor.Aft.Frame,
                 mast: references.Aft,
-                point: references.Definition.AftPoint + references.Definition.AftCollarOffset,
+                point: references.Definition.AftPoint,
+                offset: references.Definition.AftCollarOffset,
                 radius: references.Definition.AftCollarRadius
             );
         }
 
-        private void PlaceCollar(Transform node, Mast mast, Vector3 point, float radius)
+        private void PlaceCollar(
+            Transform node,
+            FishermansStayCollarFrame collar,
+            Mast mast,
+            Vector3 point,
+            Vector3 offset,
+            float radius
+        )
         {
             var capsule = mast.GetComponent<CapsuleCollider>();
             var axis =
@@ -92,12 +119,16 @@ namespace MoreSailwindSails.FishermansStay
                 * Matrix4x4.Rotate(
                     Quaternion.FromToRotation(fromDirection: Vector3.forward, toDirection: axis)
                 );
-            node.localPosition = mastToOwner.MultiplyPoint3x4(point);
-            node.localRotation = frame.rotation;
-            node.localScale = Vector3.Scale(
-                frame.lossyScale,
-                FishermansStayGeometry.CollarScale(radius: radius)
+            var scale = FishermansStayGeometry.CollarScale(radius: radius, frame: collar);
+            var center = FishermansStayGeometry.CollarCenter(
+                point: point,
+                offset: offset,
+                axis: axis,
+                halfHeight: collar.HalfHeight * scale.z
             );
+            node.localPosition = mastToOwner.MultiplyPoint3x4(center);
+            node.localRotation = frame.rotation;
+            node.localScale = Vector3.Scale(frame.lossyScale, scale);
         }
     }
 }

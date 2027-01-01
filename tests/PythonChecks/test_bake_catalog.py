@@ -19,7 +19,7 @@ def test_catalog_matches_assets_and_runtime():
     deployed = {
         (item.family, item.cut): item.asset
         for item in items
-        if item.kind != "stay" and not item.kind.endswith("_struck")
+        if not item.kind.endswith("_struck")
     }
     registered = {}
     for path in sails.glob("*/Configuration/*.sail.json"):
@@ -47,7 +47,7 @@ def test_catalog_matches_assets_and_runtime():
 def test_all_deployed_sails_declare_animation():
     for kind, cuts in catalog().items():
         for item in cuts.values():
-            if kind == "stay" or kind.endswith("_struck"):
+            if kind.endswith("_struck"):
                 assert not item.animation
                 continue
             assert "main" in item.cloth

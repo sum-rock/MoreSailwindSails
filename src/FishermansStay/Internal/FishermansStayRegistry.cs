@@ -15,8 +15,7 @@ namespace MoreSailwindSails.FishermansStay
         internal readonly List<GameObject> AuxiliaryObjects = new List<GameObject>();
         internal bool Registered;
         internal bool PreviewingOrder;
-        private Mesh ropeMesh;
-        private Mesh collarMesh;
+        private readonly List<Mesh> ownedMeshes = new List<Mesh>();
 
         internal static bool TryFind(Mast mount, out FishermansStay stay)
         {
@@ -47,6 +46,7 @@ namespace MoreSailwindSails.FishermansStay
                 var groups = FishermansStayReferences.Resolve(profile, parts, boat);
                 if (boat.masts.Length < FishermansStayGeometry.MountCapacity)
                     Array.Resize(ref boat.masts, FishermansStayGeometry.MountCapacity);
+                var donors = new Dictionary<Mast, FishermansStayDonor>();
                 for (int index = 0; index < groups.Length; index++)
                 {
                     var variants = new List<BoatPartOption>();
@@ -73,10 +73,18 @@ namespace MoreSailwindSails.FishermansStay
                             );
                             continue;
                         }
-                        registry.EnsureMeshes();
                         var stay = new FishermansStay(boat: boat, configurations: available);
                         registry.Stays.Add(stay);
-                        stay.Create(ropeMesh: registry.ropeMesh, collarMesh: registry.collarMesh);
+                        var source = stay.References.Donor;
+                        if (!donors.TryGetValue(source, out var donor))
+                        {
+                            donor = new FishermansStayDonor(
+                                source: source,
+                                owned: registry.ownedMeshes
+                            );
+                            donors.Add(source, donor);
+                        }
+                        stay.Create(donor: donor);
                         variants.Add(stay.Option);
                     }
                     registry.Parts.Add(
@@ -139,37 +147,12 @@ namespace MoreSailwindSails.FishermansStay
             }
         }
 
-        // Each boat owns one immutable mesh pair shared by all its stay visuals.
-        private void EnsureMeshes()
-        {
-            if (ropeMesh && collarMesh)
-                return;
-
-            // Record ownership before populating channels so rollback covers partial builds.
-            ropeMesh = new Mesh { name = "FishermansStay rope" };
-            PopulateMesh(mesh: ropeMesh, data: FishermansStayReader.CreateRope());
-            collarMesh = new Mesh { name = "FishermansStay collar" };
-            PopulateMesh(mesh: collarMesh, data: FishermansStayReader.CreateCollar());
-        }
-
-        private static void PopulateMesh(Mesh mesh, FishermansStayMeshData data)
-        {
-            mesh.vertices = data.Vertices;
-            mesh.normals = data.Normals;
-            mesh.uv = data.UV;
-            mesh.triangles = data.Triangles;
-            mesh.RecalculateBounds();
-            mesh.RecalculateTangents();
-        }
-
         private void DestroyMeshes()
         {
-            if (ropeMesh)
-                Object.Destroy(ropeMesh);
-            if (collarMesh)
-                Object.Destroy(collarMesh);
-            ropeMesh = null;
-            collarMesh = null;
+            foreach (var mesh in ownedMeshes)
+                if (mesh)
+                    Object.Destroy(mesh);
+            ownedMeshes.Clear();
         }
 
         // Empty options retain their native save slot without creating a phantom mast.

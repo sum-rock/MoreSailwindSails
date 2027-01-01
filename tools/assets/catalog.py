@@ -62,10 +62,7 @@ class BakeDefinition:
 
     @property
     def output(self):
-        if self.kind == "stay":
-            directory = ROOT / "src" / self.family / "Internal"
-        else:
-            directory = ROOT / "src/Sails" / self.family / "Internal/Bakes"
+        directory = ROOT / "src/Sails" / self.family / "Internal/Bakes"
         return directory / (self.asset + ".g.mesh")
 
     @property
@@ -167,13 +164,11 @@ def validate(item):
                 and (route.corner is None or kind == "gaff_struck")
             ):
                 raise ValueError(f"Invalid gaff anchors for {route.object_name}")
-    if kind == "stay" and set(item.rigging.fittings) != {"rope", "collar", "aftCollar"}:
-        raise ValueError("Stay requires rope and both collars")
     if kind == "loose_foot_spritsail_struck" and not item.rigging.spar:
         raise ValueError("Struck spritsail requires a spar")
     if kind == "spencer_struck" and "target" not in panels:
         raise ValueError("Struck Spencer requires a reef target")
-    if kind != "stay" and "main" not in panels:
+    if "main" not in panels:
         raise ValueError("Missing main cloth")
     if kind in ("staysail", "flying_sail"):
         if set(animation) != {"sheet", "reefIn", "reefOut"}:

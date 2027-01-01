@@ -5,7 +5,6 @@ using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
-using MoreSailwindSails.FishermansStay;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
@@ -139,13 +138,6 @@ internal static class BakeParity
             flying.Animation.ReefIn,
             flying.Animation.ReefOut,
             flying.Animation.Sheet
-        );
-        Check(
-            "FishermansStayBakedMesh",
-            "4D31FA06C11F4736C7586474EDA90E5DC54522D9A7453EA66D4935C90A412A78",
-            new object[] { FishermansStayReader.CreateCollar(), FishermansStayReader.CreateRope() }
-                .Concat(Shared(typeof(FishermansStayReader)))
-                .ToArray()
         );
         var mkA = Staysail("A").Create();
         Check(

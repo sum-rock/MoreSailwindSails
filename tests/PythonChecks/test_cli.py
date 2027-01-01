@@ -55,14 +55,14 @@ def test_asset_command_passes_cut_and_read_only_flag(
 
 def test_missing_blender_and_failed_worker(monkeypatch):
     monkeypatch.setattr(runner.shutil, "which", lambda value: None)
-    result = CliRunner().invoke(main, ["assets", "bake", "stay"])
+    result = CliRunner().invoke(main, ["assets", "bake", "flying_sail"])
     assert result.exit_code == 1 and "Blender executable not found" in result.output
 
     def fail(**kw):
         raise subprocess.CalledProcessError(1, ["blender"])
 
     monkeypatch.setattr(runner, "run", fail)
-    assert CliRunner().invoke(main, ["assets", "bake", "stay"]).exit_code == 1
+    assert CliRunner().invoke(main, ["assets", "bake", "flying_sail"]).exit_code == 1
 
 
 def test_generator_separates_diagnostics_and_retains_partial_output(
@@ -100,7 +100,8 @@ def test_generator_separates_diagnostics_and_retains_partial_output(
     "args",
     [
         ["assets", "bake", "staysail", "--cut", "D"],
-        ["assets", "generate", "stay"],
+        ["assets", "bake", "stay"],
+        ["assets", "generate", "flying_sail"],
         ["generate-fallback-halyards", "shroud"],
         ["assets", "bake", "gaff", "--cut", "E"],
         ["assets", "bake", "gaff", "--cut", "R"],
@@ -250,7 +251,6 @@ def test_asset_generation_is_removed():
 CASES = (
     [
         ("flying_sail", "A"),
-        ("stay", "A"),
         ("gaff_struck", "A"),
         ("spencer", "A"),
         ("spencer_struck", "A"),
@@ -272,20 +272,18 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
     monkeypatch.setattr(runner.shutil, "which", lambda _: "/path with spaces/blender")
     data = {"precise": 0.12345678912345678, "poses": [[1, 2], [1, 2]]}
 
-    textured = asset != "stay"
     if asset in ("staysail", "flying_sail"):
         data["UV"] = [[0.25, 0.5]]
-    elif textured and not asset.endswith("_struck"):
+    elif not asset.endswith("_struck"):
         data["CanvasUV"] = [[0.25, 0.5]]
 
     def extract(args, **kw):
         calls.append((args, kw))
         Path(args[-1]).write_text(json.dumps(data))
-        if textured:
-            Path(args[-1]).with_suffix(".png").write_bytes(b"canvas")
+        Path(args[-1]).with_suffix(".png").write_bytes(b"canvas")
 
     def render(**kwargs):
-        expected = dict(data, CanvasPNG=b"canvas") if textured else data
+        expected = dict(data, CanvasPNG=b"canvas")
         assert kwargs == dict(definition=runner.resolve(asset, cut), data=expected)
         return b"MSS2\x00"
 
@@ -299,16 +297,13 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
     assert args[args.index("--python") + 1].endswith("/extract.py")
     assert not Path(args[-1]).exists()
     png = output.with_suffix(".png")
-    assert set(tmp_path.iterdir()) == ({output, png} if textured else {output})
-    if textured:
-        assert png.read_bytes() == b"canvas"
-        png.write_bytes(b"stale")
-        with pytest.raises(ValueError, match="out.png"):
-            runner.run(
-                blender="blender", asset=asset, cut=cut, output=output, check=True
-            )
-        assert png.read_bytes() == b"stale"
-        png.write_bytes(b"canvas")
+    assert set(tmp_path.iterdir()) == {output, png}
+    assert png.read_bytes() == b"canvas"
+    png.write_bytes(b"stale")
+    with pytest.raises(ValueError, match="out.png"):
+        runner.run(blender="blender", asset=asset, cut=cut, output=output, check=True)
+    assert png.read_bytes() == b"stale"
+    png.write_bytes(b"canvas")
     runner.run(blender="blender", asset=asset, cut=cut, output=output, check=True)
     mesh = output
     assert mesh.read_bytes() == b"MSS2\x00"
@@ -340,6 +335,7 @@ def test_failure_preserves_destination_and_cleans_handoff(
         calls.append(Path(args[-1]))
         if failure == "extraction":
             raise subprocess.CalledProcessError(1, args)
+        calls[-1].with_suffix(".png").write_bytes(b"canvas")
         calls[-1].write_text(
             "invalid"
             if failure == "json"
@@ -356,7 +352,9 @@ def test_failure_preserves_destination_and_cleans_handoff(
     output = tmp_path / "out.mesh"
     output.write_text("original")
     with pytest.raises((ValueError, subprocess.CalledProcessError)):
-        runner.run(blender="blender", asset="stay", cut="A", output=output, check=False)
+        runner.run(
+            blender="blender", asset="flying_sail", cut="A", output=output, check=False
+        )
     assert output.read_text() == "original" and not calls[0].parent.exists()
 
 
@@ -364,5 +362,8 @@ def test_intermediate_format_has_no_public_commands():
     cli = CliRunner()
     assert cli.invoke(main, ["assets", "export"]).exit_code == 2
     assert (
-        cli.invoke(main, ["bake", "stay", "--usd-input", "example.usdc"]).exit_code == 2
+        cli.invoke(
+            main, ["bake", "flying_sail", "--usd-input", "example.usdc"]
+        ).exit_code
+        == 2
     )

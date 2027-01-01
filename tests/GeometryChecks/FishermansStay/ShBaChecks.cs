@@ -89,7 +89,7 @@ internal static class ShBaChecks
                 "Sh'ba stay must descend at the established 70-degree mast-relative angle."
             );
             Check(
-                Math.Abs(stay.AftCollarOffset.z + FishermansStayReader.CollarHalfHeight) < 0.00001f
+                Math.Abs(stay.AftCollarOffset.z + 0.05f) < 0.00001f
                     && Math.Abs(stay.ForeCollarRadius - foreRadii[i]) < 0.00001f
                     && Math.Abs(stay.AftCollarRadius - aftRadii[i]) < 0.00001f,
                 "Sh'ba bands must fit the visible shafts and remain below the aft tips."

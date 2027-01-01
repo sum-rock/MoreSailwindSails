@@ -1,1 +1,0 @@
-"""Baking support for stay."""

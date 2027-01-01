@@ -137,12 +137,25 @@ internal static class StayChecks
                     );
                 var shifted = new Vector3(150, -12, 78);
                 float span = FishermansStayGeometry.Span(aft, fore);
-                var scale = FishermansStayGeometry.RopeScale(span: span);
-                var bakedFore =
-                    aft - (aft - fore).normalized * (FishermansStayReader.RopeLength * scale.z);
+                var center = new Vector3(1, -2, -3);
+                var scale = FishermansStayGeometry.RopeScale(
+                    span: span,
+                    length: 10,
+                    transverse: new Vector3(2, 3, 4)
+                );
+                var offset = FishermansStayGeometry.RopeOffset(
+                    center: center,
+                    maxZ: 2,
+                    scale: scale
+                );
+                Vector3 Fit(float z) =>
+                    offset + new Vector3(center.x * scale.x, center.y * scale.y, z * scale.z);
                 Check(
-                    scale.x == 1 && scale.y == 1 && (bakedFore - fore).magnitude < 0.00001f,
-                    "Baked rope must retain its diameter and meet both authored endpoints."
+                    scale.x == 2
+                        && scale.y == 3
+                        && Fit(2).magnitude < 0.00001f
+                        && (aft + (aft - fore).normalized * Fit(-8).z - fore).magnitude < 0.00001f,
+                    "Offset donor rope must retain its thickness and meet both configured endpoints."
                 );
 
                 Check(

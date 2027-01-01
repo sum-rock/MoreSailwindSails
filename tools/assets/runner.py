@@ -78,6 +78,5 @@ def extract(*, blender: str, source: Path, asset: str, cut: str) -> dict:
         data = json.loads(
             intermediate.read_text(encoding="utf-8"), parse_constant=reject_constant
         )
-        if asset != "stay":
-            data["CanvasPNG"] = intermediate.with_suffix(".png").read_bytes()
+        data["CanvasPNG"] = intermediate.with_suffix(".png").read_bytes()
         return data
