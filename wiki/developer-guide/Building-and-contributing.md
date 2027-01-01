@@ -66,9 +66,24 @@ checks the actual cloned objects during registration. These suites do not run a
 Unity scene.
 
 The
-[project](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/MoreSailwindSails.csproj)
-embeds checked-in JSON, binary meshes and PNGs. A normal build uses those files
-directly. After changing a scene, bake manifest, extractor or serializer,
+[project](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/MoreSailwindSails.csproj)
+embeds the checked-in `.sail.yaml` and `.family.yaml` definitions, binary meshes
+and PNGs directly. C# 11 and the build-only PolySharp package supply required
+member support on `netstandard2.0`. The
+[ILRepack target](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/ILRepack.targets)
+merges YamlDotNet into the plugin and makes the parser types internal. Use the
+single DLL from `src/bin/Release/netstandard2.0/`. The intermediate assembly in
+`obj/` precedes the merge.
+
+The
+[definition checks](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/tests/AssemblyChecks/Shared/DefinitionChecks.cs)
+exercise the runtime YAML reader and verify that the plugin has no external
+YamlDotNet reference. To exercise discovery of an additional cut and its shared
+struck asset, run `uv run python tests/AssemblyChecks/check_extra_cut.py`. The
+[fixture](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/tests/AssemblyChecks/check_extra_cut.py)
+builds a temporary project copy.
+
+After changing a scene, bake manifest, extractor or serializer,
 [check the affected assets](MSS-command#asset-baking) and regenerate changed
 outputs before rebuilding. Check the shared struck bake separately if it is
 affected. The [asset pipeline](Asset-pipeline) explains which inputs each stage
@@ -151,7 +166,7 @@ produce a local DLL without performing either.
 ## Source
 
 - [Pinned development environment](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/flake.nix)
-- [Plugin target and assembly references](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/MoreSailwindSails.csproj)
+- [Plugin target and assembly references](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/MoreSailwindSails.csproj)
 - [AssemblyChecks entry point](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/tests/AssemblyChecks/Program.cs)
 - [Fitted-span cases](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/Controls/SheetSpanChecks.cs)
 - [Authored sheet profiles](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/Controls/NativeSeatProfileChecks.cs)

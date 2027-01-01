@@ -131,7 +131,7 @@ The
 [bake directory](https://github.com/sum-rock/MoreSailwindSails/tree/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/Bakes)
 contains `FishermansFlyingSailBakedMesh.g.mesh` and `FishermansFlyingSail.png`.
 The
-[sail record](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Configuration/FishermansFlyingSail.sail.json)
+[sail record](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/FishermansFlyingSail/Configuration/FishermansFlyingSail.sail.yaml)
 links both to ID 400. All three animation channels belong to this one mesh.
 There is no separate struck bake.
 

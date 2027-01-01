@@ -160,7 +160,7 @@ From the repository root, bake one edited cut and check its generated data with:
 Use `B` or `C` for the other cuts. Each produces a binary mesh and a PNG. Use
 `./mss bake staysail_struck` for changes to the shared
 `fishermans_staysail-struck.blend`. The
-[bundle owner](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailBundle.cs)
+[bundle owner](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/FishermansStaysail/Internal/FishermansStaysailBundle.cs)
 loads one mesh and texture per prefab directory. The [renderer][reefing] aligns
 the roll with the fitted head and scales its local Z axis to span the two
 endpoints.
@@ -186,11 +186,11 @@ for Shipyard Expansion compatibility.
   family
 
 [mk-a]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Configuration/FishermansStaysailMkA.sail.json
+  https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/FishermansStaysail/Configuration/FishermansStaysailMkA.sail.yaml
 [mk-b]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Configuration/FishermansStaysailMkB.sail.json
+  https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/FishermansStaysail/Configuration/FishermansStaysailMkB.sail.yaml
 [mk-c]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Configuration/FishermansStaysailMkC.sail.json
+  https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/FishermansStaysail/Configuration/FishermansStaysailMkC.sail.yaml
 [authoring]:
   https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/staysails/FishermansStaysail.bake.yaml
 [extractor]:
