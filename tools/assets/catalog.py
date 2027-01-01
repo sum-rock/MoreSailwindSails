@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
+from importlib import import_module
 import sys
 import re
 from pathlib import Path
@@ -109,24 +110,10 @@ class BakeDefinition:
     def frames(self):
         return {frame for c in self.animation.values() for frame in c.frames}
 
-    @property
-    def grid_channels(self):
-        return tuple(
-            (name, self.animation[key].frames)
-            for name, key in (
-                ("Sheet", "sheet"),
-                ("ReefIn", "reefIn"),
-                ("ReefOut", "reefOut"),
-            )
-        )
-
-    @property
-    def wind_centers(self):
-        if "ringtail" in self.cloth:
-            return ("WindCenter", "WindCenterMainTop", "WindCenterMain")
-        if "topsail" in self.cloth:
-            return ("WindCenter", "WindCenterMain")
-        return ("WindCenter",)
+    def require(self, section, *roles):
+        for role in roles:
+            if role not in getattr(self, section):
+                raise ValueError(f"Missing {section}.{role}")
 
 
 def merge(base, override):
@@ -310,181 +297,6 @@ def route(data):
     )
 
 
-GAFF_ROUTES = (
-    "throatHalyard",
-    "peakHalyard",
-    "topsailHalyard",
-    "topsailSheet",
-    "topsailDownhaul",
-)
-
-
-def validate_resources(item):
-    """Require the roles consumed by each family, independently of Blender spelling."""
-
-    def require(section, *roles):
-        for role in roles:
-            if role not in getattr(item, section):
-                raise ValueError(f"Missing {section}.{role}")
-
-    kind = item.kind
-    if kind in ("staysail", "flying_sail", "gaff", "loose_foot_spritsail"):
-        require("objects", *item.wind_centers)
-    if kind in ("spencer", "spencer_struck"):
-        require("series", "hanks")
-        if len(item.series["hanks"]) != 8:
-            raise ValueError("series.hanks requires eight points")
-        role = "main" if kind == "spencer" else "target"
-        if set(item.cloth[role].corners) != {"throat", "peak", "tack", "clew"}:
-            raise ValueError(
-                f"cloth.{role}.corners requires throat, peak, tack and clew"
-            )
-    if kind == "spencer":
-        require(
-            "objects",
-            "gaff",
-            "wind",
-            "mast",
-            "jackstay",
-            "sheave",
-            "peak",
-            item.cloth["main"].animation_origin,
-        )
-        for i in range(2):
-            require("objects", f"pin{i}", f"tail{i}", f"splice{i}", f"support{i}")
-        require("properties", "reef")
-        require("collections", "animation")
-        require("attachments", "reef", "reefEye", "peakEye")
-        require(
-            "hardware",
-            "Deck",
-            "Gaff",
-            "Standing",
-            "Block",
-            "Splice",
-            "ClewRing",
-            "TackRing",
-            "Jackstay",
-            "Collars",
-            "Bracket",
-            "PeakCollar",
-            "Hank",
-        )
-    if kind in ("staysail_struck", "spencer_struck"):
-        require("hardware", "ties")
-    if kind == "staysail_struck":
-        require("materials", "ties")
-    if kind in ("gaff", "gaff_struck"):
-        require("objects", "assembly", "mast", "gaff")
-        require("attachments", "HalyardRoute")
-    if kind == "gaff":
-        require("objects", "boom", "gaffJaw", "sheet", "pin")
-        require("series", "mainHoops", "topHoops")
-        require("collections", "reef")
-        require(
-            "properties", "reefUV", "modifier", "profile", "anchor", "offset", "weight"
-        )
-        require("attachments", "SheetLineAttachment", "HalyardTie")
-        require(
-            "hardware",
-            "Boom",
-            "BoomFittings",
-            "GaffSpar",
-            "TopBlock",
-            "BoomJaws",
-            "GaffJaws",
-            "SheetBlock",
-        )
-        if "ringtail" in item.cloth:
-            require("objects", "club", "extension", "halyard", "clewTie")
-            require(
-                "hardware",
-                "RingtailBoom",
-                "RingtailClub",
-                "RingtailClubTies",
-                "RingtailBoomLashings",
-            )
-    if kind == "gaff_struck":
-        require("objects", "roll", "hoop")
-        require(
-            "hardware",
-            "Roll",
-            "Shaft",
-            "Jaws",
-            "Heel",
-            "Tip",
-            "PinRails",
-            "Hoop",
-            "StowedHoops",
-            "Fittings",
-        )
-        for role in ("Throat", "Peak", "Topsail"):
-            require("objects", role, role + "Band")
-            require("hardware", role + "Block")
-    if kind.startswith("loose_foot_spritsail"):
-        require("objects", "rail")
-        require("attachments", "ReefLineAttachment", "SheetLineAttachment")
-        if kind.endswith("_struck"):
-            require("patterns", "gasket", "rail")
-            require("collections", "fittings")
-        else:
-            require(
-                "objects",
-                "mast",
-                "sprit",
-                "collar",
-                "truck",
-                "lead",
-                "purchase",
-                "liftBlock",
-                "throatBlock",
-            )
-            require("hardware", "Sprit", "RotationPlate", "SnotterAssembly")
-            require("series", "hoops")
-            require("collections", "mast")
-            require(
-                "patterns",
-                "heel",
-                "truck",
-                "lead",
-                "purchase",
-                "top",
-                "brail",
-                "hoop",
-                "fairlead",
-                "throatBlock",
-                "liftBlock",
-            )
-            if "topsail" in item.cloth:
-                require("objects", "topBlock")
-                require("series", "topHoops")
-                require("patterns", "topHoop", "topBlock")
-            for role in ("hoop", "fairlead", "topHoop"):
-                for pattern in item.patterns.get(role, ()):
-                    numbered_pattern(pattern)
-
-    for role, p in item.cloth.items():
-        if (
-            kind
-            in (
-                "staysail",
-                "staysail_struck",
-                "flying_sail",
-                "spencer",
-                "loose_foot_spritsail",
-                "loose_foot_spritsail_struck",
-            )
-            or role == "ringtail"
-        ) and not p.layer:
-            raise ValueError(f"cloth.{role}: missing UV layer for {p.rest}")
-        if (
-            kind in ("gaff_struck", "spencer_struck")
-            and role == "main"
-            and not p.layout
-        ):
-            raise ValueError(f"cloth.{role}: missing canvas layout for {p.rest}")
-
-
 def validate(item):
     """Enforce the channel and panel layouts understood by the existing runtime readers."""
     if (
@@ -510,7 +322,7 @@ def validate(item):
     for role, p in item.cloth.items():
         origin(f"cloth.{role}", p.origin)
         origin(f"cloth.{role}", p.animation_origin)
-        if role != "target" and p.material not in item.materials:
+        if p.material is not None and p.material not in item.materials:
             raise ValueError(f"cloth.{role}: unknown material {p.material}")
     for role, point in item.attachments.items():
         origin(f"attachment.{role} ({point.object_name})", point.origin)
@@ -529,72 +341,17 @@ def validate(item):
         set(item.materials.values())
     ) != len(item.materials):
         raise ValueError(f"Invalid material mapping {item.materials}")
-    animation = item.animation
-    panels = item.cloth
-    kind = item.kind
-    if kind in ("gaff", "gaff_struck"):
-        routes = item.rigging.routes
-        if set(routes) != set(GAFF_ROUTES):
-            raise ValueError("Missing or unknown gaff routes")
-        for route in routes.values():
-            if set(route.anchors) - {"Mast", "Gaff", "Pinrail", "Cloth"} or (
-                "Cloth" in route.anchors
-                and (route.corner is None or kind == "gaff_struck")
-            ):
-                raise ValueError(f"Invalid gaff anchors for {route.object_name}")
-    if kind == "loose_foot_spritsail_struck" and not item.rigging.spar:
-        raise ValueError("Struck spritsail requires a spar")
-    if kind == "spencer_struck" and "target" not in panels:
-        raise ValueError("Struck Spencer requires a reef target")
-    if "main" not in panels:
+    if "main" not in item.cloth:
         raise ValueError("Missing main cloth")
-    validate_resources(item)
-    if kind in ("staysail", "flying_sail"):
-        if set(animation) != {"sheet", "reefIn", "reefOut"}:
-            raise ValueError("Expected sheet, reefIn and reefOut channels")
-        sheet = animation["sheet"]
-        reef = animation["reefIn"]
-        if (
-            len(sheet.frames) != (3 if kind == "staysail" else 6)
-            or reef.fractions != animation["reefOut"].fractions
-            or (kind == "flying_sail" and len(reef.frames) != 6)
-        ):
-            raise ValueError("Invalid animation channel lengths or fractions")
-        for key, c in animation.items():
-            if kind == "flying_sail" or key == "sheet":
-                if not c.uniform:
-                    raise ValueError(f"{key} requires evenly spaced fractions")
-        return
-    if kind in ("gaff", "spencer", "loose_foot_spritsail"):
-        if set(animation) != {"reef"}:
-            raise ValueError("Expected a single reef channel")
-        reef = animation["reef"]
-        if kind == "gaff":
-            order = (
-                ["ringtail", "topsail", "main"]
-                if "ringtail" in panels
-                else ["topsail", "main"]
-            )
-            if (
-                set(panels) != set(order)
-                or [s.name for s in reef.stages] != order
-                or len(set(reef.frames)) != len(reef.frames)
-            ):
-                raise ValueError(
-                    "Gaff stages must match the cloth in strike order with unique frames"
-                )
-        if kind == "spencer" and (
-            reef.fractions != (0, 0.5, 1) or len(set(reef.frames)) != 3
-        ):
-            raise ValueError("Spencer requires set, half-reefed and struck samples")
-        if (
-            kind == "loose_foot_spritsail"
-            and item.rigging.spar
-            and "topsail" not in panels
-        ):
-            raise ValueError("A topsail spar requires a topsail")
-    elif animation:
+    if item.kind.endswith("_struck") and item.animation:
         raise ValueError("Static assets cannot have animation")
+    contract = import_module(
+        f"tools.assets.{item.kind.removesuffix('_struck')}.validation"
+    )
+    contract.validate(item)
+    for role in item.cloth.keys() - getattr(contract, "REFERENCE_PANELS", set()):
+        if not item.cloth[role].material:
+            raise ValueError(f"cloth.{role}: missing material")
 
 
 @cache

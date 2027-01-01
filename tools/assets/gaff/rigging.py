@@ -5,7 +5,7 @@ import json
 from tools.assets.mesh import CONVERSION
 from mathutils import Matrix, Vector
 
-from tools.assets.catalog import GAFF_ROUTES
+from tools.assets.gaff.validation import GAFF_ROUTES
 from tools.settings import ROOT
 
 

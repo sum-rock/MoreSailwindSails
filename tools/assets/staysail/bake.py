@@ -1,5 +1,6 @@
 """Pack the staysail grid, foot measurements and animation channels."""
 
+from tools.assets.validation import grid_channels
 from tools.assets.rendering import Writer
 
 
@@ -8,7 +9,7 @@ def bake(*, data, definition):
     w = Writer("staysail")
     w.grid(
         data,
-        definition.grid_channels,
+        grid_channels(definition),
         epsilon=1e-10,
     )
     w.array("Vertices", "3f", data["Vertices"])

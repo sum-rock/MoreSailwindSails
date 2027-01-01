@@ -1,6 +1,7 @@
 """Sample the cloth simulations and moving spars in one forward pass."""
 
 import bpy
+from tools.assets.validation import wind_centers
 from tools.assets.gaff import canvas, reef, rigging
 from tools.assets.mesh import CONVERSION, unity, sensor
 from tools.assets.collector import BaseCollector
@@ -93,7 +94,7 @@ class GaffCollector(BaseCollector):
         data["GaffJawReach"] = (
             self.origin("gaffJaw").translation - gaff_rest.translation
         ).length
-        for name in definition.wind_centers:
+        for name in wind_centers(definition):
             m = objects[name].matrix_world
             data[name] = dict(
                 Position=CONVERSION @ m.translation, Rotation=sensor(m.to_quaternion())
@@ -177,7 +178,7 @@ class GaffCollector(BaseCollector):
             "HalyardRoute",
         ):
             data[key] *= scale
-        for name in definition.wind_centers:
+        for name in wind_centers(definition):
             data[name]["Position"] *= scale
         if "ForwardHalyard" in data:
             data["ForwardHalyard"] = tuple(v * scale for v in data["ForwardHalyard"])

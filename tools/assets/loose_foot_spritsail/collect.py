@@ -10,6 +10,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
+from tools.assets.validation import wind_centers
 from tools.assets.collector import BaseCollector
 from tools.assets.mesh import (
     CONVERSION,
@@ -430,7 +431,7 @@ class SpritsailCollector(BaseCollector):
             with self.resource("attachments." + role, name):
                 object_named(name, "EMPTY", animated=self.animated)
         data = super().collect()
-        for role in d.wind_centers:
+        for role in wind_centers(d):
             name = self.objects[role].name
             with self.resource("objects." + role, name):
                 data[role] = windcenter(name, sail=sail)

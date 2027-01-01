@@ -1,5 +1,6 @@
 """Pack deployed gaff parts, panel boundaries and reef poses."""
 
+from tools.assets.validation import wind_centers
 from tools.assets.rendering import Writer
 
 
@@ -18,7 +19,7 @@ def bake(*, data, definition):
         raise ValueError("Gaff reef samples do not match authored timing")
     w = Writer("gaff")
     assembly(w, data)
-    w.wind(data, definition.wind_centers)
+    w.wind(data, wind_centers(definition))
     w.fields(
         data,
         floats=("BoomLength", "ReferenceMastRadius", "GaffJawReach"),

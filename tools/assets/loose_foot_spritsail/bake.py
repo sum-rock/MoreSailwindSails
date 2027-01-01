@@ -1,5 +1,6 @@
 """Pack deployed spritsail parts, fittings and reef poses."""
 
+from tools.assets.validation import wind_centers
 from tools.assets.rendering import Writer
 
 
@@ -17,7 +18,7 @@ def bake(*, data, definition):
     w.palette(data)
     w.wind(
         data,
-        definition.wind_centers,
+        wind_centers(definition),
     )
     w.fields(
         data,
