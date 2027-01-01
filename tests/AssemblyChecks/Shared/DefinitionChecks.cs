@@ -73,9 +73,10 @@ internal static class DefinitionChecks
             label: "Fisherman's Staysail",
             prefix: "FishermansStaysail"
         );
-        var embedded = typeof(SailRegistry)
-            .Assembly.GetManifestResourceNames()
-            .Count(n => n.EndsWith(".sail.json", StringComparison.Ordinal));
+        var resources = typeof(SailRegistry).Assembly.GetManifestResourceNames();
+        if (resources.Any(n => n.EndsWith(".rig.json", StringComparison.Ordinal)))
+            throw new Exception("Standalone rig resource still embedded.");
+        var embedded = resources.Count(n => n.EndsWith(".sail.json", StringComparison.Ordinal));
         if (
             SailRegistry.Gaffs.Cuts.Count
                 + SailRegistry.Spritsails.Cuts.Count
@@ -271,6 +272,15 @@ internal static class DefinitionChecks
             throw new Exception("Incomplete definition accepted.");
         }
         catch (SerializationException) { }
+
+        const string struckOnly = "FishermansStaysail.family.json";
+        try
+        {
+            DefinitionReader.ReadRig<LooseFootedLayout>(resource: struckOnly);
+            throw new Exception("Family without a rig accepted as a mast sail layout.");
+        }
+        catch (InvalidDataException error)
+            when (error.Message.Contains(struckOnly) && error.Message.Contains("rig")) { }
     }
 
     private static void CheckSpritsailRigging()
@@ -296,20 +306,19 @@ internal static class DefinitionChecks
 
         void Reject(Action<LooseFootedLayout> change, string field)
         {
-            var bad = DefinitionReader.Read<LooseFootedLayout>(resource: resource);
+            var bad = DefinitionReader.ReadRig<LooseFootedLayout>(resource: resource);
             change(bad);
             try
             {
                 bad.Validate();
             }
             catch (InvalidDataException error)
-                when (error.Message.Contains(resource) && error.Message.Contains(field))
+                when (error.Message.Contains(resource) && error.Message.Contains("rig." + field))
             {
                 return;
             }
             throw new Exception($"Invalid spritsail {field} accepted.");
         }
-        Reject(r => r.Version = 2, "version");
         Reject(r => r.Hardware.ReefAttachment.Parent = "ClothBone", "hardware.reefAttachment");
         Reject(r => r.Hardware.SheetAttachment.Name = " ", "hardware.sheetAttachment");
         Reject(r => r.Sheet.Parent = "Sprit", "sheet");
@@ -318,7 +327,7 @@ internal static class DefinitionChecks
         Reject(r => r.Halyard.Anchors = null, "halyard.anchors");
         Reject(r => r.Halyard.Anchors[1] = "missing", "halyard.anchors");
         Reject(r => r.Halyard.Anchors[2] = "MastGuide", "halyard.anchors");
-        var direct = DefinitionReader.Read<LooseFootedLayout>(resource: resource);
+        var direct = DefinitionReader.ReadRig<LooseFootedLayout>(resource: resource);
         direct.Halyard.Anchors = new[] { "ReefController", "ReefAttachment" };
         direct.Validate();
         if (direct.UsesGuide)
@@ -360,7 +369,7 @@ internal static class DefinitionChecks
             throw new Exception("Gaff control layout changed.");
         void Reject(Action<TopsailGaffLayout> change, string field)
         {
-            var bad = DefinitionReader.Read<TopsailGaffLayout>(
+            var bad = DefinitionReader.ReadRig<TopsailGaffLayout>(
                 resource: TopsailGaffLayout.Resource
             );
             change(bad);
@@ -368,7 +377,11 @@ internal static class DefinitionChecks
             {
                 bad.Validate(sheetPoints: 8);
             }
-            catch (InvalidDataException e) when (e.Message.Contains(field))
+            catch (InvalidDataException e)
+                when (e.Message.Contains(TopsailGaffLayout.Resource)
+                    && e.Message.Contains("rig.")
+                    && e.Message.Contains(field)
+                )
             {
                 return;
             }

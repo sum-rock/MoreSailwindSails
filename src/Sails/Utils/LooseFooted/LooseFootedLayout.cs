@@ -20,13 +20,13 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
     [DataContract]
     internal sealed class LooseFootedLayout
     {
-        internal const string Resource = "LooseFootedSpritsail.rig.json";
+        internal const string Resource = "LooseFootedSpritsail.family.json";
         private static readonly Lazy<LooseFootedLayout> spritsail = Load(
             resource: Resource,
             spar: "Sprit"
         );
         private static readonly Lazy<LooseFootedLayout> spencer = Load(
-            resource: "Spencer.rig.json",
+            resource: "Spencer.family.json",
             spar: "Gaff"
         );
         internal static LooseFootedLayout Spritsail => spritsail.Value;
@@ -35,13 +35,10 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
         private static Lazy<LooseFootedLayout> Load(string resource, string spar) =>
             new Lazy<LooseFootedLayout>(() =>
             {
-                var result = DefinitionReader.Read<LooseFootedLayout>(resource: resource);
+                var result = DefinitionReader.ReadRig<LooseFootedLayout>(resource: resource);
                 result.Validate(resource: resource, spar: spar);
                 return result;
             });
-
-        [DataMember(Name = "version", IsRequired = true)]
-        internal int Version;
 
         [DataMember(Name = "hardware", IsRequired = true)]
         internal LooseFootedHardware Hardware;
@@ -57,8 +54,6 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
 
         internal void Validate(string resource = Resource, string spar = "Sprit")
         {
-            if (Version != 1)
-                throw new InvalidDataException($"{resource}: unsupported version {Version}.");
             // The cloth refresh writes local coordinates in these specific baked frames.
             CheckNode(
                 key: "hardware.sheetAttachment",
@@ -68,14 +63,14 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
             CheckNode(key: "hardware.reefAttachment", node: Hardware.ReefAttachment, parent: spar);
             CheckNode(key: "sheet", node: Sheet, parent: "SheetAttachment");
             if (string.IsNullOrWhiteSpace(Halyard.Name))
-                throw new InvalidDataException($"{resource}: missing halyard.name.");
+                throw new InvalidDataException($"{resource}: missing rig.halyard.name.");
             if (Halyard.Material != "Reef" && Halyard.Material != "Angle")
                 throw new InvalidDataException(
-                    $"{resource}: invalid halyard.material '{Halyard.Material}'."
+                    $"{resource}: invalid rig.halyard.material '{Halyard.Material}'."
                 );
             if (Halyard.Visibility != "ReefBound")
                 throw new InvalidDataException(
-                    $"{resource}: invalid halyard.visibility '{Halyard.Visibility}'."
+                    $"{resource}: invalid rig.halyard.visibility '{Halyard.Visibility}'."
                 );
             var anchors = Halyard.Anchors;
             if (spar == "Gaff")
@@ -89,7 +84,7 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
                     || anchors[3] != "SheetAttachment"
                 )
                     throw new InvalidDataException(
-                        $"{resource}: halyard.anchors must lead through the mast and gaff blocks to the clew."
+                        $"{resource}: rig.halyard.anchors must lead through the mast and gaff blocks to the clew."
                     );
             }
             else if (
@@ -100,14 +95,14 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
                 || (UsesGuide && anchors[1] != "MastGuide")
             )
                 throw new InvalidDataException(
-                    $"{resource}: halyard.anchors must run from ReefController to ReefAttachment, optionally through MastGuide."
+                    $"{resource}: rig.halyard.anchors must run from ReefController to ReefAttachment, optionally through MastGuide."
                 );
 
             void CheckNode(string key, HardwareDefinition node, string parent)
             {
                 if (string.IsNullOrWhiteSpace(node.Name) || node.Parent != parent)
                     throw new InvalidDataException(
-                        $"{resource}: {key} requires a name and parent '{parent}', got '{node.Name}' and '{node.Parent}'."
+                        $"{resource}: rig.{key} requires a name and parent '{parent}', got '{node.Name}' and '{node.Parent}'."
                     );
             }
         }

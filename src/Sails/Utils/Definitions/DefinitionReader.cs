@@ -1,12 +1,25 @@
 // Reads versioned JSON resources from the same assembly as the baked meshes.
 using System;
 using System.IO;
+using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 
 namespace MoreSailwindSails.Sails.Utils.Definitions
 {
+    [DataContract]
+    internal struct FamilyRig<T>
+    {
+        [DataMember(Name = "rig", IsRequired = true)]
+        public T Rig;
+    }
+
     internal static class DefinitionReader
     {
+        internal static T ReadRig<T>(string resource)
+            where T : class =>
+            Read<FamilyRig<T>>(resource: resource).Rig
+            ?? throw new InvalidDataException($"{resource}: missing rig.");
+
         internal static T Read<T>(string resource)
         {
             using (
