@@ -6,7 +6,7 @@ choose a cut under **Staysails**. The same fitting rules apply to custom
 Fisherman's Stays and to qualifying native or modded stays. A boat with a
 suitable stay can carry the sail without a catalog entry.
 
-Source links follow revision `0367fa3` (plugin metadata **0.6.0**).
+This page covers **0.6.0**. The linked code is the source of truth.
 
 ## Prefab IDs and fitting
 
@@ -26,11 +26,16 @@ Sailwind. They are separate from the
 [stay mount indexes](Fishermans-Stay#mount-identity-and-brig-example) starting
 at 128. Keep existing prefab IDs stable when changing the implementation.
 
-All three prefabs are built from donor sail **110**. Registration refuses an
-occupied destination slot and runs after optional Shipyard Expansion setup and
-before All Sails in All Shipyards caches its inventory. New shipyard selections
-start at **50% width and height** through native `Sail.LoadScale`; existing
-saved sizes use the native restoration path.
+The [builder][prefab] creates a
+[new sail](Sail-definitions-and-assets#sail-prefab-construction) for each cut
+and clones the paired sheet and reef controllers from Brig Jib **110**. The
+[rig][rig] connects both sheets to one clew attachment and routes the halyard
+through two new guides to the aft head.
+
+Registration refuses an occupied destination slot and runs after optional
+Shipyard Expansion setup and before All Sails in All Shipyards caches its
+inventory. New shipyard selections start at **50% width and height** through
+native `Sail.LoadScale`. Existing saved sizes use the native restoration path.
 
 ## Shape and movement
 
@@ -53,11 +58,11 @@ and the average of the two extremes. That correction fades out over the first
 ease and tack blend unchanged, the rig can reuse the whole authored pose and
 still update flutter and rope attachments each frame.
 
-The runtime updates the visible mesh directly. Unity Cloth and WindCloth remain
-disabled; the replacement Cloth component exists for native references. Visual
-flutter is layered over the authored surface without moving the corner rope
-attachments or wind center. A separate sample mesh and collider support native
-wind shielding.
+The runtime updates the visible mesh directly. The builder adds a disabled
+`Cloth` component for native sizing and color references and omits `WindCloth`.
+Visual flutter is layered over the authored surface without moving the corner
+rope attachments or wind center. A separate sample mesh and collider support
+native wind shielding.
 
 ### Placement and coexistence
 
@@ -194,9 +199,9 @@ for Shipyard Expansion compatibility.
 [reefing]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailReefing.cs
 [prefab]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailPrefab.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/FishermansStaysail/Internal/FishermansStaysailPrefab.cs
 [rig]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailRig.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/FishermansStaysail/Internal/FishermansStaysailRig.cs
 [fixed-head]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailFixedHead.cs
 [flutter]:

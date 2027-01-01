@@ -5,9 +5,9 @@ shapes and physics, and connect shipyard options and controls. It is for
 Sailwind modders, with MoreSailwindSails as a working example.
 
 This reference covers
-[source revision `0367fa3`](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Plugin.cs)
-(**0.6.0**, in development). The [changelog](Changelog) separates these changes
-from the latest tagged release, **0.5.0**.
+[source revision `428406b`](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Plugin.cs)
+(**0.6.0**, in development). The [changelog](Changelog) covers published
+releases through **0.5.0**.
 
 ## Find an answer
 

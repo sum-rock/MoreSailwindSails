@@ -8,9 +8,11 @@ line lifts it toward the raised gaff.
 ## Fitting and controls
 
 The
-[prefab builder](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Spencer/Internal/SpencerPrefab.cs)
-takes sheet and reef controllers from brig jib **110** and uses Full Gaff **15**
-as the height and upwind reference. The
+[prefab builder](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/Spencer/Internal/SpencerPrefab.cs)
+[creates a new sail](Sail-definitions-and-assets#sail-prefab-construction) and
+clones the paired sheet and reef controllers from Brig Jib **110**. Full Gaff
+**15** supplies the height, upwind efficiency, mass, angular drag and cloth
+material. The
 [family settings](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Spencer/Configuration/Spencer.family.json)
 start both sheets 20% pulled in. The shipyard sweep begins at ±70° and clearance
 can reduce that range. The same file lists the halyard route from the reef
