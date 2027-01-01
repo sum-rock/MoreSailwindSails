@@ -1,9 +1,9 @@
 // Builds and registers the Flying Sail prefab.
 using System;
 using MoreSailwindSails.Sails.Utils.Definitions;
+using MoreSailwindSails.Sails.Utils.Prefabs;
 using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail
 {
@@ -39,14 +39,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     throw new InvalidOperationException(
                         $"Expected a Sail component with prefab index {SourceIndex} on the donor."
                     );
-                var sourceRenderer = sourceSail.cloth
-                    ? sourceSail.cloth.GetComponent<SkinnedMeshRenderer>()
-                    : null;
-                if (!sourceRenderer)
-                    throw new InvalidOperationException(
-                        "The Flying Sail donor requires Cloth with a SkinnedMeshRenderer."
-                    );
-
                 // Bake the smaller size into the fabric so it is the new 100%.
                 var geometry = FishermansFlyingSailGeometry.Create(
                     data: definition.CreateAsset(),
@@ -57,26 +49,29 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 // template. Installed copies retain activeSelf=true and initialize normally.
                 var container = resources.CreateContainer(name: "FishermansFlyingSail Prefabs");
                 var canvas = resources.LoadCanvas(resource: definition.Texture);
-                var clone = Object.Instantiate(source, container.transform, false);
-                clone.name = $"{prefabIndex} SAIL {definition.DisplayName}";
-                var sail = clone.GetComponent<Sail>();
+                var sail = SailPrefab.Create(
+                    parent: container.transform,
+                    index: prefabIndex,
+                    name: definition.DisplayName,
+                    pairedSheets: true
+                );
+                var template = sail.gameObject;
+                sail.sailAmplifier = sourceSail.sailAmplifier;
+                sail.upwindEfficiency = sourceSail.upwindEfficiency;
+                sail.currentUnroll = sourceSail.currentUnroll;
                 sail.installHeight = geometry.Corners[0].x - geometry.Corners[2].x;
-                sail.prefabIndex = prefabIndex;
-                sail.sailName = definition.DisplayName;
                 sail.category = SailCategory.other;
-                sail.obsolete = false;
-                sail.minAngle = -geometry.Animation.Travel.MaximumAngle;
-                sail.maxAngle = geometry.Animation.Travel.MaximumAngle;
-                var hinge = sail.GetComponent<HingeJoint>();
-                var limits = hinge.limits;
-                limits.min = sail.minAngle;
-                limits.max = sail.maxAngle;
-                hinge.limits = limits;
-                hinge.useLimits = true;
-                // Changing the menu category must not change the donor's trim dynamics.
-                var body = sail.GetComponent<Rigidbody>();
-                body.mass = 0.1f;
-                body.angularDrag = 1f;
+
+                SailPhysics.Configure(
+                    sail: sail,
+                    source: sourceSail.GetComponent<HingeJoint>(),
+                    useGravity: true,
+                    mass: 0.1f,
+                    angularDrag: 1f,
+                    minAngle: -geometry.Animation.Travel.MaximumAngle,
+                    maxAngle: geometry.Animation.Travel.MaximumAngle
+                );
+                SailControllers.Paired(sail: sail, donor: sourceSail);
 
                 var mesh = resources.CreateMesh(name: "FishermansFlyingSail Trapezoid Cloth");
                 mesh.vertices = geometry.Vertices;
@@ -108,7 +103,13 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 shadowMesh.vertices = shadowPoints;
                 // SailShadowCol reads only vertices; its separate BoxCollider receives rays.
                 shadowMesh.RecalculateBounds();
-                FishermansFlyingSailRig.Configure(sail, geometry, mesh, shadowMesh);
+                FishermansFlyingSailRig.Configure(
+                    sail: sail,
+                    donor: sourceSail,
+                    data: geometry,
+                    mesh: mesh,
+                    shadowMesh: shadowMesh
+                );
                 var route = sail.GetComponent<FishermansFlyingSailRig>().SupportLine;
                 route.Knots = FishermansFlyingSailKnots.TryCreate(
                     route.transform,
@@ -119,7 +120,8 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                     resources.OwnStaticMesh(mesh: knotMesh);
                 definition.Runtime = geometry.AnimationOnly();
                 FishermansFlyingSailAppearance.Configure(sail: sail, canvas: canvas);
-                clone.SetActive(true);
+                SailControllers.Validate(sail: sail);
+                template.SetActive(true);
                 sail.SetSailArea();
 
                 string registrationMessage =
@@ -130,9 +132,9 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
 
                 if (directory.sails.Length <= prefabIndex)
                     Array.Resize(ref directory.sails, prefabIndex + 1);
-                directory.sails[prefabIndex] = clone;
+                directory.sails[prefabIndex] = template;
                 Plugin.Log.LogInfo(registrationMessage);
-                return clone;
+                return template;
             }
             catch (Exception exception)
             {

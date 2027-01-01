@@ -4,10 +4,11 @@ using System.Linq;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
+using MoreSailwindSails.Sails.Utils.Prefabs;
 using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 using static MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedDonor;
-using Object = UnityEngine.Object;
+using static MoreSailwindSails.Sails.Utils.Prefabs.SailPrefab;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 {
@@ -48,13 +49,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     throw new InvalidOperationException(
                         "Expected brig jib and Full Gaff native donors."
                     );
-                var wood = fullGaff
-                    .GetComponentsInChildren<MeshRenderer>(includeInactive: true)
-                    .First(r => r.name == "boom_gaff")
-                    .sharedMaterial;
-                var metal = Resources
-                    .FindObjectsOfTypeAll<Material>()
-                    .First(m => m.name == "metal2");
+                var wood = SailMaterials.Hardware(source: fullGaff, name: "boom_gaff");
+                var metal = SailMaterials.Named(name: "metal2");
                 var layout = LooseFootedLayout.Spritsail;
                 var data = definition.CreateAsset();
                 definition.Runtime = data;
@@ -64,32 +60,32 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 // Sanbuq capture: structure/mast_1 uses dhow_medium_paint. Keep the
                 // plate's authored UV islands inside clean mast wood, above the painted band.
                 var plateWood = resources.Own(
-                    material: new Material(
-                        Resources
-                            .FindObjectsOfTypeAll<Material>()
-                            .First(m => m.name == "dhow_medium_paint")
-                    )
+                    material: new Material(SailMaterials.Named(name: "dhow_medium_paint"))
                     {
                         name = "Spritsail rotation plate wood",
                         mainTextureScale = new Vector2(x: 0.004f, y: 0.04f),
                         mainTextureOffset = new Vector2(x: 0.945f, y: 0.12f),
                     }
                 );
-                var clone = Object.Instantiate(
-                    original: donor.gameObject,
+                var sail = SailPrefab.Create(
                     parent: container.transform,
-                    worldPositionStays: false
+                    index: definition.PrefabIndex,
+                    name: definition.DisplayName,
+                    pairedSheets: true
                 );
-                clone.name = $"{definition.PrefabIndex} SAIL {definition.DisplayName}";
-                clone.transform.localScale = Vector3.one;
-                var sail = clone.GetComponent<Sail>();
-                sail.prefabIndex = definition.PrefabIndex;
-                sail.sailName = definition.DisplayName;
-                var rig = clone.AddComponent<LooseFootedSpritsailRig>();
+                var template = sail.gameObject;
+                sail.sailAmplifier = donor.sailAmplifier;
+                var rig = template.AddComponent<LooseFootedSpritsailRig>();
                 rig.Family.Apply(sail: sail, donor: fullGaff);
-                sail.obsolete = false;
-                sail.squareSail = false;
-                sail.junkType = false;
+                var gaffBody = fullGaff.GetComponent<Rigidbody>();
+                SailPhysics.Configure(
+                    sail: sail,
+                    source: donor.GetComponent<HingeJoint>(),
+                    useGravity: false,
+                    mass: gaffBody.mass,
+                    angularDrag: gaffBody.angularDrag
+                );
+                SailControllers.Paired(sail: sail, donor: donor);
                 float scale = LooseFootedSpritsailFittingGeometry.BaseScale(
                     data: data,
                     fullGaffHeight: sail.installHeight
@@ -99,16 +95,9 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 rig.BaseScale = scale;
                 rig.BaseArea = Area(data: data) * scale * scale;
                 rig.Data = data;
-                rig.ScaleRoot = sail.cloth.transform.parent;
-                rig.ScaleRoot.localPosition = Vector3.zero;
-                rig.ScaleRoot.localRotation = Quaternion.identity;
-                rig.ScaleRoot.localScale = Vector3.one;
-                rig.FlutterAudio = SailFlutterAudio.Configure(sail: sail);
-                StripDonor(sail: sail);
-                var body = clone.GetComponent<Rigidbody>();
-                var gaffBody = fullGaff.GetComponent<Rigidbody>();
-                body.mass = gaffBody.mass;
-                body.angularDrag = gaffBody.angularDrag;
+                rig.ScaleRoot =
+                    sail.GetComponent<ReefEffectAnimUniversal>().overrideAnimator.transform;
+                rig.FlutterAudio = SailFlutterAudio.Configure(sail: sail, donor: donor);
                 sail.windcenter = NewNode(name: "Spritsail wind center", parent: rig.ScaleRoot);
                 var clothMaterial = ConfigureCanvas(
                     rig: rig,
@@ -126,7 +115,12 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     usage: MeshUsage.AnimatedClothWithoutUV,
                     canvasUV: data.CanvasUV
                 );
-                BindCloth(rig: rig, clothMesh: clothMesh);
+                BindCloth(
+                    sail: sail,
+                    mesh: clothMesh,
+                    material: clothMaterial,
+                    bone: rig.ClothBone
+                );
                 if (data.Spar != null)
                 {
                     rig.Spar = NewNode(name: "Topsail spar", parent: rig.ClothBone);
@@ -241,6 +235,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     parent: AttachmentParent(rig: rig, parent: hardware.SheetAttachment.Parent)
                 );
                 rig.SheetLineAttachment.localPosition = data.SheetLineAttachment;
+                rigging.Reef.GetComponent<RopeEffect>().attachment = rig.ReefLineAttachment;
                 ConfigureSheet(controller: rigging.Left, rigging: rigging);
                 ConfigureSheet(controller: rigging.Right, rigging: rigging);
                 var colorReference = NewNode(
@@ -252,14 +247,15 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 rig.ColorReference.enabled = false;
                 sail.GetComponent<ReefEffectAnimUniversal>().furledSail = rig.ColorReference;
                 ConfigureCollision(rig: rig);
-                clone.SetActive(value: true);
+                SailControllers.Validate(sail: sail);
+                template.SetActive(value: true);
                 if (directory.sails.Length <= definition.PrefabIndex)
                     Array.Resize(array: ref directory.sails, newSize: definition.PrefabIndex + 1);
-                directory.sails[definition.PrefabIndex] = clone;
+                directory.sails[definition.PrefabIndex] = template;
                 Plugin.Log.LogInfo(
                     $"Registered {definition.DisplayName}: index={definition.PrefabIndex}, base luff={sail.installHeight:F2}m, native sheets, brailing and propulsion."
                 );
-                return clone;
+                return template;
             }
             catch (Exception error)
             {

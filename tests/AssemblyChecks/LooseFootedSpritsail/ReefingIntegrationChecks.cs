@@ -139,18 +139,6 @@ internal static class ReefingIntegrationChecks
             reverse > 0 && register[reverse - 1].Code == OpCodes.Ldc_I4_0,
             "Winding must decrease deployment using native forward reefing."
         );
-        var strip = Instructions(
-            method: assembly
-                .GetType("MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedDonor", true)
-                .GetMethod(name: "StripDonor", bindingAttr: All)
-        );
-        Check(
-            !strip.Any(i =>
-                i.Code == OpCodes.Ldfld && i.Operand is FieldInfo f && f.Name == "reefController"
-            ),
-            "Donor stripping must not destroy the retained reef controller."
-        );
-
         foreach (var type in new[] { rig, rigging, cloth })
         foreach (var method in type.GetMethods(bindingAttr: All | BindingFlags.DeclaredOnly))
         foreach (var instruction in Instructions(method: method))

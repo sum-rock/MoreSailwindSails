@@ -292,7 +292,9 @@ internal static class SailingIntegrationChecks
         Check(
             Instructions(configure)
                 .Any(i => i.Operand is FieldInfo f && f.Name == "SheetLineAttachment")
-                && Instructions(method: configure)
+                && Instructions(
+                        method: typeof(Sails.Utils.Prefabs.SailControllers).GetMethod("Paired", All)
+                    )
                     .Any(i => i.Operand is FieldInfo f && f.Name == "jibAngleMaster"),
             "Native sheets must terminate at the custom clew and reference the installed hinge master."
         );

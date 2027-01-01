@@ -1,5 +1,6 @@
 // Reuses native spatial flap audio, driven explicitly by procedural sail flutter.
 using System;
+using MoreSailwindSails.Sails.Utils.Prefabs;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.Utils.Flutter
@@ -14,17 +15,38 @@ namespace MoreSailwindSails.Sails.Utils.Flutter
 
         private float pitchCooldown;
 
-        internal static SailFlutterAudio Configure(Sail sail)
+        internal static SailFlutterAudio Configure(Sail sail, Sail donor, bool snap = false)
         {
-            var native = sail.GetComponentInChildren<SailFlapAudio>(includeInactive: true);
+            var native = donor.GetComponentInChildren<SailFlapAudio>(includeInactive: true);
             if (!native || !native.flapAudio)
                 throw new InvalidOperationException("Expected the donor sail's flap audio source.");
-            // Staysails retain Awake's separate snap sound; spritsails remove the
-            // native component when stripping their donor. Neither runs native Update.
-            native.enabled = false;
             var audio = sail.gameObject.AddComponent<SailFlutterAudio>();
             audio.sail = sail;
-            audio.source = native.flapAudio;
+            var node = SailPrefab.NewNode(name: "Flutter audio", parent: sail.transform);
+            var source = native.flapAudio;
+            audio.source = node.gameObject.AddComponent<AudioSource>();
+            audio.source.clip = source.clip;
+            audio.source.loop = source.loop;
+            audio.source.outputAudioMixerGroup = source.outputAudioMixerGroup;
+            audio.source.spatialize = source.spatialize;
+            audio.source.spatialBlend = source.spatialBlend;
+            audio.source.minDistance = source.minDistance;
+            audio.source.maxDistance = source.maxDistance;
+            audio.source.rolloffMode = source.rolloffMode;
+            audio.source.dopplerLevel = source.dopplerLevel;
+            audio.source.spread = source.spread;
+            if (source.rolloffMode == AudioRolloffMode.Custom)
+                audio.source.SetCustomCurve(
+                    AudioSourceCurveType.CustomRolloff,
+                    source.GetCustomCurve(AudioSourceCurveType.CustomRolloff)
+                );
+            if (snap)
+            {
+                // Awake spawns the hinge snap. Procedural flutter replaces Update.
+                var flap = node.gameObject.AddComponent<SailFlapAudio>();
+                flap.flapAudio = audio.source;
+                flap.enabled = false;
+            }
             audio.source.playOnAwake = false;
             audio.Silence();
             return audio;

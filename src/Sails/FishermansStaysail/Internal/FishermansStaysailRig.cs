@@ -5,6 +5,7 @@ using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
+using MoreSailwindSails.Sails.Utils.Prefabs;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail
@@ -99,38 +100,25 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
 
         internal static void Configure(
             Sail sail,
+            Sail donor,
             FishermansStaysailMeshData data,
             Mesh mesh,
             Mesh shadowMesh,
             FishermansStaysailBundle bundle
         )
         {
+            var renderer = SailPrefab.BindCloth(
+                sail: sail,
+                mesh: mesh,
+                material: SailMaterials.Cloth(source: donor)
+            );
             var cloth = sail.cloth;
-            var renderer = cloth.GetComponent<SkinnedMeshRenderer>();
             var scaleRoot = cloth.transform.parent;
             var reef = sail.GetComponent<ReefEffectAnimUniversal>();
-            if (!reef || !reef.overrideAnimator)
-                throw new InvalidOperationException("Expected the brig jib's furl animator.");
-            // WindCloth can re-enable the solver and renderer during visibility refreshes.
-            var windCloth = cloth.GetComponent<WindCloth>();
-            if (windCloth)
-                windCloth.enabled = false;
-            renderer.enabled = false;
-            reef.enabled = false;
-            reef.overrideAnimator.enabled = false;
-            // Retire the native bundle before redirecting the sail colour reference.
-            if (reef.furledSail)
-                reef.furledSail.enabled = false;
-            // Retain the disabled Animator as Shipyard Expansion's scaling reference.
-            scaleRoot.localPosition = Vector3.zero;
-            scaleRoot.localRotation = Quaternion.identity;
-            cloth.transform.localPosition = Vector3.zero;
-            cloth.transform.localRotation = Quaternion.identity;
-            cloth.transform.localScale = Vector3.one;
 
             var rig = sail.gameObject.AddComponent<FishermansStaysailRig>();
             rig.Sail = sail;
-            rig.flutterAudio = SailFlutterAudio.Configure(sail: sail);
+            rig.flutterAudio = SailFlutterAudio.Configure(sail: sail, donor: donor, snap: true);
             rig.Reefing = FishermansStaysailReefing.Create(sail: sail, bundle: bundle);
             reef.furledSail = rig.Reefing.Bundle;
             rig.Corners = data.Corners;
@@ -153,16 +141,6 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             // it a skin bone directly: use independent leaves beneath the bones.
             rig.HalyardAttachment = new GameObject("FishermansStaysail aft-head halyard").transform;
             rig.HalyardAttachment.SetParent(rig.Bones[1], false);
-            mesh.bindposes = new[] { Matrix4x4.identity };
-            // The donor Cloth contains serialized simulation data for a different
-            // topology. Keep a disabled replacement for native Sail/WindCloth references.
-            var clothObject = cloth.gameObject;
-            cloth.enabled = false;
-            UnityEngine.Object.DestroyImmediate(cloth);
-
-            renderer.sharedMesh = mesh;
-            renderer.bones = new[] { clothObject.transform };
-            renderer.rootBone = clothObject.transform;
             renderer.quality = SkinQuality.Bone4;
             renderer.localBounds = new Bounds(
                 mesh.bounds.center,
@@ -173,83 +151,50 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 )
             );
             renderer.updateWhenOffscreen = true;
-            cloth = clothObject.AddComponent<Cloth>();
-            cloth.enabled = false;
-            sail.cloth = cloth;
             cloth.coefficients = data.Constraints;
             if (cloth.coefficients.Length != mesh.vertexCount)
                 throw new InvalidOperationException(
                     "The new Cloth does not match the trapezoid vertex count."
                 );
             var connections = sail.GetComponent<SailConnections>();
-            var left = connections.angleControllerLeft.GetComponent<RopeEffect>();
-            var right = connections.angleControllerRight.GetComponent<RopeEffect>();
-            rig.SheetAttachment = left.attachment;
-            if (!rig.SheetAttachment || right.attachment != rig.SheetAttachment)
-                throw new InvalidOperationException("Expected a shared brig jib sheet attachment.");
-            rig.SheetAttachment.SetParent(rig.Bones[3], false);
-            rig.SheetAttachment.localPosition = Vector3.zero;
-            // Keep donor audio within SailFlapAudio.Awake's two-parent lookup.
-            // The separate sensor follows cloth resizing without moving that component.
-            sail.windcenter.SetParent(rig.MastFrame, false);
-            sail.windcenter.name = "FishermansStaysail audio";
+            rig.SheetAttachment = SailControllers.BindJib(
+                connections: connections,
+                donor: donor,
+                clew: rig.Bones[3],
+                head: rig.HalyardAttachment
+            );
             sail.windcenter = new GameObject(name: "FishermansStaysail wind center").transform;
             sail.windcenter.SetParent(parent: scaleRoot, worldPositionStays: false);
             rig.windCenter = data.Center;
             rig.windRotation = data.WindRotation;
             rig.UpdateWindCenter();
-            connections.colChecker.transform.SetParent(scaleRoot, false);
+            connections.colChecker = SailPrefab
+                .NewNode(name: "Sail clearance", parent: scaleRoot)
+                .gameObject.AddComponent<ShipyardSailColChecker>();
+            connections.colChecker.startMinAngle = (int)sail.minAngle;
+            connections.colChecker.startMaxAngle = (int)sail.maxAngle;
             ConfigureCollision(connections.colChecker, data.Corners);
-            foreach (var visual in scaleRoot.GetComponentsInChildren<MeshRenderer>(true))
-                visual.enabled = false;
-            var shadow = sail.GetComponentInChildren<SailShadowCol>(true);
-            if (shadow)
-            {
-                // SailShadowCol.Awake resolves its Sail exactly two parents up.
-                // Keep that contract despite the added mast-pivot frame.
-                shadow.transform.SetParent(rig.MastFrame, false);
-                rig.Shadow = shadow.transform;
-                shadow.transform.localPosition = Vector3.zero;
-                shadow.transform.localRotation = Quaternion.identity;
-                shadow.transform.localScale = scaleRoot.localScale;
-                shadow.GetComponent<MeshFilter>().sharedMesh = shadowMesh;
-                var box = shadow.GetComponent<BoxCollider>();
-                if (box)
-                {
-                    var bounds = FishermansStaysailShadowGeometry.ColliderBounds(
-                        clothBounds: mesh.bounds
-                    );
-                    box.center = bounds.center;
-                    box.size = bounds.size;
-                }
-            }
+            var box = SailPrefab.Shadow(
+                frame: rig.MastFrame,
+                mesh: shadowMesh,
+                scale: scaleRoot.localScale
+            );
+            rig.Shadow = box.transform;
+            var bounds = FishermansStaysailShadowGeometry.ColliderBounds(clothBounds: mesh.bounds);
+            box.center = bounds.center;
+            box.size = bounds.size;
         }
 
         private static void ConfigureCollision(ShipyardSailColChecker checker, Vector3[] corners)
         {
             checker.colAngleMin = checker.startMinAngle;
             checker.colAngleMax = checker.startMaxAngle;
-            // Use narrow inscribed strips rather than the old triangular clew box.
-            // Keep the checker outside the animated bones: it measures the fully set sail.
             var root = checker.transform;
-            root.localPosition = Vector3.zero;
-            root.localRotation = Quaternion.identity;
-            root.localScale = Vector3.one;
-            var old = checker.GetComponentsInChildren<BoxCollider>(true);
-            if (old.Length != 1 || old[0].transform.parent != root)
-                throw new InvalidOperationException("Unexpected brig jib collision hierarchy.");
             for (int i = 0; i < FishermansStaysailGeometry.Columns; i++)
             {
-                var box =
-                    i == 0
-                        ? old[0]
-                        : new GameObject(
-                            "FishermansStaysail collision strip " + i
-                        ).AddComponent<BoxCollider>();
-                box.transform.SetParent(root, false);
-                box.transform.localPosition = Vector3.zero;
-                box.transform.localRotation = Quaternion.identity;
-                box.transform.localScale = Vector3.one;
+                var box = SailPrefab
+                    .NewNode(name: "FishermansStaysail collision strip " + i, parent: root)
+                    .gameObject.AddComponent<BoxCollider>();
                 box.enabled = FishermansStaysailInstallationGeometry.CollisionStrip(
                     corners,
                     i,
@@ -260,9 +205,6 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 box.center = center;
                 box.size = size;
                 box.isTrigger = true;
-                var visual = box.GetComponent<MeshRenderer>();
-                if (visual)
-                    visual.enabled = false;
             }
         }
 
