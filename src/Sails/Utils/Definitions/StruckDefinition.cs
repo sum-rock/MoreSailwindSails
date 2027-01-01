@@ -1,29 +1,20 @@
 // Validates the shared mesh and dye texture independently of mast sail balance.
 using System.IO;
-using System.Runtime.Serialization;
 
 namespace MoreSailwindSails.Sails.Utils.Definitions
 {
-    [DataContract]
     internal class StruckDefinition
     {
-        [DataMember(Name = "version", IsRequired = true)]
-        internal int Version;
-
-        [DataMember(Name = "family", IsRequired = true)]
-        internal string Family;
-
-        [DataMember(Name = "struckAsset", IsRequired = true)]
-        internal string StruckAsset;
-
-        [DataMember(Name = "struckTexture", IsRequired = true)]
-        internal string StruckTexture;
+        public required int Version;
+        public required string Family;
+        public required string StruckAsset;
+        public required string StruckTexture;
 
         internal BakedMeshResource StruckResource { get; private set; }
 
         internal void ValidateStruck(string family, BakeKind kind)
         {
-            string resource = family + ".family.json";
+            string resource = family + ".family.yaml";
             if (Version != 1 || Family != family)
                 throw new InvalidDataException(
                     $"{resource}: expected version 1 and family '{family}'."

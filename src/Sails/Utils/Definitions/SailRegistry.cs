@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.Serialization;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
@@ -12,26 +11,14 @@ using MoreSailwindSails.Sails.TopsailGaff;
 
 namespace MoreSailwindSails.Sails.Utils.Definitions
 {
-    [DataContract]
     internal struct SailRecord
     {
-        [DataMember(Name = "version", IsRequired = true)]
-        public int Version;
-
-        [DataMember(Name = "family", IsRequired = true)]
-        public string Family;
-
-        [DataMember(Name = "prefabIndex", IsRequired = true)]
-        public int PrefabIndex;
-
-        [DataMember(Name = "displayName", IsRequired = true)]
-        public string DisplayName;
-
-        [DataMember(Name = "asset", IsRequired = true)]
-        public string Asset;
-
-        [DataMember(Name = "texture", IsRequired = true)]
-        public string Texture;
+        public required int Version;
+        public required string Family;
+        public required int PrefabIndex;
+        public required string DisplayName;
+        public required string Asset;
+        public required string Texture;
     }
 
     internal static class SailRegistry
@@ -62,7 +49,7 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
             var resources = typeof(SailRegistry).Assembly.GetManifestResourceNames();
             var records = new Dictionary<string, SailRecord>();
             foreach (
-                var name in resources.Where(n => n.EndsWith(".sail.json", StringComparison.Ordinal))
+                var name in resources.Where(n => n.EndsWith(".sail.yaml", StringComparison.Ordinal))
             )
             {
                 try

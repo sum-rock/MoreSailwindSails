@@ -60,7 +60,7 @@ geometry][fitting], [rig][rig], and
 Port and starboard sheets both terminate at the clew. On a new fitting, both
 start **20% pulled in** (`currentLength = 0.8`). This prefab default leaves
 subsequent trim adjustments to the player. The
-[family file](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/LooseFootedSpritsail/Configuration/LooseFootedSpritsail.family.json)
+[family file](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/LooseFootedSpritsail/Configuration/LooseFootedSpritsail.family.yaml)
 sets the starting trim in `controls.initialSheetTrim` and the clew endpoint in
 `rig.sheet`.
 
@@ -307,7 +307,7 @@ Sources: [builder][prefab], [asset ownership][assets], [cut catalog][catalog],
 [assembly]:
   https://github.com/sum-rock/MoreSailwindSails/tree/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/AssemblyChecks/LooseFootedSpritsail
 [mkd]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/LooseFootedSpritsail/Configuration/LooseFootedSpritsailMkD.sail.json
+  https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/LooseFootedSpritsail/Configuration/LooseFootedSpritsailMkD.sail.yaml
 [support]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/Fitting/MastSupport.cs
 [extractor]:

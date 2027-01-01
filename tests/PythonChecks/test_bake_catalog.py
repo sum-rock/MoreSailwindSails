@@ -1,11 +1,11 @@
 """Check authored bake inputs against the shipped resources and runtime registrations."""
 
 from dataclasses import replace
-import json
 
 import pytest
 from ruamel.yaml import YAML
 
+from tools.assets.yaml_config import read_mapping
 from tools.assets.extraction.catalog import Catalog
 from tools.assets.serializer.writer.format import KINDS
 from tools.settings import ROOT
@@ -24,16 +24,16 @@ def test_catalog_matches_assets_and_runtime():
         if not item.kind.endswith("_struck")
     }
     registered = {}
-    for path in sails.glob("*/Configuration/*.sail.json"):
-        record = json.loads(path.read_text())
+    for path in sails.glob("*/Configuration/*.sail.yaml"):
+        record = read_mapping(path)
         family = record["family"]
-        name = path.name.removesuffix(".sail.json")
+        name = path.name.removesuffix(".sail.yaml")
         cut = "A" if name == family else name.removeprefix(family + "Mk")
         assert (family, cut) not in registered
         registered[family, cut] = record["asset"]
     assert registered == deployed
-    for path in sails.glob("*/Configuration/*.family.json"):
-        config = json.loads(path.read_text())
+    for path in sails.glob("*/Configuration/*.family.yaml"):
+        config = read_mapping(path)
         family = config["family"]
         assert [
             item.asset

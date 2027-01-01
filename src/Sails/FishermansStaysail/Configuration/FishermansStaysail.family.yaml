@@ -1,0 +1,4 @@
+version: 1
+family: FishermansStaysail
+struckAsset: FishermansStaysailStruckBakedAsset
+struckTexture: FishermansStaysailStruck.png

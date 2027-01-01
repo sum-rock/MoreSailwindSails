@@ -14,8 +14,8 @@ carry these sails without a catalog entry.
 | [Spencer](Spencer)                                  | 416 (Mk.A)                                                    | Physical mast, through **Gaff**, with paired sheets           |
 
 The
-[sail registry](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/Definitions/SailRegistry.cs)
-reads 17 cuts across five families. See
+[sail registry](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/SailRegistry.cs)
+reads 17 embedded `.sail.yaml` records across five families. See
 [Sail definitions and assets](Sail-definitions-and-assets) for the relationship
 between prefab IDs, Blender files and embedded resources.
 

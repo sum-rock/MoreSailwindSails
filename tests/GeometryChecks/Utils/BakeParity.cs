@@ -4,12 +4,12 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
-using System.Text.Json;
 using MoreSailwindSails.Sails.FishermansFlyingSail;
 using MoreSailwindSails.Sails.FishermansStaysail;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.TopsailGaff;
 using MoreSailwindSails.Sails.Utils.Resources;
+using YamlDotNet.RepresentationModel;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.Utils;
 
@@ -102,11 +102,13 @@ internal static class BakeParity
     internal static BakedMeshResource Configured(string definition, string field, BakeKind expected)
     {
         using var stream = typeof(BakeParity).Assembly.GetManifestResourceStream(
-            definition + (field == "struckAsset" ? ".family.json" : ".sail.json")
+            definition + (field == "struckAsset" ? ".family.yaml" : ".sail.yaml")
         );
-        using var json = JsonDocument.Parse(stream);
+        using var reader = new StreamReader(stream);
+        var yaml = new YamlStream();
+        yaml.Load(reader);
         return BakedMeshResource.Load(
-            asset: json.RootElement.GetProperty(field).GetString(),
+            asset: ((YamlScalarNode)yaml.Documents.Single().RootNode[field]).Value,
             expected: expected
         );
     }

@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Runtime.Serialization;
 using System.Text;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.TopsailGaff;
@@ -74,9 +73,17 @@ internal static class DefinitionChecks
             prefix: "FishermansStaysail"
         );
         var resources = typeof(SailRegistry).Assembly.GetManifestResourceNames();
-        if (resources.Any(n => n.EndsWith(".rig.json", StringComparison.Ordinal)))
+        if (
+            typeof(SailRegistry).Assembly.GetReferencedAssemblies().Any(a => a.Name == "YamlDotNet")
+            || !resources.Contains("YamlDotNet.LICENSE.txt")
+            || resources.Any(n => n.EndsWith(".sail.json") || n.EndsWith(".family.json"))
+        )
+            throw new Exception(
+                "Expected a standalone plugin with YAML definitions and parser license."
+            );
+        if (resources.Any(n => n.EndsWith(".rig.yaml", StringComparison.Ordinal)))
             throw new Exception("Standalone rig resource still embedded.");
-        var embedded = resources.Count(n => n.EndsWith(".sail.json", StringComparison.Ordinal));
+        var embedded = resources.Count(n => n.EndsWith(".sail.yaml", StringComparison.Ordinal));
         if (
             SailRegistry.Gaffs.Cuts.Count
                 + SailRegistry.Spritsails.Cuts.Count
@@ -229,7 +236,7 @@ internal static class DefinitionChecks
 
     private static void CheckValidation()
     {
-        var sample = DefinitionReader.Read<SailRecord>(resource: "TopsailGaffMkA.sail.json");
+        var sample = DefinitionReader.Read<SailRecord>(resource: "TopsailGaffMkA.sail.yaml");
         sample.PrefabIndex = 417;
         sample.DisplayName = "Example cut";
         var records = new Dictionary<string, SailRecord> { { "extra", sample } };
@@ -268,15 +275,33 @@ internal static class DefinitionChecks
         records["bad"] = sample;
         if (Check().Length != 0 || !errors.Single().Contains(sample.Asset + ".g.mesh"))
             throw new Exception("Missing binary was accepted.");
-        try
+        void RejectYaml<T>(string yaml, string message)
         {
-            using var stream = new MemoryStream(Encoding.UTF8.GetBytes("{\"version\":1}"));
-            DefinitionReader.Parse<SailRecord>(stream: stream);
-            throw new Exception("Incomplete definition accepted.");
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(yaml));
+            try
+            {
+                DefinitionReader.Parse<T>(stream: stream);
+                throw new Exception($"Invalid definition accepted: {yaml}");
+            }
+            catch (InvalidDataException error) when (error.Message.Contains(message)) { }
         }
-        catch (SerializationException) { }
+        const string cut =
+            "version: 1\nfamily: Spencer\nprefabIndex: 416\ndisplayName: Example\nasset: A\ntexture: A.png\n";
+        RejectYaml<SailRecord>("version: 1", "family");
+        RejectYaml<SailRecord>("version: [", "Invalid YAML");
+        RejectYaml<SailRecord>(cut + "version: 2", "duplicate key");
+        RejectYaml<SailRecord>("version: invalid", "Invalid YAML");
+        RejectYaml<SailRecord>(cut + "---\n" + cut, "Invalid YAML");
+        RejectYaml<SailRecord>(cut + "textrue: A.png", "textrue");
+        RejectYaml<FamilyControls>("{}", "initialSheetTrim");
+        RejectYaml<FamilyControls>("initialSheetTrim: null", "Invalid YAML");
+        RejectYaml<SailRecord>("", "Empty definition");
+        RejectYaml<SailBalance>(
+            "priceMultiplier: 1\npowerMultiplier: 1\nupwindEfficiencyMultiplier: 1\nmassPerSquareMeter: 1\nbadTackMultipler: 0.9",
+            "badTackMultipler"
+        );
 
-        const string struckOnly = "FishermansStaysail.family.json";
+        const string struckOnly = "FishermansStaysail.family.yaml";
         try
         {
             DefinitionReader.ReadRig<LooseFootedLayout>(resource: struckOnly);

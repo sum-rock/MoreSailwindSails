@@ -1,32 +1,26 @@
 // Validate the shared native sheet endpoints and visual halyard before cloning the donor.
 using System;
 using System.IO;
-using System.Runtime.Serialization;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Ropes;
 
 namespace MoreSailwindSails.Sails.Utils.LooseFooted
 {
-    [DataContract]
     internal struct LooseFootedHardware
     {
-        [DataMember(Name = "sheetAttachment", IsRequired = true)]
-        public HardwareDefinition SheetAttachment;
-
-        [DataMember(Name = "reefAttachment", IsRequired = true)]
-        public HardwareDefinition ReefAttachment;
+        public required HardwareDefinition SheetAttachment;
+        public required HardwareDefinition ReefAttachment;
     }
 
-    [DataContract]
     internal sealed class LooseFootedLayout
     {
-        internal const string Resource = "LooseFootedSpritsail.family.json";
+        internal const string Resource = "LooseFootedSpritsail.family.yaml";
         private static readonly Lazy<LooseFootedLayout> spritsail = Load(
             resource: Resource,
             spar: "Sprit"
         );
         private static readonly Lazy<LooseFootedLayout> spencer = Load(
-            resource: "Spencer.family.json",
+            resource: "Spencer.family.yaml",
             spar: "Gaff"
         );
         internal static LooseFootedLayout Spritsail => spritsail.Value;
@@ -40,15 +34,11 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
                 return result;
             });
 
-        [DataMember(Name = "hardware", IsRequired = true)]
-        internal LooseFootedHardware Hardware;
+        public required LooseFootedHardware Hardware;
 
         // Both native jib controllers get their own rotating endpoint at the same clew.
-        [DataMember(Name = "sheet", IsRequired = true)]
-        internal HardwareDefinition Sheet;
-
-        [DataMember(Name = "halyard", IsRequired = true)]
-        internal RopeDefinition Halyard;
+        public required HardwareDefinition Sheet;
+        public required RopeDefinition Halyard;
 
         internal bool UsesGuide => Halyard.Anchors.Length >= 3;
 

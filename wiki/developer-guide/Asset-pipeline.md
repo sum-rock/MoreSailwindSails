@@ -7,7 +7,7 @@ the boat. Changing a scene takes effect after you rebake the affected assets and
 rebuild the plugin.
 
 This guide follows MoreSailwindSails **0.6.0** at
-[revision `a4eea8a`](https://github.com/sum-rock/MoreSailwindSails/tree/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets).
+[revision `152fc3c`](https://github.com/sum-rock/MoreSailwindSails/tree/152fc3c9535dd357949e5da2be630020a4a7af88/tools/assets).
 The linked code is the source of truth. For a first bake, follow
 [Spencer Mk.A](Asset-pipeline#follow-spencer-mka). For a new rig, see
 [Adding a new sail family](Adding-a-new-sail-family).
@@ -57,20 +57,27 @@ Game                                     C# reader → Unity prefab and rig
    interpreter selects a serializer and passes it the reconstructed `Asset`. The
    PNG travels separately and goes straight to the output step.
 4. The runner writes or compares the two outputs. The
-   [project file](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/src/MoreSailwindSails.csproj)
+   [project file](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/MoreSailwindSails.csproj)
    embeds the checked-in files during a normal build. That build does not launch
    Blender.
 
 ## Define the inputs
 
 The `.blend` supplies the geometry, materials, object transforms, constraints
-and animation. The version 3 YAML manifest selects what to extract. The runtime
-`.sail.json` and `.family.json` records connect resources to saved prefab IDs,
-rig settings and registration. See
-[Sail definitions and assets](Sail-definitions-and-assets) for the runtime side.
-One dependency crosses that boundary during baking. The
-[gaff sheet extractor](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/topsail_gaff/rigging.py)
-also reads `rig.sheet.anchors` from the family JSON.
+and animation. The version 3 `.bake.yaml` manifest selects what to extract.
+Project Python and Blender use the same
+[YAML loader](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/tools/assets/yaml_config.py)
+with `ruamel.yaml`. The plugin reads version 1
+[cut and family definitions](Sail-definitions-and-assets#runtime-yaml) from the
+DLL with YamlDotNet.
+
+The
+[gaff sheet extractor](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/tools/assets/extraction/families/topsail_gaff/rigging.py)
+also reads `rig.sheet.anchors` from
+[TopsailGaff.family.yaml](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/TopsailGaff/Configuration/TopsailGaff.family.yaml).
+Changing the anchor order changes the coordinate frames used during extraction.
+Rebake affected cuts before rebuilding. A balance-only edit needs just a
+rebuild.
 
 Copy
 [the commented template](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/example.bake.yaml)
@@ -87,7 +94,7 @@ rig.
 | `asset`   | Unique mesh resource stem. The runner adds `.g.mesh` and removes a trailing `BakedAsset` or `BakedMesh` for the PNG stem. |
 
 The
-[manifest loader](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/manifest.py)
+[manifest loader](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/tools/assets/extraction/manifest.py)
 applies `defaults`, then the selected entry in `variants`, then the cut. Each
 family needs cut `A`. Use uppercase alphanumeric keys for additional cuts. Maps
 merge by key. Ordinary lists such as frames, stages and anchors replace
@@ -252,12 +259,11 @@ The order of `ROWS` also determines the type IDs read as `SectionType`. Renaming
 a section or changing its shape requires checking the corresponding reader even
 if the file still passes structural inspection.
 
-The project embeds meshes, PNGs and runtime definitions by filename. At startup
-the
-[sail registry](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/src/Sails/Utils/Definitions/SailRegistry.cs)
-associates cuts with their family. The family reader decodes the sections into
-C# data. The prefab builder and rig turn that data into Unity meshes, materials,
-moving parts and controls.
+The project embeds meshes, PNGs and runtime definitions by filename. The
+[sail registry](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/SailRegistry.cs)
+associates cuts with their family on first use. The family reader decodes the
+sections into C# data. The prefab builder and rig turn that data into Unity
+meshes, materials, moving parts and controls.
 
 ## Follow Spencer Mk.A
 

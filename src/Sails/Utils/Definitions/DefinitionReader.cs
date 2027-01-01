@@ -1,20 +1,23 @@
-// Reads versioned JSON resources from the same assembly as the baked meshes.
+// Reads versioned YAML resources from the same assembly as the baked meshes.
 using System;
 using System.IO;
-using System.Runtime.Serialization;
-using System.Runtime.Serialization.Json;
+using YamlDotNet.Core;
+using YamlDotNet.Serialization;
+using YamlDotNet.Serialization.NamingConventions;
+using YamlDotNet.Serialization.NodeDeserializers;
 
 namespace MoreSailwindSails.Sails.Utils.Definitions
 {
-    [DataContract]
-    internal struct FamilyRig<T>
-    {
-        [DataMember(Name = "rig", IsRequired = true)]
-        public T Rig;
-    }
-
     internal static class DefinitionReader
     {
+        private static readonly IDeserializer Deserializer = new DeserializerBuilder()
+            .WithNamingConvention(CamelCaseNamingConvention.Instance)
+            .WithDuplicateKeyChecking()
+            .WithEnforceRequiredMembers()
+            // Otherwise an explicit null silently becomes zero for settings like initialSheetTrim.
+            .WithoutNodeDeserializer<NullNodeDeserializer>()
+            .Build();
+
         internal static T ReadRig<T>(string resource)
             where T : class =>
             Read<FamilyRig<T>>(resource: resource).Rig
@@ -39,10 +42,23 @@ namespace MoreSailwindSails.Sails.Utils.Definitions
             }
         }
 
-        internal static T Parse<T>(Stream stream) =>
-            (T)(
-                new DataContractJsonSerializer(typeof(T)).ReadObject(stream)
-                ?? throw new InvalidDataException("Empty definition.")
-            );
+        internal static T Parse<T>(Stream stream)
+        {
+            try
+            {
+                using (var reader = new StreamReader(stream))
+                    return (T)(
+                        Deserializer.Deserialize(input: reader, type: typeof(T))
+                        ?? throw new InvalidDataException("Empty definition.")
+                    );
+            }
+            catch (YamlException error)
+            {
+                throw new InvalidDataException(
+                    $"Invalid YAML at {error.Start}: {error.Message}",
+                    error
+                );
+            }
+        }
     }
 }

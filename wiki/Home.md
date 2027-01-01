@@ -5,7 +5,7 @@ shapes and physics, and connect shipyard options and controls. It is for
 Sailwind modders, with MoreSailwindSails as a working example.
 
 This reference covers
-[source revision `428406b`](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Plugin.cs)
+[source revision `152fc3c`](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Plugin.cs)
 (**0.6.0**, in development). The [changelog](Changelog) covers published
 releases through **0.5.0**.
 
@@ -23,7 +23,7 @@ releases through **0.5.0**.
 | Rig a loose-footed gaff with paired sheets              | [Spencer](Spencer)                                          |
 | Bake a Blender scene into a mesh and canvas texture     | [Asset pipeline](Asset-pipeline)                            |
 | Implement a new sail family from Blender to C#          | [Adding a new sail family](Adding-a-new-sail-family)        |
-| Add a cut or diagnose a missing prefab                  | [Sail definitions and assets](Sail-definitions-and-assets)  |
+| Configure a cut in YAML or diagnose a missing prefab    | [Sail definitions and assets](Sail-definitions-and-assets)  |
 | Understand Fisherman's Stay configuration               | [Fisherman's Stay](Fishermans-Stay)                         |
 | Understand control placement and ownership              | [Controls reference](Controls)                              |
 | Look up fallback donors and mounting measurements       | [Fallback winch templates](Fallback-winch-templates)        |

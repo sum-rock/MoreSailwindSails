@@ -1,9 +1,9 @@
 # Sail definitions and assets
 
-A cut has two records. The **bake manifest** tells Blender which objects and
-poses to export. The **sail definition** tells the plugin which resources to
-load and which prefab ID to save. Changing a Blender file alone leaves the
-installed sail unchanged.
+The **bake manifest** tells Blender which objects and poses to export. Each
+**cut definition** tells the plugin which resources to load and which prefab ID
+to save. A **family definition** holds settings and struck assets shared across
+cuts. The linked code and checked-in YAML are the source of truth.
 
 For a new rig, start with [Adding a new sail family](Adding-a-new-sail-family).
 It covers the Blender scene, runtime configuration and C# implementation. The
@@ -17,7 +17,7 @@ produce the files the plugin reads.
    uses the ringtail variant. The
    [catalog](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/catalog.py)
    resolves defaults, variant and cut in that order. The
-   [manifest loader](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/manifest.py)
+   [manifest loader](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/tools/assets/extraction/manifest.py)
    merges maps by key and resource entries by `kind` and `role`. A list such as
    reef stages replaces the inherited list in full.
 2. [Bake the cut](MSS-command#asset-baking). The manifest's `asset` names the
@@ -26,12 +26,12 @@ produce the files the plugin reads.
    uses the material's base color to produce a PNG that preserves surface detail
    when the sail is dyed.
 3. Match both outputs to the version 1
-   [Mk.AR record](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Configuration/TopsailGaffMkAR.sail.json).
+   [Mk.AR record](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/TopsailGaff/Configuration/TopsailGaffMkAR.sail.yaml).
    Its `texture` includes the PNG extension. Its `prefabIndex` is **409**. The
-   [project](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/MoreSailwindSails.csproj)
+   [project](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/MoreSailwindSails.csproj)
    embeds the resources by filename, so names must be unique across directories.
-4. At startup
-   [SailRegistry](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/Definitions/SailRegistry.cs)
+4. On first use,
+   [SailRegistry](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/SailRegistry.cs)
    groups the embedded sail records by prefab ID, validates the resources and
    assigns each cut to its family's reader and builder. The
    [registration hooks](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/TopsailGaffSailwindPatches.cs)
@@ -41,10 +41,37 @@ produce the files the plugin reads.
 
 For a new cut of an existing family, give the manifest entry a unique uppercase
 alphanumeric key and resource name. Keep cut A as the default. Bake the new cut,
-add its matching `.sail.json` under `Configuration/` with an unused positive ID
+add its matching `.sail.yaml` under `Configuration/` with an unused positive ID
 and a display name, then [build and check](Building-and-contributing). Keep
 existing IDs stable across releases. A new family also needs a reader, builder
 and registration hooks that understand its geometry.
+
+## Runtime YAML
+
+Keep one version 1 YAML mapping per file in `src/Sails/<Family>/Configuration/`.
+The build embeds these files in the DLL. Rebuild after editing them. The game
+reads the embedded copies, so changing a file beside the installed DLL has no
+effect.
+
+| File                                                     | Contents                                                              | Reader                                                                                                                                                                             |
+| -------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<Cut>.sail.yaml`                                        | All six fields are required, including `asset` and `texture`.         | [SailRecord](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/SailRegistry.cs)                              |
+| `<Family>.family.yaml` for mast sails with a struck roll | Shared assets, category, balance, fitting, optional controls and rig. | [FamilyDefinition and `FamilyRig<T>`](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/FamilyDefinition.cs) |
+| `FishermansStaysail.family.yaml`                         | Version, family, struck asset and struck texture.                     | [StruckDefinition](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/StruckDefinition.cs)                    |
+
+The Flying Sail uses only a cut file. See the
+[complete Spencer examples](Adding-a-new-sail-family#per-cut) for a cut and its
+family.
+
+[DefinitionReader](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/DefinitionReader.cs)
+uses YamlDotNet to deserialize directly into C# types. Write keys in camelCase.
+For example, `PrefabIndex` maps to `prefabIndex`. Duplicate keys, unknown keys
+and missing `required` fields fail the read. Omit unused optional settings. For
+example, omitting `controls` preserves the donor's initial sheet length. If you
+include `controls`, supply a numeric `initialSheetTrim`. An explicit `null`
+fails validation. The
+[definition checks](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/tests/AssemblyChecks/Shared/DefinitionChecks.cs)
+show examples of invalid records.
 
 ## Sail prefab construction
 
@@ -103,23 +130,23 @@ registers as **409**.
 
 ## Shared settings and struck sails
 
-- [Mast sail settings](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/Definitions/FamilyDefinition.cs)
+- [Mast sail settings](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/FamilyDefinition.cs)
   for spritsails, Spencers and Topsail Gaffs include category, balance, fitting
   and shared struck resources. Price and power multipliers express the desired
   totals after native category factors. For example, a gaff power setting of
   0.85 yields a plugin factor of 1.0. Only paired sheets accept
   `initialSheetTrim`.
 - Keep `rig.hardware`, `rig.sheet` and `rig.halyard` in the same
-  [family file](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Spencer/Configuration/Spencer.family.json)
+  [family file](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Spencer/Configuration/Spencer.family.yaml)
   under its single top-level version. The
-  [typed reader](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Utils/Definitions/DefinitionReader.cs)
+  [typed reader](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/DefinitionReader.cs)
   loads the layout on first use. For paired sheets, `rig.sheet` describes a clew
   attachment. For a center sheet it describes an ordered rope route. See
   [the worked example](Adding-a-new-sail-family#connect-the-rig-to-the-controls).
 - A manifest's `struck` entry produces a separate bake shared by all cuts. The
-  [staysail family](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Configuration/FishermansStaysail.family.json)
-  specifies just the bundle and texture. The Flying Sail disappears when fully
-  lowered and has no struck resource.
+  [staysail family](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/FishermansStaysail/Configuration/FishermansStaysail.family.yaml)
+  supplies its bundle and texture. The Flying Sail disappears when fully lowered
+  and has no struck resource.
 - The
   [texture cache](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/StruckTextures.cs)
   belongs to the prefab directory. Individual sails can share a struck PNG while
@@ -130,10 +157,15 @@ registers as **409**.
 
 ## Diagnose a missing sail
 
-Check the plugin log for the filename or prefab ID. Duplicate IDs cause the
-registry to skip **every** record in that group. A missing texture, unknown
-family, unsupported version or mismatched bake kind also prevents registration.
-A valid record can still encounter an occupied game prefab slot.
+Check the plugin log for the filename or prefab ID. For an `Invalid YAML` error,
+use the reported position and compare the key with the corresponding C# field. A
+misspelled optional key such as `badTackMultipler` fails the read even though
+you can omit `badTackMultiplier` entirely.
+
+Duplicate IDs cause the registry to skip **every** record in that group. A
+missing texture, unknown family, unsupported version or mismatched bake kind
+also prevents registration. A valid record can still encounter an occupied game
+prefab slot.
 
 An `Unexpected controller child` or `Unexpected controller component` warning
 identifies the donor ID and object path. The

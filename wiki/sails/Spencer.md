@@ -1,7 +1,7 @@
 # Spencer
 
 Choose **Spencer Mk.A** under **Gaff** on a physical mast. Its
-[saved prefab ID](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Spencer/Configuration/SpencerMkA.sail.json)
+[saved prefab ID](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Spencer/Configuration/SpencerMkA.sail.yaml)
 is **416**. The foot is free to move. Two sheets control the clew, and the reef
 line lifts it toward the raised gaff.
 
@@ -13,7 +13,7 @@ The
 clones the paired sheet and reef controllers from Brig Jib **110**. Full Gaff
 **15** supplies the height, upwind efficiency, mass, angular drag and cloth
 material. The
-[family settings](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Spencer/Configuration/Spencer.family.json)
+[family settings](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Spencer/Configuration/Spencer.family.yaml)
 start both sheets 20% pulled in. The shipyard sweep begins at ±70° and clearance
 can reduce that range. The same file lists the halyard route from the reef
 controller to the clew in `rig.halyard.anchors`.
@@ -62,7 +62,7 @@ fully set areas. The
 [power patch](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Spencer/SpencerSailwindPatches.cs)
 uses the resulting fraction divided by deployment to account for Sailwind's own
 deployment factor. The
-[family calculation](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/Definitions/FamilyDefinition.cs)
+[family calculation](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/FamilyDefinition.cs)
 also accounts for native gaff pricing and power. The configured totals are 1.25
 times base price and 0.85 times base power. A Spencer takes no bad-tack penalty.
 

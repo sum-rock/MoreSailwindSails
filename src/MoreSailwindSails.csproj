@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- PolySharp supplies the required member attributes for .NET Standard 2.0. -->
+    <LangVersion>11</LangVersion>
     <AssemblyName>MoreSailwindSails</AssemblyName>
     <RootNamespace>MoreSailwindSails</RootNamespace>
     <Version>0.6.0</Version>
@@ -9,9 +11,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" PrivateAssets="all" />
+    <PackageReference Include="ILRepack.Lib.MSBuild.Task" Version="2.0.49" PrivateAssets="all" />
+    <EmbeddedResource Include="YamlDotNet.LICENSE.txt" LogicalName="YamlDotNet.LICENSE.txt" />
     <InternalsVisibleTo Include="AssemblyChecks" />
     <EmbeddedResource
-      Include="Sails/*/Configuration/*.sail.json;Sails/*/Configuration/*.family.json"
+      Include="Sails/*/Configuration/*.sail.yaml;Sails/*/Configuration/*.family.yaml"
       LogicalName="%(Filename)%(Extension)"
     />
     <EmbeddedResource

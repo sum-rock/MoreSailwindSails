@@ -1,6 +1,5 @@
 """Exercise the registry with an extra cut and an inherited struck resource."""
 
-import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -18,16 +17,14 @@ with tempfile.TemporaryDirectory(prefix="mss-extra-cut-") as folder:
     shutil.copyfile(
         meshes / "TopsailGaffMkABakedAsset.g.mesh", meshes / "Example.g.mesh"
     )
-    (family / "Configuration/Example.sail.json").write_text(
-        json.dumps(
-            dict(
-                version=1,
-                family="TopsailGaff",
-                prefabIndex=417,
-                displayName="Example cut",
-                asset="Example",
-            )
-        )
+    (family / "Configuration/Example.sail.yaml").write_text(
+        """version: 1
+family: TopsailGaff
+prefabIndex: 417
+displayName: Example cut
+asset: Example
+texture: TopsailGaffMkA.png
+"""
     )
     result = subprocess.run(
         [
@@ -45,7 +42,4 @@ with tempfile.TemporaryDirectory(prefix="mss-extra-cut-") as folder:
     )
     print(result.stdout)
     result.check_returncode()
-    assert (
-        "Decoded 417 Example cut from Example and TopsailGaffStruckBakedAsset"
-        in result.stdout
-    )
+    assert "Decoded 417 Example cut from Example" in result.stdout

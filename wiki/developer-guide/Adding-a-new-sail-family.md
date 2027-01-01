@@ -5,10 +5,8 @@ Blender scene to an installed sail. It uses a physical mast, two sheets, a reef
 line and a separate roll when struck. The sections below also cover center
 sheets, stays and sails that disappear when lowered.
 
-This guide covers 0.6.0. The family configuration examples follow
-[revision `fb14909`](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/MoreSailwindSails.csproj).
-The [asset pipeline](Asset-pipeline) follows the bake tools at
-[revision `a4eea8a`](https://github.com/sum-rock/MoreSailwindSails/tree/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets).
+This guide covers 0.6.0 at
+[revision `152fc3c`](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/MoreSailwindSails.csproj).
 Use the linked code as the source of truth for each example. For a shape change
 that keeps the same fitting, animation and controls, follow
 [adding a cut](Sail-definitions-and-assets#trace-a-cut-from-blender-to-the-shipyard).
@@ -17,7 +15,7 @@ that keeps the same fitting, animation and controls, follow
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Author the scene  | [Meshes and texture coordinates](Adding-a-new-sail-family#1-build-the-blender-scene) · [Animation](Adding-a-new-sail-family#2-author-the-animation)                                                                                                  |
 | Export assets     | [Bake manifest](Adding-a-new-sail-family#3-define-the-bake-manifest) · [Baker](Adding-a-new-sail-family#4-implement-the-asset-baker)                                                                                                                 |
-| Define the family | [Module and JSON](Adding-a-new-sail-family#5-lay-out-the-module-and-runtime-definitions) · [Registration](Adding-a-new-sail-family#6-decode-resources-and-register-the-family)                                                                       |
+| Define the family | [Module and YAML](Adding-a-new-sail-family#5-lay-out-the-module-and-runtime-definitions) · [Registration](Adding-a-new-sail-family#6-decode-resources-and-register-the-family)                                                                       |
 | Implement the rig | [Mast fitting and controls](Adding-a-new-sail-family#7-fit-the-rig-and-connect-controls) · [Rope caching](Adding-a-new-sail-family#8-cache-rope-routes) · [Animation and physics](Adding-a-new-sail-family#9-animate-apply-force-and-release-assets) |
 | Check the result  | [Automated checks](Adding-a-new-sail-family#10-cover-the-implementation-with-automated-checks)                                                                                                                                                       |
 
@@ -203,7 +201,7 @@ reader needs, reuse that `kind`. Set a unique `command` on the new family so
 both families can expose cut A. For example, `kind: staysail` and
 `command: another_stay` reuse the grid implementation and expose
 `./mss bake another_stay`. The
-[shared-kind test](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tests/PythonChecks/test_bake_catalog.py)
+[shared-kind test](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/tests/PythonChecks/test_bake_catalog.py)
 covers both deployed and struck command resolution. Continue with runtime
 registration even if the bake needs no new Python.
 
@@ -276,19 +274,21 @@ matching generated files together when submitting changes.
 ## 5. Lay out the module and runtime definitions
 
 Use
-[Spencer](https://github.com/sum-rock/MoreSailwindSails/tree/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Spencer)
+[Spencer](https://github.com/sum-rock/MoreSailwindSails/tree/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Spencer)
 as a directory example. Keep patches at the module root, runtime records in
 `Configuration/` and implementation in `Internal/`. The
-[project](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/MoreSailwindSails.csproj)
-embeds the runtime JSON, meshes and PNGs by filename. Use unique names across
-families.
+[project](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/MoreSailwindSails.csproj)
+embeds the runtime YAML, meshes and PNGs by filename. Use unique names across
+families. Keep version 1
+[runtime YAML](Sail-definitions-and-assets#runtime-yaml) separate from the
+version 3 bake manifest. Rebuild the DLL after editing a definition.
 
 ```text
 src/Sails/Spencer/
   SpencerSailwindPatches.cs
   Configuration/
-    Spencer.family.json
-    SpencerMkA.sail.json
+    Spencer.family.yaml
+    SpencerMkA.sail.yaml
   Internal/
     Bakes/
       SpencerMkABakedAsset.g.mesh
@@ -315,70 +315,70 @@ which geometry the installed rig will need.
 ### Per cut
 
 Every registered cut needs one
-[sail record](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Spencer/Configuration/SpencerMkA.sail.json).
+[sail record](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Spencer/Configuration/SpencerMkA.sail.yaml).
 
-```json
-{
-  "version": 1,
-  "family": "Spencer",
-  "prefabIndex": 416,
-  "displayName": "Spencer Mk.A",
-  "asset": "SpencerMkABakedAsset",
-  "texture": "SpencerMkA.png"
-}
+```yaml
+version: 1
+family: Spencer
+prefabIndex: 416
+displayName: Spencer Mk.A
+asset: SpencerMkABakedAsset
+texture: SpencerMkA.png
 ```
 
 Use an unused positive `prefabIndex` for a new cut. **416 belongs to Spencer
 Mk.A.** The ID persists in saves. Keep it stable even if the display name or
 shipyard order changes. Match the family exactly, omit `.g.mesh` from `asset`
 and include `.png` in `texture`. The
-[registry](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Utils/Definitions/SailRegistry.cs)
+[registry](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/SailRegistry.cs)
 rejects every record sharing a duplicate ID.
 
 ### Per family
 
-Put settings shared by all cuts of a mast sail in `<Family>.family.json`. Use
+Put settings shared by all cuts of a mast sail in `<Family>.family.yaml`. Use
 one top-level `version`. When migrating an older layout, move `hardware`,
 `sheet` and `halyard` into `rig` and drop the separate rig file and its version.
-Keep the cut IDs, names and deployed assets in their `.sail.json` files.
+Keep the cut IDs, names and deployed assets in their `.sail.yaml` files.
 
 Here is the complete
-[Spencer family record](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Spencer/Configuration/Spencer.family.json).
+[Spencer family record](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Spencer/Configuration/Spencer.family.yaml).
 
-```json
-{
-  "version": 1,
-  "family": "Spencer",
-  "category": "gaff",
-  "struckAsset": "SpencerStruckBakedAsset",
-  "struckTexture": "SpencerStruck.png",
-  "balance": {
-    "priceMultiplier": 1.25,
-    "powerMultiplier": 0.85,
-    "upwindEfficiencyMultiplier": 1.0,
-    "massPerSquareMeter": 40.0
-  },
-  "fitting": {
-    "baseHeightMultiplier": 1.0,
-    "maximumSheetAngle": 70
-  },
-  "controls": {
-    "initialSheetTrim": 0.2
-  },
-  "rig": {
-    "hardware": {
-      "sheetAttachment": { "name": "SheetLineAttachment", "parent": "ClothBone" },
-      "reefAttachment": { "name": "ReefLineAttachment", "parent": "Gaff" }
-    },
-    "sheet": { "name": "clew tie", "parent": "SheetAttachment" },
-    "halyard": {
-      "name": "Spencer halyard",
-      "material": "Reef",
-      "visibility": "ReefBound",
-      "anchors": ["ReefController", "MastGuide", "ReefAttachment", "SheetAttachment"]
-    }
-  }
-}
+```yaml
+version: 1
+family: Spencer
+category: gaff
+struckAsset: SpencerStruckBakedAsset
+struckTexture: SpencerStruck.png
+balance:
+  priceMultiplier: 1.25
+  powerMultiplier: 0.85
+  upwindEfficiencyMultiplier: 1.0
+  massPerSquareMeter: 40.0
+fitting:
+  baseHeightMultiplier: 1.0
+  maximumSheetAngle: 70
+controls:
+  initialSheetTrim: 0.2
+rig:
+  hardware:
+    sheetAttachment:
+      name: SheetLineAttachment
+      parent: ClothBone
+    reefAttachment:
+      name: ReefLineAttachment
+      parent: Gaff
+  sheet:
+    name: clew tie
+    parent: SheetAttachment
+  halyard:
+    name: Spencer halyard
+    material: Reef
+    visibility: ReefBound
+    anchors:
+      - ReefController
+      - MastGuide
+      - ReefAttachment
+      - SheetAttachment
 ```
 
 - `category` accepts `gaff` or `other`. Choose the shipyard category
@@ -391,26 +391,30 @@ Here is the complete
   both controllers at length 0.8.
 - This loader requires a struck mesh and PNG. For a stay-mounted bundle without
   mast balance settings, see
-  [StruckDefinition](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Utils/Definitions/StruckDefinition.cs)
+  [StruckDefinition](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/StruckDefinition.cs)
   and the
-  [staysail bundle builder](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/FishermansStaysail/Internal/FishermansStaysailBundle.cs).
+  [staysail bundle builder](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/FishermansStaysail/Internal/FishermansStaysailBundle.cs).
   A family with no bundle can follow the Flying Sail registration path without a
   family record.
 
 ### Connect the rig to the controls
 
-[FamilyDefinition.Load](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Utils/Definitions/FamilyDefinition.cs)
+[FamilyDefinition.Load](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/FamilyDefinition.cs)
 validates the family version and shared settings. Load the layout lazily from
 the same filename with
-[`DefinitionReader.ReadRig<T>`](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Utils/Definitions/DefinitionReader.cs).
-Its wrapper requires a `rig` object. Choose `T` to match how the sheet works.
+[`DefinitionReader.ReadRig<T>`](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/DefinitionReader.cs).
+The first read uses `FamilyRig<object>` for shared settings. The second reads
+the full document as `FamilyRig<T>` and returns its required `rig` section.
+Choose `T` to match how the sheet works. When adding a field, declare it on the
+corresponding C# type and use its camelCase name in YAML. Mark mandatory fields
+`required` and check domain rules in the layout or family validator.
 
 **Paired sheets.** Register the family filename and spar in
-[LooseFootedLayout](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Utils/LooseFooted/LooseFootedLayout.cs).
+[LooseFootedLayout](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/LooseFooted/LooseFootedLayout.cs).
 Here `rig.sheet` names the clew attachment used by both controllers. Parent the
 sheet attachment to `ClothBone` and the reef attachment to the moving spar.
 Spencer uses `Gaff` and the
-[spritsail](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/LooseFootedSpritsail/Configuration/LooseFootedSpritsail.family.json)
+[spritsail](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/LooseFootedSpritsail/Configuration/LooseFootedSpritsail.family.yaml)
 uses `Sprit`. The
 [standard halyard](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Utils/LooseFooted/LooseFootedRopes.cs)
 ends at `ReefAttachment`.
@@ -419,15 +423,15 @@ continues around two sheaves to `SheetAttachment`. When adding an anchor, update
 both the layout validator and the code that resolves its position.
 
 **Center sheet.** In the
-[Topsail Gaff family](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/TopsailGaff/Configuration/TopsailGaff.family.json),
+[Topsail Gaff family](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/TopsailGaff/Configuration/TopsailGaff.family.yaml),
 `rig.sheet` describes a rope. Write `rig.sheet.anchors` in the order of the
 `MainSheet` curve points. The
-[Blender exporter](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/topsail_gaff/rigging.py)
+[Blender exporter](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/tools/assets/extraction/families/topsail_gaff/rigging.py)
 stores each point in the local frame of `Boom` or `SheetBlock`. End the list
 with `AngleController`. The
 [runtime](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/TopsailGaff/Internal/TopsailGaffRopes.cs)
 uses the live winch position for that last point.
-[TopsailGaffLayout.Validate](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/TopsailGaff/Internal/TopsailGaffLayout.cs)
+[TopsailGaffLayout.Validate](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/TopsailGaff/Internal/TopsailGaffLayout.cs)
 expects one anchor per baked point plus that endpoint. After changing the frame
 order, rebake each affected cut so its coordinates match the new frames.
 
@@ -446,7 +450,7 @@ order, rebake each affected cut so its coordinates match the new frames.
    the bake. Two static parts with the same key share one Unity mesh, even
    across cuts.
 2. In
-   [SailRegistry](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Utils/Definitions/SailRegistry.cs),
+   [SailRegistry](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Definitions/SailRegistry.cs),
    declare a `SailFamily<T>` with the prefab builder. Pass the family name when
    loading a full family definition. Add the family-to-kind mapping in
    `Resource`. Add a factory that takes a `BakedMeshResource`, constructs the
@@ -534,7 +538,7 @@ Registration releases unneeded mesh arrays after each successful cut and keeps
 shared material assignments until the family finishes. For generated geometry,
 `resources.CreateMesh` gives you a readable mesh. For a shared static mesh,
 follow the
-[staysail bundle](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/FishermansStaysail/Internal/FishermansStaysailBundle.cs)
+[staysail bundle](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/FishermansStaysail/Internal/FishermansStaysailBundle.cs)
 and call `resources.GetStaticMesh` with a stable key and a builder that creates
 and finishes the mesh only on a cache miss.
 
@@ -634,7 +638,7 @@ separate pose changes from this inexpensive refresh.
 
 **Live world routes.** For a line from a boat winch through a guide to a
 swinging spar, use `RoutedRope.Attach` on a world-space line.
-[BoundRope](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Utils/Ropes/BoundRope.cs)
+[BoundRope](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/src/Sails/Utils/Ropes/BoundRope.cs)
 resolves named anchors to position functions once and samples them on `Draw`.
 For a custom path around a sheave, reuse a point buffer as in
 [SpencerHalyard](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Spencer/Internal/SpencerHalyard.cs).
@@ -705,8 +709,8 @@ family-specific cleanup in `OnDestroy`.
 | Suite                                                                                                                                                | Cases to add                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Python and Blender](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/PythonChecks/test_spencer.py) | Resolve every cut, compare mesh and PNG output, check pose topology, markers and struck alignment. Exercise invalid manifests and stale outputs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| [GeometryChecks](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/GeometryChecks/SpencerChecks.cs)  | Check fitted dimensions, clearance, reef boundaries, area, wind center, pinned points and rope paths. Include new pure geometry dependencies in the [test project](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/GeometryChecks/GeometryChecks.csproj).                                                                                                                                                                                                                                                                                                             |
-| [AssemblyChecks](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/AssemblyChecks/SpencerChecks.cs)  | Verify registration, donor references, controller wiring, force hooks and cleanup. Include the family in [definition checks](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/tests/AssemblyChecks/Shared/DefinitionChecks.cs), [mesh coverage](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/AssemblyChecks/Shared/BakedMeshChecks.cs) and applicable [balance checks](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/AssemblyChecks/Shared/FamilyBalanceChecks.cs). |
+| [GeometryChecks](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/GeometryChecks/SpencerChecks.cs)  | Check fitted dimensions, clearance, reef boundaries, area, wind center, pinned points and rope paths. Include new pure geometry dependencies in the [test project](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/tests/GeometryChecks/GeometryChecks.csproj).                                                                                                                                                                                                                                                                                                             |
+| [AssemblyChecks](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/AssemblyChecks/SpencerChecks.cs)  | Verify registration, donor references, controller wiring, force hooks and cleanup. Include the family in [definition checks](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/tests/AssemblyChecks/Shared/DefinitionChecks.cs), [mesh coverage](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/AssemblyChecks/Shared/BakedMeshChecks.cs) and applicable [balance checks](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/AssemblyChecks/Shared/FamilyBalanceChecks.cs). |
 
 Add the family to
 [SailPrefabChecks](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/tests/AssemblyChecks/Shared/SailPrefabChecks.cs).
@@ -724,7 +728,7 @@ Extend
 with a real cut. Exercise fitting or reefing after construction inputs are
 released. Check that shared parts survive a later cut's failure and that
 teardown releases each owned mesh once. In
-[DefinitionChecks](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/tests/AssemblyChecks/Shared/DefinitionChecks.cs),
+[DefinitionChecks](https://github.com/sum-rock/MoreSailwindSails/blob/152fc3c9535dd357949e5da2be630020a4a7af88/tests/AssemblyChecks/Shared/DefinitionChecks.cs),
 test missing rig data, invalid parents and incorrect anchor order. Check that
 errors identify the family file and failing field. Verify the builder uses the
 shared resource methods and the rig never calls `CreateAsset()`.
