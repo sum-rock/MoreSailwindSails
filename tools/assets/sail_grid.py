@@ -4,6 +4,8 @@ import math
 
 import bpy
 from mathutils import Matrix
+from tools.assets.collector import BaseCollector
+from tools.assets.mesh import GRID_AXES, grid_point
 
 COLUMNS = 24
 ROWS = 32
@@ -16,7 +18,8 @@ def require(condition: bool, message: str) -> None:
 
 def collect_mesh(
     *,
-    object_name: str,
+    obj,
+    layer,
     height_origin: float = 0,
 ) -> dict:
     require(bpy.app.background, "run in background Blender")
@@ -25,10 +28,6 @@ def collect_mesh(
         "author at one metre per Blender unit",
     )
     require(bool(bpy.data.filepath), "open the saved .blend file before baking")
-    obj = bpy.data.objects.get(object_name)
-    require(
-        obj is not None and obj.type == "MESH", f"missing named mesh: {object_name}"
-    )
     require(obj.matrix_world == Matrix.Identity(4), "apply object transforms")
     require(
         not obj.data.shape_keys,
@@ -39,8 +38,8 @@ def collect_mesh(
         len(mesh.vertices) == 825 and len(mesh.polygons) == 768,
         "retain the 24 x 32 quad grid",
     )
-    uv = mesh.uv_layers.get("ClothUV")
-    require(uv is not None, "missing ClothUV layer")
+    uv = mesh.uv_layers.get(layer)
+    require(uv is not None, f"missing {layer} layer")
     for vertex in mesh.vertices:
         require(all(math.isfinite(n) for n in vertex.co), "non-finite vertex")
 
@@ -83,10 +82,7 @@ def collect_mesh(
     # Blender (X,Y,Z) -> sail (Z,-Y,X-width). Export no material or native asset.
     span = mesh.vertices[COLUMNS].co.x
     require(span > 0, "sail span must be positive")
-    vertices = [
-        ((p.co.z - height_origin) / span, -p.co.y / span, p.co.x / span - 1)
-        for p in mesh.vertices
-    ]
+    vertices = [grid_point(p.co, height_origin, span) for p in mesh.vertices]
 
     return {
         "Vertices": vertices,
@@ -95,7 +91,8 @@ def collect_mesh(
     }
 
 
-def sample_grid(*, obj, frames, height_origin=0):
+def sample_grid(collector, height_origin=0):
+    obj = collector.objects["main"]
     require(
         all(
             m.type in ("HOOK", "CLOTH", "COLLISION") and m.show_viewport
@@ -103,38 +100,25 @@ def sample_grid(*, obj, frames, height_origin=0):
         ),
         "expected enabled Hook/Cloth/Collision modifiers",
     )
-    topology = [tuple(p.vertices) for p in obj.data.polygons]
     span = obj.data.vertices[24].co.x
     result = {}
     # Reset to before the simulation start; force evaluation on every frame.
-    bpy.context.scene.frame_set(0)
-    for frame in range(1, max(frames) + 1):
-        bpy.context.scene.frame_set(frame)
-        evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        mesh = evaluated.to_mesh()
-        try:
-            require(
-                len(mesh.vertices) == 825
-                and [tuple(p.vertices) for p in mesh.polygons] == topology,
-                f"topology changed at frame {frame}",
-            )
-            if frame in frames:
-                points = [
-                    ((v.co.z - height_origin) / span, -v.co.y / span, v.co.x / span - 1)
-                    for v in mesh.vertices
-                ]
+    collector.scene.frame_set(0)
+    for frame, sample in collector.frames():
+        with collector.evaluated_panel(
+            "main", bpy.context.evaluated_depsgraph_get()
+        ) as (_, mesh):
+            if sample:
+                points = [grid_point(v.co, height_origin, span) for v in mesh.vertices]
                 require(
                     all(math.isfinite(n) for p in points for n in p),
                     f"non-finite frame {frame}",
                 )
                 result[frame] = points
-        finally:
-            evaluated.to_mesh_clear()
     return result
 
 
-def collect_windcenter(*, span, height_origin=0):
-    marker = bpy.data.objects.get("WindCenter")
+def collect_windcenter(*, marker, span, height_origin=0):
     require(marker is not None and marker.type == "EMPTY", "missing WindCenter Empty")
     require(
         marker.parent is None
@@ -151,7 +135,7 @@ def collect_windcenter(*, span, height_origin=0):
         "non-finite WindCenter transform",
     )
     # Native sensor axes: right=across the sail, up=normal, forward=up the luff.
-    conversion = Matrix(((0, 0, 1), (0, -1, 0), (1, 0, 0)))
+    conversion = GRID_AXES
     position = conversion @ marker.matrix_world.translation / span
     position.x -= height_origin / span
     position.z -= 1
@@ -167,3 +151,28 @@ def export_canvas(*, definition, uv, path):
 
     obj = bpy.data.objects[definition.cloth["main"].object_name]
     canvas.export([obj.data.copy()], uv, path, base_node=definition.base_node)
+
+
+class GridCollector(BaseCollector):
+    def height(self):
+        return 0
+
+    def collect_cloth(self):
+        obj = self.objects["main"]
+        with self.resource("cloth.main", obj.name):
+            height = self.height()
+            data = collect_mesh(
+                obj=obj, layer=self.definition.cloth["main"].layer, height_origin=height
+            )
+            marker = self.objects["WindCenter"]
+            with self.resource("objects.WindCenter", marker.name):
+                data.update(
+                    collect_windcenter(
+                        marker=marker,
+                        span=obj.data.vertices[COLUMNS].co.x,
+                        height_origin=height,
+                    )
+                )
+            poses = sample_grid(self, height)
+            data["Poses"] = list(poses.items())
+            return data

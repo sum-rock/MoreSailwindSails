@@ -25,7 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import hashlib
 import bpy
-from tools.assets.staysail.collect import samples, collect, collect_windcenter
+from tools.assets.staysail.collect import collect, StaysailCollector
+from tools.assets.sail_grid import collect_windcenter, sample_grid
 
 definition = resolve("staysail", cut)
 SAMPLE_FRAMES = definition.frames
@@ -36,12 +37,19 @@ marker = bpy.data.objects["WindCenter"]
 span = bpy.data.objects[f"Fishermans Staysail Mk.{cut}"].data.vertices[24].co.x
 original_location = marker.location.copy()
 original_rotation = marker.rotation_euler.copy()
-original = collect_windcenter(span=span)
+
+
+def wind_pose():
+    marker_name = definition.objects["WindCenter"][0]
+    return collect_windcenter(marker=bpy.data.objects.get(marker_name), span=span)
+
+
+original = wind_pose()
 try:
     marker.location.x += span * 0.1
     marker.rotation_euler.z = 1.5707963267948966
     bpy.context.view_layer.update()
-    changed = collect_windcenter(span=span)
+    changed = wind_pose()
     assert abs(changed["Center"][2] - original["Center"][2] - 0.1) < 1e-6
     from mathutils import Quaternion, Vector
 
@@ -60,7 +68,7 @@ def reject_marker(edit, restore):
         edit()
         bpy.context.view_layer.update()
         try:
-            collect_windcenter(span=span)
+            wind_pose()
         except ValueError:
             pass
         else:
@@ -91,9 +99,9 @@ reject_marker(
     lambda: marker.constraints.new(type="COPY_LOCATION"),
     lambda: marker.constraints.clear(),
 )
-assert collect_windcenter(span=span) == original
+assert wind_pose() == original
 assert bake() == definition.output.read_bytes()
-poses = samples(definition=definition)
+poses = sample_grid(StaysailCollector(definition=definition))
 assert set(poses) == set(SAMPLE_FRAMES)
 obj = bpy.data.objects[f"Fishermans Staysail Mk.{cut}"]
 span = obj.data.vertices[24].co.x
