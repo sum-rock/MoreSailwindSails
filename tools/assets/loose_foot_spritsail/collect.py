@@ -6,17 +6,20 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-# Reflect handedness while making Z-up authoring data Y-up in Unity.
-CONVERSION = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
-PARTS = {
-    "Sprit": ("Sprit",),
-    "SnotterAssembly": ("Snotter", "SpritMountRod"),
-    "RotationPlate": ("RotationPlate",),
-}
+from tools.assets.collector import BaseCollector
+from tools.assets.mesh import (
+    CONVERSION,
+    unity,
+    sensor,
+    local_point,
+    add_corner,
+    assembled,
+)
+
 MATERIALS = ("Cloth", "Metal", "DarkWood", "Black")
 
 
@@ -29,7 +32,7 @@ def finite(values):
     return all(math.isfinite(value) for value in values)
 
 
-def object_named(name, kind, *, cloth=False, struck=False):
+def object_named(name, kind, *, cloth=False, struck=False, animated=()):
     obj = bpy.data.objects.get(name)
     require(obj is not None and obj.type == kind, f"{name}: missing {kind} object")
     ancestor = obj
@@ -39,10 +42,9 @@ def object_named(name, kind, *, cloth=False, struck=False):
             and (
                 not ancestor.animation_data
                 or (ancestor == obj and cloth)
-                or ancestor.name
-                in ("Sail", "Topsail", "Sprit", "Spar", "SheetLineAttachment")
+                or ancestor.name in animated
             ),
-            f"{name}: constraints or animation outside Sail/Topsail/Sprit/Spar/SheetLineAttachment are unsupported",
+            f"{name}: constraints or animation outside declared moving parts are unsupported",
         )
         ancestor = ancestor.parent
     require(
@@ -76,7 +78,7 @@ def object_named(name, kind, *, cloth=False, struck=False):
     return obj
 
 
-def cloth_grid(obj):
+def cloth_grid(obj, layer):
     """Validate a flat bilinear quad grid without depending on vertex order or resolution."""
     mesh = obj.data
     require(len(mesh.vertices) >= 4, "Sail: empty cloth")
@@ -178,8 +180,8 @@ def cloth_grid(obj):
         require(key in expected, "Sail: changed grid connectivity or duplicate face")
         expected.remove(key)
     require(not expected, "Sail: missing quad")
-    uv = mesh.uv_layers.get("ClothUV")
-    require(uv is not None, "Sail: missing ClothUV")
+    uv = mesh.uv_layers.get(layer)
+    require(uv is not None, f"{obj.name}: missing {layer}")
     values = [None] * len(points)
     for loop in mesh.loops:
         value = uv.data[loop.index].uv.copy()
@@ -214,11 +216,17 @@ def cloth_grid(obj):
     return {"Tack": tack, "Throat": throat, "Peak": peak, "Clew": clew}
 
 
-def extract_part(name, sources, *, struck_cloth=None):
+def extract_part(name, sources, *, collector, struck_cloth=None, layer=None):
     """Evaluate sources and combine them around the first source's unchanged origin."""
     cloth = name in ("Sail", "Topsail")
     objects = [
-        object_named(source, "MESH", cloth=cloth, struck=struck_cloth is not None)
+        object_named(
+            source,
+            "MESH",
+            cloth=cloth,
+            struck=struck_cloth is not None,
+            animated=collector.animated,
+        )
         for source in sources
     ]
     root = objects[0]
@@ -282,7 +290,7 @@ def extract_part(name, sources, *, struck_cloth=None):
                         )
             finally:
                 topology.free()
-            layer = mesh.uv_layers.get("ClothUV") if cloth else mesh.uv_layers.active
+            layer = mesh.uv_layers.get(layer) if cloth else mesh.uv_layers.active
             require(layer is not None, f"{obj.name}: missing UV map")
             mesh.calc_loop_triangles()
             for triangle in mesh.loop_triangles:
@@ -295,10 +303,11 @@ def extract_part(name, sources, *, struck_cloth=None):
                         and obj.material_slots[slot].material is not None,
                         f"{obj.name}: missing material assignment",
                     )
-                    material = obj.material_slots[slot].material.name
+                    source = obj.material_slots[slot].material.name
+                    material = collector.materials.get(source)
                     require(
                         material in MATERIALS,
-                        f"{obj.name}: unsupported material {material}",
+                        f"{obj.name}: unsupported material {source}",
                     )
                 triangles = by_material.setdefault(material, [])
                 for li in reversed(triangle.loops):
@@ -319,13 +328,9 @@ def extract_part(name, sources, *, struck_cloth=None):
                         index = vi
                         normals[index], uvs[index] = tuple(normal), tuple(uv)
                     else:
-                        key = (tuple(point), tuple(normal), tuple(uv))
-                        if key not in indices:
-                            indices[key] = len(vertices)
-                            vertices.append(tuple(point))
-                            normals.append(tuple(normal))
-                            uvs.append(tuple(uv))
-                        index = indices[key]
+                        index = add_corner(
+                            indices, vertices, normals, uvs, point, normal, uv
+                        )
                     triangles.append(index)
                 a, b, c = [Vector(vertices[i]) for i in triangles[-3:]]
                 cross = (b - a).cross(c - a)
@@ -341,29 +346,8 @@ def extract_part(name, sources, *, struck_cloth=None):
                 )
         finally:
             evaluated.to_mesh_clear()
-    materials = [m for m in MATERIALS if m in by_material]
-    return {
-        "RestTransform": CONVERSION @ root.matrix_world @ CONVERSION,
-        "BoundsMin": tuple(min(p[a] for p in vertices) for a in range(3)),
-        "BoundsMax": tuple(max(p[a] for p in vertices) for a in range(3)),
-        "Vertices": vertices,
-        "Normals": normals,
-        "UV": uvs,
-        "Materials": materials,
-        "SubmeshTriangles": [by_material[m] for m in materials],
-    }
-
-
-def attachment(name, parent):
-    obj = object_named(name, "EMPTY")
-    # matrix_local / location alone lose the Keep Transform parent-inverse offset.
-    return tuple(
-        CONVERSION
-        @ (
-            bpy.data.objects[parent].matrix_world.inverted()
-            @ obj.matrix_world.translation
-        )
-    )
+    groups = {m: by_material[m] for m in MATERIALS if m in by_material}
+    return assembled(root.matrix_world, vertices, normals, uvs, groups)
 
 
 def windcenter(name, *, sail):
@@ -374,204 +358,125 @@ def windcenter(name, *, sail):
         all(abs(value - 1) < 1e-6 for value in marker.matrix_world.to_scale()),
         f"{name}: windcenter must have unit scale",
     )
-    position = CONVERSION @ (
-        sail.matrix_world.inverted() @ marker.matrix_world.translation
-    )
+    position = local_point(sail.matrix_world, marker)
     relative_rotation = (
         sail.matrix_world.to_quaternion().inverted()
         @ marker.matrix_world.to_quaternion()
     )
-    # Reflection swaps handedness. Reverse the sensor's normal axis so right
-    # remains along the cloth and forward remains up the luff in a proper rotation.
-    rotation = (
-        CONVERSION.to_3x3()
-        @ relative_rotation.to_matrix()
-        @ Matrix.Diagonal((1, -1, 1))
-    ).to_quaternion()
-    return {
-        "Position": tuple(position),
-        "Rotation": (rotation.x, rotation.y, rotation.z, rotation.w),
-    }
+    return {"Position": tuple(position), "Rotation": sensor(relative_rotation)}
 
 
-def collect_parts(*, definition):
-    require(
-        bpy.app.background and bool(bpy.data.filepath),
-        "open the asset in background Blender",
-    )
-    if bpy.context.object and bpy.context.object.mode != "OBJECT":
-        bpy.ops.object.mode_set(mode="OBJECT")
-    require(
-        bpy.context.scene.unit_settings.scale_length == 1,
-        "author at one metre per Blender unit",
-    )
-    bpy.context.scene.frame_set(0)
-    bpy.context.view_layer.update()
-    main = definition.cloth["main"]
-    sail = object_named(main.object_name, "MESH", cloth=True)
-    top = definition.cloth.get("topsail")
-    windcenters = {"WindCenter": windcenter("WindCenter", sail=sail)}
-    if top:
-        windcenters["WindCenterMain"] = windcenter("WindCenterMain", sail=sail)
-    # Assets without a dedicated cloth map receive proportional planar UVs in memory.
-    if main.uv == "generated" and sail.data.uv_layers.get("ClothUV") is None:
-        layer = sail.data.uv_layers.new(name="ClothUV")
-        points = [v.co for v in sail.data.vertices]
-        min_y, min_z = min(p.y for p in points), min(p.z for p in points)
-        extent = max(max(p.y for p in points) - min_y, max(p.z for p in points) - min_z)
-        require(extent > 0, "Sail: empty UV extent")
-        for loop in sail.data.loops:
-            point = points[loop.vertex_index]
-            layer.data[loop.index].uv = (
-                (point.y - min_y) / extent,
-                (point.z - min_z) / extent,
-            )
-    corners = cloth_grid(sail)
-    data = {name: extract_part(name, sources) for name, sources in PARTS.items()}
-    data["Sail"] = extract_part("Sail", (sail.name,))
-    data.update(windcenters)
-    # The mounting rod may extend inside the collar radius; it must not drive mast fitting.
-    collar = extract_part("Snotter", ("Snotter",))
-    points = [collar["RestTransform"] @ Vector(v) for v in collar["Vertices"]]
-    data["CollarInnerRadius"] = min(math.hypot(p.x, p.z) for p in points)
-    require(
-        math.isfinite(data["CollarInnerRadius"]) and data["CollarInnerRadius"] > 0,
-        "Snotter: missing measurable inner radius",
-    )
-    data.update(corners)
-    data["ReefLineAttachment"] = attachment("ReefLineAttachment", "Sprit")
-    data["SheetLineAttachment"] = attachment("SheetLineAttachment", sail.name)
-    distances = [
-        (Vector(v) - Vector(data["SheetLineAttachment"])).length
-        for v in data["Sail"]["Vertices"]
-    ]
-    require(
-        distances[corners["Clew"]] < 1e-5,
-        "SheetLineAttachment: must coincide with the clew vertex",
-    )
-    data["SheetVertex"] = corners["Clew"]
-    if top:
-        add_topsail(data, sail=sail, panel=top)
-    if definition.rigging.spar:
-        data["Spar"] = extract_part("Spar", (definition.rigging.spar,))
-    data["ReefPoses"] = reef_poses(sail, definition=definition)
-    bpy.context.scene.frame_set(0)
-    return data
+class SpritsailCollector(BaseCollector):
+    @property
+    def animated(self):
+        return {p.object_name for p in self.definition.cloth.values()} | {
+            self.definition.rigging.spar,
+            self.definition.attachments["SheetLineAttachment"].object_name,
+            self.objects["sprit"].name,
+        }
 
+    def collect_hardware(self, role, names, origin):
+        if self.scene.objects[names[0]].matrix_world != origin:
+            raise ValueError("the first part must define the fitting origin")
+        return extract_part(role, names, collector=self)
 
-def reef_poses(sail, *, definition):
-    """Evaluate both cloth simulations together in one forward pass, without rewinding."""
-    reef_frames = definition.animation["reef"].frames
-    panel = definition.cloth.get("topsail")
-    topsail_hide_frame = panel.hide_frame if panel else None
-    spar = definition.rigging.spar
-    scene = bpy.context.scene
-    inverse = sail.matrix_world.inverted()
-    sprit = bpy.data.objects["Sprit"]
-    rest = CONVERSION @ sprit.matrix_world @ CONVERSION
-    rest_rotation = rest.to_quaternion()
-    pivot = sprit.matrix_world.translation.copy()
-    scale = sprit.matrix_world.to_scale()
-    topology = [tuple(p.vertices) for p in sail.data.polygons]
-    top = bpy.data.objects[panel.object_name] if panel else None
-    top_topology = [tuple(p.vertices) for p in top.data.polygons] if top else None
-    poses = {}
-    for frame in range(reef_frames[-1] + 1):
-        scene.frame_set(frame)
-        if top:
-            require(
-                topsail_hide_frame is None
-                or top.hide_render == (frame >= topsail_hide_frame),
-                f"Topsail: expected removal at frame {topsail_hide_frame}",
-            )
-            if top.hide_viewport:
-                top.hide_viewport = False
-        depsgraph = bpy.context.evaluated_depsgraph_get()
-        evaluated = sail.evaluated_get(depsgraph)
-        mesh = evaluated.to_mesh()
-        try:
-            require(
-                len(mesh.vertices) == len(sail.data.vertices)
-                and [tuple(p.vertices) for p in mesh.polygons] == topology,
-                f"Sail: topology changed at frame {frame}",
-            )
-            points = [
-                tuple(CONVERSION @ inverse @ evaluated.matrix_world @ v.co)
-                for v in mesh.vertices
-            ]
-            require(
-                all(finite(p) for p in points),
-                f"Sail: non-finite pose at frame {frame}",
-            )
-            matrix = sprit.evaluated_get(depsgraph).matrix_world
-            require(
-                all(finite(row) for row in matrix)
-                and (matrix.translation - pivot).length < 1e-5
-                and (matrix.to_scale() - scale).length < 1e-5,
-                f"Sprit: animation must rotate about a fixed hinge at frame {frame}",
-            )
-            if frame in reef_frames:
-                rotation = (
-                    CONVERSION @ matrix @ CONVERSION
-                ).to_quaternion() @ rest_rotation.inverted()
-                if spar:
-                    spar_matrix = (
-                        bpy.data.objects[spar].evaluated_get(depsgraph).matrix_world
-                    )
-                    require(
-                        all(finite(row) for row in spar_matrix)
-                        and spar_matrix.to_3x3().determinant() > 1e-10,
-                        f"Spar: invalid transform at frame {frame}",
-                    )
-                poses[frame] = (
-                    points,
-                    (rotation.x, rotation.y, rotation.z, rotation.w),
-                    CONVERSION
-                    @ bpy.data.objects[spar].evaluated_get(depsgraph).matrix_world
-                    @ CONVERSION
-                    if spar
-                    else None,
+    def collect_cloth(self):
+        data = {}
+        for role in ("main", "topsail"):
+            if role not in self.definition.cloth:
+                continue
+            panel = self.definition.cloth[role]
+            with self.resource("cloth." + role, panel.object_name):
+                obj = object_named(
+                    panel.object_name, "MESH", cloth=True, animated=self.animated
                 )
-        finally:
-            evaluated.to_mesh_clear()
-        if top:
-            evaluated_top = top.evaluated_get(depsgraph)
-            top_mesh = evaluated_top.to_mesh()
-            try:
-                require(
-                    len(top_mesh.vertices) == len(top.data.vertices)
-                    and [tuple(p.vertices) for p in top_mesh.polygons] == top_topology,
-                    "Topsail: changed topology",
-                )
-                if frame in reef_frames:
-                    points = [
-                        tuple(CONVERSION @ inverse @ evaluated_top.matrix_world @ v.co)
-                        for v in top_mesh.vertices
-                    ]
-                    require(all(finite(v) for v in points), "Topsail: non-finite pose")
-                    poses[frame][0].extend(points)
-            finally:
-                evaluated_top.to_mesh_clear()
-    return [poses[frame] if spar else poses[frame][:2] for frame in reef_frames]
+                if panel.uv == "generated" and (
+                    role == "topsail" or panel.layer not in obj.data.uv_layers
+                ):
+                    generate_uv(obj, panel.layer)
+                if role == "main":
+                    data.update(cloth_grid(obj, panel.layer))
+                    data["Sail"] = extract_part(
+                        "Sail", (obj.name,), collector=self, layer=panel.layer
+                    )
+                else:
+                    append_topsail(
+                        data,
+                        extract_part(
+                            "Topsail", (obj.name,), collector=self, layer=panel.layer
+                        ),
+                    )
+        return data
 
+    def collect(self):
+        from tools.assets.loose_foot_spritsail import canvas, rigging
 
-def add_topsail(data, *, sail, panel):
-    """Append the authored topsail in main-sail local space; preserve one cloth renderer."""
-    scene = bpy.context.scene
-    scene.frame_set(0)
-    top = object_named(panel.object_name, "MESH", cloth=True)
-    if panel.uv == "generated":
-        layer = top.data.uv_layers.get("ClothUV") or top.data.uv_layers.new(
-            name="ClothUV"
+        d = self.definition
+        require(
+            bpy.app.background and bool(bpy.data.filepath),
+            "open the asset in background Blender",
         )
-        points = [v.co for v in top.data.vertices]
-        low_y, low_z = min(p.y for p in points), min(p.z for p in points)
-        extent = max(max(p.y for p in points) - low_y, max(p.z for p in points) - low_z)
-        require(extent > 0, "Topsail: empty UV extent")
-        for loop in top.data.loops:
-            p = points[loop.vertex_index]
-            layer.data[loop.index].uv = ((p.y - low_y) / extent, (p.z - low_z) / extent)
-    part = extract_part("Topsail", (top.name,))
+        if bpy.context.object and bpy.context.object.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        require(
+            self.scene.unit_settings.scale_length == 1,
+            "author at one metre per Blender unit",
+        )
+        self.scene.frame_set(0)
+        bpy.context.view_layer.update()
+        sail = self.objects["main"]
+        for role, point in d.attachments.items():
+            name = point.object_name
+            with self.resource("attachments." + role, name):
+                object_named(name, "EMPTY", animated=self.animated)
+        data = super().collect()
+        for role in d.wind_centers:
+            name = self.objects[role].name
+            with self.resource("objects." + role, name):
+                data[role] = windcenter(name, sail=sail)
+        collar = extract_part("Collar", (self.objects["collar"].name,), collector=self)
+        points = [collar["RestTransform"] @ Vector(v) for v in collar["Vertices"]]
+        data["CollarInnerRadius"] = min(math.hypot(p.x, p.z) for p in points)
+        require(
+            math.isfinite(data["CollarInnerRadius"]) and data["CollarInnerRadius"] > 0,
+            "missing measurable collar radius",
+        )
+        data["SheetVertex"] = data["Clew"]
+        with self.resource(
+            "attachments.SheetLineAttachment",
+            d.attachments["SheetLineAttachment"].object_name,
+        ):
+            require(
+                (
+                    Vector(data["Sail"]["Vertices"][data["Clew"]])
+                    - Vector(data["SheetLineAttachment"])
+                ).length
+                < 1e-5,
+                "must coincide with the clew vertex",
+            )
+        if d.rigging.spar:
+            data["Spar"] = extract_part("Spar", (d.rigging.spar,), collector=self)
+        with self.resource("animation.reef", sail.name):
+            data["ReefPoses"] = reef_poses(sail, collector=self)
+        self.scene.frame_set(0)
+        data["CanvasUV"] = canvas.deployed(d)
+        with self.resource("rigging", list(d.collections.values())):
+            rigging.collect(data, collector=self)
+        return data
+
+
+def generate_uv(top, name):
+    layer = top.data.uv_layers.get(name) or top.data.uv_layers.new(name=name)
+    points = [v.co for v in top.data.vertices]
+    low_y, low_z = min(p.y for p in points), min(p.z for p in points)
+    extent = max(max(p.y for p in points) - low_y, max(p.z for p in points) - low_z)
+    require(extent > 0, "Topsail: empty UV extent")
+    for loop in top.data.loops:
+        p = points[loop.vertex_index]
+        layer.data[loop.index].uv = ((p.y - low_y) / extent, (p.z - low_z) / extent)
+
+
+def append_topsail(data, part):
     relative = data["Sail"]["RestTransform"].inverted() @ part["RestTransform"]
     mesh = data["Sail"]
     start = len(mesh["Vertices"])
@@ -589,10 +494,67 @@ def add_topsail(data, *, sail, panel):
         mesh[field] = tuple(operation(v[a] for v in mesh["Vertices"]) for a in range(3))
 
 
-def collect(*, definition):
-    from tools.assets.loose_foot_spritsail import canvas, rigging
+def reef_poses(sail, *, collector):
+    """Evaluate both cloth simulations together in one forward pass, without rewinding."""
+    definition = collector.definition
+    reef_frames = definition.animation["reef"].frames
+    panel = definition.cloth.get("topsail")
+    topsail_hide_frame = panel.hide_frame if panel else None
+    spar = definition.rigging.spar
+    inverse = sail.matrix_world.inverted()
+    sprit = collector.objects["sprit"]
+    rest = unity(sprit.matrix_world)
+    rest_rotation = rest.to_quaternion()
+    pivot = sprit.matrix_world.translation.copy()
+    scale = sprit.matrix_world.to_scale()
+    top = collector.objects.get("topsail")
+    poses = {}
+    for frame, sample in collector.frames(start=0):
+        if top:
+            require(
+                topsail_hide_frame is None
+                or top.hide_render == (frame >= topsail_hide_frame),
+                f"Topsail: expected removal at frame {topsail_hide_frame}",
+            )
+            if top.hide_viewport:
+                top.hide_viewport = False
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        points = []
+        for role in ("main", "topsail") if top else ("main",):
+            with collector.evaluated_panel(role, depsgraph) as (evaluated, mesh):
+                if sample or role == "main":
+                    transform = CONVERSION @ inverse @ evaluated.matrix_world
+                    vertices = [tuple(transform @ v.co) for v in mesh.vertices]
+                    require(
+                        all(finite(p) for p in vertices),
+                        f"non-finite pose at frame {frame}",
+                    )
+                    points.extend(vertices)
+        matrix = sprit.evaluated_get(depsgraph).matrix_world
+        require(
+            all(finite(row) for row in matrix)
+            and (matrix.translation - pivot).length < 1e-5
+            and (matrix.to_scale() - scale).length < 1e-5,
+            f"{sprit.name}: animation must rotate about a fixed hinge at frame {frame}",
+        )
+        if sample:
+            rotation = unity(matrix).to_quaternion() @ rest_rotation.inverted()
+            if spar:
+                spar_matrix = (
+                    collector.objects["spar"].evaluated_get(depsgraph).matrix_world
+                )
+                require(
+                    all(finite(row) for row in spar_matrix)
+                    and spar_matrix.to_3x3().determinant() > 1e-10,
+                    f"Spar: invalid transform at frame {frame}",
+                )
+            poses[frame] = (
+                points,
+                (rotation.x, rotation.y, rotation.z, rotation.w),
+                unity(spar_matrix) if spar else None,
+            )
+    return [poses[frame] if spar else poses[frame][:2] for frame in reef_frames]
 
-    data = collect_parts(definition=definition)
-    data["CanvasUV"] = canvas.deployed(definition)
-    rigging.collect(data, definition=definition)
-    return data
+
+def collect(*, definition):
+    return SpritsailCollector(definition=definition).collect()

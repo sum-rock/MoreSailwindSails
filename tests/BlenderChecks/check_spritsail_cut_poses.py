@@ -35,7 +35,7 @@ assert source == bake_json(asset="loose_foot_spritsail", cut=cut), (
 )
 assert source == definition.output.read_bytes(), "Stale bake"
 reopen()
-data = tool["collect_parts"](definition=definition)
+data = tool["collect"](definition=definition)
 assert len(data["ReefPoses"]) == len(reef_frames)
 from spritsail_windcenter_checks import check as check_windcenters
 

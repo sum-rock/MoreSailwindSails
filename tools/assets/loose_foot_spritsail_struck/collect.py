@@ -1,30 +1,42 @@
 """Collect the bundled canvas and both rope ends in the struck sprit's frame."""
 
-import bpy
 from tools.assets.loose_foot_spritsail import rigging
-
 from tools.assets.loose_foot_spritsail.collect import (
-    attachment,
     extract_part,
     object_named,
     require,
 )
+from tools.assets.collector import BaseCollector
+
+
+class StruckSpritsailCollector(BaseCollector):
+    animated = ()
+
+    def collect_cloth(self):
+        d = self.definition
+        cloth = d.cloth["main"].rest
+        spar = self.objects["spar"]
+        length = -min(v.co.y for v in spar.data.vertices)
+        require(length > 0, "Expected the struck sprit to extend along negative Y")
+        return dict(
+            Fittings=rigging.struck(self, spar),
+            Mesh=extract_part(
+                "Struck",
+                (spar.name, cloth, *d.rigging.fittings.values()),
+                collector=self,
+                struck_cloth=cloth,
+            ),
+            SpritLength=length,
+        )
+
+    def collect(self):
+        self.scene.frame_set(0)
+        for role, point in self.definition.attachments.items():
+            name = point.object_name
+            with self.resource("attachments." + role, name):
+                object_named(name, "EMPTY")
+        return super().collect()
 
 
 def collect(*, definition):
-    bpy.context.scene.frame_set(0)
-    spar = object_named(definition.rigging.spar, "MESH", struck=True)
-    length = -min(v.co.y for v in spar.data.vertices)
-    require(length > 0, "Expected the struck sprit to extend along negative Y")
-    cloth = definition.cloth["main"].object_name
-    return {
-        "Fittings": rigging.struck(spar=spar),
-        "Mesh": extract_part(
-            "Struck",
-            (spar.name, cloth, *definition.rigging.fittings.values()),
-            struck_cloth=cloth,
-        ),
-        "SpritLength": length,
-        "ReefLineAttachment": attachment("ReefLineAttachment.struck", spar.name),
-        "SheetLineAttachment": attachment("SheetLineAttachment.struck", spar.name),
-    }
+    return StruckSpritsailCollector(definition=definition).collect()

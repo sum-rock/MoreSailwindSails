@@ -24,7 +24,7 @@ def bake(cut="A"):
 
 
 definition = resolve("loose_foot_spritsail")
-collect = partial(tool["collect_parts"], definition=definition)
+collect = partial(tool["collect"], definition=definition)
 extract = tool["extract_part"]
 conversion = tool["CONVERSION"]
 asset = Path(bpy.data.filepath)
@@ -66,7 +66,10 @@ finally:
     evaluated.to_mesh_clear()
 assert len(data["Sail"]["Vertices"]) == 320
 assert len(data["Sail"]["SubmeshTriangles"][0]) == 285 * 6
-parts = {**tool["PARTS"], "Sail": (definition.cloth["main"].object_name,)}
+parts = {
+    **{key: h.objects for key, h in definition.hardware.items()},
+    "Sail": (definition.cloth["main"].object_name,),
+}
 assert set(parts) == {"Sail", "Sprit", "SnotterAssembly", "RotationPlate"}
 assert data["Sail"]["Materials"] == ["Cloth"]
 assert data["Sprit"]["Materials"] == ["Metal", "DarkWood"]
@@ -109,7 +112,11 @@ for name, sources in parts.items():
 # Both source meshes contribute to the one rigid assembly; modifiers actually add thickness.
 assembly = data["SnotterAssembly"]
 for source_name in ("Snotter", "SpritMountRod"):
-    alone = extract("Hardware", (source_name,))
+    alone = extract(
+        "Hardware",
+        (source_name,),
+        collector=tool["SpritsailCollector"](definition=definition),
+    )
     assert len(assembly["SubmeshTriangles"][0]) > len(alone["SubmeshTriangles"][0])
 for name in ("Sprit", "RotationPlate", "SnotterAssembly"):
     part = data[name]
@@ -267,7 +274,9 @@ with edit_object("Sail") as sail, edit_object("SheetLineAttachment") as sheet:
         )
     sheet.matrix_world = Matrix.Translation(sail.matrix_world @ Vector(vertices[0]))
     bpy.context.view_layer.update()
-    assert len(collect()["Sail"]["Vertices"]) == 20
+    sail.data.uv_layers.new(name=definition.cloth["main"].layout)
+    collector = tool["SpritsailCollector"](definition=definition)
+    assert len(collector.collect_cloth()["Sail"]["Vertices"]) == 20
     # The cut-independent cloth baker accepts this grid, but the original
     # brails still refer to vertices removed by the topology change.
     try:

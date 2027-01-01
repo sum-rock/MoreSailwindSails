@@ -55,7 +55,7 @@ def assembled(origin, vertices, normals, uv, groups):
     )
 
 
-def part(names, origin, cloth=False, *, materials=None, panel_uv=None):
+def part(names, origin, cloth=False, *, materials, panel_uv=None):
     vertices, normals, uv, groups = [], [], [], {}
     graph = bpy.context.evaluated_depsgraph_get()
     for name in names:
@@ -82,11 +82,7 @@ def part(names, origin, cloth=False, *, materials=None, panel_uv=None):
             mesh.calc_loop_triangles()
             indices = {}
             for tri in mesh.loop_triangles:
-                source = obj.material_slots[tri.material_index].name
-                if materials is None:
-                    material = "Black" if source == "Black cord" else source
-                else:
-                    material = materials[source]
+                material = materials[obj.material_slots[tri.material_index].name]
                 group = groups.setdefault(material, [])
                 for li in reversed(tri.loops):
                     vi = mesh.loops[li].vertex_index
@@ -122,10 +118,3 @@ def finish(role, material):
         metallic=inputs["Metallic"].default_value,
         smoothness=1 - inputs["Roughness"].default_value,
     )
-
-
-def palette(names):
-    for name in names:
-        yield finish(
-            "Black" if name == "Black cord" else name, bpy.data.materials[name]
-        )
