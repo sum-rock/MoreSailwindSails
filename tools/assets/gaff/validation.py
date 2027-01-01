@@ -15,6 +15,14 @@ def validate(item):
     kind = item.kind
     require = item.require
     panels = item.cloth
+    require("measurements", "GaffLength")
+    if kind == "gaff":
+        require("measurements", "BoomLength", "ReferenceMastRadius")
+        if (
+            set(panels["main"].indices) != {"Tack", "Throat", "Clew", "Peak"}
+            or panels.keys() != item.canvas.regions.keys()
+        ):
+            raise ValueError("Expected four gaff corners and a region per panel")
     routes = item.rigging.routes
     if set(routes) != set(GAFF_ROUTES):
         raise ValueError("Missing or unknown gaff routes")

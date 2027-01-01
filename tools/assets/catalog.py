@@ -6,6 +6,7 @@ from functools import cache
 from importlib import import_module
 import sys
 import re
+import math
 from pathlib import Path
 from types import MappingProxyType
 
@@ -24,8 +25,17 @@ class ClothPanel:
     layout: str | None
     material: str | None
     corners: Mapping[str, str]
+    grid: tuple[int, int] | None
+    indices: Mapping[str, int]
+
     uv: str = "authored"
     hide_frame: int | None = None
+
+    @property
+    def grid_corners(self):
+        cols, rows = self.grid
+        foot = (cols + 1) * rows
+        return 0, cols, foot, foot + cols
 
 
 @dataclass(frozen=True)
@@ -79,7 +89,35 @@ class Hardware:
 
 
 @dataclass(frozen=True)
+class Origin:
+    mode: str
+    source: str | None
+    vector: tuple[float, ...] | None
+
+
+@dataclass(frozen=True)
+class Measurement:
+    source: str
+    attribute: str
+    axis: str
+    factor: float
+
+
+@dataclass(frozen=True)
+class Canvas:
+    width: int
+    height: int
+    regions: Mapping[str, tuple[int, ...]]
+
+    def bounds(self, role):
+        return self.regions.get(role, (0, 0, self.width, self.height))
+
+
+@dataclass(frozen=True)
 class BakeDefinition:
+    rest_frame: int
+    canvas: Canvas
+    measurements: Mapping[str, Measurement]
     family: str
     kind: str
     cut: str
@@ -93,7 +131,7 @@ class BakeDefinition:
     aliases: Mapping[str, str]
     base_node: str | None
     objects: Mapping[str, tuple[str, str]]
-    origins: Mapping[str, str]
+    origins: Mapping[str, Origin]
     attachments: Mapping[str, Attachment]
     hardware: Mapping[str, Hardware]
     collections: Mapping[str, str]
@@ -255,6 +293,8 @@ def panel(data):
             "origin",
             "animationOrigin",
             "corners",
+            "grid",
+            "indices",
         ),
     )
     hide = data.get("hideFrame")
@@ -265,7 +305,21 @@ def panel(data):
         raise ValueError("Invalid panel UV mode or hide frame")
     obj = name(data["object"])
     origin = name(data.get("origin", "world"))
+    grid = data.get("grid")
+    if grid is not None and (
+        not isinstance(grid, list)
+        or len(grid) != 2
+        or any(type(x) != int or x < 1 for x in grid)
+    ):
+        raise ValueError("Expected positive grid columns and rows")
+    indices = data.get("indices", {})
+    if any(type(x) != int or x < 0 for x in indices.values()) or len(
+        set(indices.values())
+    ) != len(indices):
+        raise ValueError("Expected distinct non-negative vertex indices")
     return ClothPanel(
+        grid=tuple(grid) if grid else None,
+        indices=MappingProxyType(indices),
         object_name=obj,
         rest=name(data.get("rest", obj)),
         origin=origin,
@@ -297,6 +351,62 @@ def route(data):
     )
 
 
+def reference_frame(data):
+    check_fields(data, ("mode", "source", "vector"))
+    mode = name(data["mode"])
+    vector = data.get("vector")
+    if mode not in ("translation", "deck", "shaft", "center", "station", "stay"):
+        raise ValueError(f"Invalid origin mode {mode}")
+    if mode == "stay":
+        if (
+            "source" in data
+            or not isinstance(vector, list)
+            or len(vector) != 3
+            or any(type(v) not in (float, int) or not math.isfinite(v) for v in vector)
+            or vector[1] != 0
+            or not vector[0]
+        ):
+            raise ValueError("Expected a stay vector in the XZ plane")
+    elif vector is not None:
+        raise ValueError("Only stay frames take a vector")
+    return Origin(mode, optional(data, "source"), tuple(vector) if vector else None)
+
+
+def measurement(data):
+    check_fields(data, ("source", "attribute", "axis", "factor"))
+    factor = data.get("factor", 1)
+    if (
+        data["attribute"] not in ("dimensions", "position", "minimum", "maximum")
+        or data["axis"] not in ("x", "y", "z")
+        or type(factor) not in (int, float)
+        or not math.isfinite(factor)
+    ):
+        raise ValueError("Invalid measurement")
+    return Measurement(name(data["source"]), data["attribute"], data["axis"], factor)
+
+
+def canvas_layout(data):
+    check_fields(data, ("width", "height", "regions"))
+    width, height = data["width"], data["height"]
+    if any(type(x) != int or x < 1 for x in (width, height)):
+        raise ValueError("Invalid canvas dimensions")
+
+    def region(rect):
+        if (
+            not isinstance(rect, list)
+            or len(rect) != 4
+            or any(type(x) != int for x in rect)
+            or not 0 <= rect[0] < rect[2] - 8 <= width - 8
+            or not 0 <= rect[1] < rect[3] - 8 <= height - 8
+        ):
+            raise ValueError("Expected canvas bounds with room for a four pixel margin")
+        return tuple(rect)
+
+    return Canvas(
+        width, height, section("canvas.regions", data.get("regions", {}), region)
+    )
+
+
 def validate(item):
     """Enforce the channel and panel layouts understood by the existing runtime readers."""
     if (
@@ -307,13 +417,17 @@ def validate(item):
     roles = set(item.objects) | set(item.cloth)
     if item.rigging.spar:
         roles.add("spar")
-    for role, mode in item.origins.items():
-        if mode not in ("custom", "translation", "deck") or (
-            mode != "custom" and role not in roles
+    if type(item.rest_frame) != int or item.rest_frame < 0:
+        raise ValueError("Invalid restFrame")
+    for role, frame in item.origins.items():
+        if frame.mode != "stay" and (
+            (frame.source or role) not in roles
+            or (frame.mode == "station" and role not in roles)
         ):
-            raise ValueError(
-                f"origin.{role}: invalid mode or missing object for {mode}"
-            )
+            raise ValueError(f"origin.{role}: missing object for {frame.mode}")
+    for role, m in item.measurements.items():
+        if m.source not in roles:
+            raise ValueError(f"measurement.{role}: unknown source {m.source}")
 
     def origin(key, role):
         if role != "world" and role not in roles and role not in item.origins:
@@ -430,7 +544,8 @@ def single_field(key, parse):
 RESOURCE_PARSERS = {
     "object": object_spec,
     "collection": single_field("name", name),
-    "origin": single_field("mode", name),
+    "origin": reference_frame,
+    "measurement": measurement,
     "hardware": hardware,
     "attachment": attachment,
     "series": numbered,
@@ -485,6 +600,8 @@ def parse_definition(path, family, kind, cut, options):
         for key, parse in RESOURCE_PARSERS.items()
     }
     materials = options.pop("materials", {})
+    rest_frame = options.pop("restFrame", 0)
+    canvas = canvas_layout(options.pop("canvas"))
     check_fields(options, ())
     check_fields(materials, ("palette", "names", "baseNode", "aliases"))
     if not isinstance(materials.get("palette", []), list):
@@ -500,6 +617,9 @@ def parse_definition(path, family, kind, cut, options):
         aliases=named(materials.get("aliases", {})),
         base_node=optional(materials, "baseNode"),
         objects=resources["object"],
+        canvas=canvas,
+        rest_frame=rest_frame,
+        measurements=resources["measurement"],
         origins=resources["origin"],
         attachments=resources["attachment"],
         hardware=resources["hardware"],

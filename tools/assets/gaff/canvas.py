@@ -4,17 +4,15 @@ import bpy
 import numpy as np
 
 from tools.assets import canvas
-from tools.assets.canvas import SIZE, project
+from tools.assets.canvas import project
 
 
-def deployed(cloth):
+def deployed(definition):
     uv = []
-    for name, rect in zip(
-        cloth, [(0, 0, SIZE, 512), (0, 512, 512, SIZE), (512, 512, SIZE, SIZE)]
-    ):
-        obj = bpy.data.objects[name]
+    for stage in reversed(definition.animation["reef"].stages):
+        obj = bpy.data.objects[definition.cloth[stage.name].rest]
         yz = np.array([(obj.matrix_world @ v.co).yz[:] for v in obj.data.vertices])
-        uv.extend(project(yz, rect))
+        uv.extend(project(yz, definition.canvas, stage.name))
     return uv
 
 
@@ -23,6 +21,4 @@ def export(definition, uv, path):
         bpy.data.objects[definition.cloth[stage.name].rest]
         for stage in reversed(definition.animation["reef"].stages)
     ]
-    canvas.export(
-        [obj.data.copy() for obj in cloth], uv, path, base_node=definition.base_node
-    )
+    canvas.export([obj.data.copy() for obj in cloth], uv, path, definition=definition)

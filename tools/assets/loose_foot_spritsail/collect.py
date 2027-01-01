@@ -423,7 +423,7 @@ class SpritsailCollector(BaseCollector):
             self.scene.unit_settings.scale_length == 1,
             "author at one metre per Blender unit",
         )
-        self.scene.frame_set(0)
+        self.scene.frame_set(self.definition.rest_frame)
         bpy.context.view_layer.update()
         sail = self.objects["main"]
         for role, point in d.attachments.items():
@@ -459,7 +459,7 @@ class SpritsailCollector(BaseCollector):
             data["Spar"] = extract_part("Spar", (d.rigging.spar,), collector=self)
         with self.resource("animation.reef", sail.name):
             data["ReefPoses"] = reef_poses(sail, collector=self)
-        self.scene.frame_set(0)
+        self.scene.frame_set(self.definition.rest_frame)
         data["CanvasUV"] = canvas.deployed(d)
         with self.resource("rigging", list(d.collections.values())):
             rigging.collect(data, collector=self)

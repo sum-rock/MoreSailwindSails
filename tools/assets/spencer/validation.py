@@ -15,6 +15,8 @@ def validate(item):
     if len(item.series["hanks"]) != 8:
         raise ValueError("series.hanks requires eight points")
     role = "main" if kind == "spencer" else "target"
+    if item.cloth[role].grid != (16, 15):
+        raise ValueError("Spencer reader requires a 16 by 15 grid")
     if set(item.cloth[role].corners) != {"throat", "peak", "tack", "clew"}:
         raise ValueError(f"cloth.{role}.corners requires throat, peak, tack and clew")
     if kind == "spencer":
@@ -47,6 +49,9 @@ def validate(item):
             "Bracket",
             "PeakCollar",
             "Hank",
+        )
+        require(
+            "measurements", "pivot", "deckDrop", "sheaveRadius", "lineFoot", "radius"
         )
         layers(item)
         reef = reef_channel(item)

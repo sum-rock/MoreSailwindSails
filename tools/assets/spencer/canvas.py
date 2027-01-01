@@ -4,7 +4,6 @@ import bpy
 import numpy as np
 
 from tools.assets import canvas
-from tools.assets.canvas import SIZE
 
 
 def deployed(definition):
@@ -15,7 +14,7 @@ def deployed(definition):
             for v in bpy.data.objects[definition.cloth["main"].rest].data.vertices
         ]
     )
-    return canvas.project(points, (0, 0, SIZE, SIZE))
+    return canvas.project(points, definition.canvas)
 
 
 def export(definition, uv, path):
@@ -23,5 +22,5 @@ def export(definition, uv, path):
         [bpy.data.objects[definition.cloth["main"].rest].data.copy()],
         uv,
         path,
-        base_node=definition.base_node,
+        definition=definition,
     )

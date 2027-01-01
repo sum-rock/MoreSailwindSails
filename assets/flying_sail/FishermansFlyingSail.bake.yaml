@@ -3,8 +3,15 @@ family: FishermansFlyingSail
 kind: flying_sail
 
 defaults:
+  restFrame: 0
+  canvas:
+    width: 1024
+    height: 1024
   cloth:
     main:
+      grid:
+        - 24
+        - 32
       uv: authored
       layer: ClothUV
       material: canvas

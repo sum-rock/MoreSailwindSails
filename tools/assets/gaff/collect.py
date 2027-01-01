@@ -53,8 +53,8 @@ class GaffCollector(BaseCollector):
                 f"{definition.asset}: assembly {objects['assembly'].name} must have unit scale"
             )
         scale = scene.unit_settings.scale_length
-        scene.frame_set(0)
-        self.origins["sheetBlock"] = rigging.sheet_frame(objects["pin"])
+        scene.frame_set(definition.rest_frame)
+
         data = super().collect()
         sail = data["Sail"]
         cloth = self.cloth
@@ -64,10 +64,10 @@ class GaffCollector(BaseCollector):
         with self.resource("objects.sheet", objects["sheet"].name):
             data["SheetPath"] = rigging.sheet_path(self, scale)
         data.update(
-            CanvasUV=canvas.deployed(cloth),
-            GaffLength=objects["gaff"].dimensions.y,
-            BoomLength=objects["boom"].dimensions.y,
-            ReferenceMastRadius=objects["mast"].dimensions.x / 2,
+            CanvasUV=canvas.deployed(definition),
+            GaffLength=self.measure("GaffLength"),
+            BoomLength=self.measure("BoomLength"),
+            ReferenceMastRadius=self.measure("ReferenceMastRadius"),
             Routes=list(rigging.routes(self, scale)),
             HoopVertices=[
                 min(
@@ -85,11 +85,8 @@ class GaffCollector(BaseCollector):
                 ]
             ],
             TopsailVertexStart=len(objects["main"].data.vertices),
-            TopsailTriangleStart=len(objects["main"].data.polygons) * 6,
-            Tack=0,
-            Throat=1,
-            Clew=2,
-            Peak=3,
+            TopsailTriangleStart=len(objects["main"].data.loop_triangles) * 3,
+            **definition.cloth["main"].indices,
         )
         data["GaffJawReach"] = (
             self.origin("gaffJaw").translation - gaff_rest.translation

@@ -4,15 +4,15 @@ import bpy
 import numpy as np
 
 from tools.assets import canvas
-from tools.assets.canvas import SIZE, coordinates
+from tools.assets.canvas import coordinates
 
 
-def roll(part):
+def roll(part, width):
     z = np.array(part["Vertices"])[:, 2]
     indices = np.unique(part["SubmeshTriangles"][0])
     t = (z[indices] - z[indices].min()) / np.ptp(z[indices])
     for i, x in zip(indices, t, strict=True):
-        part["UV"][i] = ((0.5 + x * (SIZE - 1)) / SIZE, 0.5)
+        part["UV"][i] = ((0.5 + x * (width - 1)) / width, 0.5)
 
 
 def export(definition, path):
@@ -33,4 +33,4 @@ def export(definition, path):
         layer.data[loop.index].uv = layout[loop.vertex_index // 2]
     mesh.materials.append(obj.active_material)
     uv = [(u, v) for u in x for v in (0, 1)]
-    canvas.export([mesh], uv, path, base_node=definition.base_node, height=32)
+    canvas.export([mesh], uv, path, definition=definition)

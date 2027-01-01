@@ -3,16 +3,10 @@
 import bpy
 
 from tools.assets import canvas
-from tools.assets.canvas import SIZE
-
-ROLL_HEIGHT = 192
-ROLL_RECT = (0, 0, SIZE, ROLL_HEIGHT)
 
 
-def roll_uv(mesh, layer):
-    return canvas.project(
-        canvas.coordinates(mesh, layer), ROLL_RECT, height=ROLL_HEIGHT
-    )
+def roll_uv(mesh, layer, layout):
+    return canvas.project(canvas.coordinates(mesh, layer), layout)
 
 
 def export(definition, path):
@@ -32,8 +26,7 @@ def export(definition, path):
     mesh.materials.append(obj.active_material)
     canvas.export(
         [mesh],
-        roll_uv(mesh, definition.cloth["main"].layout),
+        roll_uv(mesh, definition.cloth["main"].layout, definition.canvas),
         path,
-        base_node=definition.base_node,
-        height=ROLL_HEIGHT,
+        definition=definition,
     )

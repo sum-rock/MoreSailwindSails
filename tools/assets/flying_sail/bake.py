@@ -7,5 +7,9 @@ from tools.assets.rendering import Writer
 def bake(*, data, definition):
     w = Writer("flying_sail")
     w.grid(data, grid_channels(definition))
-    w.array("Corners", "3f", [data["Vertices"][i] for i in (0, 24, 800, 824)])
+    w.array(
+        "Corners",
+        "3f",
+        [data["Vertices"][i] for i in definition.cloth["main"].grid_corners],
+    )
     return w.finish()

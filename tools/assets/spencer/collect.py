@@ -1,12 +1,10 @@
 """Sample Spencer cloth in the moving swivel frame and fit the peak supports."""
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
 from tools.assets.collector import BaseCollector
 from tools.assets.mesh import CONVERSION, local_point
 from tools.assets.spencer import canvas
-
-CORNERS = dict(throat=0, peak=16, tack=255, clew=271)
 
 
 class SpencerCollector(BaseCollector):
@@ -31,9 +29,7 @@ class SpencerCollector(BaseCollector):
                     f"Reef control disagrees with the declared fraction at frame {frame}"
                 )
             origin = self.origin(panel.animation_origin)
-            vertices = self.panel_vertices(
-                "main", obj, origin, count=272, indices=CORNERS
-            )
+            vertices = self.panel_vertices("main", obj, origin)
             if frame != reef.frames[-1]:
                 transform = CONVERSION @ origin.inverted()
                 poses.append(
@@ -53,16 +49,12 @@ class SpencerCollector(BaseCollector):
         objects = self.objects
         with self.resource("cloth.main", d.cloth["main"].object_name):
             poses, wind = self.sample_reef()
-        self.scene.frame_set(1)
+        self.scene.frame_set(d.rest_frame)
         layer = bpy.context.view_layer
         for collection in layer.layer_collection.children:
             collection.exclude = collection.name == d.collections["animation"]
         layer.update()
         origin = self.origin("gaff")
-        x, y, z = origin.translation
-        self.origins.update(
-            deck=Matrix.Translation((x, y, 0)), shaft=Matrix.Translation((0, 0, z))
-        )
         parts = super().collect()
         parts["Sail"] = parts.pop("main")
         palette = parts.pop("Palette")
@@ -95,16 +87,16 @@ class SpencerCollector(BaseCollector):
             poses=poses,
             reef=reef,
             block=point("sheave"),
-            sheaveRadius=objects["sheave"].dimensions.y / 2,
+            sheaveRadius=self.measure("sheaveRadius"),
             spliceLength=splice_length,
             peakEye=peak_eye,
             wind=wind,
             widths=[objects[f"support{i}"].data.bevel_depth * 2 for i in range(2)],
             supports=[point(f"pin{i}") for i in range(2)],
-            pivot=-y,
-            deckDrop=z,
-            lineFoot=self.origin("jackstay").translation.z,
-            radius=objects["mast"].dimensions.x / 2,
+            pivot=self.measure("pivot"),
+            deckDrop=self.measure("deckDrop"),
+            lineFoot=self.measure("lineFoot"),
+            radius=self.measure("radius"),
             supportHeight=point("peak").y,
         )
 

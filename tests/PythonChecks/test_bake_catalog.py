@@ -121,6 +121,25 @@ def test_variant_and_cut_overrides(tmp_path):
             "strike order",
         ),
         ("gaff", "A", {"variant": "missing"}, "missing"),
+        ("gaff", "A", {"restFrame": -1}, "restFrame"),
+        (
+            "gaff",
+            "A",
+            {"canvas": {"regions": {"main": [0, 0, 1200, 500]}}},
+            "canvas.regions.main",
+        ),
+        (
+            "gaff",
+            "A",
+            {
+                "resources": [
+                    dict(kind="measurement", role="GaffLength", source="missing")
+                ]
+            },
+            "unknown source",
+        ),
+        ("gaff", "A", {"cloth": {"main": {"indices": {"Peak": 0}}}}, "distinct"),
+        ("staysail", "A", {"cloth": {"main": {"grid": [0, 1]}}}, "grid"),
         ("gaff", "A", {"ringTail": True}, "Unknown"),
         ("gaff", "AR", {"asset": "TopsailGaffMkABakedAsset"}, "Duplicate"),
         ("spencer", "A", {"source": "../other.blend"}, "Invalid source"),
@@ -284,7 +303,7 @@ def test_resources_merge_by_kind_and_role_in_declaration_order(tmp_path):
     assert base.objects["gaff"] == ("GaffAssembly", "EMPTY")
     assert cut.objects["gaff"] == ("Cut frame", "EMPTY")
     assert cut.collections["gaff"] == "Variant hardware"
-    assert cut.origins["gaff"] == "translation"
+    assert cut.origins["gaff"].mode == "translation"
     assert list(cut.objects) == [*base.objects, "extra", "last"]
     assert cut.hardware["Gaff"].append == ("New band",)
     assert cut.hardware["Gaff"].collection == "gaff"
@@ -335,3 +354,25 @@ def test_spritsail_resources_preserve_roles_across_variants_and_struck():
     spencer = resolve("spencer")
     assert spencer.properties["reef"] == "Reef"
     assert spencer.attachments["reef"].object_name == "ReefLineAttachment"
+
+
+def test_geometry_resolves_per_cut(tmp_path):
+    source = next(resolve("gaff").source.parent.glob("*.bake.yaml"))
+    data = YAML(typ="safe").load(source)
+    data["cuts"]["A"].update(
+        restFrame=4,
+        resources=[dict(kind="measurement", role="GaffLength", axis="x")],
+        canvas={"regions": {"main": [0, 0, 1000, 500]}},
+    )
+    target = tmp_path / "family" / source.name
+    target.parent.mkdir()
+    YAML(typ="safe").dump(data, target)
+    cuts = load_catalog(tmp_path)["gaff"]
+    assert cuts["A"].rest_frame == 4
+    assert cuts["A"].measurements["GaffLength"].source == "gaff"
+    assert cuts["A"].measurements["GaffLength"].axis == "x"
+    assert cuts["AR"].measurements["GaffLength"].axis == "y"
+    assert cuts["A"].canvas.bounds("main") == (0, 0, 1000, 500)
+    assert cuts["AR"].canvas.bounds("ringtail") == (512, 512, 1024, 1024)
+    assert resolve("staysail").cloth["main"].grid_corners == (0, 24, 800, 824)
+    assert resolve("spencer_struck").cloth["target"].grid_corners == (0, 16, 255, 271)

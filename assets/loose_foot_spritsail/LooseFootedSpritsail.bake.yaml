@@ -3,6 +3,10 @@ family: LooseFootedSpritsail
 kind: loose_foot_spritsail
 
 defaults:
+  restFrame: 0
+  canvas:
+    width: 1024
+    height: 1024
   cloth:
     main:
       object: Sail
@@ -226,8 +230,21 @@ defaults:
 
 variants:
   topsail:
+    canvas:
+      regions:
+        main:
+          - 0
+          - 0
+          - 608
+          - 1024
+        topsail:
+          - 608
+          - 0
+          - 1024
+          - 1024
     cloth:
       topsail:
+        indices: { peak: 0, clew: 2 }
         object: Topsail
         uv: generated
         layer: ClothUV
@@ -405,6 +422,10 @@ cuts:
         name: Spar
 
 struck:
+  restFrame: 0
+  canvas:
+    width: 64
+    height: 64
   source: loose_foot_spritsail-struck.blend
   asset: LooseFootedSpritsailStruckBakedAsset
   cloth:
@@ -424,6 +445,12 @@ struck:
       Black cord: Black
 
   resources:
+    - kind: measurement
+      role: SpritLength
+      source: spar
+      attribute: minimum
+      axis: y
+      factor: -1
     - kind: object
       role: rail
       name: Struck rail clamp

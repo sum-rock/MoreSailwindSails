@@ -182,7 +182,11 @@ def collect(data, *, collector):
             elif a == yard:
                 owner = "Yard"
             elif a == objects.get("peakControl"):
-                owner = -(len(sail.data.vertices) + 1)
+                owner = -(
+                    len(sail.data.vertices)
+                    + definition.cloth["topsail"].indices["peak"]
+                    + 1
+                )
             else:
                 raise ValueError(f"{n}: unknown hook {a.name}")
             for i in hook.vertex_indices:
@@ -190,7 +194,11 @@ def collect(data, *, collector):
         if n in routes:
             for i, anchor in enumerate(routes[n].expand(len(pts))):
                 if anchor == "TopsailClew":
-                    owners[i] = -(len(sail.data.vertices) + 3)
+                    owners[i] = -(
+                        len(sail.data.vertices)
+                        + definition.cloth["topsail"].indices["clew"]
+                        + 1
+                    )
                 elif anchor != "Hooks":
                     owners[i] = anchor
         result = []

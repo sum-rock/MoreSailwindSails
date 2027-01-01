@@ -3,8 +3,6 @@
 import bpy
 import numpy as np
 
-SIZE = 1024
-
 
 def coordinates(mesh, name):
     layer = mesh.uv_layers[name]
@@ -20,11 +18,12 @@ def coordinates(mesh, name):
     return result
 
 
-def project(points, rect, *, height=SIZE):
+def project(points, layout, role="main"):
+    rect = layout.bounds(role)
     # Leave a four-pixel gutter for the bake margin around each panel.
     lo, hi = np.array(rect[:2]) + 4, np.array(rect[2:]) - 4
     xy = lo + (points - points.min(axis=0)) / np.ptp(points, axis=0) * (hi - lo)
-    return (xy / (SIZE, height)).tolist()
+    return (xy / (layout.width, layout.height)).tolist()
 
 
 def target(mesh, uv, image, base_color, base_node):
@@ -63,7 +62,9 @@ def target(mesh, uv, image, base_color, base_node):
     bpy.context.view_layer.objects.active = obj
 
 
-def export(meshes, uv, path, *, base_node, width=SIZE, height=SIZE, base_color=None):
+def export(meshes, uv, path, *, definition, base_color=None):
+    width, height = definition.canvas.width, definition.canvas.height
+    base_node = definition.base_node
     # Extraction is complete. Only the disposable background process sees this scene.
     scene = bpy.data.scenes.new("Canvas")
     bpy.context.window.scene = scene

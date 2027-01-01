@@ -34,9 +34,5 @@ else:
     if kind.endswith("_struck"):
         canvas.export(definition, Path(output))
     else:
-        uv = (
-            canvas.deployed(["MainSail", "TopSail"])
-            if kind == "gaff"
-            else canvas.deployed(definition)
-        )
+        uv = canvas.deployed(definition)
         canvas.export(definition, uv, Path(output))

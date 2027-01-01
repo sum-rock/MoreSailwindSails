@@ -3,7 +3,7 @@
 import json
 
 from tools.assets.mesh import CONVERSION
-from mathutils import Matrix, Vector
+
 
 from tools.assets.gaff.validation import GAFF_ROUTES
 from tools.settings import ROOT
@@ -36,13 +36,6 @@ def routes(collector, scale):
             corner=route.corner,
             width=curve.data.bevel_depth * 2,
         )
-
-
-def sheet_frame(pin):
-    return Matrix.Translation(
-        pin.matrix_world
-        @ (sum((v.co for v in pin.data.vertices), Vector()) / len(pin.data.vertices))
-    )
 
 
 def sheet_path(collector, scale):

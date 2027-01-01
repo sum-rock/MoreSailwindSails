@@ -7,9 +7,6 @@ from mathutils import Matrix
 from tools.assets.collector import BaseCollector
 from tools.assets.mesh import GRID_AXES, grid_point
 
-COLUMNS = 24
-ROWS = 32
-
 
 def require(condition: bool, message: str) -> None:
     if not condition:
@@ -20,6 +17,7 @@ def collect_mesh(
     *,
     obj,
     layer,
+    grid,
     height_origin: float = 0,
 ) -> dict:
     require(bpy.app.background, "run in background Blender")
@@ -34,9 +32,11 @@ def collect_mesh(
         "shape keys are unsupported",
     )
     mesh = obj.data
+    columns, rows = grid
     require(
-        len(mesh.vertices) == 825 and len(mesh.polygons) == 768,
-        "retain the 24 x 32 quad grid",
+        len(mesh.vertices) == (columns + 1) * (rows + 1)
+        and len(mesh.polygons) == columns * rows,
+        f"retain the {columns} x {rows} quad grid",
     )
     uv = mesh.uv_layers.get(layer)
     require(uv is not None, f"missing {layer} layer")
@@ -45,10 +45,10 @@ def collect_mesh(
 
     expected_faces = set()
     triangles = []
-    for row in range(ROWS):
-        for col in range(COLUMNS):
-            i = row * (COLUMNS + 1) + col
-            below = i + COLUMNS + 1
+    for row in range(rows):
+        for col in range(columns):
+            i = row * (columns + 1) + col
+            below = i + columns + 1
             expected_faces.add((i, below, below + 1, i + 1))
             # Same diagonal and winding as the current runtime grid.
             triangles.extend((i, below, i + 1, i + 1, below, below + 1))
@@ -64,7 +64,7 @@ def collect_mesh(
         expected_faces.remove(canonical)
     require(not expected_faces, "missing grid face")
     require(
-        len(mesh.edges) == 2 * COLUMNS * ROWS + COLUMNS + ROWS, "loose or missing edges"
+        len(mesh.edges) == 2 * columns * rows + columns + rows, "loose or missing edges"
     )
 
     vertex_uvs = [None] * len(mesh.vertices)
@@ -80,7 +80,7 @@ def collect_mesh(
 
     # Normalize by the stored span so the luff/aft endpoints remain exactly -1/0.
     # Blender (X,Y,Z) -> sail (Z,-Y,X-width). Export no material or native asset.
-    span = mesh.vertices[COLUMNS].co.x
+    span = mesh.vertices[columns].co.x
     require(span > 0, "sail span must be positive")
     vertices = [grid_point(p.co, height_origin, span) for p in mesh.vertices]
 
@@ -100,10 +100,10 @@ def sample_grid(collector, height_origin=0):
         ),
         "expected enabled Hook/Cloth/Collision modifiers",
     )
-    span = obj.data.vertices[24].co.x
+    span = obj.data.vertices[collector.definition.cloth["main"].grid[0]].co.x
     result = {}
     # Reset to before the simulation start; force evaluation on every frame.
-    collector.scene.frame_set(0)
+    collector.scene.frame_set(collector.definition.rest_frame)
     for frame, sample in collector.frames():
         with collector.evaluated_panel(
             "main", bpy.context.evaluated_depsgraph_get()
@@ -150,7 +150,7 @@ def export_canvas(*, definition, uv, path):
     from tools.assets import canvas
 
     obj = bpy.data.objects[definition.cloth["main"].object_name]
-    canvas.export([obj.data.copy()], uv, path, base_node=definition.base_node)
+    canvas.export([obj.data.copy()], uv, path, definition=definition)
 
 
 class GridCollector(BaseCollector):
@@ -162,14 +162,19 @@ class GridCollector(BaseCollector):
         with self.resource("cloth.main", obj.name):
             height = self.height()
             data = collect_mesh(
-                obj=obj, layer=self.definition.cloth["main"].layer, height_origin=height
+                obj=obj,
+                grid=self.definition.cloth["main"].grid,
+                layer=self.definition.cloth["main"].layer,
+                height_origin=height,
             )
             marker = self.objects["WindCenter"]
             with self.resource("objects.WindCenter", marker.name):
                 data.update(
                     collect_windcenter(
                         marker=marker,
-                        span=obj.data.vertices[COLUMNS].co.x,
+                        span=obj.data.vertices[
+                            self.definition.cloth["main"].grid[0]
+                        ].co.x,
                         height_origin=height,
                     )
                 )

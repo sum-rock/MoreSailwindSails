@@ -16,7 +16,7 @@ class StruckSpritsailCollector(BaseCollector):
         d = self.definition
         cloth = d.cloth["main"].rest
         spar = self.objects["spar"]
-        length = -min(v.co.y for v in spar.data.vertices)
+        length = self.measure("SpritLength")
         require(length > 0, "Expected the struck sprit to extend along negative Y")
         return dict(
             Fittings=rigging.struck(self, spar),
@@ -30,7 +30,7 @@ class StruckSpritsailCollector(BaseCollector):
         )
 
     def collect(self):
-        self.scene.frame_set(0)
+        self.scene.frame_set(self.definition.rest_frame)
         for role, point in self.definition.attachments.items():
             name = point.object_name
             with self.resource("attachments." + role, name):

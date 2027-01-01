@@ -3,8 +3,24 @@ family: TopsailGaff
 kind: gaff
 
 defaults:
+  restFrame: 0
+  canvas:
+    width: 1024
+    height: 1024
+    regions:
+      main:
+        - 0
+        - 0
+        - 1024
+        - 512
+      topsail:
+        - 0
+        - 512
+        - 512
+        - 1024
   cloth:
     main:
+      indices: { Tack: 0, Throat: 1, Clew: 2, Peak: 3 }
       object: MainSail
       layout: Canvas layout
       material: Cloth
@@ -51,6 +67,24 @@ defaults:
     baseNode: Flax canvas
 
   resources:
+    - kind: measurement
+      role: ReferenceMastRadius
+      source: mast
+      attribute: dimensions
+      axis: x
+      factor: 0.5
+    - kind: measurement
+      role: BoomLength
+      source: boom
+      attribute: dimensions
+      axis: y
+      factor: 1
+    - kind: measurement
+      role: GaffLength
+      source: gaff
+      attribute: dimensions
+      axis: y
+      factor: 1
     - kind: object
       role: assembly
       name: GaffAssembly
@@ -102,7 +136,8 @@ defaults:
       mode: deck
     - kind: origin
       role: sheetBlock
-      mode: custom
+      mode: center
+      source: pin
     - kind: hardware
       role: Boom
       origin: boom
@@ -264,6 +299,13 @@ defaults:
 
 variants:
   ringtail:
+    canvas:
+      regions:
+        ringtail:
+          - 512
+          - 512
+          - 1024
+          - 1024
     cloth:
       ringtail:
         object: RingtailSail
@@ -413,6 +455,10 @@ cuts:
     variant: ringtail
 
 struck:
+  restFrame: 0
+  canvas:
+    width: 1024
+    height: 32
   source: topsail_gaff-struck.blend
   asset: TopsailGaffStruckBakedAsset
   cloth:
@@ -436,6 +482,12 @@ struck:
     baseNode: Flax canvas
 
   resources:
+    - kind: measurement
+      role: GaffLength
+      source: gaff
+      attribute: dimensions
+      axis: y
+      factor: 1
     - kind: object
       role: assembly
       name: GaffAssembly
@@ -495,16 +547,20 @@ struck:
       mode: deck
     - kind: origin
       role: hoop
-      mode: custom
+      mode: station
+      source: mast
     - kind: origin
       role: Throat
-      mode: custom
+      mode: station
+      source: mast
     - kind: origin
       role: Peak
-      mode: custom
+      mode: station
+      source: mast
     - kind: origin
       role: Topsail
-      mode: custom
+      mode: station
+      source: mast
     - kind: hardware
       role: Roll
       origin: roll

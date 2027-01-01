@@ -23,6 +23,8 @@ def reef_channel(item):
 
 
 def grid(item, *, sheet_count, reef_count=None):
+    if not item.cloth["main"].grid:
+        raise ValueError("Missing cloth.main.grid")
     item.require("objects", "WindCenter")
     layers(item)
     animation = item.animation

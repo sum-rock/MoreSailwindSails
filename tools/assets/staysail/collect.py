@@ -15,7 +15,7 @@ class StaysailCollector(GridCollector):
             require(
                 max(
                     abs(a - b)
-                    for i in (0, 24, 800, 824)
+                    for i in self.definition.cloth["main"].grid_corners
                     for a, b in zip(poses[reef][i], poses[sheet][i])
                 )
                 < 1e-4,

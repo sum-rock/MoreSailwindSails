@@ -5,6 +5,7 @@ from tools.assets.rendering import Writer
 
 
 def bake(*, data, definition):
+    corners = definition.cloth["main"].grid_corners
     reef = definition.animation["reefIn"]
     w = Writer("staysail")
     w.grid(
@@ -13,9 +14,9 @@ def bake(*, data, definition):
         epsilon=1e-10,
     )
     w.array("Vertices", "3f", data["Vertices"])
-    w.array("FootFore", "f", [data["Vertices"][800][0]])
-    w.array("FootAft", "f", [data["Vertices"][824][0]])
-    w.array("CornerIndices", "i", [0, 24, 800, 824])
+    w.array("FootFore", "f", [data["Vertices"][corners[2]][0]])
+    w.array("FootAft", "f", [data["Vertices"][corners[3]][0]])
+    w.array("CornerIndices", "i", corners)
     w.array(
         "ReefFractions",
         "f",

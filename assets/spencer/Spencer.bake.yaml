@@ -3,8 +3,15 @@ family: Spencer
 kind: spencer
 
 defaults:
+  restFrame: 1
+  canvas:
+    width: 1024
+    height: 1024
   cloth:
     main:
+      grid:
+        - 16
+        - 15
       object: Sail.anim
       uv: authored
       rest: Sail
@@ -39,6 +46,36 @@ defaults:
     baseNode: Flax canvas
 
   resources:
+    - kind: measurement
+      role: radius
+      source: mast
+      attribute: dimensions
+      axis: x
+      factor: 0.5
+    - kind: measurement
+      role: lineFoot
+      source: jackstay
+      attribute: position
+      axis: z
+      factor: 1
+    - kind: measurement
+      role: deckDrop
+      source: gaff
+      attribute: position
+      axis: z
+      factor: 1
+    - kind: measurement
+      role: pivot
+      source: gaff
+      attribute: position
+      axis: y
+      factor: -1
+    - kind: measurement
+      role: sheaveRadius
+      source: sheave
+      attribute: dimensions
+      axis: y
+      factor: 0.5
     - kind: object
       role: gaff
       name: GaffAssembly
@@ -146,10 +183,12 @@ defaults:
       mode: translation
     - kind: origin
       role: shaft
-      mode: custom
+      mode: shaft
+      source: gaff
     - kind: origin
       role: deck
-      mode: custom
+      mode: deck
+      source: gaff
     - kind: hardware
       role: Splice
       origin: splice0
@@ -275,6 +314,10 @@ cuts:
     asset: SpencerMkABakedAsset
 
 struck:
+  restFrame: 0
+  canvas:
+    width: 1024
+    height: 192
   source: spencer-struck.blend
   asset: SpencerStruckBakedAsset
   cloth:
@@ -284,6 +327,9 @@ struck:
       layout: Canvas layout
       material: Cloth
     target:
+      grid:
+        - 16
+        - 15
       object: Reef target
       origin: gaff
       corners:

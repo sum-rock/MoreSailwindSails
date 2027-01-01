@@ -4,15 +4,14 @@ import bpy
 
 from tools.assets import canvas
 
-HEIGHT = 128
-CLOTH = (4, 988)
-TIES = (996, 1020)
 
-
-def atlas(uv, span):
-    left, right = span
+def atlas(uv, layout, role):
+    x, y, right, top = layout.bounds(role)
     return [
-        ((left + u * (right - left)) / canvas.SIZE, (4 + v * (HEIGHT - 8)) / HEIGHT)
+        (
+            (x + 4 + u * (right - x - 8)) / layout.width,
+            (y + 4 + v * (top - y - 8)) / layout.height,
+        )
         for u, v in uv
     ]
 
@@ -20,9 +19,9 @@ def atlas(uv, span):
 def export(definition, path):
     roll = bpy.data.objects[definition.cloth["main"].object_name]
     meshes, uv = [], []
-    for material, span in [
-        (roll.active_material, CLOTH),
-        (bpy.data.materials[definition.materials["ties"]], TIES),
+    for material, role in [
+        (roll.active_material, "roll"),
+        (bpy.data.materials[definition.materials["ties"]], "ties"),
     ]:
         mesh = bpy.data.meshes.new("Struck canvas strip")
         corners = [(0, 0), (1, 0), (1, 1), (0, 1)]
@@ -32,13 +31,12 @@ def export(definition, path):
             layer.data[loop.index].uv = corners[loop.vertex_index]
         mesh.materials.append(material)
         meshes.append(mesh)
-        uv.extend(atlas(corners, span))
+        uv.extend(atlas(corners, definition.canvas, role))
     canvas.export(
         meshes,
         uv,
         path,
-        base_node=definition.base_node,
-        height=HEIGHT,
+        definition=definition,
         base_color=next(
             node
             for node in roll.active_material.node_tree.nodes

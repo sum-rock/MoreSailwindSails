@@ -11,8 +11,22 @@ kind: "" # flying_sail, staysail, spencer, loose_foot_spritsail or gaff
 
 # Defaults apply to all deployed cuts. Maps merge by key. Only resources merge by kind and role.
 defaults:
+  restFrame: 0 # Frame used to measure the undeformed assembly
+  canvas:
+    width: 1024
+    height: 1024
+    # Optional pixel bounds per panel in left, bottom, right, top order
+    # regions:
+    #   main:
+    #     - 0
+    #     - 0
+    #     - 1024
+    #     - 512
   cloth:
     main:
+      grid: # Columns and rows of quads, used to derive corner indices
+        - 24
+        - 32
       object: "" # Blender mesh sampled during animation
       uv: authored # Use generated for spritsail panels without an authored map
       layer: "" # UV layer name
@@ -23,6 +37,7 @@ defaults:
       # origin: world # World space or a declared object role
       # animationOrigin: "" # Moving frame, defaults to origin
       # hideFrame: 1 # First hidden frame
+      # indices: { Tack: 0, Throat: 1, Clew: 2, Peak: 3 } # Non-grid panels
       # corners: { throat: "", peak: "", tack: "", clew: "" }
 
   materials:
@@ -79,7 +94,17 @@ defaults:
     # - kind: origin
     #   role: mast
     #   mode: translation # Position only. Use deck to zero the height
-    #   # or custom for a frame the collector computes.
+    #   # source: mast # Defaults to the object with this role
+    #   # shaft retains only height, center uses the mesh vertex mean,
+    #   # station takes XY from source and height from the role's marker.
+    #   # A stay uses a vector in the XZ plane instead of a source.
+
+    # - kind: measurement
+    #   role: ReferenceMastRadius
+    #   source: mast
+    #   attribute: dimensions # dimensions, position, minimum or maximum
+    #   axis: x
+    #   factor: 0.5 # Defaults to 1
 
     # - kind: hardware
     #   role: Block

@@ -20,14 +20,9 @@ class StruckGaffCollector(BaseCollector):
         scale = root.scale.x
         root.scale = (1, 1, 1)
         bpy.context.view_layer.update()
-        self.scene.frame_set(0)
+        self.scene.frame_set(self.definition.rest_frame)
         mast = self.origin("mast")
-        for role in ("hoop", "Throat", "Peak", "Topsail"):
-            frame = mast.copy()
-            frame.translation.z = objects[role].matrix_world.translation.z
-            self.origins[role] = frame
-            if role == "hoop":
-                continue
+        for role in ("Throat", "Peak", "Topsail"):
             # Fit all three bands to the same bore despite the tapered masthead.
             band = objects[role + "Band"]
             factor = objects["ThroatBand"].dimensions.x / band.dimensions.x
@@ -41,13 +36,13 @@ class StruckGaffCollector(BaseCollector):
             )
         for role in ("Roll", "Heel", "Tip"):
             data[role]["RestTransform"] = Matrix.Identity(4)
-        canvas.roll(data["Roll"])
+        canvas.roll(data["Roll"], self.definition.canvas.width)
         for role in ("Shaft", "Jaws"):
             frame = self.origin(self.definition.hardware[role].origin)
             data[role]["RestTransform"] = unity(self.origin("roll").inverted() @ frame)
         data.update(
             Routes=list(rigging.routes(self, scale)),
-            GaffLength=objects["gaff"].dimensions.y,
+            GaffLength=self.measure("GaffLength"),
         )
         scale_parts(data, scale)
         data["HalyardRoute"] *= scale

@@ -4,7 +4,6 @@ import bpy
 import numpy as np
 
 from tools.assets import canvas
-from tools.assets.canvas import SIZE
 
 
 def panels(definition):
@@ -17,13 +16,12 @@ def panels(definition):
 
 def deployed(definition):
     cloth = panels(definition)
-    split = 608 if len(cloth) == 2 else SIZE
     uv = []
-    for obj, rect in zip(cloth, [(0, 0, split, SIZE), (split, 0, SIZE, SIZE)]):
+    for role, obj in zip(("main", "topsail"), cloth):
         # Mk.D's topsail is authored in XY. The other panels lie in YZ.
         points = np.array([v.co[:] for v in obj.data.vertices])
         plane = np.delete(points, np.ptp(points, axis=0).argmin(), axis=1)
-        uv.extend(canvas.project(plane, rect))
+        uv.extend(canvas.project(plane, definition.canvas, role))
     return uv
 
 
@@ -32,5 +30,5 @@ def export(definition, uv, path):
         [obj.data.copy() for obj in panels(definition)],
         uv,
         path,
-        base_node=definition.base_node,
+        definition=definition,
     )

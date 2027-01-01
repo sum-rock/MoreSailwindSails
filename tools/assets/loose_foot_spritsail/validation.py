@@ -10,6 +10,13 @@ def validate(item):
     panels = item.cloth
     if kind == "loose_foot_spritsail_struck" and not item.rigging.spar:
         raise ValueError("Struck spritsail requires a spar")
+    if kind.endswith("_struck"):
+        require("measurements", "SpritLength")
+    if "topsail" in panels and (
+        set(panels["topsail"].indices) != {"peak", "clew"}
+        or panels.keys() != item.canvas.regions.keys()
+    ):
+        raise ValueError("Expected topsail indices and canvas regions")
     layers(item)
     if not kind.endswith("_struck"):
         require("objects", *wind_centers(item))

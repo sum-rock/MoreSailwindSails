@@ -4,7 +4,7 @@ from contextlib import contextmanager
 import math
 
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 from tools.assets import mesh
 
@@ -18,7 +18,7 @@ class BaseCollector:
         self.series = {}
         self.groups = {}
         self.topology = {}
-        self.origins = {}
+
         self.materials = {n: r for r, n in definition.materials.items()}
         self.materials.update(definition.aliases)
         self.resolve_scene()
@@ -66,6 +66,10 @@ class BaseCollector:
             self.objects[role] = self.lookup(key, panel.object_name, "MESH")
             rest = self.lookup(key + ".rest", panel.rest, "MESH")
             with self.resource(key, panel.rest):
+                if any(i >= len(rest.data.vertices) for i in panel.indices.values()):
+                    raise ValueError("corner index outside mesh")
+                if panel.grid and len(rest.data.vertices) != panel.grid_corners[-1] + 1:
+                    raise ValueError("vertex count disagrees with grid")
                 self.topology[role] = [tuple(p.vertices) for p in rest.data.polygons]
                 if not rest.data.vertices:
                     raise ValueError("empty cloth mesh")
@@ -136,17 +140,43 @@ class BaseCollector:
     def origin(self, role):
         if role == "world":
             return Matrix.Identity(4)
-        if role in self.origins:
-            return self.origins[role]
-        mode = self.definition.origins.get(role)
-        if mode == "custom":
-            raise ValueError(
-                f"{self.definition.asset}: origins.{role} has no computed frame"
+        frame = self.definition.origins.get(role)
+        if not frame:
+            return self.objects[role].matrix_world.copy()
+        if frame.mode == "stay":
+            head = Vector(frame.vector)
+            up = Vector((-head.z, 0, head.x)).normalized()
+            return Matrix(((0, -1, 0), head, up)).transposed().to_4x4()
+        obj = self.objects[frame.source or role]
+        pos = obj.matrix_world.translation.copy()
+        if frame.mode == "deck":
+            pos.z = 0
+        elif frame.mode == "shaft":
+            pos.x = pos.y = 0
+        elif frame.mode == "station":
+            pos.z = self.objects[role].matrix_world.translation.z
+        elif frame.mode == "center":
+            pos = obj.matrix_world @ (
+                sum((v.co for v in obj.data.vertices), Vector())
+                / len(obj.data.vertices)
             )
-        matrix = self.objects[role].matrix_world.copy()
-        if mode == "deck":
-            matrix.translation.z = 0
-        return Matrix.Translation(matrix.translation) if mode else matrix
+        return Matrix.Translation(pos)
+
+    def measure(self, role):
+        m = self.definition.measurements[role]
+        obj = self.objects[m.source]
+        with self.resource("measurement." + role, obj.name):
+            if m.attribute in ("minimum", "maximum"):
+                bound = min if m.attribute == "minimum" else max
+                value = bound(getattr(v.co, m.axis) for v in obj.data.vertices)
+            else:
+                vector = (
+                    obj.dimensions
+                    if m.attribute == "dimensions"
+                    else obj.matrix_world.translation
+                )
+                value = getattr(vector, m.axis)
+            return value * m.factor
 
     def frames(self, *, start=1):
         samples = self.definition.frames
@@ -212,11 +242,11 @@ class BaseCollector:
             finally:
                 obj.to_mesh_clear()
 
-    def panel_vertices(self, role, obj, origin, *, count, indices):
+    def panel_vertices(self, role, obj, origin):
         panel = self.definition.cloth[role]
         with self.resource("cloth." + role, obj.name):
             data = obj.data
-            if len(data.vertices) != count or (
+            if len(data.vertices) != panel.grid_corners[-1] + 1 or (
                 [tuple(p.vertices) for p in data.polygons] != self.topology[role]
             ):
                 raise ValueError(
@@ -224,7 +254,9 @@ class BaseCollector:
                 )
             transform = mesh.CONVERSION @ origin.inverted() @ obj.matrix_world
             vertices = [transform @ v.co for v in data.vertices]
-            for corner, index in indices.items():
+            for corner, index in zip(
+                ("throat", "peak", "tack", "clew"), panel.grid_corners, strict=True
+            ):
                 name = panel.corners[corner]
                 if (
                     vertices[index] - mesh.local_point(origin, self.scene.objects[name])
