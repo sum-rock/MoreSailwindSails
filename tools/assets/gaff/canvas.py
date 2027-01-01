@@ -20,7 +20,9 @@ def deployed(cloth):
 
 def export(definition, uv, path):
     cloth = [
-        bpy.data.objects[definition.cloth[stage.name].object_name]
+        bpy.data.objects[definition.cloth[stage.name].rest]
         for stage in reversed(definition.animation["reef"].stages)
     ]
-    canvas.export([obj.data.copy() for obj in cloth], uv, path)
+    canvas.export(
+        [obj.data.copy() for obj in cloth], uv, path, base_node=definition.base_node
+    )

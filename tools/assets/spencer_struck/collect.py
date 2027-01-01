@@ -17,7 +17,7 @@ def collect(*, definition):
     # Keep the last animated grid independent of the roll's folds and hem.
     roll = definition.cloth["main"].object_name
     sail = part(names=[roll], origin=origin, cloth=True)
-    sail["UV"] = roll_uv(objects[roll].data)
+    sail["UV"] = roll_uv(objects[roll].data, definition.cloth["main"].layout)
     target = objects[definition.cloth["target"].object_name]
     transform = CONVERSION @ origin.inverted() @ target.matrix_world
     vertices = [transform @ v.co for v in target.data.vertices]

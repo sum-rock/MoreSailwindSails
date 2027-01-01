@@ -20,7 +20,7 @@ def export(definition, path):
     # profile onto a flat strip so the overlapping folds don't fight for pixels.
     obj = bpy.data.objects[definition.cloth["main"].object_name]
     y, indices = np.unique([v.co.y for v in obj.data.vertices], return_index=True)
-    layout = coordinates(obj.data, "Canvas layout")[indices]
+    layout = coordinates(obj.data, definition.cloth["main"].layout)[indices]
     x = (y - y.min()) / np.ptp(y)
     mesh = bpy.data.meshes.new("Roll strip")
     mesh.from_pydata(
@@ -28,9 +28,9 @@ def export(definition, path):
         [],
         [(i, i + 2, i + 3, i + 1) for i in range(0, 2 * len(x) - 2, 2)],
     )
-    layer = mesh.uv_layers.new(name="Canvas layout")
+    layer = mesh.uv_layers.new(name=definition.cloth["main"].layout)
     for loop in mesh.loops:
         layer.data[loop.index].uv = layout[loop.vertex_index // 2]
     mesh.materials.append(obj.active_material)
     uv = [(u, v) for u in x for v in (0, 1)]
-    canvas.export([mesh], uv, path, height=32)
+    canvas.export([mesh], uv, path, base_node=definition.base_node, height=32)

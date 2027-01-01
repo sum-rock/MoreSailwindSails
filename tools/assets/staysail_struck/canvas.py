@@ -20,22 +20,30 @@ def atlas(uv, span):
 def export(definition, path):
     roll = bpy.data.objects[definition.cloth["main"].object_name]
     meshes, uv = [], []
-    for obj, span in [(roll, CLOTH), (roll.children[0], TIES)]:
+    for material, span in [
+        (roll.active_material, CLOTH),
+        (bpy.data.materials[definition.materials["ties"]], TIES),
+    ]:
         mesh = bpy.data.meshes.new("Struck canvas strip")
         corners = [(0, 0), (1, 0), (1, 1), (0, 1)]
         mesh.from_pydata([(u, v, 0) for u, v in corners], [], [(0, 1, 2, 3)])
-        layer = mesh.uv_layers.new(name="ClothUV")
+        layer = mesh.uv_layers.new(name=definition.cloth["main"].layer)
         for loop in mesh.loops:
             layer.data[loop.index].uv = corners[loop.vertex_index]
-        mesh.materials.append(obj.active_material)
+        mesh.materials.append(material)
         meshes.append(mesh)
         uv.extend(atlas(corners, span))
     canvas.export(
         meshes,
         uv,
         path,
+        base_node=definition.base_node,
         height=HEIGHT,
-        base_color=roll.active_material.node_tree.nodes["Flax canvas"]
+        base_color=next(
+            node
+            for node in roll.active_material.node_tree.nodes
+            if node.label == definition.base_node
+        )
         .inputs[1]
         .default_value[:3],
     )

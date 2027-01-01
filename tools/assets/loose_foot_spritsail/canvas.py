@@ -28,4 +28,9 @@ def deployed(definition):
 
 
 def export(definition, uv, path):
-    canvas.export([obj.data.copy() for obj in panels(definition)], uv, path)
+    canvas.export(
+        [obj.data.copy() for obj in panels(definition)],
+        uv,
+        path,
+        base_node=definition.base_node,
+    )

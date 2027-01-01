@@ -27,7 +27,7 @@ def project(points, rect, *, height=SIZE):
     return (xy / (SIZE, height)).tolist()
 
 
-def target(mesh, uv, image, base_color):
+def target(mesh, uv, image, base_color, base_node):
     if uv is not None:
         layer = mesh.uv_layers.new(name="Atlas", do_init=False)
         mesh.uv_layers.active = layer
@@ -42,7 +42,7 @@ def target(mesh, uv, image, base_color):
     surface = tree.get_output_node("CYCLES").inputs["Surface"]
     color = surface.links[0].from_node.inputs["Base Color"]
     # The plain struck spritsail has a single unshaded cloth color.
-    base = nodes["Flax canvas"].inputs[1] if "Flax canvas" in nodes else color
+    base = nodes[base_node].inputs[1] if base_node in nodes else color
     divide = tree.nodes.new("ShaderNodeVectorMath")
     divide.operation = "DIVIDE"
     divide.inputs[1].default_value = base_color or base.default_value[:3]
@@ -63,7 +63,7 @@ def target(mesh, uv, image, base_color):
     bpy.context.view_layer.objects.active = obj
 
 
-def export(meshes, uv, path, *, width=SIZE, height=SIZE, base_color=None):
+def export(meshes, uv, path, *, base_node, width=SIZE, height=SIZE, base_color=None):
     # Extraction is complete. Only the disposable background process sees this scene.
     scene = bpy.data.scenes.new("Canvas")
     bpy.context.window.scene = scene
@@ -73,7 +73,7 @@ def export(meshes, uv, path, *, width=SIZE, height=SIZE, base_color=None):
     image.colorspace_settings.name = "Non-Color"
     image.generated_color = (1, 1, 1, 1)
     for mesh in meshes:
-        target(mesh, uv, image, base_color)
+        target(mesh, uv, image, base_color, base_node)
         if uv is not None:
             uv = uv[len(mesh.vertices) :]
     bpy.ops.object.bake(type="EMIT", margin=3, margin_type="EXTEND", use_clear=False)

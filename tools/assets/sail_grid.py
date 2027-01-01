@@ -166,4 +166,4 @@ def export_canvas(*, definition, uv, path):
     from tools.assets import canvas
 
     obj = bpy.data.objects[definition.cloth["main"].object_name]
-    canvas.export([obj.data.copy()], uv, path)
+    canvas.export([obj.data.copy()], uv, path, base_node=definition.base_node)
