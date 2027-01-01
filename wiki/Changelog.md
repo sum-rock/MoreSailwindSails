@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+- [Spencer Mk.A](Spencer) adds a loose-footed gaff with paired sheets and a
+  jackstay. The gaff stays raised while the cloth gathers.
+- [Spritsails](Loose-Footed-Spritsails#sheets-halyard-and-reefing) and
+  [Topsail Gaffs](Topsail-Gaffs#fitting) gain moving fittings and rope routes.
+- All five families use [baked canvas textures](Sail-definitions-and-assets).
+  The three Fisherman's Staysails share an authored furled bundle.
+- The [asset tools](MSS-command#asset-baking) read JSON manifests and produce
+  embedded binary meshes and PNGs. The CLI also supports
+  [Thunderstore packaging](MSS-command#thunderstore-packages).
+
 ## 0.5.0
 
 - Added **eight Topsail Gaffs** to the shipyard's Gaff menu. Mk.A through Mk.D

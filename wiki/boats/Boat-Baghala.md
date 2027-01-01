@@ -12,7 +12,7 @@ even though their transforms are siblings.
 
 Indexes below are `Mast.orderIndex` values. Labels, providers, and asset object
 IDs were read from the installed files. Parent sections come from the
-[mast ancestry in the control profile](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/Controls/Configuration/Boats/LargeDhowControls.cs).
+[mast ancestry in the control profile](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/Configuration/Boats/LargeDhowControls.cs).
 A parent of “base” means a physical base section; “—” means a stay-only mount.
 The use column describes this mod’s references to the object.
 
@@ -44,11 +44,11 @@ Asset keys identify the serialized file containing the **Mast component**:
 
 ## Stay configurations
 
-Configuration checked against revision `ddeb05d` (plugin **0.5.0**). The
+Configuration checked against revision `0367fa3` (plugin **0.6.0**). The
 installed object observations above retain their original inspection date.
 
 These rows describe
-[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs),
+[MoreSailwindSails configuration](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs),
 not objects stored in the original boat assets. **Mount** is the new custom stay
 index. **Donor**, **Fore**, **Aft**, **Required**, and **Excluded** refer to the
 object table above. Required options must be fitted; exclusions must be absent
@@ -59,25 +59,25 @@ itself have to be fitted.
 
 | Mount | Configuration                                                                                                                                                                            | Donor | Fore | Aft | Required | Excluded |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---- | --- | -------- | -------- |
-| 128   | [foremast 1 / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L23)     | 20    | 0    | 2   | 0, 2     | —        |
-| 129   | [foremast 1 / main topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L41)  | 20    | 0    | 3   | 0, 2, 3  | —        |
-| 130   | [foremast 2 / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L59)     | 23    | 1    | 2   | 1, 2     | —        |
-| 131   | [foremast 2 / main topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L77)  | 23    | 1    | 3   | 1, 2, 3  | —        |
-| 132   | [foremast 1 / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L95)     | 26    | 0    | 4   | 0, 4     | —        |
-| 133   | [foremast 1 / main topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L113) | 26    | 0    | 5   | 0, 4, 5  | —        |
-| 134   | [foremast 2 / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L131)    | 29    | 1    | 4   | 1, 4     | —        |
-| 135   | [foremast 2 / main topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L149) | 29    | 1    | 5   | 1, 4, 5  | —        |
+| 128   | [foremast 1 / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L23)     | 20    | 0    | 2   | 0, 2     | —        |
+| 129   | [foremast 1 / main topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L41)  | 20    | 0    | 3   | 0, 2, 3  | —        |
+| 130   | [foremast 2 / main mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L59)     | 23    | 1    | 2   | 1, 2     | —        |
+| 131   | [foremast 2 / main topmast 1](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L77)  | 23    | 1    | 3   | 1, 2, 3  | —        |
+| 132   | [foremast 1 / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L95)     | 26    | 0    | 4   | 0, 4     | —        |
+| 133   | [foremast 1 / main topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L113) | 26    | 0    | 5   | 0, 4, 5  | —        |
+| 134   | [foremast 2 / main mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L131)    | 29    | 1    | 4   | 1, 4     | —        |
+| 135   | [foremast 2 / main topmast 2](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L149) | 29    | 1    | 5   | 1, 4, 5  | —        |
 
 ### Mainmast / mizzenmast
 
 | Mount | Configuration                                                                                                                                                                            | Donor | Fore | Aft | Required | Excluded |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---- | --- | -------- | -------- |
-| 136   | [main mast 1 / mizzen mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L173) | 32    | 2    | 6   | 2, 6     | —        |
-| 137   | [main mast 2 / mizzen mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L191) | 34    | 4    | 6   | 4, 6     | —        |
-| 138   | [main mast 1 / mizzen mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L209) | 36    | 2    | 7   | 2, 7     | —        |
-| 139   | [main mast 2 / mizzen mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L227) | 38    | 4    | 7   | 4, 7     | —        |
-| 140   | [main mast 1 / mizzen mast 3](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L245) | 40    | 2    | 8   | 2, 8     | —        |
-| 141   | [main mast 2 / mizzen mast 3](https://github.com/sum-rock/MoreSailwindSails/blob/ddeb05d5886efcb260034c26e4674734580e58cc/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L263) | 42    | 4    | 8   | 4, 8     | —        |
+| 136   | [main mast 1 / mizzen mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L173) | 32    | 2    | 6   | 2, 6     | —        |
+| 137   | [main mast 2 / mizzen mast 1](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L191) | 34    | 4    | 6   | 4, 6     | —        |
+| 138   | [main mast 1 / mizzen mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L209) | 36    | 2    | 7   | 2, 7     | —        |
+| 139   | [main mast 2 / mizzen mast 2](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L227) | 38    | 4    | 7   | 4, 7     | —        |
+| 140   | [main mast 1 / mizzen mast 3](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L245) | 40    | 2    | 8   | 2, 8     | —        |
+| 141   | [main mast 2 / mizzen mast 3](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/FishermansStay/Configuration/Boats/LargeDhowStays.cs#L263) | 42    | 4    | 8   | 4, 8     | —        |
 
 Attachment vectors, collar dimensions, and guide selection are linked from each
 configuration. See [Fisherman's Stay](Fishermans-Stay) for their coordinate

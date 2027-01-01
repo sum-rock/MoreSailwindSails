@@ -12,11 +12,11 @@ variant has its own saved prefab ID.
 | D   | Mk.D (414)       | Mk.DR (415)   |
 
 The
-[registration patches](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/TopsailGaff/TopsailGaffSailwindPatches.cs)
+[registration patches](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/TopsailGaffSailwindPatches.cs)
 register all
-[eight cuts](https://github.com/sum-rock/MoreSailwindSails/tree/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/TopsailGaff/Internal/Bakes)
+[eight cuts](https://github.com/sum-rock/MoreSailwindSails/tree/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Configuration)
 and add them to shipyard inventories. The
-[prefab builder](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/TopsailGaff/Internal/TopsailGaffPrefab.cs)
+[prefab builder](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Internal/TopsailGaffPrefab.cs)
 starts from Full Gaff **15** and keeps its native center sheet and reef
 controller. The [paired sheet allocator](Controls) and `ForceSheetFallbacks` do
 not apply.
@@ -24,13 +24,24 @@ not apply.
 ## Fitting
 
 The
-[base mainsail luff](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/TopsailGaff/Internal/TopsailGaffFittingGeometry.cs)
-measures **8.8 m** at unit scale. The
-[rig](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/TopsailGaff/Internal/TopsailGaffRig.cs)
+[base mainsail luff](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Internal/TopsailGaffFittingGeometry.cs)
+scales to the Full Gaff height. The
+[geometry checks](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/TopsailGaff/TopsailGaffChecks.cs)
+use **8.8 m** at unit scale. The
+[rig](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Internal/TopsailGaffRig.cs)
 fits the boom and gaff jaws separately so each fits the mast diameter at its own
 height. Shipyard clearance includes the full ringtail extension even in a reefed
 preview. The [shared fitting rules](Sails#mast-height-and-luff-overlap) allow a
 connected topmast to support the topsail.
+
+The
+[fittings](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Internal/TopsailGaffFittings.cs)
+keep the pinrails aligned with the lower mast as the sail swings. Blocks fit
+from the masthead downward. The
+[rope renderer](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Internal/TopsailGaffRopes.cs)
+connects the native controls and draws additional lines and sliding hoops. The
+[rig definition](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Configuration/TopsailGaff.rig.json)
+describes the control routes.
 
 ## Reefing and force
 
@@ -44,12 +55,12 @@ has been **taken in** from full deployment.
 
 For example, Mk.AR at 30% reef has lost the ringtail and is gathering the
 topsail. At the same setting Mk.A is already gathering the mainsail. The
-[baker](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/gaff/authoring.py)
+[bake manifest](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/topsail_gaff/TopsailGaff.bake.json)
 samples every frame of ringtail gathering to preserve the folds between spar
 poses.
 
 The
-[cloth geometry](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/TopsailGaff/Internal/TopsailGaffClothGeometry.cs)
+[cloth geometry](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Internal/TopsailGaffClothGeometry.cs)
 selects the wind center for the visible panels. Ringtail cuts use `WindCenter`
 with all panels, `WindCenterMainTop` after the ringtail comes down and
 `WindCenterMain` for the mainsail alone. Other cuts use the first and last
@@ -59,10 +70,10 @@ remaining area.
 
 ## Assets and ownership
 
-Each cut has a Blender file and a generated C# asset. All eight cuts share
-[one struck assembly](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/tools/assets/gaff_struck/authoring.py).
+Each cut has a Blender source, binary mesh and canvas PNG. All eight cuts share
+[one struck assembly and texture](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/topsail_gaff/TopsailGaff.bake.json).
 When deployment reaches 0.001 or less, the
-[cloth renderer](https://github.com/sum-rock/MoreSailwindSails/blob/7ce7272ec738c38516218c1e138bd82fd4590fb8/src/Sails/TopsailGaff/Internal/TopsailGaffCloth.cs)
+[cloth renderer](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Internal/TopsailGaffCloth.cs)
 switches to the bundled sail and lowered gaff and reuses the fully reefed pose.
 
 Check the cut and the shared assembly separately with the
