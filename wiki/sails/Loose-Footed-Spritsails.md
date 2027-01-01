@@ -226,7 +226,7 @@ upwind efficiency, mass, angular drag and boom wood material. The rig creates
 its own cloth, spar, clearance box and sheet endpoints. Registration refuses to
 replace an occupied prefab ID and cleans up assets after construction failure.
 
-The [manifest][catalog] maps Blender sources to binary meshes in
+The [YAML manifest][catalog] maps Blender sources to binary meshes in
 [Internal/Bakes](https://github.com/sum-rock/MoreSailwindSails/tree/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/LooseFootedSpritsail/Internal/Bakes).
 For example, `./mss bake loose_foot_spritsail --cut D` exports cloth, reef
 samples, hardware, attachments, wind markers and a canvas PNG from
@@ -234,8 +234,15 @@ samples, hardware, attachments, wind markers and a canvas PNG from
 separately with `./mss bake loose_foot_spritsail_struck`. The
 [asset commands](MSS-command#asset-baking) support checking both outputs.
 
-Every cut requires a `WindCenter` Empty; topsail cuts also require
-`WindCenterMain` for the main-only state. The [collector][collector] reads these
+The
+[fitting bindings](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/fittings.py)
+claim objects in manifest order. The
+[spritsail rigging extractor](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/loose_foot_spritsail/rigging.py)
+resolves the remaining rope curves. Check the binding order first if a named
+rope disappears during extraction.
+
+Every cut requires a `WindCenter` Empty. Topsail cuts also require
+`WindCenterMain` for the main-only state. The [extractor][extractor] reads these
 markers at frame 0 relative to the authored `Sail` rest frame and exports
 position and rotation. Markers must be unparented, unanimated, unconstrained,
 and unit scale, with finite, invertible, unreflected transforms. Author the
@@ -255,7 +262,9 @@ calculations, collision integration, and optional flip wiring. See the
 [build guide](Building-and-contributing) for the check suites.
 
 Sources: [builder][prefab], [asset ownership][assets], [cut catalog][catalog],
-[baker][baker], [geometry checks][checks], and [assembly checks][assembly].
+[serializer][serializer],
+[validators](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/families/loose_foot_spritsail/validators/spritsail_validator.py),
+[geometry checks][checks], and [assembly checks][assembly].
 
 [prefab]:
   https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailPrefab.cs
@@ -282,9 +291,9 @@ Sources: [builder][prefab], [asset ownership][assets], [cut catalog][catalog],
 [patches]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/LooseFootedSpritsail/LooseFootedSpritsailSailwindPatches.cs
 [catalog]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/loose_foot_spritsail/LooseFootedSpritsail.bake.json
-[baker]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/loose_foot_spritsail/bake.py
+  https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/loose_foot_spritsail/LooseFootedSpritsail.bake.yaml
+[serializer]:
+  https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/families/loose_foot_spritsail/loose_foot_spritsail_serializer.py
 [plugin]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Plugin.cs
 [flip]:
@@ -301,7 +310,7 @@ Sources: [builder][prefab], [asset ownership][assets], [cut catalog][catalog],
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/LooseFootedSpritsail/Configuration/LooseFootedSpritsailMkD.sail.json
 [support]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/Fitting/MastSupport.cs
-[collector]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/loose_foot_spritsail/collect.py
+[extractor]:
+  https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/loose_foot_spritsail/loose_foot_spritsail_extractor.py
 [shafts]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Boats/Rigging/MastSectionHierarchy.cs
