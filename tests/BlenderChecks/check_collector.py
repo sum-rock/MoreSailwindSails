@@ -1,19 +1,20 @@
 """Rename resources in memory and verify the actual family collector's JSON handoff."""
 
 from dataclasses import replace
-from importlib import import_module
+
 from pathlib import Path
 import sys
 
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from tools.assets.catalog import resolve
-from tools.assets.collector import BaseCollector
-from tools.assets.extract import write
+from tools.assets.extraction.catalog import Catalog
+from tools.assets.extraction.extractor_factory import ExtractorFactory
+from tools.assets.extraction.base_extractor import BaseExtractor
+from tools.assets.extraction.extract import write
 
 kind, output = sys.argv[sys.argv.index("--") + 1 :]
-definition = resolve(kind)
+definition = Catalog.resolve(kind)
 panel = definition.cloth["main"]
 obj = bpy.data.objects[panel.rest]
 layer = panel.layout or panel.layer
@@ -21,7 +22,7 @@ layer = panel.layout or panel.layer
 
 def reject(role, source):
     try:
-        BaseCollector(definition=definition)
+        BaseExtractor(definition=definition)
     except ValueError as error:
         for token in (definition.asset, role, source):
             assert token in str(error), str(error)
@@ -46,7 +47,7 @@ definition = replace(
     cloth={**definition.cloth, "main": panel},
     materials={**definition.materials, panel.material: "New canvas"},
 )
-collector = BaseCollector(definition=definition)
+collector = BaseExtractor(definition=definition)
 tie = bpy.data.objects[collector.groups["ties"][0]]
 original = tie.scale.x
 tie.scale.x = 0
@@ -54,5 +55,4 @@ bpy.context.view_layer.update()
 reject("hardware.ties", tie.name)
 tie.scale.x = original
 bpy.context.view_layer.update()
-module = import_module(f"tools.assets.{kind}.collect")
-write(data=module.collect(definition=definition), output=Path(output))
+write(asset=ExtractorFactory.create(definition).extract(), output=Path(output))

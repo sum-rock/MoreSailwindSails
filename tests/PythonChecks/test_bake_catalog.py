@@ -6,13 +6,13 @@ import json
 import pytest
 from ruamel.yaml import YAML
 
-from tools.assets.catalog import catalog, load_catalog, resolve
-from tools.assets.rendering import KINDS
+from tools.assets.extraction.catalog import Catalog
+from tools.assets.serializer.writer.format import KINDS
 from tools.settings import ROOT
 
 
 def test_catalog_matches_assets_and_runtime():
-    definitions = catalog()
+    definitions = Catalog.all()
     items = [item for cuts in definitions.values() for item in cuts.values()]
     assert {item.kind for item in items} == set(KINDS)
     assert {item.source for item in items} == set((ROOT / "assets").glob("*/*.blend"))
@@ -47,7 +47,7 @@ def test_catalog_matches_assets_and_runtime():
 
 
 def test_all_deployed_sails_declare_animation():
-    for cuts in catalog().values():
+    for cuts in Catalog.all().values():
         for item in cuts.values():
             if item.kind.endswith("_struck"):
                 assert not item.animation
@@ -60,19 +60,19 @@ def test_all_deployed_sails_declare_animation():
             for c in item.animation.values():
                 assert len(c.frames) == len(c.fractions)
                 assert c.fractions[0] == 0 and c.fractions[-1] == 1
-    spencer = resolve("spencer")
+    spencer = Catalog.resolve("spencer")
     assert spencer.cloth["main"].object_name == "Sail.anim"
     assert spencer.animation["reef"].frames == (588, 636, 684)
 
 
 def test_timing_and_holds():
     for cut, frame in (("C", 160), ("D", 150)):
-        reef = resolve("loose_foot_spritsail", cut).animation["reef"]
+        reef = Catalog.resolve("loose_foot_spritsail", cut).animation["reef"]
         index = reef.frames.index(frame)
         assert reef.frames[index + 1] == frame
         assert reef.fractions[index] < reef.fractions[index + 1]
     for cut in ("AR", "BR", "CR", "DR"):
-        reef = resolve("gaff", cut).animation["reef"]
+        reef = Catalog.resolve("gaff", cut).animation["reef"]
         assert len(reef.stages[0].frames) == 26
         samples = dict(zip(reef.frames, reef.fractions, strict=True))
         assert [samples[f] for f in (70, 71, 120, 160, 220, 260, 360)] == pytest.approx(
@@ -81,7 +81,7 @@ def test_timing_and_holds():
 
 
 def test_variant_and_cut_overrides(tmp_path):
-    source = next(resolve("gaff").source.parent.glob("*.bake.yaml"))
+    source = next(Catalog.resolve("gaff").source.parent.glob("*.bake.yaml"))
     data = YAML(typ="safe").load(source)
     stages = data["variants"]["ringtail"]["animation"]["reef"]["stages"]
     stages[0]["fractions"] = [0, 0.15]
@@ -91,7 +91,7 @@ def test_variant_and_cut_overrides(tmp_path):
     target = tmp_path / "gaff" / source.name
     target.parent.mkdir()
     YAML(typ="safe").dump(data, target)
-    definitions = load_catalog(tmp_path)
+    definitions = Catalog.load(tmp_path)
     cuts = definitions["gaff"]
     assert cuts["AR"].animation["reef"].fractions[:3] == pytest.approx([0, 0.075, 0.15])
     assert len(cuts["BR"].animation["reef"].stages[0].frames) == 26
@@ -165,14 +165,14 @@ def test_variant_and_cut_overrides(tmp_path):
     ],
 )
 def test_invalid_cut(tmp_path, kind, cut, changes, reason):
-    source = next(resolve(kind).source.parent.glob("*.bake.yaml"))
+    source = next(Catalog.resolve(kind).source.parent.glob("*.bake.yaml"))
     data = YAML(typ="safe").load(source)
     data["cuts"][cut].update(changes)
     target = tmp_path / kind / source.name
     target.parent.mkdir()
     YAML(typ="safe").dump(data, target)
     with pytest.raises(ValueError, match=reason):
-        load_catalog(tmp_path)
+        Catalog.load(tmp_path)
 
 
 def test_duplicate_yaml_cut(tmp_path):
@@ -180,11 +180,11 @@ def test_duplicate_yaml_cut(tmp_path):
     folder.mkdir()
     (folder / "duplicate.bake.yaml").write_text("cuts:\n  A: {}\n  A: {}\n")
     with pytest.raises(ValueError, match='duplicate key "A"'):
-        load_catalog(tmp_path)
+        Catalog.load(tmp_path)
 
 
 def test_brail_anchors_follow_the_number_of_blender_hooks():
-    route = resolve("loose_foot_spritsail", "A").rigging.routes["brail1"]
+    route = Catalog.resolve("loose_foot_spritsail", "A").rigging.routes["brail1"]
     for count in (34, 36):
         assert route.expand(count) == ("Luff hoop 02",) + ("Hooks",) * (count - 3) + (
             "Luff hoop 02",
@@ -195,7 +195,7 @@ def test_brail_anchors_follow_the_number_of_blender_hooks():
 
 
 def test_new_cut_overrides_scene_roles(tmp_path):
-    source = next(resolve("spencer").source.parent.glob("*.bake.yaml"))
+    source = next(Catalog.resolve("spencer").source.parent.glob("*.bake.yaml"))
     data = YAML(typ="safe").load(source)
     data["cuts"]["Z"] = dict(
         source="other.blend",
@@ -209,7 +209,7 @@ def test_new_cut_overrides_scene_roles(tmp_path):
     target = tmp_path / "spencer" / source.name
     target.parent.mkdir()
     YAML(typ="safe").dump(data, target)
-    cuts = load_catalog(tmp_path)["spencer"]
+    cuts = Catalog.load(tmp_path)["spencer"]
     assert cuts["Z"].objects["swivel"] == ("Pivot", "EMPTY")
     assert cuts["Z"].cloth["main"].animation_origin == "swivel"
     assert cuts["Z"].cloth["main"].rest == "Panel"
@@ -230,7 +230,7 @@ def test_new_cut_overrides_scene_roles(tmp_path):
     ],
 )
 def test_invalid_resource_reports_asset_and_role(tmp_path, section, role, override):
-    source = next(resolve("spencer").source.parent.glob("*.bake.yaml"))
+    source = next(Catalog.resolve("spencer").source.parent.glob("*.bake.yaml"))
     data = YAML(typ="safe").load(source)
     if section == "cloth":
         data["cuts"]["A"]["cloth"] = {role: override}
@@ -240,7 +240,7 @@ def test_invalid_resource_reports_asset_and_role(tmp_path, section, role, overri
     target.parent.mkdir()
     YAML(typ="safe").dump(data, target)
     with pytest.raises(ValueError, match=rf"SpencerMkABakedAsset.*{section}\.{role}"):
-        load_catalog(tmp_path)
+        Catalog.load(tmp_path)
 
 
 def test_blank_template_can_describe_the_flying_sail(tmp_path):
@@ -254,12 +254,12 @@ def test_blank_template_can_describe_the_flying_sail(tmp_path):
     defaults["resources"][0]["name"] = "WindCenter"
     for key, start in (("sheet", 100), ("reefIn", 500), ("reefOut", 250)):
         defaults["animation"][key]["frames"] = list(range(start, start + 101, 20))
-    item = resolve("flying_sail")
+    item = Catalog.resolve("flying_sail")
     data["cuts"]["A"].update(source=item.source.name, asset=item.asset)
     target = tmp_path / "family" / "Filled.bake.yaml"
     target.parent.mkdir()
     YAML(typ="safe").dump(data, target)
-    assert load_catalog(tmp_path)["flying_sail"]["A"] == replace(
+    assert Catalog.load(tmp_path)["flying_sail"]["A"] == replace(
         item, source=target.parent / item.source.name
     )
 
@@ -270,11 +270,11 @@ def test_invalid_yaml_reports_path(tmp_path, invalid):
     path.parent.mkdir()
     path.write_text(invalid)
     with pytest.raises(ValueError, match="Bad.bake.yaml"):
-        load_catalog(tmp_path)
+        Catalog.load(tmp_path)
 
 
 def test_resources_merge_by_kind_and_role_in_declaration_order(tmp_path):
-    source = next(resolve("spencer").source.parent.glob("*.bake.yaml"))
+    source = next(Catalog.resolve("spencer").source.parent.glob("*.bake.yaml"))
     data = YAML(typ="safe").load(source)
     data["variants"] = {
         "tall": {
@@ -298,7 +298,7 @@ def test_resources_merge_by_kind_and_role_in_declaration_order(tmp_path):
     path = tmp_path / "spencer" / source.name
     path.parent.mkdir()
     YAML(typ="safe").dump(data, path)
-    cuts = load_catalog(tmp_path)["spencer"]
+    cuts = Catalog.load(tmp_path)["spencer"]
     base, cut = cuts["A"], cuts["B"]
     assert base.objects["gaff"] == ("GaffAssembly", "EMPTY")
     assert cut.objects["gaff"] == ("Cut frame", "EMPTY")
@@ -325,20 +325,20 @@ def test_resources_merge_by_kind_and_role_in_declaration_order(tmp_path):
     ],
 )
 def test_invalid_resource_list(tmp_path, entries, reason):
-    source = next(resolve("spencer").source.parent.glob("*.bake.yaml"))
+    source = next(Catalog.resolve("spencer").source.parent.glob("*.bake.yaml"))
     data = YAML(typ="safe").load(source)
     data["cuts"]["A"]["resources"] = entries
     path = tmp_path / "spencer" / source.name
     path.parent.mkdir()
     YAML(typ="safe").dump(data, path)
     with pytest.raises(ValueError, match=rf"SpencerMkABakedAsset.*{reason}"):
-        load_catalog(tmp_path)
+        Catalog.load(tmp_path)
 
 
 def test_spritsail_resources_preserve_roles_across_variants_and_struck():
-    base = resolve("loose_foot_spritsail")
-    top = resolve("loose_foot_spritsail", "D")
-    struck = resolve("loose_foot_spritsail_struck")
+    base = Catalog.resolve("loose_foot_spritsail")
+    top = Catalog.resolve("loose_foot_spritsail", "D")
+    struck = Catalog.resolve("loose_foot_spritsail_struck")
     assert len(base.series["hoops"]) == 5
     assert top.series["hoops"] == (*base.series["hoops"], "Luff hoop 05")
     assert top.patterns["topHoop"] == ("Topsail hoop {}", "Topsail lashing {}")
@@ -351,13 +351,13 @@ def test_spritsail_resources_preserve_roles_across_variants_and_struck():
         "Tie.04",
     ]
     assert not struck.rigging.routes
-    spencer = resolve("spencer")
+    spencer = Catalog.resolve("spencer")
     assert spencer.properties["reef"] == "Reef"
     assert spencer.attachments["reef"].object_name == "ReefLineAttachment"
 
 
 def test_geometry_resolves_per_cut(tmp_path):
-    source = next(resolve("gaff").source.parent.glob("*.bake.yaml"))
+    source = next(Catalog.resolve("gaff").source.parent.glob("*.bake.yaml"))
     data = YAML(typ="safe").load(source)
     data["cuts"]["A"].update(
         restFrame=4,
@@ -367,20 +367,25 @@ def test_geometry_resolves_per_cut(tmp_path):
     target = tmp_path / "family" / source.name
     target.parent.mkdir()
     YAML(typ="safe").dump(data, target)
-    cuts = load_catalog(tmp_path)["gaff"]
+    cuts = Catalog.load(tmp_path)["gaff"]
     assert cuts["A"].rest_frame == 4
     assert cuts["A"].measurements["GaffLength"].source == "gaff"
     assert cuts["A"].measurements["GaffLength"].axis == "x"
     assert cuts["AR"].measurements["GaffLength"].axis == "y"
     assert cuts["A"].canvas.bounds("main") == (0, 0, 1000, 500)
     assert cuts["AR"].canvas.bounds("ringtail") == (512, 512, 1024, 1024)
-    assert resolve("staysail").cloth["main"].grid_corners == (0, 24, 800, 824)
-    assert resolve("spencer_struck").cloth["target"].grid_corners == (0, 16, 255, 271)
+    assert Catalog.resolve("staysail").cloth["main"].grid_corners == (0, 24, 800, 824)
+    assert Catalog.resolve("spencer_struck").cloth["target"].grid_corners == (
+        0,
+        16,
+        255,
+        271,
+    )
 
 
 def test_component_variants_keep_fitting_order_and_parent_frames():
-    main = resolve("loose_foot_spritsail")
-    top = resolve("loose_foot_spritsail", "D")
+    main = Catalog.resolve("loose_foot_spritsail")
+    top = Catalog.resolve("loose_foot_spritsail", "D")
     assert main.motions["SpritRotation"].mode == "hinge"
     assert "SparTransform" not in main.motions
     assert top.motions["SparTransform"].source == "spar"
@@ -394,8 +399,8 @@ def test_component_variants_keep_fitting_order_and_parent_frames():
     hoops = top.bindings["Luff hoop {:02}"]
     assert (hoops.extra, hoops.start, hoops.offset) == ("fairlead", 2, -1)
     assert top.bindings["corners"].mode == "vertex"
-    assert resolve("gaff", "AR").motions["ClubTransform"].stage == "ringtail"
-    struck = resolve("gaff_struck")
+    assert Catalog.resolve("gaff", "AR").motions["ClubTransform"].stage == "ringtail"
+    struck = Catalog.resolve("gaff_struck")
     assert struck.hardware["Shaft"].relative_to == "roll"
     assert struck.hardware["ThroatBlock"].relative_to == "mast"
 
@@ -421,20 +426,24 @@ def test_component_variants_keep_fitting_order_and_parent_frames():
     ],
 )
 def test_invalid_component_references(tmp_path, resource, reason):
-    source = next(resolve("loose_foot_spritsail").source.parent.glob("*.bake.yaml"))
+    source = next(
+        Catalog.resolve("loose_foot_spritsail").source.parent.glob("*.bake.yaml")
+    )
     data = YAML(typ="safe").load(source)
     data["cuts"]["A"]["resources"] = [resource]
     target = tmp_path / "family" / source.name
     target.parent.mkdir()
     YAML(typ="safe").dump(data, target)
     with pytest.raises(ValueError, match=reason):
-        load_catalog(tmp_path)
+        Catalog.load(tmp_path)
 
 
 def test_another_family_can_reuse_a_collector(tmp_path, monkeypatch):
-    from tools.assets import catalog as manifests, runner
+    from tools.assets import runner
+    from tools.assets.asset_model import Asset
+    from unittest.mock import Mock
 
-    source = next(resolve("staysail").source.parent.glob("*.bake.yaml"))
+    source = next(Catalog.resolve("staysail").source.parent.glob("*.bake.yaml"))
     for folder in ("first", "second"):
         target = tmp_path / folder / source.name
         target.parent.mkdir()
@@ -444,23 +453,27 @@ def test_another_family_can_reuse_a_collector(tmp_path, monkeypatch):
             for entry in [*data["cuts"].values(), data["struck"]]:
                 entry["asset"] = "Another" + entry["asset"]
         YAML(typ="safe").dump(data, target)
-    definitions = load_catalog(tmp_path)
-    monkeypatch.setattr(manifests, "catalog", lambda: definitions)
+    definitions = Catalog.load(tmp_path)
+    monkeypatch.setattr(Catalog, "all", lambda: definitions)
     for suffix in ("", "_struck"):
         key = "another_stay" + suffix
-        item = resolve(key)
+        item = Catalog.resolve(key)
         assert item.kind == "staysail" + suffix
         assert item.source.parent == tmp_path / "second"
         assert item.output.parent == ROOT / "src/Sails/AnotherStay/Internal/Bakes"
-        assert resolve(item.kind).source.parent == tmp_path / "first"
+        assert Catalog.resolve(item.kind).source.parent == tmp_path / "first"
         calls = []
 
         def extract(**kwargs):
             calls.append(kwargs)
-            return {}
+            return Asset({}), None
 
         monkeypatch.setattr(runner, "extract", extract)
-        monkeypatch.setattr(runner.rendering, "bake", lambda **kwargs: b"mesh")
+        monkeypatch.setattr(
+            runner.SerializerFactory,
+            "create",
+            lambda **kwargs: Mock(serialize=lambda: b"mesh"),
+        )
         runner.run(
             blender="blender",
             asset=key,

@@ -63,10 +63,10 @@ class BakeGroup(click.Group):
     """Load manifests only for bake commands so other tools work during edits."""
 
     def definitions(self):
-        from tools.assets.catalog import catalog
+        from tools.assets.extraction.catalog import Catalog
 
         try:
-            return catalog()
+            return Catalog.all()
         except (ValueError, OSError) as error:
             raise click.ClickException(str(error)) from error
 

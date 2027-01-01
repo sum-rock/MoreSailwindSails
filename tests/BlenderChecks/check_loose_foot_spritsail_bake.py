@@ -6,14 +6,18 @@ import math
 from pathlib import Path
 import runpy
 import sys
-from functools import partial
 
 import bpy
 from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
-tool = runpy.run_path(str(ROOT / "tools/assets/loose_foot_spritsail/collect.py"))
-from tools.assets.catalog import resolve
+tool = runpy.run_path(
+    str(
+        ROOT
+        / "tools/assets/extraction/families/loose_foot_spritsail/loose_foot_spritsail_extractor.py"
+    )
+)
+from tools.assets.extraction.catalog import Catalog
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from json_bake_checks import bake as bake_json
@@ -23,8 +27,13 @@ def bake(cut="A"):
     return bake_json(asset="loose_foot_spritsail", cut=cut)
 
 
-definition = resolve("loose_foot_spritsail")
-collect = partial(tool["collect"], definition=definition)
+definition = Catalog.resolve("loose_foot_spritsail")
+
+
+def collect():
+    return tool["LooseFootSpritsailExtractor"](definition=definition).collect()
+
+
 extract = tool["extract_part"]
 conversion = tool["CONVERSION"]
 asset = Path(bpy.data.filepath)
@@ -115,7 +124,7 @@ for source_name in ("Snotter", "SpritMountRod"):
     alone = extract(
         "Hardware",
         (source_name,),
-        collector=tool["SpritsailCollector"](definition=definition),
+        collector=tool["LooseFootSpritsailExtractor"](definition=definition),
     )
     assert len(assembly["SubmeshTriangles"][0]) > len(alone["SubmeshTriangles"][0])
 for name in ("Sprit", "RotationPlate", "SnotterAssembly"):
@@ -275,12 +284,14 @@ with edit_object("Sail") as sail, edit_object("SheetLineAttachment") as sheet:
     sheet.matrix_world = Matrix.Translation(sail.matrix_world @ Vector(vertices[0]))
     bpy.context.view_layer.update()
     sail.data.uv_layers.new(name=definition.cloth["main"].layout)
-    collector = tool["SpritsailCollector"](definition=definition)
+    collector = tool["LooseFootSpritsailExtractor"](definition=definition)
     assert len(collector.collect_cloth()["Sail"]["Vertices"]) == 20
     # The cut-independent cloth baker accepts this grid, but the original
     # brails still refer to vertices removed by the topology change.
     try:
-        tool["collect"](definition=resolve("loose_foot_spritsail", "B"))
+        tool["LooseFootSpritsailExtractor"](
+            definition=Catalog.resolve("loose_foot_spritsail", "B")
+        ).collect()
     except ValueError as error:
         assert "invalid cloth anchor" in str(error), str(error)
     else:

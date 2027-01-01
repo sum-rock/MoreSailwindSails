@@ -6,18 +6,18 @@ import numpy as np
 import pytest
 
 from tools.assets import runner
-from tools.assets.catalog import resolve
+from tools.assets.extraction.catalog import Catalog
 
 
 @pytest.mark.skipif(not shutil.which("blender"), reason="Requires Blender")
 def test_shared_gaff_roll():
-    data = runner.extract(
+    asset, _ = runner.extract(
         blender="blender",
-        source=resolve("gaff_struck").source,
+        source=Catalog.resolve("gaff_struck").source,
         asset="gaff_struck",
         cut="A",
     )
-    roll = data["Roll"]
+    roll = asset.meshes["Roll"]
     assert roll["Materials"] == ["Cloth", "Black"]
     cloth, ties = roll["SubmeshTriangles"]
     assert (len(cloth) // 3, len(ties) // 3) == (4768, 6384)
