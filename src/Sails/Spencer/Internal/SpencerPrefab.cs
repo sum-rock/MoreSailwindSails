@@ -1,7 +1,7 @@
 // Builds cut-specific Spencers with native sheet controllers and owned baked meshes.
 using System;
-using System.Collections.Generic;
 using System.Linq;
+using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
@@ -15,16 +15,12 @@ namespace MoreSailwindSails.Sails.Spencer
     {
         internal const int SourceIndex = 110;
         internal const int FullGaffIndex = 15;
-        private static readonly Dictionary<int, SailDefinition<SpencerAssetData>> definitions =
-            new Dictionary<int, SailDefinition<SpencerAssetData>>();
-
-        internal static SpencerAssetData CreateAsset(int prefabIndex) =>
-            definitions[prefabIndex].CreateAsset();
 
         internal static GameObject Register(
             PrefabsDirectory directory,
             SailDefinition<SpencerAssetData> definition,
-            GameObject existing
+            GameObject existing,
+            SailMeshes.Registration meshes
         )
         {
             GameObject container = null;
@@ -56,6 +52,7 @@ namespace MoreSailwindSails.Sails.Spencer
                     );
                 var layout = LooseFootedLayout.Spencer;
                 var data = definition.CreateAsset();
+                definition.Runtime = data;
                 container = new GameObject(name: definition.DisplayName + " Prefabs");
                 // Activate the asset owner before making its template container inactive.
                 // Unity only sends OnDestroy to components that have been active.
@@ -105,9 +102,12 @@ namespace MoreSailwindSails.Sails.Spencer
                     directory: directory,
                     canvas: assets.LoadCanvas(resource: definition.Texture)
                 );
-                var cloth = data.Sail;
-                cloth.UV = data.CanvasUV;
-                var clothMesh = MeshFor(name: "Spencer cloth", part: cloth);
+                var clothMesh = meshes.Get(
+                    name: "Spencer cloth",
+                    part: data.Sail,
+                    usage: MeshUsage.AnimatedCloth,
+                    canvasUV: data.CanvasUV
+                );
                 BindCloth(rig: rig, clothMesh: clothMesh);
                 var finishes = assets.Finishes(
                     palette: data.Palette,
@@ -196,7 +196,11 @@ namespace MoreSailwindSails.Sails.Spencer
                     parent: rig.Frame
                 );
                 rig.Struck = NewNode(name: "Struck Spencer", parent: rig.ClothBone);
-                var bundle = MeshFor(name: "Gathered Spencer", part: data.Struck.Sail);
+                var bundle = meshes.Get(
+                    usage: MeshUsage.RenderOnly,
+                    name: "Gathered Spencer",
+                    part: data.Struck.Sail
+                );
                 rig.Struck.gameObject.AddComponent<MeshFilter>().sharedMesh = bundle;
                 rig.StruckRenderer = rig.Struck.gameObject.AddComponent<MeshRenderer>();
                 rig.StruckRenderer.sharedMaterial = assets.Own(
@@ -223,28 +227,11 @@ namespace MoreSailwindSails.Sails.Spencer
                     parent: rig.ClothBone
                 );
                 rig.SheetLineAttachment.localPosition = data.Sail.Vertices[SpencerGeometry.Clew];
-                Mesh MeshFor(string name, SpencerPart part)
-                {
-                    var mesh = assets.Own(
-                        mesh: new Mesh
-                        {
-                            name = name,
-                            vertices = part.Vertices,
-                            normals = part.Normals,
-                            uv = part.UV,
-                            subMeshCount = part.Triangles.Length,
-                        }
-                    );
-                    for (int i = 0; i < part.Triangles.Length; i++)
-                        mesh.SetTriangles(triangles: part.Triangles[i], submesh: i);
-                    mesh.RecalculateTangents();
-                    mesh.RecalculateBounds();
-                    return mesh;
-                }
                 Transform Hardware(string name, SpencerPart part, Transform parent)
                 {
                     var node = NewNode(name: name, parent: parent);
-                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = MeshFor(
+                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = meshes.Get(
+                        usage: MeshUsage.RenderOnly,
                         name: name,
                         part: part
                     );
@@ -264,7 +251,6 @@ namespace MoreSailwindSails.Sails.Spencer
                 rig.ColorReference.enabled = false;
                 sail.GetComponent<ReefEffectAnimUniversal>().furledSail = rig.ColorReference;
                 ConfigureCollision(rig: rig);
-                definitions[definition.PrefabIndex] = definition;
                 clone.SetActive(value: true);
                 if (directory.sails.Length <= definition.PrefabIndex)
                     Array.Resize(array: ref directory.sails, newSize: definition.PrefabIndex + 1);

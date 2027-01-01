@@ -1,4 +1,4 @@
-// Owns only prefab-created meshes, canvas and materials; installed instances borrow these assets.
+// Owns only prefab-created canvas and materials; installed instances borrow these assets.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,14 +6,7 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
 {
     internal sealed class LooseFootedAssets : MonoBehaviour
     {
-        private readonly List<Mesh> meshes = new List<Mesh>();
         private readonly List<Material> materials = new List<Material>();
-
-        internal Mesh Own(Mesh mesh)
-        {
-            meshes.Add(item: mesh);
-            return mesh;
-        }
 
         internal Material Own(Material material)
         {
@@ -57,16 +50,13 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
 
         internal void Release()
         {
-            foreach (var mesh in meshes)
-                if (mesh)
-                    Destroy(obj: mesh);
             foreach (var material in materials)
                 if (material)
                     Destroy(obj: material);
             if (canvas)
                 Destroy(obj: canvas);
             canvas = null;
-            meshes.Clear();
+
             materials.Clear();
         }
     }

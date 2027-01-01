@@ -8,6 +8,7 @@ using System.Runtime.Serialization;
 using System.Text;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.TopsailGaff;
+using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
 using MoreSailwindSails.Sails.Utils.Ropes;
@@ -100,6 +101,27 @@ internal static class DefinitionChecks
     )
     {
         string name = label.Replace(" ", "").Replace("'", "");
+        const BindingFlags flags =
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        var builder = typeof(T).Assembly.GetType($"{typeof(T).Namespace}.{name}Prefab", true);
+        var callsToMeshes = CalledMethods(
+                builder.GetMethod("Register", flags | BindingFlags.Static)
+            )
+            .Where(m => m.DeclaringType == typeof(SailMeshes.Registration))
+            .ToArray();
+        if (
+            family.Definition == null
+                ? callsToMeshes.Count(m => m.Name == "Create") != 2
+                : !callsToMeshes.Any(m => m.Name == "Get")
+        )
+            throw new Exception($"{name} must register template meshes with the shared owner.");
+
+        var rig = typeof(T).Assembly.GetType($"{typeof(T).Namespace}.{name}Rig", true);
+        var instructions = rig.GetMethods(flags | BindingFlags.Instance | BindingFlags.Static)
+            .SelectMany(Instructions);
+        if (instructions.Any(i => i.Operand is MemberInfo member && member.Name == "CreateAsset"))
+            throw new Exception($"{name} decodes the bake during rig initialization.");
+
         var ids = family.Cuts.Select(c => c.PrefabIndex).ToArray();
         if (!ids.SequenceEqual(ids.OrderBy(i => i)))
             throw new Exception($"Unexpected {name} ordering.");

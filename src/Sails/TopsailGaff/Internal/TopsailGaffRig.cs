@@ -154,7 +154,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             body = GetComponent<Rigidbody>();
             hinge = GetComponent<HingeJoint>();
             var connections = Sail.GetComponent<SailConnections>();
-            Data = TopsailGaffPrefab.GetAsset(prefabIndex: Sail.prefabIndex);
+            Data = SailRegistry.Gaffs.Runtime(prefabIndex: Sail.prefabIndex);
             ropes = new TopsailGaffRopes(rig: this, connections: connections);
             checker = connections.colChecker;
             clothRenderer = Sail.cloth.GetComponent<SkinnedMeshRenderer>();

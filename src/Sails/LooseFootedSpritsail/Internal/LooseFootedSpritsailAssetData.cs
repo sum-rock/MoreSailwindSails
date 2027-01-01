@@ -1,10 +1,12 @@
 // Holds independent authored mesh parts and attachment metadata for any spritsail cut.
+using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 {
     internal sealed class LooseFootedSpritsailAssetData
+        : SailBake<(HardwareFinish<LooseFootedSpritsailMaterial>[] Palette, Vector2[] CanvasUV)>
     {
         internal LooseFootedSpritsailStruck Struck;
 
@@ -24,8 +26,16 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         // Immutable visuals shared by instances of this cut.
         internal SpritsailFitting[] Fittings;
         internal SpritsailRoute[] Routes;
-        internal HardwareFinish<LooseFootedSpritsailMaterial>[] Palette;
-        internal Vector2[] CanvasUV;
+        internal HardwareFinish<LooseFootedSpritsailMaterial>[] Palette
+        {
+            get => Build.Palette;
+            set => Build.Palette = value;
+        }
+        internal Vector2[] CanvasUV
+        {
+            get => Build.CanvasUV;
+            set => Build.CanvasUV = value;
+        }
         internal float MastRadius;
         internal LooseFootedSpritsailMeshPart Sail;
         internal LooseFootedSpritsailMeshPart Spar;
@@ -61,19 +71,12 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         internal Matrix4x4 SparTransform;
     }
 
-    internal struct LooseFootedSpritsailMeshPart
+    internal sealed class LooseFootedSpritsailMeshPart : SailMeshPart<LooseFootedSpritsailMaterial>
     {
         // Converts part-local positions into the authored assembly frame, in metres.
         internal Matrix4x4 RestTransform;
         internal Vector3 BoundsMin;
         internal Vector3 BoundsMax;
-        internal Vector3[] Vertices;
-        internal Vector3[] Normals;
-        internal Vector2[] UV;
-
-        // Materials and triangle arrays have matching submesh indices.
-        internal LooseFootedSpritsailMaterial[] Materials;
-        internal int[][] SubmeshTriangles;
     }
 
     internal enum LooseFootedSpritsailMaterial

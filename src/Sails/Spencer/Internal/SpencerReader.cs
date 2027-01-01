@@ -1,5 +1,6 @@
 // Reads immutable cloth poses and rigid fittings in the gaff swivel frame.
 using System;
+using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
 using UnityEngine;
 
@@ -14,15 +15,16 @@ namespace MoreSailwindSails.Sails.Spencer
         Ash,
     }
 
-    internal struct SpencerPart
+    internal sealed class SpencerPart : SailMeshPart<SpencerMaterial>
     {
         internal Vector3 BoundsMin,
             BoundsMax;
-        internal Vector3[] Vertices,
-            Normals;
-        internal Vector2[] UV;
-        internal SpencerMaterial[] Materials;
-        internal int[][] Triangles;
+
+        internal int[][] Triangles
+        {
+            get => SubmeshTriangles;
+            set => SubmeshTriangles = value;
+        }
     }
 
     internal struct SpencerPose
@@ -32,6 +34,7 @@ namespace MoreSailwindSails.Sails.Spencer
     }
 
     internal sealed class SpencerAssetData
+        : SailBake<(HardwareFinish<SpencerMaterial>[] Palette, Vector2[] CanvasUV)>
     {
         internal SpencerPart Sail,
             Gaff,
@@ -46,8 +49,16 @@ namespace MoreSailwindSails.Sails.Spencer
             Deck,
             Jackstay,
             Hank;
-        internal HardwareFinish<SpencerMaterial>[] Palette;
-        internal Vector2[] CanvasUV;
+        internal HardwareFinish<SpencerMaterial>[] Palette
+        {
+            get => Build.Palette;
+            set => Build.Palette = value;
+        }
+        internal Vector2[] CanvasUV
+        {
+            get => Build.CanvasUV;
+            set => Build.CanvasUV = value;
+        }
         internal SpencerStruck Struck;
         internal SpencerPose[] Poses;
         internal Vector3[] Wind,
@@ -87,6 +98,7 @@ namespace MoreSailwindSails.Sails.Spencer
             var triangles = r.Submeshes<SpencerMaterial>(p, vertices.Length, out var materials);
             return new SpencerPart
             {
+                Key = (r.Resource, name),
                 BoundsMin = r.Vector(p + "BoundsMin"),
                 BoundsMax = r.Vector(p + "BoundsMax"),
                 Vertices = vertices,

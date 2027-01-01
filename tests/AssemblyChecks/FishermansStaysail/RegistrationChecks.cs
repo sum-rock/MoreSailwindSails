@@ -21,7 +21,8 @@ internal static class RegistrationChecks
         var register = prefab.GetMethod("Register", all);
         var parameters = register.GetParameters();
         if (
-            parameters.Length != 3
+            parameters.Length != 4
+            || parameters[3].ParameterType != typeof(Sails.Utils.SailMeshes.Registration)
             || parameters[0].ParameterType.Name != "PrefabsDirectory"
             || parameters[1].ParameterType.GetGenericArguments().Single()
                 != Type("FishermansStaysailMeshData")

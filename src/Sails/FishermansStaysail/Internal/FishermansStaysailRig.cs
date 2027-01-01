@@ -9,25 +9,6 @@ using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansStaysail
 {
-    // Only the inactive template container owns meshes. Installed copies share
-    // these read-only assets and must not destroy them when an individual sail is removed.
-    internal sealed class FishermansStaysailAssets : MonoBehaviour
-    {
-        public Mesh[] Meshes;
-        public Texture2D Canvas;
-
-        private void OnDestroy()
-        {
-            if (Canvas)
-                UnityEngine.Object.Destroy(Canvas);
-            if (Meshes == null)
-                return;
-            foreach (var mesh in Meshes)
-                if (mesh)
-                    UnityEngine.Object.Destroy(mesh);
-        }
-    }
-
     // Serialized fields are intentionally copied into each installed prefab instance.
     [DefaultExecutionOrder(100)]
     internal sealed class FishermansStaysailRig
@@ -419,7 +400,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
                 cut.PrefabIndex == Sail.prefabIndex
             );
             var data = FishermansStaysailMeshFitting.Fit(
-                data: definition.CreateAsset(),
+                data: definition.Runtime.FittingCopy(),
                 width: -Corners[0].z,
                 headSlope: slope
             );
@@ -430,7 +411,7 @@ namespace MoreSailwindSails.Sails.FishermansStaysail
             instanceMesh = UnityEngine.Object.Instantiate(renderer.sharedMesh);
             instanceMesh.name = definition.DisplayName + " fitted cloth";
             instanceMesh.vertices = data.Vertices;
-            instanceMesh.uv = data.UV;
+
             for (int i = 0; i < Bones.Length; i++)
                 Bones[i].localPosition = data.BonePositions[i];
             animation = new FishermansStaysailAnimation(

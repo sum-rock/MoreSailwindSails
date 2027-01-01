@@ -1,4 +1,4 @@
-// Owns only prefab-created meshes and materials; installed instances borrow these assets.
+// Owns prefab materials and canvas; installed instances borrow these assets.
 using System.Collections.Generic;
 using MoreSailwindSails.Sails.Utils;
 using UnityEngine;
@@ -7,13 +7,9 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 {
     internal sealed class TopsailGaffAssets : MonoBehaviour
     {
-        // Each baked part has a distinct vertex array. Shared parts retain that
-        // array across cuts, while each deforming cloth has its own vertices.
-        private readonly Dictionary<Vector3[], Mesh> meshes = new Dictionary<Vector3[], Mesh>();
         private readonly List<Material> materials = new List<Material>();
 
         private Texture2D canvas;
-        private Mesh reef;
 
         internal Texture2D Canvas(string resource)
         {
@@ -22,12 +18,10 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             return canvas;
         }
 
-        internal Mesh ReefMesh(TopsailGaffAssetData data)
+        internal Mesh ReefMesh(TopsailGaffAssetData data, SailMeshes.Registration meshes)
         {
-            if (reef)
-                return reef;
             var geometry = new TopsailGaffReefGeometry(data: data);
-            reef = new Mesh { name = "Gaff reef points, cringles and pendants" };
+            var reef = meshes.Create(name: "Gaff reef points, cringles and pendants");
             reef.vertices = geometry.Vertices;
             reef.normals = geometry.Normals;
             reef.triangles = geometry.Triangles;
@@ -40,31 +34,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             return reef;
         }
 
-        internal Mesh GetMesh(string name, TopsailGaffMeshPart data)
-        {
-            if (meshes.TryGetValue(key: data.Vertices, value: out var existing))
-                return existing;
-            var mesh = new Mesh { name = name };
-            try
-            {
-                mesh.vertices = data.Vertices;
-                mesh.normals = data.Normals;
-                mesh.uv = data.UV;
-                mesh.subMeshCount = data.SubmeshTriangles.Length;
-                for (int i = 0; i < data.SubmeshTriangles.Length; i++)
-                    mesh.SetTriangles(triangles: data.SubmeshTriangles[i], submesh: i);
-                mesh.RecalculateTangents();
-                mesh.RecalculateBounds();
-                meshes.Add(key: data.Vertices, value: mesh);
-            }
-            catch
-            {
-                Destroy(obj: mesh);
-                throw;
-            }
-            return mesh;
-        }
-
         internal Material Own(Material material)
         {
             materials.Add(item: material);
@@ -75,17 +44,12 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
         internal void Release()
         {
-            foreach (var mesh in meshes.Values)
-                if (mesh)
-                    Destroy(obj: mesh);
             foreach (var material in materials)
                 if (material)
                     Destroy(obj: material);
             if (canvas)
                 Destroy(obj: canvas);
-            if (reef)
-                Destroy(obj: reef);
-            meshes.Clear();
+            canvas = null;
             materials.Clear();
         }
     }

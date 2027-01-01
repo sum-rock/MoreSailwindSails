@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using UnityEngine;
@@ -12,15 +13,12 @@ namespace MoreSailwindSails.Sails.TopsailGaff
     internal static class TopsailGaffPrefab
     {
         internal const int FullGaffIndex = 15;
-        private static readonly Dictionary<int, TopsailGaffAssetData> bakedAssets =
-            new Dictionary<int, TopsailGaffAssetData>();
-
-        internal static TopsailGaffAssetData GetAsset(int prefabIndex) => bakedAssets[prefabIndex];
 
         internal static GameObject Register(
             PrefabsDirectory directory,
             SailDefinition<TopsailGaffAssetData> definition,
-            GameObject existing
+            GameObject existing,
+            SailMeshes.Registration meshes
         )
         {
             GameObject container = null;
@@ -44,6 +42,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 if (fullGaff.prefabIndex != FullGaffIndex || !fullGaff.cloth)
                     throw new InvalidOperationException("Expected native Full Gaff donor.");
                 var data = definition.CreateAsset();
+                definition.Runtime = data;
                 var layout = TopsailGaffLayout.Shared;
                 layout.Validate(sheetPoints: data.SheetPath.Length);
                 var hardware = layout.Hardware;
@@ -111,9 +110,12 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 rig.TemplateMaterial = clothMaterial;
                 rig.Frame = NewNode(name: "Mast fitting frame", parent: sail.transform);
                 rig.AssemblyRoot = NewNode(name: "Fitted sail and spars", parent: rig.Frame);
-                var clothMesh = assets.GetMesh(name: "Gaff cloth", data: data.Sail);
-                clothMesh.uv = data.CanvasUV;
-                clothMesh.RecalculateTangents();
+                var clothMesh = meshes.Get(
+                    name: "Gaff cloth",
+                    part: data.Sail,
+                    usage: MeshUsage.AnimatedCloth,
+                    canvasUV: data.CanvasUV
+                );
                 var weights = new BoneWeight[clothMesh.vertexCount];
                 for (int i = 0; i < weights.Length; i++)
                     weights[i] = new BoneWeight { boneIndex0 = 0, weight0 = 1 };
@@ -158,7 +160,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     bones[i] = NewNode(name: "Reef anchor " + data.ReefAnchors[i], parent: reef);
                 bones[bones.Length - 1] = rig.Boom;
                 rig.ReefGear = reef.gameObject.AddComponent<SkinnedMeshRenderer>();
-                rig.ReefGear.sharedMesh = assets.ReefMesh(data: data);
+                rig.ReefGear.sharedMesh = assets.ReefMesh(data: data, meshes: meshes);
                 rig.ReefGear.rootBone = rig.AssemblyRoot;
                 rig.ReefGear.bones = bones;
                 rig.ReefGear.quality = SkinQuality.Bone4;
@@ -185,63 +187,48 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 rig.SheetBlock.gameObject.SetActive(value: false);
                 // Directory ownership keeps the common meshes alive across individual
                 // cut registration failures and prefab teardown.
-                var shared = directory.GetComponent<TopsailGaffAssets>();
-                if (!shared)
-                    shared = directory.gameObject.AddComponent<TopsailGaffAssets>();
                 var blocks = data.Struck.Blocks;
                 rig.MastFittings = new Transform[blocks.Length];
                 for (int i = 0; i < blocks.Length; i++)
                     rig.MastFittings[i] = Hardware(
                         name: data.Routes[i].Name + " upper block",
                         part: blocks[i],
-                        parent: rig.Frame,
-                        owner: shared
+                        parent: rig.Frame
                     );
                 rig.PinRails = Hardware(
                     name: "Pinrails",
                     part: data.Struck.PinRails,
-                    parent: rig.Frame,
-                    owner: shared
+                    parent: rig.Frame
                 );
                 rig.StowedHoops = Hardware(
                     name: "Stowed hoops",
                     part: data.Struck.StowedHoops,
-                    parent: rig.PinRails,
-                    owner: shared
+                    parent: rig.PinRails
                 );
                 rig.Hoops = new Transform[data.HoopVertices.Length];
                 for (int i = 0; i < rig.Hoops.Length; i++)
                     rig.Hoops[i] = Hardware(
                         name: "Mast hoop " + i,
                         part: data.Struck.Hoop,
-                        parent: rig.Frame,
-                        owner: shared
+                        parent: rig.Frame
                     );
                 rig.StruckGaffSpar = NewNode(name: "Struck gaff", parent: rig.AssemblyRoot);
                 var shaft = Hardware(
                     name: "Shaft",
                     part: data.Struck.Shaft,
-                    parent: rig.StruckGaffSpar,
-                    owner: shared
+                    parent: rig.StruckGaffSpar
                 );
                 rig.StruckFittings = Hardware(
                     name: "Struck fittings",
                     part: data.Struck.Fittings,
-                    parent: shaft,
-                    owner: shared
+                    parent: shaft
                 );
                 shaft.localScale = new Vector3(x: 1, y: 1, z: data.StruckShaftScale);
-                Hardware(
-                    name: "Heel cap",
-                    part: data.Struck.Heel,
-                    parent: rig.StruckGaffSpar,
-                    owner: shared
-                );
+                Hardware(name: "Heel cap", part: data.Struck.Heel, parent: rig.StruckGaffSpar);
                 var tip = Hardware(
                     name: "Tip cap and halyard",
                     part: data.Struck.Tip,
-                    parent: rig.StruckGaffSpar,
-                    owner: shared
+                    parent: rig.StruckGaffSpar
                 );
                 tip.localPosition = data.StruckTipOffset;
                 var struck = NewNode(name: "Struck sail", parent: rig.AssemblyRoot);
@@ -251,21 +238,17 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 rig.StruckGaffJaws = Hardware(
                     name: "Struck gaff jaws",
                     part: data.Struck.Jaws,
-                    parent: rig.Frame,
-                    owner: shared
+                    parent: rig.Frame
                 );
 
-                Transform Hardware(
-                    string name,
-                    TopsailGaffMeshPart part,
-                    Transform parent,
-                    TopsailGaffAssets owner = null
-                )
+                Transform Hardware(string name, TopsailGaffMeshPart part, Transform parent)
                 {
                     var node = NewNode(name: name, parent: parent);
-                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = (
-                        owner ?? assets
-                    ).GetMesh(name: name, data: part);
+                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = meshes.Get(
+                        name: name,
+                        part: part,
+                        usage: MeshUsage.RenderOnly
+                    );
                     node.gameObject.AddComponent<MeshRenderer>().sharedMaterials = Materials(part);
                     return node;
                 }
@@ -306,9 +289,10 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 var roll = data.Struck.Roll;
                 struck.localScale = new Vector3(x: 1, y: 1, z: data.StruckScale);
                 struck.localPosition = Vector3.forward * data.StruckOffset;
-                struck.gameObject.AddComponent<MeshFilter>().sharedMesh = shared.GetMesh(
+                struck.gameObject.AddComponent<MeshFilter>().sharedMesh = meshes.Get(
                     name: "Struck sail",
-                    data: roll
+                    part: roll,
+                    usage: MeshUsage.RenderOnly
                 );
                 rig.StruckRenderer = struck.gameObject.AddComponent<MeshRenderer>();
                 rig.StruckClothMaterialIndex = Array.IndexOf(
@@ -344,7 +328,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 rig.ColorReference.enabled = false;
                 sail.GetComponent<ReefEffectAnimUniversal>().furledSail = rig.ColorReference;
                 ConfigureCollision(rig: rig);
-                bakedAssets[definition.PrefabIndex] = data;
                 clone.SetActive(value: true);
                 if (directory.sails.Length <= definition.PrefabIndex)
                     Array.Resize(array: ref directory.sails, newSize: definition.PrefabIndex + 1);

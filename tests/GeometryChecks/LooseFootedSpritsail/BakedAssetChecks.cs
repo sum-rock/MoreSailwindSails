@@ -36,7 +36,7 @@ internal static class BakedAssetChecks
         var asset = Utils.BakeParity.Spritsail("A").Create();
         var other = Utils.BakeParity.Spritsail("A").Create();
         var bundle = asset.Struck.Mesh;
-        Check(part: bundle, other: default, folded: true);
+        Check(part: bundle, other: new LooseFootedSpritsailMeshPart(), folded: true);
         if (bundle.Materials.Length != 4)
             throw new Exception(
                 "Struck cloth, wood, metal and black ties require separate materials."

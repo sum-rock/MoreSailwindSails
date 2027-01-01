@@ -181,6 +181,12 @@ namespace MoreSailwindSails
         // Only immutable assemblies may be reused across cuts and instances.
         private object shared;
 
+        internal void ClearShared()
+        {
+            lock (this)
+                shared = null;
+        }
+
         internal T ReadShared<T>(Func<BakeReader, T> decode)
             where T : class
         {

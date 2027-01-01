@@ -92,7 +92,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                     rest: rest.Sail,
                     start: data.TopsailVertexStart,
                     weights: flutterWeights,
-                    sparJunction: data.Spar.Vertices == null ? -1 : data.TopsailVertexStart + 2
+                    sparJunction: data.Spar == null ? -1 : data.TopsailVertexStart + 2
                 );
                 deployedArea = ProjectedArea();
                 AreaFraction = 1;

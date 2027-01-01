@@ -1,9 +1,15 @@
 // Holds independent authored mesh parts and attachment metadata for any gaff cut.
+using MoreSailwindSails.Sails.Utils;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
 {
     internal sealed class TopsailGaffAssetData
+        : SailBake<(
+            Vector2[] CanvasUV,
+            TopsailGaffReefLine[] ReefLines,
+            TopsailGaffFinish[] Palette
+        )>
     {
         internal TopsailGaffStruck Struck;
 
@@ -16,9 +22,17 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         // Rest-local cloth poses; null fractions retain the original evenly spaced timing.
         internal float[] ReefFractions;
 
-        internal Vector2[] CanvasUV;
+        internal Vector2[] CanvasUV
+        {
+            get => Build.CanvasUV;
+            set => Build.CanvasUV = value;
+        }
         internal int[] ReefAnchors;
-        internal TopsailGaffReefLine[] ReefLines;
+        internal TopsailGaffReefLine[] ReefLines
+        {
+            get => Build.ReefLines;
+            set => Build.ReefLines = value;
+        }
 
         // Optional topsail is appended to the same cloth mesh and triangle buffer.
         internal int TopsailVertexStart;
@@ -69,7 +83,11 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal TopsailGaffMeshPart TopBlock;
         internal TopsailGaffMeshPart SheetBlock;
         internal Vector3[] SheetPath;
-        internal TopsailGaffFinish[] Palette;
+        internal TopsailGaffFinish[] Palette
+        {
+            get => Build.Palette;
+            set => Build.Palette = value;
+        }
         internal TopsailGaffRoute[] Routes;
         internal int[] HoopVertices;
         internal TopsailGaffMeshPart BoomJaws;
@@ -117,19 +135,12 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal Vector3 ClewTieEnd;
     }
 
-    internal struct TopsailGaffMeshPart
+    internal sealed class TopsailGaffMeshPart : SailMeshPart<TopsailGaffMaterial>
     {
         // Converts part-local positions into the authored assembly frame, in metres.
         internal Matrix4x4 RestTransform;
         internal Vector3 BoundsMin;
         internal Vector3 BoundsMax;
-        internal Vector3[] Vertices;
-        internal Vector3[] Normals;
-        internal Vector2[] UV;
-
-        // Materials and triangle arrays have matching submesh indices.
-        internal TopsailGaffMaterial[] Materials;
-        internal int[][] SubmeshTriangles;
     }
 
     internal struct TopsailGaffFinish
