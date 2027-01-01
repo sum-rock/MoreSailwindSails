@@ -5,8 +5,8 @@ luff is tied to the mast; a wooden sprit supports the peak from a snotter
 assembly around the mast. The sprit and snotter turn with the sail, while the
 rotation plate remains fixed in the mast frame.
 
-Loose Footed Spritsails were introduced in **0.4.0**. Source links follow
-revision `0367fa3` (plugin metadata **0.6.0**).
+Loose Footed Spritsails were introduced in **0.4.0**. This page covers
+**0.6.0**.
 
 ## Cuts and fitting
 
@@ -59,8 +59,10 @@ geometry][fitting], [rig][rig], and
 
 Port and starboard sheets both terminate at the clew. On a new fitting, both
 start **20% pulled in** (`currentLength = 0.8`). This prefab default leaves
-subsequent trim adjustments to the player.
-[Sheet settings](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/LooseFootedSpritsail/Configuration/LooseFootedSpritsail.family.json)
+subsequent trim adjustments to the player. The
+[family file](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/LooseFootedSpritsail/Configuration/LooseFootedSpritsail.family.json)
+sets the starting trim in `controls.initialSheetTrim` and the clew endpoint in
+`rig.sheet`.
 
 Native jib controllers and a hinge provide the live trim motion, constrained to
 the clearance angles found by the shipyard. Both sheet winches must be placed
