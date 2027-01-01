@@ -154,14 +154,17 @@ internal static class DefinitionChecks
             buildCalls,
             m => m.DeclaringType == typeof(SailResources) && m.Name == "CreateContainer"
         );
-        var clone = Array.FindIndex(buildCalls, m => m.Name == "Instantiate");
+        var create = Array.FindIndex(
+            buildCalls,
+            m => m.DeclaringType == typeof(Sails.Utils.Prefabs.SailPrefab) && m.Name == "Create"
+        );
         if (
             container < 0
-            || clone <= container
+            || create <= container
             || register.GetMethodBody().ExceptionHandlingClauses.Count == 0
         )
             throw new Exception(
-                $"{name} must create its inactive template before cloning and handle build failure."
+                $"{name} must create its container before building the sail and handle build failure."
             );
         var resourceCalls = buildCalls
             .Where(m => m.DeclaringType == typeof(SailResources))

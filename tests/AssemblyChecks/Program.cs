@@ -43,6 +43,7 @@ internal static class Program
         );
 
         Compatibility.SpritsailFlipChecks.Run(assembly: assembly);
+        SailPrefabChecks.Run(assembly: assembly);
         FlutterAudioChecks.Run(assembly: assembly);
         PluginMetadataChecks.Run(assembly: assembly);
         BakedMeshChecks.Run(assembly: assembly);

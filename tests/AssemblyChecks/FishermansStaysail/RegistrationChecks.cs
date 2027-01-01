@@ -40,20 +40,14 @@ internal static class RegistrationChecks
                 i => i.Operand is MethodBase m && m.DeclaringType == type && m.Name == name
             );
         int inactive = Call(typeof(Sails.Utils.Resources.SailResources), "CreateContainer");
-        int clone = Array.FindIndex(
-            construction,
-            i =>
-                i.Operand is MethodBase m
-                && m.DeclaringType.FullName == "UnityEngine.Object"
-                && m.Name == "Instantiate"
-        );
+        int template = Call(typeof(Sails.Utils.Prefabs.SailPrefab), "Create");
         int create = Call(Type("FishermansStaysailMeshFitting"), "Fit");
         int configure = Call(Type("FishermansStaysailRig"), "Configure");
         int appearance = Call(Type("FishermansStaysailAppearance"), "Configure");
         if (
             inactive < 0
-            || clone <= inactive
-            || create <= clone
+            || template <= inactive
+            || create <= template
             || configure <= create
             || appearance <= configure
         )

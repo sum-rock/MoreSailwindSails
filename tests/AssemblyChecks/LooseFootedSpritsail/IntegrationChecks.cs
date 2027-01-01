@@ -123,45 +123,6 @@ internal static class IntegrationChecks
             )
                 throw new Exception("Spritsail fitting must not whitelist boats.");
 
-        var strip = assembly
-            .GetType("MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedDonor", true)
-            .GetMethod(name: "StripDonor", bindingAttr: All);
-        var cleared = Instructions(method: strip)
-            .Where(i => i.Code == OpCodes.Stfld)
-            .Select(i => i.Operand)
-            .OfType<FieldInfo>()
-            .Select(f => f.Name)
-            .ToArray();
-        foreach (
-            string field in new[]
-            {
-                "angleControllerMid",
-                "midRopeAttachment",
-                "mastReefAttachment",
-                "mastReefAttExtension",
-            }
-        )
-            if (!cleared.Contains(value: field))
-                throw new Exception("Donor binding retained: " + field);
-        foreach (
-            string field in new[]
-            {
-                "reefController",
-                "angleControllerLeft",
-                "angleControllerRight",
-            }
-        )
-            if (cleared.Contains(value: field))
-                throw new Exception("Native controller reference cleared: " + field);
-        if (
-            Instructions(method: strip)
-                .Any(i =>
-                    i.Code == OpCodes.Stfld
-                    && i.Operand is FieldInfo f
-                    && f.DeclaringType.Name == "Mast"
-                )
-        )
-            throw new Exception("Stripping a sail must not change native mast fields.");
         var destroy = rig.GetMethod(name: "OnDestroy", bindingAttr: All);
         if (
             !CalledMethods(destroy).Contains(rig.BaseType.GetMethod("Release", All))

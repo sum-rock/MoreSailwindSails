@@ -437,17 +437,19 @@ order, rebake each affected cut so its coordinates match the new frames.
    extend `FamilyDefinition.Validate` to select the new struck kind. Its current
    default selects the spritsail roll.
 3. Build the prefab in a
-   [family builder](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Spencer/Internal/SpencerPrefab.cs).
+   [family builder](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/Spencer/Internal/SpencerPrefab.cs).
    Accept `SailResources resources` as the fourth argument. Return the existing
-   prefab when it matches, reject occupied slots and validate the donor. Clone
-   it under the inactive parent returned by `resources.CreateContainer`. Load
-   the cut PNG with `resources.LoadCanvas` and register each new material with
-   `resources.Own`. Leave borrowed donor materials with the donor. Preserve the
-   controllers, hinge and native references needed for sizing, color and
-   loading. Remove conflicting donor visuals, collision and animation. Assign
-   the saved ID, display name, category, base scale, area, wind sensor, cloth,
-   attachments and collision checker. Publish only a complete prefab. On
-   failure, log the error and return `null`. The
+   prefab when it matches and reject occupied slots. Validate the native sources
+   for the controllers, materials and settings the family needs. Follow the
+   [shared construction sequence](Sail-definitions-and-assets#sail-prefab-construction).
+   Call `SailPrefab.Create` under the inactive parent from
+   `resources.CreateContainer` with the cut's saved ID, display name and sheet
+   layout. Configure physics before binding the controllers. Load the cut PNG
+   with `resources.LoadCanvas` and register each new material with
+   `resources.Own`. Assign the category, base scale, area, wind sensor, cloth,
+   attachments and collision checker. Call `SailControllers.Validate` before
+   enabling the template and publishing it in the directory. On failure, log the
+   error and return `null`. The
    [registration scope](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Utils/Resources/SailResources.cs)
    destroys the unfinished container and its pending meshes. Meshes committed by
    earlier cuts remain available.
@@ -475,7 +477,7 @@ Choose
 [`MeshUsage`](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Utils/Resources/SailMeshPart.cs)
 by checking which arrays the rig reads after registration. Unity mesh
 readability and the decoded arrays are separate. For example, the
-[spritsail](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailPrefab.cs)
+[spritsail](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailPrefab.cs)
 keeps the sprit's decoded vertices for fitting even though Unity can discard its
 CPU copy of the rendered mesh.
 
@@ -488,7 +490,7 @@ CPU copy of the rendered mesh.
 | `AnimatedClothWithoutUV`    | Readable            | Vertices and submesh triangles.                  |
 
 For example,
-[Spencer Mk.A](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Spencer/Internal/SpencerPrefab.cs)
+[Spencer Mk.A](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/Spencer/Internal/SpencerPrefab.cs)
 uses separate UVs for drawing the canvas and computing flutter. Its struck roll
 moves as a unit.
 
@@ -520,14 +522,17 @@ and finishes the mesh only on a cache miss.
 
 ## 7. Fit the rig and connect controls
 
-Choose the control model before cloning the donor.
+Choose the sheet layout when calling `SailPrefab.Create`. The
+[controller builder](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/Utils/Prefabs/SailControllers.cs)
+binds the selected controllers to the sail. The rigging adapter connects them to
+winches when the sail is fitted.
 
-| Rig                           | Reuse                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Paired sheets on one mast     | [LooseFootedDonor](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Utils/LooseFooted/LooseFootedDonor.cs) keeps jib controllers. Spencer clones jib 110 and uses Full Gaff 15 for sizing and upwind efficiency. Derive from [LooseFootedRig](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Utils/LooseFooted/LooseFootedRig.cs).                               |
-| Center sheet and reef control | [Topsail Gaff](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/TopsailGaff/Internal/TopsailGaffPrefab.cs) keeps native gaff controls outside the paired allocator.                                                                                                                                                                                                                                                     |
-| Inter-mast stay               | Resolve [InterMastStay](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Boats/Rigging/InterMastStay.cs). A Fisherman's Stay owns its controls. For another qualifying stay, see [FittedStayControls](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Controls/FittedStayControls.cs). Implement `IFittedSheetSpan` on the sail and call `Attach` with the resolved supports. |
-| Mast with aft support         | Follow [Flying Sail rigging](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailRigging.cs) for guide selection, support lifetime and paired controls.                                                                                                                                                                                                                  |
+| Rig                           | Reuse                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Paired sheets on one mast     | [LooseFootedDonor](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/Utils/LooseFooted/LooseFootedDonor.cs) configures the two sheets from `SailControllers.Paired`. Spencer uses Brig Jib 110 controllers and Full Gaff 15 for sizing and upwind efficiency. Derive from [LooseFootedRig](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Utils/LooseFooted/LooseFootedRig.cs). |
+| Center sheet and reef control | [Topsail Gaff](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/TopsailGaff/Internal/TopsailGaffPrefab.cs) uses `SailControllers.Center` with Full Gaff 15 and the native mast winches.                                                                                                                                                                                                                                               |
+| Inter-mast stay               | Resolve [InterMastStay](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Boats/Rigging/InterMastStay.cs). A Fisherman's Stay owns its controls. For another qualifying stay, see [FittedStayControls](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Controls/FittedStayControls.cs). Implement `IFittedSheetSpan` on the sail and call `Attach` with the resolved supports.               |
+| Mast with aft support         | Follow [Flying Sail rigging](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailRigging.cs) for guide selection, support lifetime and paired controls.                                                                                                                                                                                                                                |
 
 ### Mast fitting
 
@@ -683,14 +688,20 @@ family-specific cleanup in `OnDestroy`.
 | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Python and Blender](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/PythonChecks/test_spencer.py) | Resolve every cut, compare mesh and PNG output, check pose topology, markers and struck alignment. Exercise invalid manifests and stale outputs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | [GeometryChecks](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/GeometryChecks/SpencerChecks.cs)  | Check fitted dimensions, clearance, reef boundaries, area, wind center, pinned points and rope paths. Include new pure geometry dependencies in the [test project](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/GeometryChecks/GeometryChecks.csproj).                                                                                                                                                                                                                                                                                                             |
-| [AssemblyChecks](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/AssemblyChecks/SpencerChecks.cs)  | Verify registration, donor references, controller wiring, force hooks and cleanup. Include the family in [definition checks](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/tests/AssemblyChecks/Shared/DefinitionChecks.cs), [mesh coverage](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/AssemblyChecks/Shared/BakedMeshChecks.cs) and applicable [balance checks](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/AssemblyChecks/Shared/FamilyBalanceChecks.cs). |
+| [AssemblyChecks](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/AssemblyChecks/SpencerChecks.cs)  | Verify registration, donor references, controller wiring, force hooks and cleanup. Include the family in [definition checks](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/tests/AssemblyChecks/Shared/DefinitionChecks.cs), [mesh coverage](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/AssemblyChecks/Shared/BakedMeshChecks.cs) and applicable [balance checks](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/AssemblyChecks/Shared/FamilyBalanceChecks.cs). |
+
+Add the family to
+[SailPrefabChecks](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/tests/AssemblyChecks/Shared/SailPrefabChecks.cs).
+Cover its sheet layout, local rope endpoints and validation before activation.
+If a native controller gains a serialized object reference, decide where that
+reference should point on the new rig before updating the expected fields.
 
 Extend
 [MeshLifecycleChecks](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/GeometryChecks/Utils/MeshLifecycleChecks.cs)
 with a real cut. Exercise fitting or reefing after construction inputs are
 released. Check that shared parts survive a later cut's failure and that
 teardown releases each owned mesh once. In
-[DefinitionChecks](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/tests/AssemblyChecks/Shared/DefinitionChecks.cs),
+[DefinitionChecks](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/tests/AssemblyChecks/Shared/DefinitionChecks.cs),
 test missing rig data, invalid parents and incorrect anchor order. Check that
 errors identify the family file and failing field. Verify the builder uses the
 shared resource methods and the rig never calls `CreateAsset()`.
@@ -698,7 +709,7 @@ shared resource methods and the rig never calls `CreateAsset()`.
 Call the new checks from the
 [geometry](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/GeometryChecks/Program.cs)
 and
-[assembly](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/AssemblyChecks/Program.cs)
+[assembly](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/tests/AssemblyChecks/Program.cs)
 entry points. Run the
 [Release build and both suites](Building-and-contributing#build-and-check-the-plugin)
 in the pinned shell, plus the Python checks for baker changes.

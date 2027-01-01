@@ -4,9 +4,11 @@ using System.Linq;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Flutter;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
+using MoreSailwindSails.Sails.Utils.Prefabs;
 using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
 using static MoreSailwindSails.Sails.Utils.LooseFooted.LooseFootedDonor;
+using static MoreSailwindSails.Sails.Utils.Prefabs.SailPrefab;
 using Object = UnityEngine.Object;
 
 namespace MoreSailwindSails.Sails.Spencer
@@ -55,37 +57,34 @@ namespace MoreSailwindSails.Sails.Spencer
                     name: definition.DisplayName + " Prefabs"
                 );
 
-                var clone = Object.Instantiate(
-                    original: donor.gameObject,
+                var sail = SailPrefab.Create(
                     parent: container.transform,
-                    worldPositionStays: false
+                    index: definition.PrefabIndex,
+                    name: definition.DisplayName,
+                    pairedSheets: true
                 );
-                clone.name = $"{definition.PrefabIndex} SAIL {definition.DisplayName}";
-                clone.transform.localScale = Vector3.one;
-                var sail = clone.GetComponent<Sail>();
-                sail.prefabIndex = definition.PrefabIndex;
-                sail.sailName = definition.DisplayName;
-                var rig = clone.AddComponent<SpencerRig>();
+                var template = sail.gameObject;
+                sail.sailAmplifier = donor.sailAmplifier;
+                var rig = template.AddComponent<SpencerRig>();
                 rig.Family.Apply(sail: sail, donor: fullGaff);
-                sail.obsolete = false;
-                sail.squareSail = false;
-                sail.junkType = false;
+                var gaffBody = fullGaff.GetComponent<Rigidbody>();
+                SailPhysics.Configure(
+                    sail: sail,
+                    source: donor.GetComponent<HingeJoint>(),
+                    useGravity: false,
+                    mass: gaffBody.mass,
+                    angularDrag: gaffBody.angularDrag
+                );
+                SailControllers.Paired(sail: sail, donor: donor);
                 float scale = SpencerGeometry.BaseScale(data: data, height: sail.installHeight);
                 sail.currentUnroll = 0;
                 var rigging = ConfigureControls(rig: rig, sail: sail);
                 rig.BaseScale = scale;
                 rig.BaseArea = SpencerGeometry.Area(sail: data.Sail) * scale * scale;
                 rig.SupportRise = (data.SupportHeight + data.PeakCollar.BoundsMax.y) * scale;
-                rig.ScaleRoot = sail.cloth.transform.parent;
-                rig.ScaleRoot.localPosition = Vector3.zero;
-                rig.ScaleRoot.localRotation = Quaternion.identity;
-                rig.ScaleRoot.localScale = Vector3.one;
-                rig.FlutterAudio = SailFlutterAudio.Configure(sail: sail);
-                StripDonor(sail: sail);
-                var body = clone.GetComponent<Rigidbody>();
-                var gaffBody = fullGaff.GetComponent<Rigidbody>();
-                body.mass = gaffBody.mass;
-                body.angularDrag = gaffBody.angularDrag;
+                rig.ScaleRoot =
+                    sail.GetComponent<ReefEffectAnimUniversal>().overrideAnimator.transform;
+                rig.FlutterAudio = SailFlutterAudio.Configure(sail: sail, donor: donor);
                 sail.windcenter = NewNode(name: "Spencer wind center", parent: rig.ScaleRoot);
                 var clothMaterial = ConfigureCanvas(
                     rig: rig,
@@ -100,7 +99,12 @@ namespace MoreSailwindSails.Sails.Spencer
                     usage: MeshUsage.AnimatedCloth,
                     canvasUV: data.CanvasUV
                 );
-                BindCloth(rig: rig, clothMesh: clothMesh);
+                BindCloth(
+                    sail: sail,
+                    mesh: clothMesh,
+                    material: clothMaterial,
+                    bone: rig.ClothBone
+                );
                 var finishes = LooseFootedAssets.Finishes(
                     resources: resources,
                     palette: data.Palette,
@@ -233,6 +237,7 @@ namespace MoreSailwindSails.Sails.Spencer
                         .ToArray();
                     return node;
                 }
+                rigging.Reef.GetComponent<RopeEffect>().attachment = rig.ReefLineAttachment;
                 ConfigureSheet(controller: rigging.Left, rigging: rigging);
                 ConfigureSheet(controller: rigging.Right, rigging: rigging);
                 var colorReference = NewNode(
@@ -244,14 +249,15 @@ namespace MoreSailwindSails.Sails.Spencer
                 rig.ColorReference.enabled = false;
                 sail.GetComponent<ReefEffectAnimUniversal>().furledSail = rig.ColorReference;
                 ConfigureCollision(rig: rig);
-                clone.SetActive(value: true);
+                SailControllers.Validate(sail: sail);
+                template.SetActive(value: true);
                 if (directory.sails.Length <= definition.PrefabIndex)
                     Array.Resize(array: ref directory.sails, newSize: definition.PrefabIndex + 1);
-                directory.sails[definition.PrefabIndex] = clone;
+                directory.sails[definition.PrefabIndex] = template;
                 Plugin.Log.LogInfo(
                     $"Registered {definition.DisplayName}: index={definition.PrefabIndex}, base luff={sail.installHeight:F2}m, native sheets, brailing and propulsion."
                 );
-                return clone;
+                return template;
             }
             catch (Exception error)
             {

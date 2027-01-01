@@ -4,14 +4,14 @@ The Fisherman's Flying Sail is a four-corner trapezoid hoisted from the deck on
 a physical mast, with an aft mast supplying support. It appears in the
 shipyard's **Other** category and uses the physical mast's native sail slot.
 
-Source links follow revision `0367fa3` (plugin metadata **0.6.0**).
+This page covers **0.6.0**. The linked code is the source of truth.
 
 ## Prefab ID and fitting
 
 | Identity             | Value                   |
 | -------------------- | ----------------------- |
 | Prefab sail ID       | **400**                 |
-| Native donor sail ID | **110**                 |
+| Controller source ID | **110**                 |
 | Display name         | Fisherman's Flying Sail |
 | Category             | `SailCategory.other`    |
 
@@ -20,6 +20,12 @@ sets `Sail.prefabIndex` to 400. This is a saved sail identity, separate from
 boat mast indexes. Registration rejects an occupied destination and runs after
 optional Shipyard Expansion setup and before All Sails in All Shipyards caches
 its inventory.
+
+The [builder][prefab] clones the paired sheet and reef controllers from Brig Jib
+**110** onto a [new sail](Sail-definitions-and-assets#sail-prefab-construction).
+The [rig][rig] sets both closest angles to 0° so hauling either sheet reaches
+the authored sheeted-in pose. The sail carries both halyard guides, so it can
+fit a mast without native reef guides.
 
 Select an active physical mast that accepts **Other** sails. Stay mounts and
 square-only mounts are ineligible. The [rigging resolver][rigging] uses the
@@ -153,7 +159,7 @@ are retained.
 - [Fisherman's Staysails](Fishermans-Staysails) for the stay-mounted family
 
 [prefab]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailPrefab.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailPrefab.cs
 [rigging]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailRigging.cs
 [asset]:
@@ -161,7 +167,7 @@ are retained.
 [ropes]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/Ropes/RoutedRope.cs
 [rig]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailRig.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailRig.cs
 [frame]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailFrameGeometry.cs
 [patches]:

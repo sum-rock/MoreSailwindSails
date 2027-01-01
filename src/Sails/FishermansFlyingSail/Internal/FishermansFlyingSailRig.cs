@@ -5,6 +5,7 @@ using MoreSailwindSails.Sails.Utils;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
+using MoreSailwindSails.Sails.Utils.Prefabs;
 using UnityEngine;
 
 namespace MoreSailwindSails.Sails.FishermansFlyingSail
@@ -92,33 +93,26 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
 
         internal static void Configure(
             Sail sail,
+            Sail donor,
             FishermansFlyingSailMeshData data,
             Mesh mesh,
             Mesh shadowMesh
         )
         {
             float width = data.Corners[1].z - data.Corners[0].z;
+            var renderer = SailPrefab.BindCloth(
+                sail: sail,
+                mesh: mesh,
+                material: SailMaterials.Cloth(source: donor)
+            );
             var cloth = sail.cloth;
-            var renderer = cloth.GetComponent<SkinnedMeshRenderer>();
             var scaleRoot = cloth.transform.parent;
             var reef = sail.GetComponent<ReefEffectAnimUniversal>();
-            if (!reef || !reef.overrideAnimator)
-                throw new InvalidOperationException("Expected the brig jib's furl animator.");
-            reef.enabled = false;
-            reef.overrideAnimator.enabled = false;
-            if (reef.furledSail)
-                reef.furledSail.enabled = false;
-            // Retain the disabled Animator as Shipyard Expansion's scaling reference.
-            scaleRoot.localPosition = Vector3.zero;
-            scaleRoot.localRotation = Quaternion.identity;
-            cloth.transform.localPosition = Vector3.zero;
-            cloth.transform.localRotation = Quaternion.identity;
-            cloth.transform.localScale = Vector3.one;
 
             var rig = sail.gameObject.AddComponent<FishermansFlyingSailRig>();
             rig.Sail = sail;
             rig.nativeRenderer = renderer;
-            rig.flutterAudio = SailFlutterAudio.Configure(sail: sail);
+            rig.flutterAudio = SailFlutterAudio.Configure(sail: sail, donor: donor, snap: true);
             rig.Corners = data.Corners;
             var originalHinge = sail.GetComponent<HingeJoint>();
             rig.OriginalHingeAxis = originalHinge.axis;
@@ -144,28 +138,16 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 attachment.SetParent(rig.Bones[i], false);
                 rig.HalyardAttachments[i] = attachment;
             }
-            // Native sizing and color APIs retain their disabled Cloth renderer.
-            var wind = cloth.GetComponent<WindCloth>();
-            if (wind)
-                wind.enabled = false;
-            cloth.enabled = false;
-            var clothObject = cloth.gameObject;
-            UnityEngine.Object.DestroyImmediate(cloth);
-            mesh.bindposes = new[] { Matrix4x4.identity };
-            renderer.sharedMesh = mesh;
-            renderer.bones = new[] { clothObject.transform };
-            renderer.rootBone = clothObject.transform;
-            renderer.enabled = false;
-            sail.cloth = clothObject.AddComponent<Cloth>();
-            sail.cloth.enabled = false;
-
             var connections = sail.GetComponent<SailConnections>();
-            // Own both donor rope ends. Native Mast would otherwise move them to
-            // indexed reef guides, which are optional on a flying sail mount.
+            rig.SheetAttachment = SailControllers.BindJib(
+                connections: connections,
+                donor: donor,
+                clew: rig.Bones[3],
+                head: rig.HalyardAttachments[0]
+            );
+            // Keep both guides on the sail instead of moving them to optional mast slots.
             rig.HalyardGuide = connections.mastReefAttachment;
             rig.UpperHalyardGuide = connections.mastReefAttExtension;
-            rig.HalyardGuide.SetParent(sail.transform, true);
-            rig.UpperHalyardGuide.SetParent(sail.transform, true);
             connections.mastReefAttachment = null;
             connections.mastReefAttExtension = null;
             // A hauled sheet targets the authored sheeted-in pose on either tack.
@@ -180,50 +162,32 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 right,
                 rig.Bones
             );
-            rig.SheetAttachment = left.attachment;
-            if (!rig.SheetAttachment || right.attachment != rig.SheetAttachment)
-                throw new InvalidOperationException("Expected a shared brig jib sheet attachment.");
-            rig.SheetAttachment.SetParent(rig.Bones[3], false);
-            rig.SheetAttachment.localPosition = Vector3.zero;
-            // Keep the donor audio within two parents of Sail. The authored sensor
-            // follows the installed scale and the native hinge independently.
-            sail.windcenter.SetParent(rig.FlyingFrame, false);
             sail.windcenter = new GameObject("FishermansFlyingSail wind center").transform;
             sail.windcenter.SetParent(scaleRoot, false);
             sail.windcenter.localPosition = data.WindCenter * width;
             sail.windcenter.localRotation = data.WindRotation;
-            connections.colChecker.transform.SetParent(scaleRoot, false);
+            connections.colChecker = SailPrefab
+                .NewNode(name: "Sail clearance", parent: scaleRoot)
+                .gameObject.AddComponent<ShipyardSailColChecker>();
             ConfigureCollision(
                 checker: connections.colChecker,
                 width: width,
                 maximumAngle: data.Animation.Travel.MaximumAngle
             );
-            foreach (var visual in scaleRoot.GetComponentsInChildren<MeshRenderer>(true))
-                visual.enabled = false;
-            var shadow = sail.GetComponentInChildren<SailShadowCol>(true);
-            if (shadow)
-            {
-                // SailShadowCol.Awake resolves its Sail exactly two parents up.
-                // Keep that contract despite the added mast-pivot frame.
-                shadow.transform.SetParent(rig.FlyingFrame, false);
-                rig.Shadow = shadow.transform;
-                shadow.transform.localPosition = Vector3.zero;
-                shadow.transform.localRotation = Quaternion.identity;
-                shadow.transform.localScale = scaleRoot.localScale;
-                shadow.GetComponent<MeshFilter>().sharedMesh = shadowMesh;
-                var box = shadow.GetComponent<BoxCollider>();
-                if (box)
-                {
-                    box.center = new Vector3(mesh.bounds.center.x, 0, mesh.bounds.center.z);
-                    box.size = new Vector3(
-                        mesh.bounds.size.x,
-                        mesh.bounds.size.y * 2 + 0.1f,
-                        mesh.bounds.size.z
-                    );
-                }
-            }
+            var box = SailPrefab.Shadow(
+                frame: rig.FlyingFrame,
+                mesh: shadowMesh,
+                scale: scaleRoot.localScale
+            );
+            rig.Shadow = box.transform;
+            box.center = new Vector3(mesh.bounds.center.x, 0, mesh.bounds.center.z);
+            box.size = new Vector3(
+                mesh.bounds.size.x,
+                mesh.bounds.size.y * 2 + 0.1f,
+                mesh.bounds.size.z
+            );
             var surface = new GameObject("FishermansFlyingSail animated cloth");
-            surface.transform.SetParent(clothObject.transform, false);
+            surface.transform.SetParent(cloth.transform, false);
             rig.AnimatedFilter = surface.AddComponent<MeshFilter>();
             rig.AnimatedFilter.sharedMesh = mesh;
             rig.AnimatedRenderer = surface.AddComponent<MeshRenderer>();
@@ -248,27 +212,12 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
             checker.startMinAngle = -checker.startMaxAngle;
             checker.colAngleMin = checker.startMinAngle;
             checker.colAngleMax = checker.startMaxAngle;
-            // Use narrow inscribed strips rather than the old triangular clew box.
-            // Keep the checker outside the animated bones: it measures the fully set sail.
             var root = checker.transform;
-            root.localPosition = Vector3.zero;
-            root.localRotation = Quaternion.identity;
-            root.localScale = Vector3.one;
-            var old = checker.GetComponentsInChildren<BoxCollider>(true);
-            if (old.Length != 1 || old[0].transform.parent != root)
-                throw new InvalidOperationException("Unexpected brig jib collision hierarchy.");
             for (int i = 0; i < FishermansFlyingSailGeometry.Columns; i++)
             {
-                var box =
-                    i == 0
-                        ? old[0]
-                        : new GameObject(
-                            "FishermansFlyingSail collision strip " + i
-                        ).AddComponent<BoxCollider>();
-                box.transform.SetParent(root, false);
-                box.transform.localPosition = Vector3.zero;
-                box.transform.localRotation = Quaternion.identity;
-                box.transform.localScale = Vector3.one;
+                var box = SailPrefab
+                    .NewNode(name: "FishermansFlyingSail collision strip " + i, parent: root)
+                    .gameObject.AddComponent<BoxCollider>();
                 FishermansFlyingSailMastInstallationGeometry.CollisionStrip(
                     width,
                     i,
@@ -279,9 +228,6 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail
                 box.center = center;
                 box.size = size;
                 box.isTrigger = true;
-                var visual = box.GetComponent<MeshRenderer>();
-                if (visual)
-                    visual.enabled = false;
             }
         }
 

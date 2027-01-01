@@ -60,7 +60,7 @@ internal static class FlutterAudioChecks
                 && f.Name == "flapAudio"
                 && f.DeclaringType.Name == "SailFlapAudio"
             ),
-            message: "Reuse the native flap source and its clip/spatial settings."
+            message: "Read the native flap source for its clip and spatial settings."
         );
         Check(
             condition: Calls(type: audio, method: "Configure", target: "set_enabled"),
@@ -79,10 +79,15 @@ internal static class FlutterAudioChecks
         int capture = registration.FindIndex(m =>
             m.DeclaringType == audio && m.Name == "Configure"
         );
-        int strip = registration.FindIndex(m => m.Name == "StripDonor");
         Check(
-            condition: capture >= 0 && strip > capture,
-            message: "Capture spritsail audio before removing native playback."
+            condition: capture >= 0
+                && CalledMethods(Method(audio, "Configure"))
+                    .OfType<MethodInfo>()
+                    .Any(m =>
+                        m.Name == "AddComponent"
+                        && m.GetGenericArguments().Single().Name == "AudioSource"
+                    ),
+            message: "Spritsail flutter must use its own audio source."
         );
         Check(
             condition: Calls(

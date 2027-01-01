@@ -16,10 +16,11 @@ The
 register all
 [eight cuts](https://github.com/sum-rock/MoreSailwindSails/tree/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Configuration)
 and add them to shipyard inventories. The
-[prefab builder](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Internal/TopsailGaffPrefab.cs)
-starts from Full Gaff **15** and keeps its native center sheet and reef
-controller. The [paired sheet allocator](Controls) and `ForceSheetFallbacks` do
-not apply.
+[prefab builder](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/TopsailGaff/Internal/TopsailGaffPrefab.cs)
+[creates a new sail](Sail-definitions-and-assets#sail-prefab-construction) and
+clones the center sheet and reef controllers from Full Gaff **15**. The center
+sheet drives the new hinge directly. The reef controller keeps reverse reefing.
+The [paired sheet allocator](Controls) and `ForceSheetFallbacks` do not apply.
 
 ## Fitting
 

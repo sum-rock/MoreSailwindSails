@@ -57,7 +57,13 @@ reefing, spritsail integration and
 [Spencer geometry](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/SpencerChecks.cs)
 and
 [assembly checks](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/AssemblyChecks/SpencerChecks.cs)
-cover the fifth family. These suites do not run a Unity scene.
+cover the fifth family.
+[Prefab checks](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/tests/AssemblyChecks/Shared/SailPrefabChecks.cs)
+inspect construction order and controller wiring across all five families. They
+also flag changes to the native scripts' serialized Unity object references. The
+[controller builder](Sail-definitions-and-assets#sail-prefab-construction)
+checks the actual cloned objects during registration. These suites do not run a
+Unity scene.
 
 The
 [project](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/MoreSailwindSails.csproj)
@@ -143,7 +149,7 @@ produce a local DLL without performing either.
 
 - [Pinned development environment](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/flake.nix)
 - [Plugin target and assembly references](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/MoreSailwindSails.csproj)
-- [AssemblyChecks entry point](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/AssemblyChecks/Program.cs)
+- [AssemblyChecks entry point](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/tests/AssemblyChecks/Program.cs)
 - [Fitted-span cases](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/Controls/SheetSpanChecks.cs)
 - [Authored sheet profiles](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/Controls/NativeSeatProfileChecks.cs)
   and
@@ -156,4 +162,4 @@ produce a local DLL without performing either.
 For the sail checks, see the
 [geometry suite entry point](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/GeometryChecks/Program.cs)
 and
-[assembly suite entry point](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tests/AssemblyChecks/Program.cs).
+[assembly suite entry point](https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/tests/AssemblyChecks/Program.cs).

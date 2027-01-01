@@ -1,8 +1,9 @@
-// Preserves native controller identities while replacing the jib visuals and sheet endpoints.
+// Configures paired sheet trim, authored endpoints and cloth for loose-footed sails.
 using System;
+using MoreSailwindSails.Sails.Utils.Prefabs;
 using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
-using Object = UnityEngine.Object;
+using static MoreSailwindSails.Sails.Utils.Prefabs.SailPrefab;
 
 namespace MoreSailwindSails.Sails.Utils.LooseFooted
 {
@@ -10,50 +11,25 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
     {
         internal static LooseFootedRigging ConfigureControls(LooseFootedRig rig, Sail sail)
         {
-            var clone = sail.gameObject;
             rig.Sail = sail;
-            var rigging = clone.AddComponent<LooseFootedRigging>();
+            var rigging = sail.gameObject.AddComponent<LooseFootedRigging>();
             rigging.Rig = rig;
             var connections = sail.GetComponent<SailConnections>();
             rigging.Connections = connections;
-            rigging.AngleMaster = clone.GetComponent<JibAngleMaster>();
+            rigging.AngleMaster = sail.GetComponent<JibAngleMaster>();
             if (!rigging.Left || !rigging.Right || !rigging.Reef || !rigging.AngleMaster)
                 throw new InvalidOperationException(
                     "Expected native jib sheet and reef controllers."
                 );
-            rigging.AngleMaster.sailHinge = clone.GetComponent<HingeJoint>();
             rigging.AngleMaster.enabled = false;
             rigging.Left.gameObject.SetActive(value: false);
             rigging.Right.gameObject.SetActive(value: false);
             rigging.Reef.gameObject.SetActive(value: false);
-            rigging.Reef.sail = sail;
             rigging.Reef.reverseReefing = false;
             rigging.Reef.enabled = true;
             rigging.Reef.GetComponent<RopeEffect>().enabled = false;
+            rigging.Reef.GetComponent<LineRenderer>().enabled = false;
             return rigging;
-        }
-
-        internal static void BindCloth(LooseFootedRig rig, Mesh clothMesh)
-        {
-            var sail = rig.Sail;
-            var clothMaterial = rig.TemplateMaterial;
-            var weights = new BoneWeight[clothMesh.vertexCount];
-            for (int i = 0; i < weights.Length; i++)
-                weights[i] = new BoneWeight { boneIndex0 = 0, weight0 = 1 };
-            clothMesh.boneWeights = weights;
-            clothMesh.bindposes = new[] { Matrix4x4.identity };
-            var renderer = sail.cloth.GetComponent<SkinnedMeshRenderer>();
-            sail.cloth.enabled = false;
-            Object.DestroyImmediate(obj: sail.cloth);
-            renderer.sharedMesh = clothMesh;
-            renderer.bones = new[] { rig.ClothBone };
-            renderer.rootBone = rig.ClothBone;
-            renderer.sharedMaterial = clothMaterial;
-            renderer.enabled = true;
-            renderer.updateWhenOffscreen = true;
-            sail.cloth = renderer.gameObject.AddComponent<Cloth>();
-            sail.cloth.enabled = false;
-            sail.cloth.coefficients = new ClothSkinningCoefficient[clothMesh.vertexCount];
         }
 
         internal static Material ConfigureCanvas(
@@ -66,9 +42,7 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
         {
             var sail = rig.Sail;
             var clothMaterial = resources.Own(
-                material: new Material(
-                    donor.cloth.GetComponent<SkinnedMeshRenderer>().sharedMaterial
-                )
+                material: new Material(SailMaterials.Cloth(source: donor))
             );
             clothMaterial.name = sail.sailName + " Plain Cloth";
             rig.Canvas = canvas;
@@ -83,59 +57,11 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
             return clothMaterial;
         }
 
-        internal static void StripDonor(Sail sail)
-        {
-            foreach (var renderer in sail.GetComponentsInChildren<Renderer>(includeInactive: true))
-                renderer.enabled = false;
-            foreach (var collider in sail.GetComponentsInChildren<Collider>(includeInactive: true))
-                collider.enabled = false;
-            foreach (var animator in sail.GetComponentsInChildren<Animator>(includeInactive: true))
-                animator.enabled = false;
-            foreach (var wind in sail.GetComponentsInChildren<WindCloth>(includeInactive: true))
-                wind.enabled = false;
-            foreach (
-                var sound in sail.GetComponentsInChildren<SailFlapAudio>(includeInactive: true)
-            )
-                Object.DestroyImmediate(obj: sound);
-            foreach (var sound in sail.GetComponentsInChildren<AudioSource>(includeInactive: true))
-                sound.enabled = false;
-            var reef = sail.GetComponent<ReefEffectAnimUniversal>();
-            reef.enabled = false;
-            var connections = sail.GetComponent<SailConnections>();
-            if (connections.angleControllerMid)
-                Object.DestroyImmediate(obj: connections.angleControllerMid.gameObject);
-            foreach (
-                var attachment in new[]
-                {
-                    connections.midRopeAttachment,
-                    connections.mastReefAttachment,
-                    connections.mastReefAttExtension,
-                }
-            )
-                if (attachment)
-                    Object.DestroyImmediate(obj: attachment.gameObject);
-            // Keep native controller identities for mast binding, save/load and SailInfo.
-            connections.angleControllerMid = null;
-            connections.midRopeAttachment =
-                connections.mastReefAttachment =
-                connections.mastReefAttExtension =
-                    null;
-            if (connections.colChecker)
-                Object.DestroyImmediate(obj: connections.colChecker.gameObject);
-            var shadow = sail.GetComponentInChildren<SailShadowCol>(includeInactive: true);
-            if (shadow)
-                shadow.gameObject.SetActive(value: false);
-            var body = sail.GetComponent<Rigidbody>();
-            body.useGravity = false;
-            body.isKinematic = true;
-        }
-
         internal static void ConfigureSheet(
             RopeControllerSailAngleJib controller,
             LooseFootedRigging rigging
         )
         {
-            controller.jibAngleMaster = rigging.AngleMaster;
             // Only initialize the prefab. Native winch loading restores the player's trim.
             controller.currentLength = rigging.Rig.Family.InitialSheetLength(
                 donorLength: controller.currentLength
@@ -153,13 +79,6 @@ namespace MoreSailwindSails.Sails.Utils.LooseFooted
             rope.jibSheet = true;
             rope.enabled = true;
             rope.currentRopeLength = rope.totalRopeLength = 1;
-        }
-
-        internal static Transform NewNode(string name, Transform parent)
-        {
-            var node = new GameObject(name: name).transform;
-            node.SetParent(parent: parent, worldPositionStays: false);
-            return node;
         }
     }
 }

@@ -4,9 +4,10 @@ using System.Collections.Generic;
 using System.Linq;
 using MoreSailwindSails.Sails.Utils.Definitions;
 using MoreSailwindSails.Sails.Utils.Flutter;
+using MoreSailwindSails.Sails.Utils.Prefabs;
 using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
-using Object = UnityEngine.Object;
+using static MoreSailwindSails.Sails.Utils.Prefabs.SailPrefab;
 
 namespace MoreSailwindSails.Sails.TopsailGaff
 {
@@ -47,51 +48,39 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 var container = resources.CreateContainer(
                     name: definition.DisplayName + " Prefabs"
                 );
-                var clone = Object.Instantiate(
-                    original: fullGaff.gameObject,
+                var sail = SailPrefab.Create(
                     parent: container.transform,
-                    worldPositionStays: false
+                    index: definition.PrefabIndex,
+                    name: definition.DisplayName,
+                    pairedSheets: false
                 );
-                clone.name = $"{definition.PrefabIndex} SAIL {definition.DisplayName}";
-                clone.transform.localScale = Vector3.one;
-                var sail = clone.GetComponent<Sail>();
-                sail.prefabIndex = definition.PrefabIndex;
-                sail.sailName = definition.DisplayName;
-                var rig = clone.AddComponent<TopsailGaffRig>();
+                var template = sail.gameObject;
+                sail.sailAmplifier = fullGaff.sailAmplifier;
+                var rig = template.AddComponent<TopsailGaffRig>();
                 rig.Family.Apply(sail: sail, donor: fullGaff);
-                sail.obsolete = false;
-                sail.squareSail = false;
-                sail.junkType = false;
+                var gaffBody = fullGaff.GetComponent<Rigidbody>();
+                SailPhysics.Configure(
+                    sail: sail,
+                    source: fullGaff.GetComponent<HingeJoint>(),
+                    useGravity: false,
+                    mass: gaffBody.mass,
+                    angularDrag: gaffBody.angularDrag
+                );
                 float scale = TopsailGaffFittingGeometry.BaseScale(
                     data: data,
                     baseHeight: sail.installHeight
                 );
                 sail.currentUnroll = 0;
                 rig.Sail = sail;
-                var connections = clone.GetComponent<SailConnections>();
-                if (
-                    !(connections.angleControllerMid is RopeControllerSailAngle)
-                    || !connections.reefController
-                    || connections.angleControllerLeft
-                    || connections.angleControllerRight
-                )
-                    throw new InvalidOperationException(
-                        "Expected a Full Gaff with a center sheet and reef controller."
-                    );
                 rig.BaseScale = scale;
                 rig.BaseArea = TopsailGaffFittingGeometry.BaseArea(data: data, scale: scale);
                 rig.Data = data;
-                rig.ScaleRoot = sail.cloth.transform.parent;
-                rig.ScaleRoot.localPosition = Vector3.zero;
-                rig.ScaleRoot.localRotation = Quaternion.identity;
-                rig.ScaleRoot.localScale = Vector3.one;
-                rig.FlutterAudio = SailFlutterAudio.Configure(sail: sail);
-                StripDonor(sail: sail);
+                rig.ScaleRoot =
+                    sail.GetComponent<ReefEffectAnimUniversal>().overrideAnimator.transform;
+                rig.FlutterAudio = SailFlutterAudio.Configure(sail: sail, donor: fullGaff);
                 sail.windcenter = NewNode(name: "Gaff wind center", parent: rig.ScaleRoot);
                 var clothMaterial = resources.Own(
-                    material: new Material(
-                        fullGaff.cloth.GetComponent<SkinnedMeshRenderer>().sharedMaterial
-                    )
+                    material: new Material(SailMaterials.Cloth(source: fullGaff))
                 );
                 clothMaterial.name = definition.DisplayName + " Plain Cloth";
                 rig.Canvas = resources.LoadCanvas(resource: definition.Texture);
@@ -108,23 +97,12 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     usage: MeshUsage.AnimatedCloth,
                     canvasUV: data.CanvasUV
                 );
-                var weights = new BoneWeight[clothMesh.vertexCount];
-                for (int i = 0; i < weights.Length; i++)
-                    weights[i] = new BoneWeight { boneIndex0 = 0, weight0 = 1 };
-                clothMesh.boneWeights = weights;
-                clothMesh.bindposes = new[] { Matrix4x4.identity };
-                var renderer = sail.cloth.GetComponent<SkinnedMeshRenderer>();
-                sail.cloth.enabled = false;
-                Object.DestroyImmediate(obj: sail.cloth);
-                renderer.sharedMesh = clothMesh;
-                renderer.bones = new[] { rig.AssemblyRoot };
-                renderer.rootBone = rig.AssemblyRoot;
-                renderer.sharedMaterial = clothMaterial;
-                renderer.enabled = true;
-                renderer.updateWhenOffscreen = true;
-                sail.cloth = renderer.gameObject.AddComponent<Cloth>();
-                sail.cloth.enabled = false;
-                sail.cloth.coefficients = new ClothSkinningCoefficient[clothMesh.vertexCount];
+                BindCloth(
+                    sail: sail,
+                    mesh: clothMesh,
+                    material: clothMaterial,
+                    bone: rig.AssemblyRoot
+                );
                 var finishes = new Dictionary<TopsailGaffMaterial, Material>();
                 var shader = Shader.Find("Standard") ?? clothMaterial.shader;
                 foreach (var finish in data.Palette)
@@ -322,59 +300,28 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 rig.ColorReference.sharedMaterial = clothMaterial;
                 rig.ColorReference.enabled = false;
                 sail.GetComponent<ReefEffectAnimUniversal>().furledSail = rig.ColorReference;
+                SailControllers.Center(
+                    sail: sail,
+                    donor: fullGaff,
+                    sheet: rig.SheetLineAttachment,
+                    halyard: rig.HalyardTie
+                );
                 ConfigureCollision(rig: rig);
-                clone.SetActive(value: true);
+                SailControllers.Validate(sail: sail);
+                template.SetActive(value: true);
                 if (directory.sails.Length <= definition.PrefabIndex)
                     Array.Resize(array: ref directory.sails, newSize: definition.PrefabIndex + 1);
-                directory.sails[definition.PrefabIndex] = clone;
+                directory.sails[definition.PrefabIndex] = template;
                 Plugin.Log.LogInfo(
                     $"Registered {definition.DisplayName}: index={definition.PrefabIndex}, base luff={sail.installHeight:F2}m, native center sheet, reefing and propulsion."
                 );
-                return clone;
+                return template;
             }
             catch (Exception error)
             {
                 Plugin.Log.LogError($"Could not register {definition.DisplayName}: {error}");
                 return null;
             }
-        }
-
-        private static void StripDonor(Sail sail)
-        {
-            foreach (var renderer in sail.GetComponentsInChildren<Renderer>(includeInactive: true))
-                renderer.enabled = false;
-            foreach (var rope in sail.GetComponentsInChildren<RopeEffect>(includeInactive: true))
-                rope.enabled = false;
-            foreach (var collider in sail.GetComponentsInChildren<Collider>(includeInactive: true))
-                collider.enabled = false;
-            foreach (var animator in sail.GetComponentsInChildren<Animator>(includeInactive: true))
-                animator.enabled = false;
-            foreach (var wind in sail.GetComponentsInChildren<WindCloth>(includeInactive: true))
-                wind.enabled = false;
-            foreach (
-                var sound in sail.GetComponentsInChildren<SailFlapAudio>(includeInactive: true)
-            )
-                Object.DestroyImmediate(obj: sound);
-            foreach (var sound in sail.GetComponentsInChildren<AudioSource>(includeInactive: true))
-                sound.enabled = false;
-            var reef = sail.GetComponent<ReefEffectAnimUniversal>();
-            reef.enabled = false;
-            var connections = sail.GetComponent<SailConnections>();
-            if (connections.colChecker)
-                Object.DestroyImmediate(obj: connections.colChecker.gameObject);
-            var shadow = sail.GetComponentInChildren<SailShadowCol>(includeInactive: true);
-            if (shadow)
-                shadow.gameObject.SetActive(value: false);
-            var body = sail.GetComponent<Rigidbody>();
-            body.useGravity = false;
-            body.isKinematic = true;
-        }
-
-        private static Transform NewNode(string name, Transform parent)
-        {
-            var node = new GameObject(name: name).transform;
-            node.SetParent(parent: parent, worldPositionStays: false);
-            return node;
         }
 
         private static void ConfigureCollision(TopsailGaffRig rig)

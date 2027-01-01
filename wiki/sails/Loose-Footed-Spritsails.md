@@ -218,12 +218,13 @@ integration][textures], and [SailInfo names][names].
 
 ## Implementation and asset ownership
 
-Each cut supplies a stable prefab ID, display name, and baked asset factory to
-one shared builder. It clones native brig jib prefab **110** for sheet and reef
-controllers and uses Full Gaff **15** for initial height, upwind efficiency, and
-wood material. Donor visuals, collision, and cloth animation are disabled in
-favor of the authored meshes and fitting logic. Registration refuses to replace
-an occupied prefab ID and cleans up assets after construction failure.
+The [builder][prefab] uses the
+[shared construction helpers](Sail-definitions-and-assets#sail-prefab-construction)
+for every cut. Brig Jib **110** supplies the paired sheet and reef controllers,
+hinge settings and cloth material. Full Gaff **15** supplies the base height,
+upwind efficiency, mass, angular drag and boom wood material. The rig creates
+its own cloth, spar, clearance box and sheet endpoints. Registration refuses to
+replace an occupied prefab ID and cleans up assets after construction failure.
 
 The [manifest][catalog] maps Blender sources to binary meshes in
 [Internal/Bakes](https://github.com/sum-rock/MoreSailwindSails/tree/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/LooseFootedSpritsail/Internal/Bakes).
@@ -257,7 +258,7 @@ Sources: [builder][prefab], [asset ownership][assets], [cut catalog][catalog],
 [baker][baker], [geometry checks][checks], and [assembly checks][assembly].
 
 [prefab]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailPrefab.cs
+  https://github.com/sum-rock/MoreSailwindSails/blob/428406b401c06de5abd76a380bdf4b5b8bf5b6b4/src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailPrefab.cs
 [fitting]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/LooseFootedSpritsail/Internal/LooseFootedSpritsailFittingGeometry.cs
 [rig]:
