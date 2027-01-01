@@ -16,6 +16,3 @@ Tools and workflows for developing MoreSailwindSails.
   baking, boat inspection, fallback halyard generation, installation and
   removal, GitHub releases, Thunderstore packages, decompilation, and log
   following.
-
-The built-in [profiler](Profiling) was removed and
-[SailwindBenchmark](Benchmark) moved out of the repository.
