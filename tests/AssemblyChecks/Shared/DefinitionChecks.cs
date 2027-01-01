@@ -275,23 +275,31 @@ internal static class DefinitionChecks
         records["bad"] = sample;
         if (Check().Length != 0 || !errors.Single().Contains(sample.Asset + ".g.mesh"))
             throw new Exception("Missing binary was accepted.");
-        void RejectYaml(string yaml, string message)
+        void RejectYaml<T>(string yaml, string message)
         {
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(yaml));
             try
             {
-                DefinitionReader.Parse<SailRecord>(stream: stream);
+                DefinitionReader.Parse<T>(stream: stream);
                 throw new Exception($"Invalid definition accepted: {yaml}");
             }
             catch (InvalidDataException error) when (error.Message.Contains(message)) { }
         }
         const string cut =
             "version: 1\nfamily: Spencer\nprefabIndex: 416\ndisplayName: Example\nasset: A\ntexture: A.png\n";
-        RejectYaml("version: 1", "family");
-        RejectYaml("version: [", "Invalid YAML");
-        RejectYaml(cut + "version: 2", "duplicate key");
-        RejectYaml("version: invalid", "Invalid YAML");
-        RejectYaml(cut + "---\n" + cut, "Invalid YAML");
+        RejectYaml<SailRecord>("version: 1", "family");
+        RejectYaml<SailRecord>("version: [", "Invalid YAML");
+        RejectYaml<SailRecord>(cut + "version: 2", "duplicate key");
+        RejectYaml<SailRecord>("version: invalid", "Invalid YAML");
+        RejectYaml<SailRecord>(cut + "---\n" + cut, "Invalid YAML");
+        RejectYaml<SailRecord>(cut + "textrue: A.png", "textrue");
+        RejectYaml<FamilyControls>("{}", "initialSheetTrim");
+        RejectYaml<FamilyControls>("initialSheetTrim: null", "Invalid YAML");
+        RejectYaml<SailRecord>("", "Empty definition");
+        RejectYaml<SailBalance>(
+            "priceMultiplier: 1\npowerMultiplier: 1\nupwindEfficiencyMultiplier: 1\nmassPerSquareMeter: 1\nbadTackMultipler: 0.9",
+            "badTackMultipler"
+        );
 
         const string struckOnly = "FishermansStaysail.family.yaml";
         try
