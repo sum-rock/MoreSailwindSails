@@ -73,9 +73,7 @@ def part(names, origin, cloth=False, *, materials=None, panel_uv=None):
                     vertices.append(tuple(p))
                     normals.append(tuple((normal @ v.normal).normalized()))
                     uv.append((-p.z / 50, p.y / 50))
-                if isinstance(panel_uv, str) and panel_uv == name:
-                    panel_uv = {name: mesh.uv_layers.active.name}
-                if isinstance(panel_uv, dict) and name in panel_uv:
+                if panel_uv and name in panel_uv:
                     # Panel coordinates keep the raised head and both foot corners pinned during flutter.
                     for loop in mesh.loops:
                         uv[start + loop.vertex_index] = tuple(

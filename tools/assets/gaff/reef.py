@@ -1,28 +1,30 @@
 """Bind the authored reef paths to the same triangles used by the moving cloth."""
 
-import bpy
 import numpy as np
 from mathutils import Vector
 from tools.assets.canvas import coordinates
 from tools.assets.mesh import CONVERSION
 
 
-def collect(scale):
-    main = bpy.data.objects["MainSail"]
+def collect(collector, scale):
+    main = collector.objects["main"]
+    props = collector.definition.properties
     mesh = main.data
     mesh.calc_loop_triangles()
     triangles = np.array([tuple(t.vertices) for t in mesh.loop_triangles])
-    uv = coordinates(mesh, "Reef layout")[triangles]
+    uv = coordinates(mesh, props["reefUV"])[triangles]
     inverse = np.linalg.inv(uv[:, :2] - uv[:, 2:3])
     vertices = np.array([tuple(main.matrix_world @ v.co) for v in mesh.vertices])
     paths = []
-    for obj in bpy.data.collections["Reef points and pendants"].objects:
-        nodes = obj.modifiers["Reef points and pendant"].node_group.nodes
-        profile = next(n for n in nodes if n.label == "Laid cord")
+    for obj in collector.collections["reef"].objects:
+        nodes = obj.modifiers[props["modifier"]].node_group.nodes
+        profile = next((n for n in nodes if n.label == props["profile"]), None)
+        if profile is None:
+            raise ValueError(f"{obj.name}: missing profile {props['profile']}")
         diameter = profile.inputs["Radius"].default_value * 2 * scale
         m = obj.data
         attrs = m.attributes
-        anchors = np.array([tuple(v.vector)[:2] for v in attrs["Cloth anchor"].data])
+        anchors = np.array([tuple(v.vector)[:2] for v in attrs[props["anchor"]].data])
         ab = np.einsum("pti,tij->ptj", anchors[:, None, :] - uv[None, :, 2], inverse)
         w = np.dstack((ab, 1 - ab.sum(axis=2)))
         selected = w.min(axis=2).argmax(axis=1)
@@ -40,8 +42,8 @@ def collect(scale):
             weights /= weights.sum()
             ids = triangles[tri]
             p = Vector(weights @ vertices[ids])
-            p.x += attrs["Stand off"].data[i].value
-            boom = attrs["Boom weight"].data[i].value
+            p.x += attrs[props["offset"]].data[i].value
+            boom = attrs[props["weight"]].data[i].value
             point = CONVERSION @ p.lerp(obj.matrix_world @ v.co, boom) * scale
             # Unity expects descending weights. The final bone follows the boom.
             influences = sorted(
