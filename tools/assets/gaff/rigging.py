@@ -79,10 +79,12 @@ def sheet_path(conversion, scale):
     sheet = bpy.data.objects["MainSheet"]
     deck = sheet_frame().inverted()
     boom = bpy.data.objects["Boom"].matrix_world.inverted()
-    config = ROOT / "src/Sails/TopsailGaff/Configuration/TopsailGaff.rig.json"
-    anchors = json.loads(config.read_text())["sheet"]["anchors"]
-    if anchors[-1] != "AngleController":
-        raise ValueError("The last sheet anchor must be the angle controller")
+    config = ROOT / "src/Sails/TopsailGaff/Configuration/TopsailGaff.family.json"
+    anchors = json.loads(config.read_text())["rig"]["sheet"]["anchors"]
+    if not anchors or anchors[-1] != "AngleController":
+        raise ValueError(
+            f"{config.name}: rig.sheet.anchors must end with AngleController"
+        )
     frames = {"Boom": boom, "SheetBlock": deck}
     return [
         (conversion @ frames[anchor] @ sheet.matrix_world @ point.co.xyz) * scale

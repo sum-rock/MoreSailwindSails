@@ -24,7 +24,7 @@ It covers the Blender scene, baker, runtime configuration and C# implementation.
 3. Match both outputs to the version 1
    [Mk.AR record](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Configuration/TopsailGaffMkAR.sail.json).
    Its `texture` includes the PNG extension. Its `prefabIndex` is **409**. The
-   [project](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/MoreSailwindSails.csproj)
+   [project](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/MoreSailwindSails.csproj)
    embeds the resources by filename, so names must be unique across directories.
 4. At startup
    [SailRegistry](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/Definitions/SailRegistry.cs)
@@ -50,11 +50,13 @@ and registration hooks that understand its geometry.
   totals after native category factors. For example, a gaff power setting of
   0.85 yields a plugin factor of 1.0. Only paired sheets accept
   `initialSheetTrim`.
-- A
-  [rig definition](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Spencer/Configuration/Spencer.rig.json)
-  names hardware and rope attachments. The
-  [loose-footed layout](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Utils/LooseFooted/LooseFootedLayout.cs)
-  reads these separately from cloth animation.
+- Keep `rig.hardware`, `rig.sheet` and `rig.halyard` in the same
+  [family file](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Spencer/Configuration/Spencer.family.json)
+  under its single top-level version. The
+  [typed reader](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Utils/Definitions/DefinitionReader.cs)
+  loads the layout on first use. For paired sheets, `rig.sheet` describes a clew
+  attachment. For a center sheet it describes an ordered rope route. See
+  [the worked example](Adding-a-new-sail-family#connect-the-rig-to-the-controls).
 - A manifest's `struck` entry produces a separate bake shared by all cuts. The
   [staysail family](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Configuration/FishermansStaysail.family.json)
   specifies just the bundle and texture. The Flying Sail disappears when fully

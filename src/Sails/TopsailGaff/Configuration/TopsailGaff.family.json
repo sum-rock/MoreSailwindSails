@@ -13,5 +13,35 @@
   "fitting": {
     "baseHeightMultiplier": 1.0,
     "maximumSheetAngle": 85
+  },
+  "rig": {
+    "hardware": {
+      "sheetBlock": { "name": "Sheet tail block", "parent": "Frame" },
+      "sheetAttachment": { "name": "SheetLineAttachment", "parent": "Boom" },
+      "halyardRoute": { "name": "HalyardRoute", "parent": "Boom" },
+      "halyardTie": { "name": "Halyard tie", "parent": "Boom" }
+    },
+    "sheet": {
+      "name": "Gaff sheet",
+      "material": "Angle",
+      "visibility": "AngleBound",
+      "anchors": [
+        "SheetBlock",
+        "Boom",
+        "Boom",
+        "Boom",
+        "SheetBlock",
+        "SheetBlock",
+        "SheetBlock",
+        "SheetBlock",
+        "AngleController"
+      ]
+    },
+    "halyard": {
+      "name": "Gaff halyard",
+      "material": "Reef",
+      "visibility": "ReefBound",
+      "anchors": ["ReefController", "MastGuide", "HalyardRoute", "HalyardTie"]
+    }
   }
 }

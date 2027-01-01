@@ -11,9 +11,10 @@ The
 [prefab builder](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Spencer/Internal/SpencerPrefab.cs)
 takes sheet and reef controllers from brig jib **110** and uses Full Gaff **15**
 as the height and upwind reference. The
-[family settings](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Spencer/Configuration/Spencer.family.json)
+[family settings](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/Spencer/Configuration/Spencer.family.json)
 start both sheets 20% pulled in. The shipyard sweep begins at ±70° and clearance
-can reduce that range.
+can reduce that range. The same file lists the halyard route from the reef
+controller to the clew in `rig.halyard.anchors`.
 
 The
 [rig](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Spencer/Internal/SpencerRig.cs)

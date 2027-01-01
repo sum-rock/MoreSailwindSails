@@ -40,8 +40,12 @@ keep the pinrails aligned with the lower mast as the sail swings. Blocks fit
 from the masthead downward. The
 [rope renderer](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Internal/TopsailGaffRopes.cs)
 connects the native controls and draws additional lines and sliding hoops. The
-[rig definition](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Configuration/TopsailGaff.rig.json)
-describes the control routes.
+[family file](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/TopsailGaff/Configuration/TopsailGaff.family.json)
+defines the hardware and both control routes under `rig`. The
+[Blender exporter](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/tools/assets/gaff/rigging.py)
+uses `rig.sheet.anchors` to bake eight points relative to the sheet block or
+boom. The ninth anchor, `AngleController`, follows the live winch. See
+[how to author the route](Adding-a-new-sail-family#connect-the-rig-to-the-controls).
 
 ## Reefing and force
 

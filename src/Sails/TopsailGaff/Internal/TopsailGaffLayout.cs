@@ -26,14 +26,11 @@ namespace MoreSailwindSails.Sails.TopsailGaff
     [DataContract]
     internal sealed class TopsailGaffLayout
     {
-        internal const string Resource = "TopsailGaff.rig.json";
+        internal const string Resource = "TopsailGaff.family.json";
         private static readonly Lazy<TopsailGaffLayout> layout = new Lazy<TopsailGaffLayout>(() =>
-            DefinitionReader.Read<TopsailGaffLayout>(resource: Resource)
+            DefinitionReader.ReadRig<TopsailGaffLayout>(resource: Resource)
         );
         internal static TopsailGaffLayout Shared => layout.Value;
-
-        [DataMember(Name = "version", IsRequired = true)]
-        internal int Version;
 
         [DataMember(Name = "hardware", IsRequired = true)]
         internal GaffHardware Hardware;
@@ -46,8 +43,6 @@ namespace MoreSailwindSails.Sails.TopsailGaff
 
         internal void Validate(int sheetPoints)
         {
-            if (Version != 1)
-                throw new InvalidDataException($"{Resource}: unsupported version {Version}.");
             CheckNode("sheetBlock", Hardware.SheetBlock);
             CheckNode("sheetAttachment", Hardware.SheetAttachment);
             CheckNode("halyardRoute", Hardware.HalyardRoute);
@@ -59,12 +54,12 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 || Sheet.Anchors[sheetPoints] != "AngleController"
             )
                 throw new InvalidDataException(
-                    $"{Resource}: sheet.anchors requires {sheetPoints} baked points followed by AngleController."
+                    $"{Resource}: rig.sheet.anchors requires {sheetPoints} baked points followed by AngleController."
                 );
             for (int i = 0; i < sheetPoints; i++)
                 if (Sheet.Anchors[i] != "SheetBlock" && Sheet.Anchors[i] != "Boom")
                     throw new InvalidDataException(
-                        $"{Resource}: invalid sheet.anchors[{i}] '{Sheet.Anchors[i]}'."
+                        $"{Resource}: invalid rig.sheet.anchors[{i}] '{Sheet.Anchors[i]}'."
                     );
             foreach (var anchor in Halyard.Anchors)
                 if (
@@ -74,7 +69,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                     && anchor != "HalyardTie"
                 )
                     throw new InvalidDataException(
-                        $"{Resource}: invalid halyard.anchors entry '{anchor}'."
+                        $"{Resource}: invalid rig.halyard.anchors entry '{anchor}'."
                     );
         }
 
@@ -85,7 +80,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 || (node.Parent != "Boom" && node.Parent != "Frame")
             )
                 throw new InvalidDataException(
-                    $"{Resource}: invalid hardware.{key} name '{node.Name}' or parent '{node.Parent}'."
+                    $"{Resource}: invalid rig.hardware.{key} name '{node.Name}' or parent '{node.Parent}'."
                 );
         }
 
@@ -97,15 +92,15 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 || line.Anchors.Length < 2
             )
                 throw new InvalidDataException(
-                    $"{Resource}: {key} requires a name and at least two anchors."
+                    $"{Resource}: rig.{key} requires a name and at least two anchors."
                 );
             if (line.Material != "Angle" && line.Material != "Reef")
                 throw new InvalidDataException(
-                    $"{Resource}: invalid {key}.material '{line.Material}'."
+                    $"{Resource}: invalid rig.{key}.material '{line.Material}'."
                 );
             if (line.Visibility != "AngleBound" && line.Visibility != "ReefBound")
                 throw new InvalidDataException(
-                    $"{Resource}: invalid {key}.visibility '{line.Visibility}'."
+                    $"{Resource}: invalid rig.{key}.visibility '{line.Visibility}'."
                 );
         }
     }
