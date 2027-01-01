@@ -106,14 +106,18 @@ do not.
 ## Assets and ownership
 
 The editable mesh is [`assets/flying_sail/fishermans_flying_sail.blend`][asset].
-The [collector][collector] exports the cut's topology, UVs, authored
-`WindCenter` Empty (unparented, unanimated, unconstrained, with unit scale) and
-three evaluated animation channels. Each channel has six samples spaced 20
-frames apart. **Sheet** uses frames 100–200, **ReefIn** (tight sheets) uses
-500–600, and **ReefOut** (eased sheets) uses 250–350. Both reef channels run
-from set to struck. Frame 100 supplies the prefab surface as well as the first
-sheet sample. Preserve the grid's vertex order across all three sequences so the
-sampler interpolates corresponding points. [Frame definitions][authoring]
+The [Flying Sail extractor][extractor] uses the
+[shared grid extractor](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/sail_grid.py)
+to export the cut's topology, UVs, authored `WindCenter` Empty (unparented,
+unanimated, unconstrained, with unit scale) and three evaluated animation
+channels. Each channel has six samples spaced 20 frames apart. **Sheet** uses
+frames 100–200, **ReefIn** (tight sheets) uses 500–600, and **ReefOut** (eased
+sheets) uses 250–350. Both reef channels run from set to struck. The
+[serializer](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/families/flying_sail/flying_sail_serializer.py)
+writes the grid channels and rest corners. Frame 100 supplies the prefab surface
+as well as the first sheet sample. Preserve the grid's vertex order across all
+three sequences so the sampler interpolates corresponding points. [Frame
+definitions][authoring]
 
 From the repository root, bake an edited asset and check the generated data
 with:
@@ -154,8 +158,8 @@ are retained.
 - [Native integration: force direction, controls, fitting, and
   registration][patches]
 - [Canvas and recoloring][appearance]
-- [Corner-knot extraction][knots] and [asset paths][authoring] and [bake
-  validation][collector]
+- [Corner-knot extraction][knots] and [asset paths][authoring] and
+  [grid validation](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/validators/grid_validator.py)
 - [Fisherman's Staysails](Fishermans-Staysails) for the stay-mounted family
 
 [prefab]:
@@ -177,11 +181,11 @@ are retained.
 [knots]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailKnots.cs
 [authoring]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/flying_sail/FishermansFlyingSail.bake.json
+  https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/flying_sail/FishermansFlyingSail.bake.yaml
 [handoff]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Controls/ControlsSailwindPatches.cs
-[collector]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/flying_sail/collect.py
+[extractor]:
+  https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/flying_sail/flying_sail_extractor.py
 [selection]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansFlyingSail/Internal/FishermansFlyingSailMastInstallationGeometry.cs
 [ties]:

@@ -9,17 +9,19 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from json_bake_checks import bake
-from tools.assets.loose_foot_spritsail.collect import (
+from tools.assets.extraction.families.loose_foot_spritsail.loose_foot_spritsail_extractor import (
     CONVERSION as conversion,
 )
-from tools.assets.catalog import resolve
-from tools.assets.loose_foot_spritsail_struck.collect import collect
+from tools.assets.extraction.catalog import Catalog
+from tools.assets.extraction.families.loose_foot_spritsail.loose_foot_spritsail_struck_extractor import (
+    LooseFootSpritsailStruckExtractor,
+)
 
-definition = resolve("loose_foot_spritsail_struck")
+definition = Catalog.resolve("loose_foot_spritsail_struck")
 STRUCK_PARTS = ("Sprit.struck", "Sail.struck", "Tie.01", "Tie.02", "Tie.03", "Tie.04")
 assert "Deployed" not in bpy.data.collections
 assert bake(asset="loose_foot_spritsail_struck") == definition.output.read_bytes()
-data = collect(definition=definition)
+data = LooseFootSpritsailStruckExtractor(definition=definition).collect()
 
 # Preserve evaluated corner normals rather than flattening the authored smooth shading.
 struck = data["Mesh"]
@@ -63,7 +65,7 @@ for name in (*STRUCK_PARTS, "ReefLineAttachment.struck", "SheetLineAttachment.st
     obj = bpy.data.objects[name]
     obj.name = "Missing"
     try:
-        collect(definition=definition)
+        LooseFootSpritsailStruckExtractor(definition=definition).collect()
     except ValueError as error:
         assert name in str(error)
     else:

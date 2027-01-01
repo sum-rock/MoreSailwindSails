@@ -68,10 +68,13 @@ Unity scene.
 The
 [project](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/MoreSailwindSails.csproj)
 embeds checked-in JSON, binary meshes and PNGs. A normal build uses those files
-directly. After editing a Blender source or bake manifest,
-[regenerate the affected assets](MSS-command#asset-baking) before rebuilding.
-See [Sail definitions and assets](Sail-definitions-and-assets) for how the
-registry matches them to cuts.
+directly. After changing a scene, bake manifest, extractor or serializer,
+[check the affected assets](MSS-command#asset-baking) and regenerate changed
+outputs before rebuilding. Check the shared struck bake separately if it is
+affected. The [asset pipeline](Asset-pipeline) explains which inputs each stage
+reads and how to check the generated files. See
+[Sail definitions and assets](Sail-definitions-and-assets) for how the registry
+matches them to cuts.
 
 For a different game location, pass the MSBuild property to both test projects
 and pass the same directory as the AssemblyChecks runtime argument. For example:

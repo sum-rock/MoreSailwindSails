@@ -9,7 +9,7 @@ from click.testing import CliRunner
 import pytest
 
 from tools.assets.inspection import sections
-from tools.assets.rendering import Writer
+from tools.assets.serializer.writer.writer import Writer
 from tools.cli import main
 
 

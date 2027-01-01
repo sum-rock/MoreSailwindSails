@@ -1,0 +1,631 @@
+version: 3
+family: LooseFootedSpritsail
+kind: loose_foot_spritsail
+
+defaults:
+  restFrame: 0
+  canvas:
+    width: 1024
+    height: 1024
+  cloth:
+    main:
+      animationOrigin: main
+      object: Sail
+      uv: authored
+      layer: ClothUV
+      layout: Canvas layout
+      material: Cloth
+  materials:
+    names:
+      DarkWood: DarkWood
+      Ash: Ash
+      Metal: Metal
+      Black: Black cord
+      Hemp: Hemp
+      Cloth: Sailcloth
+    palette:
+      - DarkWood
+      - Ash
+      - Metal
+      - Black
+      - Hemp
+    baseNode: Flax canvas
+
+  resources:
+    - kind: sensor
+      role: "WindCenter"
+      origin: main
+    - kind: motion
+      role: "SpritRotation"
+      mode: hinge
+      source: sprit
+    - kind: measurement
+      role: "MastRadius"
+      source: mast
+      attribute: dimensions
+      axis: x
+      factor: 0.5
+    - kind: binding
+      role: "Sprit"
+      order: 1
+      target: Sprit
+      mode: children
+      source: sprit
+      exclude: top
+    - kind: binding
+      role: "Heel"
+      order: 4
+      target: Collar
+      mode: object
+      source: collar
+      pattern: heel
+    - kind: binding
+      role: "Rails"
+      order: 5
+      target: Rail
+      mode: station
+      source: rail
+      collection: mast
+      exclude: truck
+    - kind: binding
+      role: "Truck"
+      order: 6
+      target: Truck
+      mode: station
+      source: truck
+      pattern: truck
+    - kind: binding
+      role: "Leads"
+      order: 7
+      target: Lead
+      mode: station
+      source: lead
+      pattern: lead
+    - kind: binding
+      role: "Throat purchase"
+      order: 8
+      target: Hoop
+      mode: station
+      source: purchase
+      pattern: purchase
+    - kind: binding
+      role: "Throat"
+      order: 9
+      target: Block
+      mode: station
+      source: throatBlock
+      pattern: throatBlock
+    - kind: binding
+      role: "Sprit lift"
+      order: 10
+      target: Block
+      mode: station
+      source: liftBlock
+      pattern: liftBlock
+    - kind: binding
+      role: "Luff hoop {:02}"
+      order: 12
+      target: Hoop
+      mode: numbered
+      source: hoops
+      pattern: hoop
+      extra: fairlead
+      start: 2
+      offset: -1
+    - kind: binding
+      role: "corners"
+      order: 14
+      target: Corner
+      mode: vertex
+    - kind: object
+      role: mast
+      name: Mast
+      type: MESH
+    - kind: object
+      role: sprit
+      name: Sprit
+      type: MESH
+    - kind: object
+      role: collar
+      name: Snotter
+      type: MESH
+    - kind: object
+      role: rail
+      name: Rail clamp
+      type: MESH
+    - kind: object
+      role: truck
+      name: Head iron
+      type: MESH
+    - kind: object
+      role: lead
+      name: Sprit lift lead
+      type: CURVE
+    - kind: object
+      role: purchase
+      name: Luff hoop 01
+      type: CURVE
+    - kind: object
+      role: throatBlock
+      name: Throat hounds
+      type: MESH
+    - kind: object
+      role: liftBlock
+      name: Sprit lift hounds
+      type: MESH
+    - kind: object
+      role: WindCenter
+      name: WindCenter
+      type: EMPTY
+    - kind: object
+      role: plate
+      name: RotationPlate
+      type: MESH
+    - kind: collection
+      role: mast
+      name: Mast fittings
+    - kind: collection
+      role: sprit
+      name: Sprit irons and servings
+    - kind: collection
+      role: running
+      name: Running rigging
+    - kind: collection
+      role: lashings
+      name: Sail lashings
+    - kind: collection
+      role: brails
+      name: Brails and fairleads
+    - kind: hardware
+      role: Sprit
+      origin: sprit
+      objects:
+        - Sprit
+    - kind: hardware
+      role: SnotterAssembly
+      origin: collar
+      objects:
+        - Snotter
+        - SpritMountRod
+    - kind: hardware
+      role: RotationPlate
+      origin: plate
+      objects:
+        - RotationPlate
+    - kind: series
+      role: hoops
+      pattern: "Luff hoop {:02}"
+      count: 5
+      start: 0
+    - kind: pattern
+      role: heel
+      patterns:
+        - Snotter
+        - Collar
+        - Heel strop
+        - Pivot
+    - kind: pattern
+      role: truck
+      patterns:
+        - Head iron
+        - Mast truck
+    - kind: pattern
+      role: lead
+      patterns:
+        - Sprit lift lead
+        - Throat lead
+    - kind: pattern
+      role: purchase
+      patterns:
+        - Throat lower
+        - Throat strop
+    - kind: pattern
+      role: top
+      patterns:
+        - Topsail
+    - kind: pattern
+      role: brail
+      patterns:
+        - Brail
+    - kind: pattern
+      role: hoop
+      patterns:
+        - "Luff hoop {:02}"
+        - "Luff seizing {:02}"
+    - kind: pattern
+      role: fairlead
+      patterns:
+        - "Brail {:02} fairlead"
+        - "Brail {:02} bullseye"
+    - kind: pattern
+      role: throatBlock
+      patterns:
+        - Throat hounds
+        - Throat crane
+        - Throat brace
+        - Throat pendant
+        - Throat upper
+    - kind: pattern
+      role: liftBlock
+      patterns:
+        - Sprit lift hounds
+        - Sprit lift crane
+        - Sprit lift brace
+        - Sprit lift pendant
+        - Sprit lift upper
+    - kind: attachment
+      role: ReefLineAttachment
+      name: ReefLineAttachment
+      origin: sprit
+      type: EMPTY
+    - kind: attachment
+      role: SheetLineAttachment
+      name: SheetLineAttachment
+      origin: main
+      type: EMPTY
+    - kind: route
+      role: throatHalyard
+      name: Throat halyard
+      anchors:
+        - Rails
+        - Leads
+        - Throat
+        - Throat
+        - Throat
+        - Throat purchase
+        - Throat purchase
+        - Throat purchase
+        - Throat
+    - kind: route
+      role: spritLift
+      name: Sprit lift halyard
+      anchors:
+        - Rails
+        - Leads
+        - Sprit lift
+        - Sprit lift
+        - Sprit lift
+        - Sprit lift
+        - Sprit lift
+        - Hooks
+        - Sprit lift
+    - kind: route
+      role: brail1
+      name: Brail 01 fall
+      anchors:
+        - Luff hoop 02
+        - Hooks
+        - Luff hoop 02
+        - Rails
+    - kind: route
+      role: brail2
+      name: Brail 02 fall
+      anchors:
+        - Luff hoop 03
+        - Hooks
+        - Luff hoop 03
+        - Rails
+    - kind: route
+      role: brail3
+      name: Brail 03 fall
+      anchors:
+        - Luff hoop 04
+        - Hooks
+        - Luff hoop 04
+        - Rails
+
+variants:
+  topsail:
+    canvas:
+      regions:
+        main:
+          - 0
+          - 0
+          - 608
+          - 1024
+        topsail:
+          - 608
+          - 0
+          - 1024
+          - 1024
+    cloth:
+      topsail:
+        animationOrigin: main
+        indices: { peak: 0, clew: 2 }
+        object: Topsail
+        uv: generated
+        layer: ClothUV
+        layout: Canvas layout
+        material: Cloth
+    resources:
+      - kind: sensor
+        role: "WindCenterMain"
+        origin: main
+      - kind: binding
+        role: "Top sheet"
+        order: 2
+        target: Sprit
+        mode: children
+        source: sprit
+        top: true
+      - kind: binding
+        role: "Topsail"
+        order: 11
+        target: Block
+        mode: station
+        source: topBlock
+        pattern: topBlock
+      - kind: binding
+        role: "Topsail hoop {}"
+        order: 13
+        target: TopHoop
+        mode: numbered
+        source: topHoops
+        pattern: topHoop
+        top: true
+      - kind: object
+        role: WindCenterMain
+        name: WindCenterMain
+        type: EMPTY
+      - kind: object
+        role: topBlock
+        name: Topsail hounds
+        type: MESH
+      - kind: collection
+        role: top
+        name: Topsail rigging
+      - kind: series
+        role: hoops
+        count: 6
+      - kind: series
+        role: topHoops
+        pattern: "Topsail hoop {}"
+        count: 3
+        start: 0
+      - kind: pattern
+        role: topHoop
+        patterns:
+          - "Topsail hoop {}"
+          - "Topsail lashing {}"
+      - kind: pattern
+        role: topBlock
+        patterns:
+          - Topsail hounds
+          - Topsail crane
+          - Topsail brace
+          - Topsail pendant
+          - Topsail upper
+      - kind: route
+        role: topsailHalyard
+        name: Topsail halyard
+        anchors:
+          - Rails
+          - Topsail
+          - Topsail
+          - Topsail
+          - Topsail
+          - Topsail
+          - Hooks
+      - kind: route
+        role: brail4
+        name: Brail 04 fall
+        anchors:
+          - Luff hoop 05
+          - Hooks
+          - Luff hoop 05
+          - Rails
+
+cuts:
+  A:
+    source: loose_foot_spritsail-mkA.blend
+    asset: LooseFootedSpritsailMkABakedAsset
+    animation:
+      reef:
+        frames:
+          - 10
+          - 60
+          - 120
+          - 180
+          - 240
+        fractions:
+          - 0
+          - 0.25
+          - 0.5
+          - 0.75
+          - 1
+  B:
+    source: loose_foot_spritsail-mkB.blend
+    asset: LooseFootedSpritsailMkBBakedAsset
+    cloth:
+      main:
+        uv: generated
+    animation:
+      reef:
+        frames:
+          - 40
+          - 60
+          - 120
+          - 180
+          - 240
+        fractions:
+          - 0
+          - 0.25
+          - 0.5
+          - 0.75
+          - 1
+  C:
+    source: loose_foot_spritsail-mkC.blend
+    asset: LooseFootedSpritsailMkCBakedAsset
+    variant: topsail
+    cloth:
+      main:
+        uv: generated
+      topsail:
+        hideFrame: 140
+    animation:
+      reef:
+        frames:
+          - 40
+          - 60
+          - 120
+          - 140
+          - 160
+          - 160
+          - 220
+          - 280
+          - 340
+        fractions:
+          - 0
+          - 0.04
+          - 0.16
+          - 0.2
+          - 0.25
+          - 0.3
+          - 0.5333333333333333
+          - 0.7666666666666667
+          - 1
+    resources:
+      - kind: object
+        role: peakControl
+        name: TopsailPeakControl
+        type: EMPTY
+      - kind: route
+        role: topsailSheet
+        name: Topsail sheet
+        anchors:
+          - TopsailClew
+          - Hooks
+  D:
+    source: loose_foot_spritsail-mkD.blend
+    asset: LooseFootedSpritsailMkDBakedAsset
+    variant: topsail
+    cloth:
+      main:
+        uv: generated
+    animation:
+      reef:
+        frames:
+          - 40
+          - 60
+          - 80
+          - 120
+          - 150
+          - 150
+          - 151
+          - 180
+          - 210
+          - 240
+          - 270
+        fractions:
+          - 0
+          - 0.05
+          - 0.1
+          - 0.15
+          - 0.2
+          - 0.25
+          - 0.26
+          - 0.4375
+          - 0.625
+          - 0.8125
+          - 1
+    resources:
+      - kind: binding
+        role: "Yard"
+        order: 3
+        target: Yard
+        mode: children
+        source: spar
+        top: true
+      - kind: motion
+        role: "SparTransform"
+        mode: rigid
+        source: spar
+      - kind: spar
+        role: spar
+        name: Spar
+
+struck:
+  restFrame: 0
+  canvas:
+    width: 64
+    height: 64
+  source: loose_foot_spritsail-struck.blend
+  asset: LooseFootedSpritsailStruckBakedAsset
+  cloth:
+    main:
+      object: Sail.struck
+      layer: ClothUV
+      material: Cloth
+  materials:
+    names:
+      Ash: Ash
+      Black: Black
+      Cloth: Cloth
+      DarkWood: DarkWood
+      Hemp: Hemp
+      Metal: Metal
+    aliases:
+      Black cord: Black
+
+  resources:
+    - kind: binding
+      role: "Stowed sprit"
+      order: 1
+      target: Bundle
+      mode: children
+      source: spar
+      pattern: gasket
+    - kind: binding
+      role: "Stowed rail"
+      order: 2
+      target: Rail
+      mode: station
+      source: rail
+      pattern: rail
+    - kind: measurement
+      role: SpritLength
+      source: spar
+      attribute: minimum
+      axis: y
+      factor: -1
+    - kind: object
+      role: rail
+      name: Struck rail clamp
+      type: CURVE
+    - kind: collection
+      role: fittings
+      name: Struck fittings
+    - kind: pattern
+      role: gasket
+      patterns:
+        - Gasket
+    - kind: pattern
+      role: rail
+      patterns:
+        - "Stowed "
+        - Struck rail
+    - kind: attachment
+      role: ReefLineAttachment
+      name: ReefLineAttachment.struck
+      origin: spar
+      type: EMPTY
+    - kind: attachment
+      role: SheetLineAttachment
+      name: SheetLineAttachment.struck
+      origin: spar
+      type: EMPTY
+    - kind: spar
+      role: spar
+      name: Sprit.struck
+    - kind: fitting
+      role: tie1
+      name: Tie.01
+    - kind: fitting
+      role: tie2
+      name: Tie.02
+    - kind: fitting
+      role: tie3
+      name: Tie.03
+    - kind: fitting
+      role: tie4
+      name: Tie.04

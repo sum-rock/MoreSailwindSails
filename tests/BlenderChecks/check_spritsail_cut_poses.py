@@ -9,14 +9,19 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[2]
-tool = runpy.run_path(str(ROOT / "tools/assets/loose_foot_spritsail/collect.py"))
-from tools.assets.catalog import resolve
+tool = runpy.run_path(
+    str(
+        ROOT
+        / "tools/assets/extraction/families/loose_foot_spritsail/loose_foot_spritsail_extractor.py"
+    )
+)
+from tools.assets.extraction.catalog import Catalog
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from json_bake_checks import bake as bake_json
 
 cut = sys.argv[sys.argv.index("--") + 1]
-definition = resolve("loose_foot_spritsail", cut)
+definition = Catalog.resolve("loose_foot_spritsail", cut)
 reef_frames = definition.animation["reef"].frames
 asset = Path(bpy.data.filepath)
 before = hashlib.sha256(asset.read_bytes()).digest()
@@ -35,7 +40,7 @@ assert source == bake_json(asset="loose_foot_spritsail", cut=cut), (
 )
 assert source == definition.output.read_bytes(), "Stale bake"
 reopen()
-data = tool["collect_parts"](definition=definition)
+data = tool["LooseFootSpritsailExtractor"](definition=definition).collect()
 assert len(data["ReefPoses"]) == len(reef_frames)
 from spritsail_windcenter_checks import check as check_windcenters
 

@@ -1,0 +1,223 @@
+# Copy this file beside the .blend sources as <Family>.bake.yaml.
+# The catalog reads assets/<folder>/*.bake.yaml and skips this root template.
+# Fill in the empty strings and lists. Quote names with a trailing space or "#".
+#
+# This skeleton uses the flying_sail grid. Choose an existing collector and
+# follow its family manifest for the exact roles and animation requirements.
+# Give another family sharing the same collector a unique command name.
+version: 3
+family: "" # C# family directory under src/Sails
+# command: my_flying_sail # Defaults to kind. Static bakes append _struck
+kind: "" # flying_sail, staysail, spencer, loose_foot_spritsail or gaff
+
+# Defaults apply to all deployed cuts. Maps merge by key. Only resources merge by kind and role.
+defaults:
+  restFrame: 0 # Frame used to measure the undeformed assembly
+  canvas:
+    width: 1024
+    height: 1024
+    # Optional pixel bounds per panel in left, bottom, right, top order
+    # regions:
+    #   main:
+    #     - 0
+    #     - 0
+    #     - 1024
+    #     - 512
+  cloth:
+    main:
+      grid: # Columns and rows of quads, used to derive corner indices
+        - 24
+        - 32
+      object: "" # Blender mesh sampled during animation
+      uv: authored # Use generated for spritsail panels without an authored map
+      layer: "" # UV layer name
+      material: canvas # Role in materials.names below
+      # Additional panel fields used by other families
+      # rest: "" # Separate undeformed mesh, defaults to object
+      # layout: "" # Canvas UV layer
+      # origin: world # World space or a declared object role
+      # animationOrigin: "" # Moving frame, defaults to origin
+      # hideFrame: 1 # First hidden frame
+      # indices: { Tack: 0, Throat: 1, Clew: 2, Peak: 3 } # Non-grid panels
+      # corners: { throat: "", peak: "", tack: "", clew: "" }
+
+  materials:
+    names:
+      canvas: "" # Blender material assigned to the main panel
+    baseNode: "" # Label of the node supplying the undyed cloth color
+    # palette: # Ordered roles, each also declared in names
+    #   - Metal
+    # aliases: { "Other metal": Metal } # Extra Blender names for a role
+
+  # Use positive frame numbers in playback order within each channel.
+  # Flying sails use six samples per channel. Staysails use three for sheet.
+  animation:
+    sheet:
+      frames: [] # Tight to eased
+    reefIn:
+      frames: [] # Set to struck with sheets tight
+    reefOut:
+      frames: [] # Set to struck with sheets eased
+    # Spencer and spritsails use a single reef channel instead.
+    # reef:
+    #   frames:
+    #     - 1
+    #     - 50
+    #     - 100
+    #   fractions:
+    #     - 0
+    #     - 0.5
+    #     - 1
+    # Gaffs use reef.stages in strike order. Each stage has name, frames
+    # and a fraction range. See topsail_gaff/TopsailGaff.bake.yaml.
+
+  # Each entry has a kind and a role. The collector uses the role to find
+  # a resource. The name is the exact Blender name, including spaces.
+  # A role can appear once per kind in each list. Keep the order of groups
+  # and fittings, since it can affect the order of parts in the baked asset.
+  resources:
+    - kind: object
+      role: WindCenter
+      name: ""
+      type: EMPTY # EMPTY, MESH or CURVE
+
+    # Use the entries your collector requires. See spencer/Spencer.bake.yaml
+    # for a complete rig. A collection and an object can share a role.
+    # - kind: object
+    #   role: mast
+    #   name: ""
+    #   type: MESH
+
+    # - kind: collection
+    #   role: fittings
+    #   name: ""
+
+    # - kind: origin
+    #   role: mast
+    #   mode: translation # Position only. Use deck to zero the height
+    #   # source: mast # Defaults to the object with this role
+    #   # shaft retains only height, center uses the mesh vertex mean,
+    #   # station takes XY from source and height from the role's marker.
+    #   # A stay uses a vector in the XZ plane instead of a source.
+
+    # - kind: measurement
+    #   role: ReferenceMastRadius
+    #   source: mast
+    #   attribute: dimensions # dimensions, position, minimum or maximum
+    #   axis: x
+    #   factor: 0.5 # Defaults to 1
+
+    # - kind: sensor
+    #   role: WindCenter # Same role as the marker object
+    #   origin: main # Relative to a panel, object, origin or world
+
+    # - kind: motion
+    #   role: SparTransform
+    #   source: spar
+    #   mode: rigid # Use hinge for rotation around a fixed pivot
+    #   # stage: ringtail # Restrict samples to a named reef stage
+
+    # - kind: binding
+    #   role: "Luff hoop {:02}" # Output label, formatted for numbered groups
+    #   order: 12 # Lower orders claim matching collection objects first
+    #   target: Hoop # Runtime fitting type
+    #   mode: numbered # Also object, station, children or vertex
+    #   source: hoops # Series for numbered, object for other fixed groups
+    #   pattern: hoop # Pattern role used to select group members
+    #   extra: fairlead # Optional second pattern for later groups
+    #   start: 2 # First group to receive the extra fittings
+    #   offset: -1 # Extra pattern number relative to the group index
+    #   # top: true # Follows the topsail
+
+    # - kind: hardware
+    #   role: Block
+    #   # relativeTo: roll # Store this part relative to a parent frame
+    #   origin: mast # Object or origin role, or world
+    #   collection: fittings # Or children: mast, or a scene-wide prefix
+    #   prefix:
+    #     - Block
+    #   # Optional selectors and ordering
+    #   # contains: Sheave
+    #   # exclude:
+    #   #   - BlockGuide
+    #   # excludePrefix:
+    #   #   - BlockPin
+    #   # sort: false
+    #   # objects: # Explicit names come first
+    #   #   - Bracket
+    #   # series: { pattern: "Bolt{:02}", start: 1, count: 2 }
+    #   # append: # Extra names come last
+    #   #   - Cap
+
+    # - kind: attachment
+    #   role: reef
+    #   name: ""
+    #   type: EMPTY
+    #   origin: mast
+
+    # - kind: series
+    #   role: hanks
+    #   pattern: "Hank{:02}" # Hank01 through Hank08
+    #   start: 1
+    #   count: 8
+
+    # - kind: pattern
+    #   role: hoop
+    #   patterns:
+    #     - "Hoop {:02}"
+    #     - "Seizing {:02}"
+
+    # - kind: property
+    #   role: reef
+    #   name: "" # Custom property on the animation controls
+
+    # - kind: route
+    #   role: topsailSheet
+    #   name: "" # Blender curve
+    #   anchors: # One owner per curve point
+    #     - Cloth
+    #     - Gaff
+    #     - Pinrail
+    #   corner: 0 # Cloth corner index
+
+    # - kind: spar
+    #   role: spar # The single auxiliary spar in a spritsail rig
+    #   name: ""
+
+    # - kind: fitting
+    #   role: tie1
+    #   name: ""
+
+# Overrides apply in order from defaults to variant to cut. Repeat kind and
+# role to change individual fields. New entries append in declaration order.
+# Lists inside an entry, such as anchors, replace the whole inherited list.
+# variants:
+#   tall:
+#     resources:
+#       - kind: object
+#         role: WindCenter
+#         name: "" # Inherits type from defaults
+
+cuts:
+  A: # Required default cut. Use uppercase letters and digits for other cuts.
+    source: "" # File name ending in .blend, relative to this manifest
+    asset: "" # Unique resource identifier without .g.mesh
+  # B:
+  #   variant: tall
+  #   source: ""
+  #   asset: ""
+
+# Optional shared static assembly. Supply its own panels and materials.
+# Declaring a struck route inherits the default routes and overrides their fields.
+# struck:
+#   source: ""
+#   asset: ""
+#   restFrame: 0
+#   canvas:
+#     width: 1024
+#     height: 128
+#   cloth:
+#     main: { object: "", layout: "", material: canvas }
+#   resources: []
+#   materials:
+#     names: { canvas: "" }

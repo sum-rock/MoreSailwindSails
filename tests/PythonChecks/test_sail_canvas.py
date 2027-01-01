@@ -9,13 +9,13 @@ import numpy as np
 from PIL import Image
 import pytest
 
-from tools.assets.catalog import resolve
+from tools.assets.extraction.catalog import Catalog
 from tools.assets.inspection import sections
 
 
 @pytest.mark.parametrize("cut", ["A", "AR", "B", "BR", "C", "CR", "D", "DR"])
 def test_gaff_canvas(cut):
-    mesh = resolve("gaff", cut).output
+    mesh = Catalog.resolve("gaff", cut).output
     config = mesh.parents[2] / "Configuration" / f"TopsailGaffMk{cut}.sail.json"
     texture = json.loads(config.read_text())["texture"]
     assert "Canvas" not in sections(mesh.read_bytes())[1]
@@ -33,7 +33,7 @@ def test_gaff_canvas(cut):
 
 @pytest.mark.parametrize("cut", list("ABCD"))
 def test_spritsail_canvas(cut):
-    mesh = resolve("loose_foot_spritsail", cut).output
+    mesh = Catalog.resolve("loose_foot_spritsail", cut).output
     config = (
         mesh.parents[2] / "Configuration" / f"LooseFootedSpritsailMk{cut}.sail.json"
     )
@@ -59,7 +59,7 @@ def test_spritsail_canvas(cut):
     ],
 )
 def test_family_struck_canvas(kind, size):
-    item = resolve(kind)
+    item = Catalog.resolve(kind)
     config = item.output.parents[2] / "Configuration" / f"{item.family}.family.json"
     texture = json.loads(config.read_text())["struckTexture"]
     with Image.open(item.output.with_name(texture)) as image:
@@ -87,7 +87,7 @@ def test_family_struck_canvas(kind, size):
 )
 @pytest.mark.skipif(not shutil.which("blender"), reason="Requires Blender")
 def test_base_color_shader_edit(tmp_path, kind):
-    cut = resolve(kind, "A")
+    cut = Catalog.resolve(kind, "A")
     output = tmp_path / "tinted.png"
     script = Path(__file__).resolve().parents[1] / "BlenderChecks/check_sail_canvas.py"
     subprocess.run(
@@ -125,7 +125,7 @@ def test_base_color_shader_edit(tmp_path, kind):
     "kind,cut", [("staysail", c) for c in "ABC"] + [("flying_sail", "A")]
 )
 def test_fishermans_canvas(kind, cut):
-    item = resolve(kind, cut)
+    item = Catalog.resolve(kind, cut)
     mesh = item.output
     stem = item.asset.removesuffix("BakedMesh")
     family = mesh.parents[2]
@@ -150,7 +150,7 @@ def test_fishermans_canvas(kind, cut):
 
 
 def test_struck_staysail_ties():
-    mesh = resolve("staysail_struck").output
+    mesh = Catalog.resolve("staysail_struck").output
     _, fields = sections(mesh.read_bytes())
     vertices = np.frombuffer(fields["Vertices"][1], dtype="<f4").reshape(-1, 3)
     uv = np.frombuffer(fields["UV"][1], dtype="<f4").reshape(-1, 2)

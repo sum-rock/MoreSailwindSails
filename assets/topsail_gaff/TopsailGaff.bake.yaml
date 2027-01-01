@@ -1,0 +1,709 @@
+version: 3
+family: TopsailGaff
+kind: gaff
+
+defaults:
+  restFrame: 0
+  canvas:
+    width: 1024
+    height: 1024
+    regions:
+      main:
+        - 0
+        - 0
+        - 1024
+        - 512
+      topsail:
+        - 0
+        - 512
+        - 512
+        - 1024
+  cloth:
+    main:
+      indices: { Tack: 0, Throat: 1, Clew: 2, Peak: 3 }
+      object: MainSail
+      layout: Canvas layout
+      material: Cloth
+    topsail:
+      object: TopSail
+      layout: Canvas layout
+      material: Cloth
+  animation:
+    reef:
+      stages:
+        - name: topsail
+          frames:
+            - 60
+            - 80
+            - 100
+            - 120
+          fractions:
+            - 0
+            - 0.2
+        - name: main
+          frames:
+            - 160
+            - 180
+            - 200
+            - 220
+            - 240
+            - 260
+          fractions:
+            - 0.25
+            - 1
+  materials:
+    names:
+      Ash: Ash
+      Black: Black cord
+      Cloth: Cloth
+      DarkWood: DarkWood
+      Metal: Metal
+    palette:
+      - Ash
+      - Black
+      - Cloth
+      - DarkWood
+      - Metal
+    baseNode: Flax canvas
+
+  resources:
+    - kind: sensor
+      role: "WindCenter"
+      origin: world
+    - kind: sensor
+      role: "WindCenterMain"
+      origin: world
+    - kind: motion
+      role: "spar"
+      mode: rigid
+      source: gaff
+    - kind: measurement
+      role: ReferenceMastRadius
+      source: mast
+      attribute: dimensions
+      axis: x
+      factor: 0.5
+    - kind: measurement
+      role: BoomLength
+      source: boom
+      attribute: dimensions
+      axis: y
+      factor: 1
+    - kind: measurement
+      role: GaffLength
+      source: gaff
+      attribute: dimensions
+      axis: y
+      factor: 1
+    - kind: object
+      role: assembly
+      name: GaffAssembly
+      type: EMPTY
+    - kind: object
+      role: mast
+      name: Mast
+      type: MESH
+    - kind: object
+      role: boom
+      name: Boom
+      type: MESH
+    - kind: object
+      role: gaff
+      name: Gaff
+      type: MESH
+    - kind: object
+      role: boomJaw
+      name: BoomJaws
+      type: MESH
+    - kind: object
+      role: gaffJaw
+      name: GaffJaws
+      type: MESH
+    - kind: object
+      role: sheet
+      name: MainSheet
+      type: CURVE
+    - kind: object
+      role: pin
+      name: SheetTailBlockPin
+      type: MESH
+    - kind: object
+      role: WindCenter
+      name: WindCenter
+      type: EMPTY
+    - kind: object
+      role: WindCenterMain
+      name: WindCenterMain
+      type: EMPTY
+    - kind: collection
+      role: jaws
+      name: Jaws and parrels
+    - kind: collection
+      role: reef
+      name: Reef points and pendants
+    - kind: origin
+      role: mast
+      mode: deck
+    - kind: origin
+      role: sheetBlock
+      mode: center
+      source: pin
+    - kind: hardware
+      role: Boom
+      origin: boom
+      objects:
+        - Boom
+        - BoomCap01
+        - BoomCap02
+        - HalyardTie
+    - kind: hardware
+      role: BoomFittings
+      origin: boom
+      children: boom
+      prefix:
+        - BoomIron
+        - BoomRivet
+        - BoomServing
+        - BoomSheet
+        - LowerSheetBlock
+        - BoomGasket
+        - BoomFootLashing
+    - kind: hardware
+      role: GaffSpar
+      origin: gaff
+      prefix:
+        - Gaff
+        - ThroatLowerBlock
+        - PeakLowerBlock
+        - HalyardRout
+      exclude:
+        - GaffJaws
+        - GaffAssembly
+    - kind: hardware
+      role: TopBlock
+      origin: gaff
+      children: gaff
+      prefix:
+        - TopsailSheet
+    - kind: hardware
+      role: BoomJaws
+      origin: boomJaw
+      objects:
+        - BoomJaws
+      contains: Boom
+      collection: jaws
+      prefix:
+        - JawBolt
+        - Parrel
+    - kind: hardware
+      role: GaffJaws
+      origin: gaffJaw
+      objects:
+        - GaffJaws
+      contains: Gaff
+      collection: jaws
+      prefix:
+        - JawBolt
+        - Parrel
+    - kind: hardware
+      role: SheetBlock
+      origin: sheetBlock
+      prefix:
+        - SheetTailBlock
+        - SheetDeck
+    - kind: series
+      role: mainHoops
+      pattern: "MainSailLuffControl{:02}"
+      count: 3
+      start: 1
+    - kind: series
+      role: topHoops
+      pattern: "TopsailLuffControl{:02}"
+      count: 3
+      start: 1
+    - kind: property
+      role: reefUV
+      name: Reef layout
+    - kind: property
+      role: modifier
+      name: Reef points and pendant
+    - kind: property
+      role: profile
+      name: Laid cord
+    - kind: property
+      role: anchor
+      name: Cloth anchor
+    - kind: property
+      role: offset
+      name: Stand off
+    - kind: property
+      role: weight
+      name: Boom weight
+    - kind: attachment
+      role: SheetLineAttachment
+      name: SheetingLineAttachment
+      origin: boom
+      type: EMPTY
+    - kind: attachment
+      role: HalyardTie
+      name: HalyardTie
+      origin: boom
+      type: MESH
+    - kind: attachment
+      role: HalyardRoute
+      name: HalyardRout
+      origin: gaff
+      type: MESH
+    - kind: route
+      role: throatHalyard
+      name: ThroatHalyard
+      anchors:
+        - Mast
+        - Gaff
+        - Gaff
+        - Gaff
+        - Mast
+        - Mast
+        - Mast
+        - Pinrail
+    - kind: route
+      role: peakHalyard
+      name: PeakHalyard
+      anchors:
+        - Mast
+        - Gaff
+        - Gaff
+        - Gaff
+        - Mast
+        - Mast
+        - Mast
+        - Pinrail
+    - kind: route
+      role: topsailHalyard
+      name: TopsailHalyard
+      anchors:
+        - Cloth
+        - Mast
+        - Mast
+        - Mast
+        - Pinrail
+      corner: 1
+    - kind: route
+      role: topsailSheet
+      name: TopsailSheet
+      anchors:
+        - Cloth
+        - Gaff
+        - Gaff
+        - Gaff
+        - Gaff
+        - Pinrail
+      corner: 0
+    - kind: route
+      role: topsailDownhaul
+      name: TopsailDownhaul
+      anchors:
+        - Cloth
+        - Pinrail
+      corner: 2
+
+variants:
+  ringtail:
+    canvas:
+      regions:
+        ringtail:
+          - 512
+          - 512
+          - 1024
+          - 1024
+    cloth:
+      ringtail:
+        object: RingtailSail
+        layer: UVMap
+        layout: Canvas layout
+        material: Cloth
+    animation:
+      reef:
+        stages:
+          - name: ringtail
+            frames:
+              - 60
+              - 70
+              - 71
+              - 75
+              - 79
+              - 82
+              - 84
+              - 86
+              - 89
+              - 91
+              - 93
+              - 95
+              - 96
+              - 98
+              - 99
+              - 100
+              - 101
+              - 102
+              - 103
+              - 105
+              - 107
+              - 109
+              - 111
+              - 114
+              - 117
+              - 120
+            fractions:
+              - 0
+              - 0.2
+          - name: topsail
+            frames:
+              - 160
+              - 180
+              - 200
+              - 220
+            fractions:
+              - 0.25
+              - 0.45
+          - name: main
+            frames:
+              - 260
+              - 280
+              - 300
+              - 320
+              - 340
+              - 360
+            fractions:
+              - 0.5
+              - 1
+    resources:
+      - kind: sensor
+        role: "WindCenterMainTop"
+        origin: world
+      - kind: motion
+        role: "ClubTransform"
+        mode: rigid
+        source: club
+        stage: ringtail
+      - kind: motion
+        role: "BoomTransform"
+        mode: rigid
+        source: extension
+        stage: ringtail
+      - kind: object
+        role: club
+        name: RingtailClub
+        type: MESH
+      - kind: object
+        role: extension
+        name: RingtailBoom
+        type: MESH
+      - kind: object
+        role: halyard
+        name: RingtailHalyard
+        type: CURVE
+      - kind: object
+        role: clewTie
+        name: RingtailClewTie
+        type: CURVE
+      - kind: object
+        role: WindCenterMainTop
+        name: WindCenterMainTop
+        type: EMPTY
+      - kind: hardware
+        role: RingtailBoom
+        origin: extension
+        objects:
+          - RingtailBoom
+        children: extension
+        exclude:
+          - RingtailClewTie
+      - kind: hardware
+        role: RingtailClub
+        origin: club
+        objects:
+          - RingtailClub
+        children: club
+        excludePrefix:
+          - RingtailClubTie
+      - kind: hardware
+        role: RingtailClubTies
+        origin: club
+        prefix:
+          - RingtailClubTie
+      - kind: hardware
+        role: RingtailBoomLashings
+        origin: boom
+        prefix:
+          - RingtailBoomLashing
+
+cuts:
+  A:
+    source: topsail_gaff-mkA.blend
+    asset: TopsailGaffMkABakedAsset
+  AR:
+    source: topsail_gaff-mkAR.blend
+    asset: TopsailGaffMkARBakedAsset
+    variant: ringtail
+    resources:
+      - kind: object
+        role: forward
+        name: RingtailForwardHalyard
+        type: CURVE
+  B:
+    source: topsail_gaff-mkB.blend
+    asset: TopsailGaffMkBBakedAsset
+  BR:
+    source: topsail_gaff-mkBR.blend
+    asset: TopsailGaffMkBRBakedAsset
+    variant: ringtail
+    resources:
+      - kind: object
+        role: forward
+        name: RingtailForwardHalyard
+        type: CURVE
+  C:
+    source: topsail_gaff-mkC.blend
+    asset: TopsailGaffMkCBakedAsset
+  CR:
+    source: topsail_gaff-mkCR.blend
+    asset: TopsailGaffMkCRBakedAsset
+    variant: ringtail
+  D:
+    source: topsail_gaff-mkD.blend
+    asset: TopsailGaffMkDBakedAsset
+  DR:
+    source: topsail_gaff-mkDR.blend
+    asset: TopsailGaffMkDRBakedAsset
+    variant: ringtail
+
+struck:
+  restFrame: 0
+  canvas:
+    width: 1024
+    height: 32
+  source: topsail_gaff-struck.blend
+  asset: TopsailGaffStruckBakedAsset
+  cloth:
+    main:
+      object: StruckSail
+      layout: Canvas layout
+      material: Cloth
+  materials:
+    names:
+      Ash: Ash
+      Black: Black cord
+      Cloth: Cloth
+      DarkWood: DarkWood
+      Metal: Metal
+    palette:
+      - Ash
+      - Black
+      - Cloth
+      - DarkWood
+      - Metal
+    baseNode: Flax canvas
+
+  resources:
+    - kind: measurement
+      role: GaffLength
+      source: gaff
+      attribute: dimensions
+      axis: y
+      factor: 1
+    - kind: object
+      role: assembly
+      name: GaffAssembly
+      type: EMPTY
+    - kind: object
+      role: mast
+      name: StruckMast
+      type: MESH
+    - kind: object
+      role: gaff
+      name: StruckGaff
+      type: MESH
+    - kind: object
+      role: gaffJaw
+      name: StruckGaffJaws
+      type: MESH
+    - kind: object
+      role: roll
+      name: StruckOrigin
+      type: EMPTY
+    - kind: object
+      role: hoop
+      name: MastHoop00
+      type: CURVE
+    - kind: object
+      role: Throat
+      name: ThroatCrane
+      type: MESH
+    - kind: object
+      role: ThroatBand
+      name: MastBand00
+      type: MESH
+    - kind: object
+      role: Peak
+      name: PeakCrane
+      type: MESH
+    - kind: object
+      role: PeakBand
+      name: MastBand01
+      type: MESH
+    - kind: object
+      role: Topsail
+      name: TopsailCrane
+      type: MESH
+    - kind: object
+      role: TopsailBand
+      name: MastBand02
+      type: MESH
+    - kind: collection
+      role: jaws
+      name: Jaws and parrels
+    - kind: collection
+      role: blocks
+      name: Mast fittings
+    - kind: origin
+      role: mast
+      mode: deck
+    - kind: origin
+      role: hoop
+      mode: station
+      source: mast
+    - kind: origin
+      role: Throat
+      mode: station
+      source: mast
+    - kind: origin
+      role: Peak
+      mode: station
+      source: mast
+    - kind: origin
+      role: Topsail
+      mode: station
+      source: mast
+    - kind: hardware
+      role: Roll
+      relativeTo: roll
+      origin: roll
+      prefix:
+        - StruckSail
+    - kind: hardware
+      role: Shaft
+      relativeTo: roll
+      origin: gaff
+      objects:
+        - StruckGaff
+    - kind: hardware
+      role: Jaws
+      relativeTo: roll
+      origin: gaffJaw
+      objects:
+        - StruckGaffJaws
+      contains: Gaff
+      collection: jaws
+      prefix:
+        - JawBolt
+        - Parrel
+    - kind: hardware
+      role: Heel
+      relativeTo: gaff
+      origin: gaff
+      objects:
+        - StruckGaffCap01
+    - kind: hardware
+      role: Tip
+      relativeTo: gaff
+      origin: gaff
+      objects:
+        - StruckGaffCap02
+        - StruckHalyardRout
+    - kind: hardware
+      role: PinRails
+      origin: mast
+      children: mast
+      prefix:
+        - PinRail
+        - BelayingPin
+        - PinHead
+        - FallCoil
+        - PortPin
+        - PortBracket
+        - StarboardBracket
+    - kind: hardware
+      role: Hoop
+      origin: hoop
+      objects:
+        - MastHoop00
+    - kind: hardware
+      role: StowedHoops
+      origin: mast
+      prefix:
+        - MastHoop
+        - TopmastHoop
+        - HoopSeizing
+    - kind: hardware
+      role: Fittings
+      origin: gaff
+      children: gaff
+      prefix:
+        - Gaff
+        - ThroatLowerBlock
+        - PeakLowerBlock
+        - TopsailSheet
+    - kind: hardware
+      role: ThroatBlock
+      relativeTo: mast
+      origin: Throat
+      objects:
+        - MastBand00
+      collection: blocks
+      prefix:
+        - Throat
+    - kind: hardware
+      role: PeakBlock
+      relativeTo: mast
+      origin: Peak
+      objects:
+        - MastBand01
+      collection: blocks
+      prefix:
+        - Peak
+    - kind: hardware
+      role: TopsailBlock
+      relativeTo: mast
+      origin: Topsail
+      objects:
+        - MastBand02
+      collection: blocks
+      prefix:
+        - Topsail
+    - kind: attachment
+      role: HalyardRoute
+      name: StruckHalyardRout
+      origin: gaff
+      type: MESH
+    - kind: route
+      role: topsailHalyard
+      anchors:
+        - Pinrail
+        - Mast
+        - Mast
+        - Mast
+        - Pinrail
+    - kind: route
+      role: topsailSheet
+      anchors:
+        - Gaff
+        - Gaff
+        - Gaff
+        - Gaff
+        - Gaff
+        - Pinrail
+    - kind: route
+      role: topsailDownhaul
+      anchors:
+        - Pinrail
+        - Pinrail

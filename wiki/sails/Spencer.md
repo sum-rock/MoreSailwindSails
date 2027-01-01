@@ -40,15 +40,21 @@ the rig hides the line and blocks but keeps a placed reef winch usable.
 ## Reefing and force
 
 The
-[manifest](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/spencer/Spencer.bake.json)
+[manifest](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/spencer/Spencer.bake.yaml)
 specifies frames 588, 636 and 684. The
-[collector](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/spencer/collect.py)
-checks all three frames but stores only the first two in the deployed mesh. That
-is why `assets inspect` reports two animation samples. At half deployment the
-cloth and hanks reach the middle pose. During the second half of reefing they
-approach the **Reef target** from the struck asset. The wind center moves toward
-the midpoint of the head. At `currentUnroll <= 0.001` the separate **Canvas
-roll** replaces the panel.
+[extractor](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/spencer/spencer_extractor.py)
+checks all three frames. The
+[Spencer validators](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/families/spencer/validators/spencer_validator.py)
+require 272 vertices and eight hanks for each deployed pose and the struck
+target. The
+[serializer](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/families/spencer/spencer_serializer.py)
+writes the two retained poses to the deployed mesh. The
+[Spencer bake example](Asset-pipeline#follow-spencer-mka) traces the third pose
+to the struck target. That is why `assets inspect` reports two animation
+samples. At half deployment the cloth and hanks reach the middle pose. During
+the second half of reefing they approach the **Reef target** from the struck
+asset. The wind center moves toward the midpoint of the head. At
+`currentUnroll <= 0.001` the separate **Canvas roll** replaces the panel.
 
 [SpencerGeometry.Pose](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/Spencer/Internal/SpencerGeometry.cs)
 subtracts the projected area of the gathered cloth from both the current and

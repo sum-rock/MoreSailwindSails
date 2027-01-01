@@ -7,7 +7,8 @@ import tempfile
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from tools.assets.extract import write
+from tools.assets.extraction.extract import write
+from tools.assets.asset_model import Asset
 
 with tempfile.TemporaryDirectory() as directory:
     output = Path(directory) / "asset.json"
@@ -18,8 +19,8 @@ with tempfile.TemporaryDirectory() as directory:
         "precision": 0.12345678912345678,
         "poses": [[1, 2], [1, 2]],
     }
-    write(data=data, output=output)
-    decoded = json.loads(output.read_text())
+    write(asset=Asset(data), output=output)
+    decoded = json.loads(output.read_text())["data"]
     assert decoded["matrix"] == [
         [1, 5, 9, 13],
         [2, 6, 10, 14],
@@ -33,7 +34,7 @@ with tempfile.TemporaryDirectory() as directory:
     before = output.read_bytes()
     for invalid in (float("nan"), float("inf"), -float("inf")):
         try:
-            write(data={"invalid": invalid}, output=output)
+            write(asset=Asset({"invalid": invalid}), output=output)
         except ValueError:
             pass
         else:

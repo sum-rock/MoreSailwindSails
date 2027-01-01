@@ -6,19 +6,23 @@ load and which prefab ID to save. Changing a Blender file alone leaves the
 installed sail unchanged.
 
 For a new rig, start with [Adding a new sail family](Adding-a-new-sail-family).
-It covers the Blender scene, baker, runtime configuration and C# implementation.
+It covers the Blender scene, runtime configuration and C# implementation. The
+[asset pipeline](Asset-pipeline) explains how extraction and serialization
+produce the files the plugin reads.
 
 ## Trace a cut from Blender to the shipyard
 
-1. Find the cut in its version 2 manifest. For example,
-   [Topsail Gaff Mk.AR](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/topsail_gaff/TopsailGaff.bake.json)
+1. Find the cut in its version 3 YAML manifest. For example,
+   [Topsail Gaff Mk.AR](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/topsail_gaff/TopsailGaff.bake.yaml)
    uses the ringtail variant. The
-   [catalog](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/catalog.py)
-   merges defaults, variant and cut in that order. Nested objects merge by key.
-   A list such as reef stages replaces the inherited list in full.
+   [catalog](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/catalog.py)
+   resolves defaults, variant and cut in that order. The
+   [manifest loader](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/manifest.py)
+   merges maps by key and resource entries by `kind` and `role`. A list such as
+   reef stages replaces the inherited list in full.
 2. [Bake the cut](MSS-command#asset-baking). The manifest's `asset` names the
    binary mesh without its `.g.mesh` suffix. The
-   [canvas baker](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/canvas.py)
+   [canvas baker](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/canvas.py)
    uses the material's base color to produce a PNG that preserves surface detail
    when the sail is dyed.
 3. Match both outputs to the version 1

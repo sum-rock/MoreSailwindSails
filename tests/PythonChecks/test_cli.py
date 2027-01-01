@@ -229,14 +229,14 @@ def test_struck_assembly_bakes_independently(monkeypatch, asset, folder, prefix)
 
 
 def test_spritsail_rejects_unauthored_cuts():
-    from tools.assets.catalog import resolve
+    from tools.assets.extraction.catalog import Catalog
 
     result = CliRunner().invoke(
         main, ["assets", "bake", "loose_foot_spritsail", "--cut", "E"]
     )
     assert result.exit_code == 2
     with pytest.raises(ValueError, match="Unsupported bake loose_foot_spritsail cut"):
-        resolve("loose_foot_spritsail", "E")
+        Catalog.resolve("loose_foot_spritsail", "E")
 
 
 def test_asset_generation_is_removed():
@@ -266,7 +266,8 @@ CASES = (
 @pytest.mark.parametrize("asset,cut", CASES)
 def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
     from pathlib import Path
-    import json
+    from tools.assets.asset_model import Asset
+    from unittest.mock import Mock
 
     calls = []
     monkeypatch.setattr(runner.shutil, "which", lambda _: "/path with spaces/blender")
@@ -279,16 +280,17 @@ def test_private_json_handoff(monkeypatch, tmp_path, asset, cut):
 
     def extract(args, **kw):
         calls.append((args, kw))
-        Path(args[-1]).write_text(json.dumps(data))
+        Path(args[-1]).write_text(Asset(data).to_json())
         Path(args[-1]).with_suffix(".png").write_bytes(b"canvas")
 
     def render(**kwargs):
-        expected = dict(data, CanvasPNG=b"canvas")
-        assert kwargs == dict(definition=runner.resolve(asset, cut), data=expected)
-        return b"MSS2\x00"
+        assert kwargs == dict(
+            kind=runner.Catalog.resolve(asset, cut).kind, asset=Asset(data)
+        )
+        return Mock(serialize=lambda: b"MSS2\x00")
 
     monkeypatch.setattr(runner.subprocess, "run", extract)
-    monkeypatch.setattr(runner.rendering, "bake", render)
+    monkeypatch.setattr(runner.SerializerFactory, "create", render)
     output = tmp_path / "out.mesh"
     runner.run(blender="blender", asset=asset, cut=cut, output=output, check=False)
     args, kw = calls[0]
@@ -341,14 +343,14 @@ def test_failure_preserves_destination_and_cleans_handoff(
             if failure == "json"
             else '{"x": NaN}'
             if failure == "nan"
-            else "{}"
+            else runner.Asset({}).to_json()
         )
 
     def render(**kwargs):
         raise ValueError("render failure")
 
     monkeypatch.setattr(runner.subprocess, "run", extract)
-    monkeypatch.setattr(runner.rendering, "bake", render)
+    monkeypatch.setattr(runner.SerializerFactory, "create", render)
     output = tmp_path / "out.mesh"
     output.write_text("original")
     with pytest.raises((ValueError, subprocess.CalledProcessError)):

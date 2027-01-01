@@ -1,33 +1,33 @@
 """Extract assets with Blender, then pack binary resources in the project's Python environment."""
 
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-import json
+from pathlib import Path
 
-from tools.assets import rendering
-from tools.assets.catalog import resolve
+from tools.assets.asset_model import Asset
+from tools.assets.extraction.catalog import Catalog
+from tools.assets.serializer.serializer_factory import SerializerFactory
 
 
 def paths(*, asset, cut):
-    item = resolve(asset, cut)
+    item = Catalog.resolve(asset, cut)
     return item.source, item.output
 
 
 def run(
     *, blender: str, asset: str, cut: str, output: Path | None, check: bool
 ) -> None:
-    definition = resolve(asset, cut)
-    data = extract(
+    definition = Catalog.resolve(asset, cut)
+    extracted, canvas = extract(
         blender=blender,
         source=definition.source,
-        asset=definition.kind,
+        asset=asset,
         cut=definition.cut,
     )
     mesh = output if output is not None else definition.output
-    result = rendering.bake(definition=definition, data=data)
-    if "CanvasPNG" in data:
+    result = SerializerFactory.create(kind=definition.kind, asset=extracted).serialize()
+    if canvas is not None:
         stem = (
             mesh.name.removesuffix(".g.mesh")
             if mesh.name.endswith(".g.mesh")
@@ -38,11 +38,11 @@ def run(
         )
         if texture == mesh:
             raise ValueError("Mesh and PNG outputs must be distinct")
-        rendering.write(result=data["CanvasPNG"], output=texture, check=check)
-    rendering.write(result=result, output=mesh, check=check)
+        write(result=canvas, output=texture, check=check)
+    write(result=result, output=mesh, check=check)
 
 
-def extract(*, blender: str, source: Path, asset: str, cut: str) -> dict:
+def extract(*, blender: str, source: Path, asset: str, cut: str) -> tuple[Asset, bytes]:
     executable = shutil.which(blender)
     if executable is None:
         raise ValueError(
@@ -60,7 +60,7 @@ def extract(*, blender: str, source: Path, asset: str, cut: str) -> dict:
                 "--python-exit-code",
                 "1",
                 "--python",
-                str(Path(__file__).with_name("extract.py")),
+                str(Path(__file__).parent / "extraction" / "extract.py"),
                 "--",
                 "--asset",
                 asset,
@@ -72,11 +72,17 @@ def extract(*, blender: str, source: Path, asset: str, cut: str) -> dict:
             check=True,
         )
 
-        def reject_constant(value):
-            raise ValueError(f"Non-finite extracted value: {value}")
+        return Asset.from_json(
+            intermediate.read_text(encoding="utf-8")
+        ), intermediate.with_suffix(".png").read_bytes()
 
-        data = json.loads(
-            intermediate.read_text(encoding="utf-8"), parse_constant=reject_constant
-        )
-        data["CanvasPNG"] = intermediate.with_suffix(".png").read_bytes()
-        return data
+
+def write(*, result: bytes, output: Path, check: bool) -> None:
+    if check:
+        if not output.is_file() or output.read_bytes() != result:
+            raise ValueError(f"Stale baked asset: regenerate {output}")
+        print(f"PASS: baked asset matches extracted data: {output}")
+    else:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_bytes(result)
+        print(f"Baked asset -> {output}")

@@ -2,6 +2,9 @@
 
 Tools and workflows for developing MoreSailwindSails.
 
+- [Asset pipeline](Asset-pipeline) traces a Blender scene through the YAML
+  manifest, extractor, serializer and C# reader. Start here to change a bake or
+  diagnose a missing section.
 - [Adding a new sail family](Adding-a-new-sail-family) walks through Blender
   animation, baking, configuration, fitting, cached ropes and C# integration.
 - [Sail definitions and assets](Sail-definitions-and-assets) traces a cut from

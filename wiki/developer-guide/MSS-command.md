@@ -5,7 +5,9 @@ inspection and maintainer workflows. Its entry point is declared in
 `pyproject.toml` and commands are registered in `tools/cli.py`; boat inspection
 is implemented in `tools/inspection.py`.
 
-This reference follows revision `3ab3488` (plugin metadata **0.6.0**).
+The asset commands follow
+[revision `a4eea8a`](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/cli.py).
+Other commands follow revision `3ab3488` (plugin metadata **0.6.0**).
 
 ## Running mss
 
@@ -56,33 +58,39 @@ Blender executable; it defaults to `blender` on `PATH`.
 ### Editable assets
 
 Edit the existing Blender files under `assets/`. The
-[catalog](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/tools/assets/catalog.py)
-reads each family's `*.bake.json` manifest. The linked manifests list the exact
-source files, object names and animation frames. Use `./mss bake --help` to list
-the available commands.
+[catalog](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/catalog.py)
+discovers version 3 manifests at `assets/*/*.bake.yaml`. Each manifest's
+`command` defaults to its `kind`. The [asset pipeline](Asset-pipeline) explains
+how to reuse a kind under a different command. The linked manifests list the
+exact source files, object names and animation frames. Use `./mss bake --help`
+to list the available commands.
 
 | Manifest                                                                                                                                                            | Deployed or static bake | Accepted cuts              | Separate struck bake          |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | -------------------------- | ----------------------------- |
-| [Flying Sail](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/assets/flying_sail/FishermansFlyingSail.bake.json)        | `flying_sail`           | —                          | —                             |
-| [Staysail](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/assets/staysails/FishermansStaysail.bake.json)               | `staysail`              | A, B, C                    | `staysail_struck`             |
-| [Spritsail](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/assets/loose_foot_spritsail/LooseFootedSpritsail.bake.json) | `loose_foot_spritsail`  | A, B, C, D                 | `loose_foot_spritsail_struck` |
-| [Topsail Gaff](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/assets/topsail_gaff/TopsailGaff.bake.json)               | `gaff`                  | A, AR, B, BR, C, CR, D, DR | `gaff_struck`                 |
-| [Spencer](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/assets/spencer/Spencer.bake.json)                             | `spencer`               | —                          | `spencer_struck`              |
+| [Flying Sail](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/flying_sail/FishermansFlyingSail.bake.yaml)        | `flying_sail`           | —                          | —                             |
+| [Staysail](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/staysails/FishermansStaysail.bake.yaml)               | `staysail`              | A, B, C                    | `staysail_struck`             |
+| [Spritsail](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/loose_foot_spritsail/LooseFootedSpritsail.bake.yaml) | `loose_foot_spritsail`  | A, B, C, D                 | `loose_foot_spritsail_struck` |
+| [Topsail Gaff](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/topsail_gaff/TopsailGaff.bake.yaml)               | `gaff`                  | A, AR, B, BR, C, CR, D, DR | `gaff_struck`                 |
+| [Spencer](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/spencer/Spencer.bake.yaml)                             | `spencer`               | —                          | `spencer_struck`              |
 
 The `staysail` command bakes the sail. The
 [Fisherman's Stay](Fishermans-Stay#donor-geometry) that can carry it uses the
 boat's donor geometry at runtime and needs no Blender bake.
 
-Only multi-cut commands accept `--cut`. Names are case-insensitive and default
-to A. A struck bake is shared across cuts. Run its command separately when
-editing the gathered sail.
+Only multi-cut commands accept `--cut`. Cut keys are case-insensitive and
+default to A. A struck bake is shared across cuts. Run its command separately
+when editing the gathered sail.
 
 ### Output and comparison
 
 The
-[runner](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/tools/assets/runner.py)
-extracts data through temporary files without saving the Blender scene. The
-[binary writer](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/tools/assets/rendering.py)
+[runner](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/runner.py)
+resolves the source and starts Blender. Blender resolves the same manifest,
+extracts the scene and writes temporary JSON and a PNG. Back in project Python,
+the
+[serializer](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/base_serializer.py)
+validates the asset and the
+[writer](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/writer/writer.py)
 packs an MSS2 mesh. By default, the runner writes the mesh and its companion PNG
 to `src/Sails/<family>/Internal/Bakes/`.
 
@@ -108,7 +116,7 @@ names the plugin expects.
 ./mss assets inspect src/Sails/Spencer/Internal/Bakes/SpencerMkABakedAsset.g.mesh
 ```
 
-[Inspection](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/tools/assets/inspection.py)
+[Inspection](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/inspection.py)
 reads the existing mesh without starting Blender. It verifies the header,
 section directory, payload length and SHA-256 digest, then reports parts and
 animation data. Use `bake --check` to compare against the source scene and
@@ -346,9 +354,9 @@ Log commands use `--path`, not `--game-dir`, for other installations.
   [profiles](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/tools/halyards/profiles.py)
 - [Halyard search](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/tools/halyards/search.py)
 - [Paths and defaults](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/tools/settings.py)
-- [Asset commands](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/tools/assets/cli.py)
+- [Asset commands](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/cli.py)
   and
-  [Blender runner](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/tools/assets/runner.py)
+  [Blender runner](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/runner.py)
 - [Fallback options](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/tools/halyards/cli.py)
   and
   [geometry evaluation](https://github.com/sum-rock/MoreSailwindSails/blob/3ab34880793dee91d161bc2bcf9ebe667841dbe1/tools/halyards/generate.py)

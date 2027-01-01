@@ -2,7 +2,7 @@
 
 from hashlib import sha256
 
-from tools.assets.rendering import ENTRY, HEADER, KINDS, ROWS
+from tools.assets.serializer.writer.format import ENTRY, HEADER, KINDS, ROWS
 
 
 def sections(data):

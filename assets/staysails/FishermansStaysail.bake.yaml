@@ -1,0 +1,115 @@
+version: 3
+family: FishermansStaysail
+kind: staysail
+
+defaults:
+  restFrame: 0
+  canvas:
+    width: 1024
+    height: 1024
+  cloth:
+    main:
+      grid:
+        - 24
+        - 32
+      uv: authored
+      layer: ClothUV
+      material: canvas
+  animation:
+    sheet:
+      frames:
+        - 60
+        - 90
+        - 120
+    reefIn:
+      frames:
+        - 200
+        - 240
+        - 280
+        - 320
+        - 360
+        - 400
+        - 420
+    reefOut:
+      frames:
+        - 500
+        - 540
+        - 580
+        - 620
+        - 660
+        - 700
+        - 720
+  materials:
+    names:
+      canvas: Fisherman's flax canvas
+    baseNode: Flax canvas
+
+  resources:
+    - kind: object
+      role: WindCenter
+      name: WindCenter
+      type: EMPTY
+
+cuts:
+  A:
+    source: fishermans_staysail_mka.blend
+    asset: FishermansStaysailMkABakedMesh
+    cloth:
+      main:
+        object: Fishermans Staysail Mk.A
+  B:
+    source: fishermans_staysail_mkb.blend
+    asset: FishermansStaysailMkBBakedMesh
+    cloth:
+      main:
+        object: Fishermans Staysail Mk.B
+  C:
+    source: fishermans_staysail_mkc.blend
+    asset: FishermansStaysailMkCBakedMesh
+    cloth:
+      main:
+        object: Fishermans Staysail Mk.C
+
+struck:
+  restFrame: 0
+  canvas:
+    width: 1024
+    height: 128
+    regions:
+      roll:
+        - 0
+        - 0
+        - 992
+        - 128
+      ties:
+        - 992
+        - 0
+        - 1024
+        - 128
+  source: fishermans_staysail-struck.blend
+  asset: FishermansStaysailStruckBakedAsset
+  cloth:
+    main:
+      object: Fishermans Staysail.struck
+      layer: ClothUV
+      material: canvas
+      origin: stay
+  materials:
+    names:
+      canvas: Fisherman's struck flax canvas
+      ties: Flax sail ties
+    baseNode: Flax canvas
+
+  resources:
+    - kind: origin
+      role: stay
+      mode: stay
+      vector:
+        - 13.8
+        - 0
+        - 5.022789
+    - kind: hardware
+      role: ties
+      origin: stay
+      children: main
+      sort: true

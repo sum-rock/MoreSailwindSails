@@ -21,6 +21,7 @@ releases through **0.5.0**.
 | Compare spritsail cuts and bad tack                     | [Loose Footed Spritsails](Loose-Footed-Spritsails)          |
 | Look up ringtail reefing stages                         | [Topsail Gaffs](Topsail-Gaffs)                              |
 | Rig a loose-footed gaff with paired sheets              | [Spencer](Spencer)                                          |
+| Bake a Blender scene into a mesh and canvas texture     | [Asset pipeline](Asset-pipeline)                            |
 | Implement a new sail family from Blender to C#          | [Adding a new sail family](Adding-a-new-sail-family)        |
 | Add a cut or diagnose a missing prefab                  | [Sail definitions and assets](Sail-definitions-and-assets)  |
 | Understand Fisherman's Stay configuration               | [Fisherman's Stay](Fishermans-Stay)                         |
@@ -41,6 +42,8 @@ releases through **0.5.0**.
 
 ## Developer Guide
 
+- [Asset pipeline](Asset-pipeline) follows a scene through Blender extraction,
+  Python serialization and loading in Unity.
 - [Building and contributing](Building-and-contributing) covers environment
   setup, builds and automated checks.
 - [The mss command](MSS-command) covers asset tools, boat inspection, fallback

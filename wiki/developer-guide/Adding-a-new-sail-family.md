@@ -7,6 +7,8 @@ sheets, stays and sails that disappear when lowered.
 
 This guide covers 0.6.0. The family configuration examples follow
 [revision `fb14909`](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/MoreSailwindSails.csproj).
+The [asset pipeline](Asset-pipeline) follows the bake tools at
+[revision `a4eea8a`](https://github.com/sum-rock/MoreSailwindSails/tree/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets).
 Use the linked code as the source of truth for each example. For a shape change
 that keeps the same fitting, animation and controls, follow
 [adding a cut](Sail-definitions-and-assets#trace-a-cut-from-blender-to-the-shipyard).
@@ -26,9 +28,10 @@ Create a directory under `assets/` for the family. Start with a deployed
 Use the
 [Spencer sources](https://github.com/sum-rock/MoreSailwindSails/tree/f95bfb0bb48e051993e63ced37f33e28282e430f/assets/spencer)
 and
-[collector](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/spencer/collect.py)
-together. The manifest names some objects, while the collector looks up others
-directly by name.
+[extractor](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/spencer/spencer_extractor.py)
+together. Use the manifest to map stable roles to Blender names. Check the
+family's definition validator for the required roles before renaming scene
+objects.
 
 ### Meshes, frames and attachment points
 
@@ -45,7 +48,7 @@ directly by name.
 Use one documented frame for each group. For example, Spencer measures its
 standing hardware from the shaft, moving cloth from the swivel and deck fittings
 from the deck plane. The
-[mesh helper](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/mesh.py)
+[mesh helper](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/mesh.py)
 converts Blender Z-up to Unity Y-up, reverses winding and transforms normals.
 Apply that conversion once. Store attachment points in the same frame as the
 part that will carry them.
@@ -54,28 +57,30 @@ For a concrete topology, Spencer has **17 columns × 16 rows of vertices**. The
 throat, peak, tack and clew are vertices 0, 16, 255 and 271. The
 [shaft and cloth geometry](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Spencer/Internal/SpencerGeometry.cs)
 and the
-[struck collector](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/spencer_struck/collect.py)
-use those same indexes. A new grid needs matching indexes in the collector,
-reader, interpolator and collision geometry.
+[struck extractor](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/spencer/spencer_struck_extractor.py)
+use those same indexes. The manifest specifies **16 × 15 quads**. The extractor
+derives the four corner indices from that grid. If the grid changes, check the
+definition and serializer validators, reader, interpolator and collision
+geometry together.
 
 ### Materials and texture coordinates
 
 - Give the cloth a canvas material with a connected surface shader and a usable
   Base Color. The
-  [canvas baker](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/canvas.py)
+  [canvas baker](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/canvas.py)
   samples that color relative to the base cloth so the PNG retains weave, seams
   and patches when the player changes dye.
 - Define panel coordinates for animation and separate texture coordinates when
   needed. Spencer uses `ClothUV` for flutter weights and projects
-  [canvas UVs](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/spencer/canvas.py)
+  [canvas UVs](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/spencer/canvas.py)
   from the rest mesh. A per-vertex UV array can hold only one coordinate per
-  vertex. Keep the layout continuous wherever the collector expects it.
+  vertex. Keep the layout continuous wherever the extractor expects it.
 - Map every hardware submesh to a material the C# reader recognizes. For a baked
   palette, list the Blender material names and provide the Principled BSDF
-  inputs read by `mesh.palette`. Keep metal, wood and cord separate from the
+  inputs read by `mesh.finish`. Keep metal, wood and cord separate from the
   fabric that takes dye.
 - Give the roll its own texture layout. For overlapping folds, the
-  [Spencer roll baker](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/spencer_struck/canvas.py)
+  [Spencer roll baker](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/spencer/struck_canvas.py)
   bakes a flat strip using the same `Canvas layout` bounds as the folded mesh.
 
 ## 2. Author the animation
@@ -87,14 +92,14 @@ even when exporting only a few samples.
 
 | Motion                         | What to author                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reefing a loose-footed sail    | A fully set pose, intermediate poses and the final gathered shape. Animate the moving clew, tack, hanks and any spar that travels with the cloth. [Spencer](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/assets/spencer/Spencer.bake.json) keeps its gaff raised. [Spritsails](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/assets/loose_foot_spritsail/LooseFootedSpritsail.bake.json) move the sprit.                                                                                                                     |
-| Reefing panels in stages       | Give each stage a name, frames and fraction range. [Gaffs](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/assets/topsail_gaff/TopsailGaff.bake.json) gather the optional ringtail first, then the topsail and main. Include the matching spar poses, visibility boundaries and any holds between stages.                                                                                                                                                                                                                                                                     |
-| Changing cloth shape with trim | Author a `sheet` channel from tight to eased. If striking changes with trim, also author `reefIn` and `reefOut` from set to struck at those two extremes. Match the first reef corners to the corresponding sheet pose. [Staysails](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/assets/staysails/FishermansStaysail.bake.json) use three sheet and seven samples per reef channel. The [Flying Sail](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/assets/flying_sail/FishermansFlyingSail.bake.json) uses six per channel. |
+| Reefing a loose-footed sail    | A fully set pose, intermediate poses and the final gathered shape. Animate the moving clew, tack, hanks and any spar that travels with the cloth. [Spencer](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/spencer/Spencer.bake.yaml) keeps its gaff raised. [Spritsails](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/loose_foot_spritsail/LooseFootedSpritsail.bake.yaml) move the sprit.                                                                                                                     |
+| Reefing panels in stages       | Give each stage a name, frames and fraction range. [Gaffs](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/topsail_gaff/TopsailGaff.bake.yaml) gather the optional ringtail first, then the topsail and main. Include the matching spar poses, visibility boundaries and any holds between stages.                                                                                                                                                                                                                                                                     |
+| Changing cloth shape with trim | Author a `sheet` channel from tight to eased. If striking changes with trim, also author `reefIn` and `reefOut` from set to struck at those two extremes. Match the first reef corners to the corresponding sheet pose. [Staysails](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/staysails/FishermansStaysail.bake.yaml) use three sheet and seven samples per reef channel. The [Flying Sail](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/flying_sail/FishermansFlyingSail.bake.yaml) uses six per channel. |
 | Trimming by hinge alone        | Let the runtime hinge rotate the rig. A Spencer needs only the reef channel. Baking the hinge turn into the cloth as well would turn it twice.                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Billow, flutter and flap sound | Define pinned edges, free edges and panel coordinates. The [shared flutter utilities](https://github.com/sum-rock/MoreSailwindSails/tree/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Sails/Utils/Flutter) respond to live wind and shadowing. These effects need no Blender animation track.                                                                                                                                                                                                                                                                                                                             |
 
 The
-[channel parser](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/animation.py)
+[channel parser](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/animation.py)
 accepts ordered positive frame numbers. Fractions must increase from 0 to 1
 across the channel. For reefing, 0 means fully set and 1 means fully taken in.
 Runtime deployment runs the opposite way, so `reef = 1 - currentUnroll`. With
@@ -107,14 +112,14 @@ stages require unique frames.
 
 In `spencer-mkA.blend`, animate `Sail.anim` relative to `Spencer Controls`. Its
 `Reef` property must agree with the manifest at each sample. The
-[collector](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/spencer/collect.py)
+[extractor](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/spencer/spencer_extractor.py)
 checks the four animated corners against their controls within 1 cm.
 
 | Frame | Reef fraction | What the bake uses                                                                           |
 | ----- | ------------- | -------------------------------------------------------------------------------------------- |
 | 588   | 0             | Set vertices, eight hank positions and `WindCenter.anim`                                     |
 | 636   | 0.5           | Half-reefed vertices, hanks and wind center                                                  |
-| 684   | 1             | The collector checks the pose. The separate struck source supplies the final grid and hanks. |
+| 684   | 1             | The extractor checks the pose. The separate struck source supplies the final grid and hanks. |
 
 In `spencer-struck.blend`, **Reef target** is the grid the animated panel
 approaches. **Canvas roll** is the detailed visible replacement. The
@@ -123,7 +128,7 @@ expects both, plus ties and eight hank positions. This explains why the deployed
 binary contains only two poses. The final grid must still meet the raised gaff.
 
 For a fixed sensor, use the
-[grid collector](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/sail_grid.py)
+[grid extractor](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/sail_grid.py)
 as a reference for a static, unparented, unconstrained unit-scale `WindCenter`
 Empty. A topsail can require `WindCenterMain` and a ringtail can also require
 `WindCenterMainTop`. Spencer instead samples positions during reefing and
@@ -131,117 +136,130 @@ defines orientation in the rig.
 
 ## 3. Define the bake manifest
 
-Put `<Family>.bake.json` beside the Blender sources. Here is the complete
-[Spencer manifest](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/assets/spencer/Spencer.bake.json).
-Its names connect the source files, Python modules and generated resources.
+Copy
+[the version 3 template](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/example.bake.yaml)
+into `assets/<folder>/<Family>.bake.yaml`. It starts with a Flying Sail grid.
+Use the
+[complete Spencer manifest](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/spencer/Spencer.bake.yaml)
+for the moving swivel and struck target. Here is an excerpt showing how the
+animated object, its rest mesh and a measured dimension fit together.
 
-```json
-{
-  "version": 2,
-  "family": "Spencer",
-  "kind": "spencer",
-  "defaults": {
-    "cloth": {
-      "main": {
-        "object": "Sail.anim",
-        "uv": "authored"
-      }
-    },
-    "animation": {
-      "reef": {
-        "frames": [588, 636, 684]
-      }
-    },
-    "materials": {
-      "palette": ["Metal", "DarkWood", "Rope", "Ash"]
-    }
-  },
-  "cuts": {
-    "A": {
-      "source": "spencer-mkA.blend",
-      "asset": "SpencerMkABakedAsset"
-    }
-  },
-  "struck": {
-    "source": "spencer-struck.blend",
-    "asset": "SpencerStruckBakedAsset",
-    "cloth": {
-      "main": {
-        "object": "Canvas roll"
-      },
-      "target": {
-        "object": "Reef target"
-      }
-    }
-  }
-}
+```yaml
+version: 3
+family: Spencer
+kind: spencer
+
+defaults:
+  cloth:
+    main:
+      object: Sail.anim
+      rest: Sail
+      animationOrigin: swivel
+      grid:
+        - 16
+        - 15
+  animation:
+    reef:
+      frames:
+        - 588
+        - 636
+        - 684
+  resources:
+    - kind: object
+      role: swivel
+      name: Spencer Controls
+      type: EMPTY
+    - kind: measurement
+      role: sheaveRadius
+      source: sheave
+      attribute: dimensions
+      axis: y
+      factor: 0.5
+
+cuts:
+  A:
+    source: spencer-mkA.blend
+    asset: SpencerMkABakedAsset
 ```
 
-The
-[catalog](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/catalog.py)
-discovers `assets/*/*.bake.json`.
+The excerpt omits required entries, including the `sheave` object, materials,
+canvas dimensions and other rigging. Work from the full file. Keep shared
+settings in `defaults`, name a `variant` on cuts that need one and override only
+the fields that differ. The [merge rules](Asset-pipeline#define-the-inputs)
+explain why overriding one resource preserves its other fields while replacing a
+frame list discards all inherited samples.
 
-- `version` is 2. `family` selects the C# module directory. `kind` selects the
-  Python package, CLI command and binary format identifier.
-- `defaults` supplies common settings. A cut can select a named entry from
-  `variants` and override individual fields. Objects merge recursively in that
-  order. Lists such as frames replace the inherited list.
-- `cuts` must include A. Use uppercase alphanumeric keys. Each cut needs a local
-  `.blend` filename and a unique `asset` stem. Declare the main cloth,
-  additional panels, UV policy, animation channels and material palette consumed
-  by the collector.
-- For named rigging, `rigging.spar` identifies a spar and `fittings` maps roles
-  to object names. Each `routes` entry names a curve and ordered anchors, with
-  an optional corner index. A single `Hooks` token can expand to cover
-  intermediate points. The
-  [spritsail collector](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/loose_foot_spritsail/rigging.py)
-  shows how to resolve the anchors.
-- `struck` defines a separate static bake called `<kind>_struck`. Give it its
-  own source, asset and cloth. Only route defaults receive special merging when
-  the struck entry supplies routes. Define other fields explicitly.
+Give `family` the name of the C# module directory, keep cut A as the default,
+and give every cut its own local source and unique asset stem. For a shared
+roll, declare a separate top-level `struck` entry with its own source, asset,
+cloth, canvas, materials and resources. It has no animation. If the deployed
+command is `spencer`, the static command is `spencer_struck`.
 
 ## 4. Implement the asset baker
 
-A new kind needs code on both sides of the binary format. Keep the order of
-[Python KINDS](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/rendering.py)
-and
-[C# BakeKind](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/src/Utils/BakedMeshResource.cs)
-identical. Append new kinds in matching positions, including the struck kind
-when present. Reordering existing entries changes how existing meshes decode.
+**First check whether you can reuse a kind.** If an existing extractor can read
+the new scene and the matching serializer produces all the sections your C#
+reader needs, reuse that `kind`. Set a unique `command` on the new family so
+both families can expose cut A. For example, `kind: staysail` and
+`command: another_stay` reuse the grid implementation and expose
+`./mss bake another_stay`. The
+[shared-kind test](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tests/PythonChecks/test_bake_catalog.py)
+covers both deployed and struck command resolution. Continue with runtime
+registration even if the bake needs no new Python.
 
-1. Extend `catalog.validate` with the panel, channel, sample count, stage and
-   route constraints your reader depends on. An unknown animated kind reaches
-   the static-asset check. The
-   [CLI](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/cli.py)
-   already derives bake commands and cut choices from the catalog.
-2. Add `tools/assets/<kind>/collect.py` with `collect(*, definition)`. Resolve
-   scene names, evaluate poses, validate topology and attachments, and return
-   parts, UVs, poses, transforms, palette and measurements.
-   [Extraction](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/extract.py)
-   serializes Blender vectors, quaternions and matrix columns to temporary JSON.
-   Keep Blender imports out of the host-side baker.
-3. For the standard deployed texture path, return `CanvasUV` and implement
-   `canvas.py` with `export(definition, uv, path)`. The two existing grid kinds
-   take a separate branch in `extract.py`. A new grid kind must explicitly
-   select that branch or provide its own exporter. The
-   [runner](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/runner.py)
-   expects a PNG for every sail bake.
-4. Implement `bake(*, data, definition)` in `bake.py` using
-   [Writer](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/rendering.py).
-   Write named sections with stable types and counts and return
-   `writer.finish()`. For example,
-   [the Spencer writer](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/spencer/bake.py)
-   stores the attachment vector as `reef` and the first set of hank positions as
-   `ReefPoses.0.Hanks`. Mirror spelling and capitalization in C#.
-5. For a shared struck model, add the sibling
-   [struck package](https://github.com/sum-rock/MoreSailwindSails/tree/f95bfb0bb48e051993e63ced37f33e28282e430f/tools/assets/spencer_struck)
-   with its own collector, writer and `canvas.export(definition, path)`. Give
-   the reader enough information to place the bundle and join it to the last
-   animated pose.
+For a new kind, work backwards from the fields your C# reader needs. Keep the
+[asset model](Asset-pipeline#the-asset-model) as the interface between the two
+Python environments.
+
+1. **Define the extraction contract.** Under
+   `tools/assets/extraction/families/<package>/` add a `validation.py` with a
+   `Validator(DefinitionValidator)` class implementing `validated()`. Check the
+   required scene roles, panel layout and channels without importing Blender.
+   See
+   [Spencer's definition validator](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/spencer/validation.py).
+2. **Register the extractor.** In
+   [ExtractorFactory.families](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/extractor_factory.py)
+   map the kind to the package and class name. The factory imports
+   `<package>_extractor.py`. Inherit from
+   [BaseExtractor](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/base_extractor.py),
+   override `collect_cloth()`, `collect_hardware()` or `collect()` as needed,
+   and use `super().collect()` for the common assembly pass. The inherited
+   `extract()` packages the result as an `Asset`. Check live modifiers, topology
+   and attachment alignment while Blender can evaluate them.
+3. **Supply the PNG.** The
+   [Blender entry point](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/extract.py)
+   uses the grid exporter for an animated main grid with top-level `UV`. Other
+   deployed extractors provide `CanvasUV` and a family `canvas.py` with
+   `export(definition, uv, path)`. Use `struck_canvas.py` with
+   `export(definition, path)` for a static assembly.
+4. **Register the serializer.** Under
+   `tools/assets/serializer/families/<package>/` implement a
+   [BaseSerializer](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/base_serializer.py)
+   subclass, set its `kind` and add it to
+   [SerializerFactory.serializers](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/serializer_factory.py).
+   In `encode(self, writer)` use `self.asset` to emit the exact names, types and
+   counts the reader uses. For example, the
+   [Spencer serializer](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/families/spencer/spencer_serializer.py)
+   writes `reef` and `ReefPoses.0.Hanks`. The base class finishes the binary.
+5. **Register runtime checks.** Implement each check as a
+   [BaseValidator](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/validators/base_validator.py)
+   subclass. In `validated()` inspect `self.asset` and raise `ValueError` with
+   the affected role on failure. Extend `BaseSerializer.validator_types` with
+   the shared and family validator classes. See
+   [Spencer's deployed and struck validators](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/families/spencer/validators/spencer_validator.py)
+   and the [validation loop](Asset-pipeline#validate-and-serialize).
+6. **Match wire IDs.** Give a new format the same unused numeric ID in
+   [Python KINDS](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/writer/format.py)
+   and
+   [C# BakeKind](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/src/Utils/BakedMeshResource.cs).
+   Keep existing IDs stable and leave retired ID 6 unused. For a separate struck
+   model, register `<kind>_struck` in both factories and both ID mappings. Put
+   its `<package>_struck_extractor.py` and struck serializer alongside the
+   deployed implementations in their respective family directories.
 
 Bake and compare each output from the repository root. These examples use the
-existing Spencer commands. Substitute the new kind and add `--cut` for multi-cut
-families.
+existing Spencer commands. Substitute the new command and add `--cut` for
+multi-cut families.
 
 ```sh
 ./mss bake spencer
@@ -404,7 +422,7 @@ both the layout validator and the code that resolves its position.
 [Topsail Gaff family](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/TopsailGaff/Configuration/TopsailGaff.family.json),
 `rig.sheet` describes a rope. Write `rig.sheet.anchors` in the order of the
 `MainSheet` curve points. The
-[Blender exporter](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/tools/assets/gaff/rigging.py)
+[Blender exporter](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/topsail_gaff/rigging.py)
 stores each point in the local frame of `Boom` or `SheetBlock`. End the list
 with `AngleController`. The
 [runtime](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/TopsailGaff/Internal/TopsailGaffRopes.cs)
@@ -695,6 +713,11 @@ Add the family to
 Cover its sheet layout, local rope endpoints and validation before activation.
 If a native controller gains a serialized object reference, decide where that
 reference should point on the new rig before updating the expected fields.
+
+Test the serializer with a hand-built `Asset` before launching Blender. The
+[serializer tests](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tests/PythonChecks/test_asset_serializer.py)
+cover registration order, early failure and operation without YAML or Blender.
+Then check the actual scene and both output files.
 
 Extend
 [MeshLifecycleChecks](https://github.com/sum-rock/MoreSailwindSails/blob/f95bfb0bb48e051993e63ced37f33e28282e430f/tests/GeometryChecks/Utils/MeshLifecycleChecks.cs)

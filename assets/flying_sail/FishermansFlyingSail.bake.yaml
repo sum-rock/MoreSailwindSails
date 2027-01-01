@@ -1,0 +1,60 @@
+version: 3
+family: FishermansFlyingSail
+kind: flying_sail
+
+defaults:
+  restFrame: 0
+  canvas:
+    width: 1024
+    height: 1024
+  cloth:
+    main:
+      grid:
+        - 24
+        - 32
+      uv: authored
+      layer: ClothUV
+      material: canvas
+  animation:
+    sheet:
+      frames:
+        - 100
+        - 120
+        - 140
+        - 160
+        - 180
+        - 200
+    reefIn:
+      frames:
+        - 500
+        - 520
+        - 540
+        - 560
+        - 580
+        - 600
+    reefOut:
+      frames:
+        - 250
+        - 270
+        - 290
+        - 310
+        - 330
+        - 350
+  materials:
+    names:
+      canvas: Fisherman's flax canvas
+    baseNode: Flax canvas
+
+  resources:
+    - kind: object
+      role: WindCenter
+      name: WindCenter
+      type: EMPTY
+
+cuts:
+  A:
+    source: fishermans_flying_sail.blend
+    asset: FishermansFlyingSailBakedMesh
+    cloth:
+      main:
+        object: Fishermans Flying Sail

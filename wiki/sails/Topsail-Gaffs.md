@@ -43,7 +43,7 @@ from the masthead downward. The
 connects the native controls and draws additional lines and sliding hoops. The
 [family file](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/src/Sails/TopsailGaff/Configuration/TopsailGaff.family.json)
 defines the hardware and both control routes under `rig`. The
-[Blender exporter](https://github.com/sum-rock/MoreSailwindSails/blob/fb1490908d741d0f04930111dc5d9e3cae3942c7/tools/assets/gaff/rigging.py)
+[Blender exporter](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/topsail_gaff/rigging.py)
 uses `rig.sheet.anchors` to bake eight points relative to the sheet block or
 boom. The ninth anchor, `AngleController`, follows the live winch. See
 [how to author the route](Adding-a-new-sail-family#connect-the-rig-to-the-controls).
@@ -60,7 +60,7 @@ has been **taken in** from full deployment.
 
 For example, Mk.AR at 30% reef has lost the ringtail and is gathering the
 topsail. At the same setting Mk.A is already gathering the mainsail. The
-[bake manifest](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/topsail_gaff/TopsailGaff.bake.json)
+[bake manifest](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/topsail_gaff/TopsailGaff.bake.yaml)
 samples every frame of ringtail gathering to preserve the folds between spar
 poses.
 
@@ -76,10 +76,18 @@ remaining area.
 ## Assets and ownership
 
 Each cut has a Blender source, binary mesh and canvas PNG. All eight cuts share
-[one struck assembly and texture](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/topsail_gaff/TopsailGaff.bake.json).
+[one struck assembly and texture](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/topsail_gaff/TopsailGaff.bake.yaml).
 When deployment reaches 0.001 or less, the
 [cloth renderer](https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/TopsailGaff/Internal/TopsailGaffCloth.cs)
 switches to the bundled sail and lowered gaff and reuses the fully reefed pose.
+
+The
+[extractor](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/topsail_gaff/topsail_gaff_extractor.py)
+samples the panels and spars together. The
+[serializer](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/families/topsail_gaff/topsail_gaff_serializer.py)
+registers a
+[ringtail validator](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/families/topsail_gaff/validators/topsail_gaff_ringtail_validator.py)
+that checks the extra parts and strike order for AR, BR, CR and DR.
 
 Check the cut and the shared assembly separately with the
 [asset commands](MSS-command#asset-baking).

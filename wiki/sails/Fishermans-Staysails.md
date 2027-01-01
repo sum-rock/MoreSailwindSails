@@ -131,12 +131,19 @@ catalog][authoring] maps these files to mesh resource names and lists the
 animation sample frames. Blender X points aft and Z points up; the base panel
 lies at Y = 0. Edit the existing Blender assets to change their shapes.
 
-The [collector][collector] validates the 24 × 32 quad grid, applied object
-transforms, and seam-free `ClothUV` layer. Animation samples must retain the
-same topology. It evaluates the authored simulation sequentially to export sheet
-poses at frames 60, 90 and 120 and seven samples for each reef sequence. The
-first reef pose must agree with the corresponding sheet pose at all four
-corners. The [rig][rig] uses the baked UVs when fitting the panel.
+The
+[shared grid extractor](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/sail_grid.py)
+validates the 24 × 32 quad grid, applied object transforms, and seam-free
+`ClothUV` layer. Animation samples must retain the same topology. It evaluates
+the authored simulation sequentially to export sheet poses at frames 60, 90 and
+120 and seven samples for each reef sequence. The [staysail
+extractor][extractor] checks that the first reef pose agrees with the
+corresponding sheet pose at all four corners. The
+[grid validator](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/validators/grid_validator.py)
+checks the corner indices and requires 825 vertices in every pose. The
+[serializer](https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/serializer/families/staysail/staysail_serializer.py)
+writes the corner indices, foot measurements and reef fractions. The [rig][rig]
+uses the baked UVs when fitting the panel.
 
 Each asset must also contain a `WindCenter` Empty with a finite transform and
 unit scale, without a parent, animation, or constraints. Its position and
@@ -185,9 +192,9 @@ for Shipyard Expansion compatibility.
 [mk-c]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Configuration/FishermansStaysailMkC.sail.json
 [authoring]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/assets/staysails/FishermansStaysail.bake.json
-[collector]:
-  https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/tools/assets/staysail/collect.py
+  https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/assets/staysails/FishermansStaysail.bake.yaml
+[extractor]:
+  https://github.com/sum-rock/MoreSailwindSails/blob/a4eea8a718d409b4b905802c046d62a4d102ba9b/tools/assets/extraction/families/staysail/staysail_extractor.py
 [fitting]:
   https://github.com/sum-rock/MoreSailwindSails/blob/0367fa324482de2040c6b7aa217d69308dca6a3f/src/Sails/FishermansStaysail/Internal/FishermansStaysailMeshFitting.cs
 [animation]:
