@@ -23,6 +23,7 @@ namespace MoreSailwindSails
 
         internal static ManualLogSource Log { get; private set; }
         internal static bool ForceSheetFallbacks { get; private set; }
+        internal static bool ShowReefingRopes { get; private set; } = true;
         private ConfigEntry<bool> showSpritsailBadTackNotice;
         private Sails.LooseFootedSpritsail.LooseFootedSpritsailNotice spritsailNotice;
         private ConfigEntry<KeyboardShortcut> captureWinchPosition;
@@ -34,7 +35,7 @@ namespace MoreSailwindSails
         private void Awake()
         {
             Log = Logger;
-            ConfigureSheetFallbacks(config: Config);
+            ConfigureStartupSettings(config: Config);
             showSpritsailBadTackNotice = Config.Bind(
                 section: "Interface",
                 key: "ShowSpritsailBadTackNotice",
@@ -80,8 +81,16 @@ namespace MoreSailwindSails
         }
 
         // Snapshot once at startup; runtime config edits take effect after restarting the game.
-        internal static void ConfigureSheetFallbacks(ConfigFile config)
+        internal static void ConfigureStartupSettings(ConfigFile config)
         {
+            ShowReefingRopes = config
+                .Bind(
+                    section: "Appearance",
+                    key: "ShowReefingRopes",
+                    defaultValue: true,
+                    description: "Show reef nettles and pendants on Topsail Gaffs and brailing lines on Loose Footed Spritsails. Hiding these ropes leaves cringles, hoops, ties and working controls in place. Requires a game restart."
+                )
+                .Value;
             ForceSheetFallbacks = config
                 .Bind(
                     section: "Diagnostics",

@@ -8,7 +8,10 @@ namespace MoreSailwindSails.Sails.TopsailGaff
     {
         internal static Mesh ReefMesh(TopsailGaffAssetData data, SailResources resources)
         {
-            var geometry = new TopsailGaffReefGeometry(data: data);
+            var geometry = new TopsailGaffReefGeometry(
+                data: data,
+                showReefingRopes: Plugin.ShowReefingRopes
+            );
             var reef = resources.CreateMesh(name: "Gaff reef points, cringles and pendants");
             reef.vertices = geometry.Vertices;
             reef.normals = geometry.Normals;

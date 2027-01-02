@@ -10,6 +10,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         private readonly LooseFootedSpritsailRig rig;
         private readonly MastFittingSections sections = new MastFittingSections();
         private readonly Matrix4x4[] frames;
+        private readonly SpritsailRoute[] routes;
         private readonly RoutedRope[] ropes;
         private readonly LineRenderer[] lines;
         private float radius,
@@ -25,11 +26,12 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         {
             this.rig = rig;
             frames = new Matrix4x4[rig.Data.Fittings.Length];
-            ropes = new RoutedRope[rig.Data.Routes.Length];
+            routes = rig.Data.VisibleRoutes(showReefingRopes: Plugin.ShowReefingRopes);
+            ropes = new RoutedRope[routes.Length];
             lines = new LineRenderer[ropes.Length];
             for (int i = 0; i < ropes.Length; i++)
             {
-                var path = rig.Data.Routes[i];
+                var path = routes[i];
                 var obj = new GameObject(name: path.Name);
                 obj.transform.SetParent(parent: rig.Frame, worldPositionStays: false);
                 var line = lines[i] = obj.AddComponent<LineRenderer>();
@@ -53,7 +55,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 .Corner(data: rig.Data, index: rig.Data.Throat)
                 .y;
             for (int i = 0; i < lines.Length; i++)
-                lines[i].startWidth = lines[i].endWidth = rig.Data.Routes[i].Width * scale;
+                lines[i].startWidth = lines[i].endWidth = routes[i].Width * scale;
         }
 
         internal void Refresh(LooseFootedSpritsailCloth cloth)
@@ -165,7 +167,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             }
             for (int i = 0; i < ropes.Length; i++)
             {
-                var route = rig.Data.Routes[i];
+                var route = routes[i];
                 var local = ropes[i].Local;
                 local.Visible = !struck && (!route.Topsail || top);
                 if (local.Visible)

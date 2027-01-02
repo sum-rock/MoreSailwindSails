@@ -1,4 +1,5 @@
 // Builds a single skinned surface for both rows of reef gear at prefab creation.
+using System;
 using System.IO;
 using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
@@ -12,11 +13,17 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         internal readonly BoneWeight[] Weights;
         internal readonly int[] Triangles;
 
-        internal TopsailGaffReefGeometry(TopsailGaffAssetData data)
+        internal TopsailGaffReefGeometry(TopsailGaffAssetData data, bool showReefingRopes)
         {
+            var lines = showReefingRopes
+                ? data.ReefLines
+                : Array.FindAll(
+                    data.ReefLines,
+                    line => line.IsCringle(boom: data.ReefAnchors.Length)
+                );
             int count = 0,
                 segments = 0;
-            foreach (var line in data.ReefLines)
+            foreach (var line in lines)
             {
                 count += line.Count;
                 segments += line.Closed ? line.Count : line.Count - 1;
@@ -28,7 +35,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             Triangles = new int[segments * sides * 6];
             int start = 0,
                 index = 0;
-            foreach (var line in data.ReefLines)
+            foreach (var line in lines)
             {
                 var points = new Vector3[line.Count];
                 var vertices = new Vector3[line.Count * sides];
@@ -68,6 +75,25 @@ namespace MoreSailwindSails.Sails.TopsailGaff
         private const int Stride = 11;
         private readonly float[] samples;
         internal int Count => samples.Length / Stride;
+
+        // Boom turns are also closed loops. Only cringles follow the cloth alone.
+        internal bool IsCringle(int boom)
+        {
+            if (!Closed)
+                return false;
+            for (int i = 0; i < Count; i++)
+            {
+                var w = Weight(index: i);
+                if (
+                    (w.boneIndex0 == boom && w.weight0 > 0)
+                    || (w.boneIndex1 == boom && w.weight1 > 0)
+                    || (w.boneIndex2 == boom && w.weight2 > 0)
+                    || (w.boneIndex3 == boom && w.weight3 > 0)
+                )
+                    return false;
+            }
+            return true;
+        }
 
         internal TopsailGaffReefLine(float diameter, bool closed, float[] samples)
         {

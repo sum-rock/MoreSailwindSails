@@ -1,4 +1,4 @@
-// Checks startup-only sheet diagnostics using temporary BepInEx config files and resolver wiring.
+// Checks startup settings using temporary BepInEx files and verifies sheet resolver wiring.
 using System;
 using System.IO;
 using System.Linq;
@@ -18,7 +18,8 @@ internal static class SheetFallbackConfigurationChecks
             | BindingFlags.Static
             | BindingFlags.Instance;
         var plugin = assembly.GetType("MoreSailwindSails.Plugin", throwOnError: true);
-        var configure = plugin.GetMethod("ConfigureSheetFallbacks", flags);
+        var configure = plugin.GetMethod("ConfigureStartupSettings", flags);
+        var ropes = plugin.GetProperty("ShowReefingRopes", flags);
         var setting = plugin.GetProperty("ForceSheetFallbacks", flags);
         var configType = configure.GetParameters()[0].ParameterType;
         var configConstructor = configType
@@ -40,17 +41,29 @@ internal static class SheetFallbackConfigurationChecks
                 string path = Path.Combine(directory, "config.cfg");
                 File.WriteAllText(
                     path,
-                    "[Diagnostics]\n" + (value == "" ? "" : "ForceSheetFallbacks = " + value + "\n")
+                    value == ""
+                        ? ""
+                        : $"[Diagnostics]\nForceSheetFallbacks = {value}\n[Appearance]\nShowReefingRopes = {value}\n"
                 );
                 var config = configConstructor.Invoke(new object[] { path, false, null });
                 configure.Invoke(null, new[] { config });
                 bool expected = value == "true";
+                bool showRopes = value != "false";
+                Check(
+                    (bool)ropes.GetValue(null) == showRopes,
+                    "Incorrect reefing rope default or explicit value."
+                );
                 Check(
                     (bool)setting.GetValue(null) == expected,
                     "Incorrect sheet fallback default or explicit value."
                 );
                 var instance = constructor.Invoke(new object[] { null, expected });
                 configType.GetMethod("Save").Invoke(config, null);
+                Check(
+                    File.ReadAllText(path)
+                        .Contains("ShowReefingRopes = " + showRopes.ToString().ToLowerInvariant()),
+                    "Reefing rope setting must be persisted in the config."
+                );
                 Check(
                     File.ReadAllText(path)
                         .Contains(
@@ -62,11 +75,14 @@ internal static class SheetFallbackConfigurationChecks
                     path,
                     "[Diagnostics]\nForceSheetFallbacks = "
                         + (!expected).ToString().ToLowerInvariant()
+                        + "\n[Appearance]\nShowReefingRopes = "
+                        + (!showRopes).ToString().ToLowerInvariant()
                         + "\n"
                 );
                 configType.GetMethod("Reload").Invoke(config, null);
                 Check(
                     (bool)setting.GetValue(null) == expected
+                        && (bool)ropes.GetValue(null) == showRopes
                         && (bool)snapshot.GetValue(instance) == expected,
                     "Reloading live configuration must not change the startup snapshot."
                 );
@@ -79,7 +95,7 @@ internal static class SheetFallbackConfigurationChecks
         Check(
             CalledMethods(plugin.GetMethod("Awake", flags)).Any(m => m == configure)
                 && !CalledMethods(plugin.GetMethod("LateUpdate", flags)).Any(m => m == configure),
-            "Sheet configuration must be captured at startup only."
+            "Sheet and reefing rope settings must be captured at startup only."
         );
         var manager = assembly.GetType("MoreSailwindSails.Controls.WinchControls", true);
         Check(
@@ -112,7 +128,7 @@ internal static class SheetFallbackConfigurationChecks
                 "Resolver must not read live configuration."
             );
         Console.WriteLine(
-            "PASS: sheet fallback startup default/overrides, reload isolation, immutable resolver snapshot and native search gating."
+            "PASS: reefing rope and sheet fallback startup defaults/overrides, reload isolation, immutable resolver snapshot and native search gating."
         );
     }
 
