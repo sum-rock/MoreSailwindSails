@@ -45,8 +45,11 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             this.rig = rig;
             this.ropes = ropes;
             this.renderer = renderer;
-            reefBones = rig.ReefGear.bones;
-            reefOffsets = new Vector3[rig.Data.ReefAnchors.Length];
+            if (rig.ReefGear)
+            {
+                reefBones = rig.ReefGear.bones;
+                reefOffsets = new Vector3[rig.Data.ReefAnchors.Length];
+            }
             mesh = Object.Instantiate(original: renderer.sharedMesh);
             mesh.name = "Gaff instance cloth";
             mesh.MarkDynamic();
@@ -85,7 +88,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 return;
             bool struck = rig.IsStruck;
             renderer.enabled = !struck;
-            if (struck)
+            if (struck && rig.ReefGear)
                 rig.ReefGear.enabled = false;
             rig.StruckGaffSpar.gameObject.SetActive(value: struck);
             rig.GaffSpar.gameObject.SetActive(value: !struck);
@@ -231,7 +234,8 @@ namespace MoreSailwindSails.Sails.TopsailGaff
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             UpdateBounds(bounds: bounds);
-            UpdateReefGear();
+            if (rig.ReefGear)
+                UpdateReefGear();
         }
 
         // Clones share a single immutable mesh. Only cloth-local displacements

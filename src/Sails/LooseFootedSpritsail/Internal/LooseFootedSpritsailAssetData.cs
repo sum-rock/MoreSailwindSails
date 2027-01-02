@@ -1,4 +1,5 @@
 // Holds independent authored mesh parts and attachment metadata for any spritsail cut.
+using System;
 using MoreSailwindSails.Sails.Utils.LooseFooted;
 using MoreSailwindSails.Sails.Utils.Resources;
 using UnityEngine;
@@ -26,6 +27,15 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
         // Immutable visuals shared by instances of this cut.
         internal SpritsailFitting[] Fittings;
         internal SpritsailRoute[] Routes;
+
+        internal SpritsailRoute[] VisibleRoutes(bool showReefingRopes) =>
+            showReefingRopes
+                ? Routes
+                : Array.FindAll(
+                    Routes,
+                    route => !route.Name.StartsWith("Brail", StringComparison.Ordinal)
+                );
+
         internal HardwareFinish<LooseFootedSpritsailMaterial>[] Palette
         {
             get => Build.Palette;
@@ -106,6 +116,9 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
     internal struct SpritsailFitting
     {
+        internal bool IsBrailCringle =>
+            Kind == SpritsailMount.Corner && Name.StartsWith("Brail", StringComparison.Ordinal);
+
         internal string Name;
         internal SpritsailMount Kind;
         internal int Vertex;

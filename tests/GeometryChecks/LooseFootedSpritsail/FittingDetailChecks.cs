@@ -28,6 +28,21 @@ internal static class FittingDetailChecks
             )
                 throw new Exception("Struck fittings need gaskets and a stowed rail.");
             int brails = data.HasTopsail ? 4 : 3;
+            var filtered = data.VisibleRoutes(showReefingRopes: false);
+            if (
+                data.VisibleRoutes(showReefingRopes: true) != data.Routes
+                || filtered.Length != data.Routes.Length - brails
+                || !filtered.SequenceEqual(data.Routes.Where(r => !r.Name.StartsWith("Brail")))
+            )
+                throw new Exception("Hiding brails must preserve all other spritsail routes.");
+            if (
+                data.Fittings.Count(f => f.IsBrailCringle) != brails
+                || data.Fittings.Any(f => f.IsBrailCringle != f.Name.EndsWith("leech cringle"))
+                || filtered.Any(r => r.Anchors.Any(i => i >= 0 && data.Fittings[i].IsBrailCringle))
+            )
+                throw new Exception(
+                    "Only the brail leech cringles should disappear with the brails."
+                );
             if (
                 data.CanvasUV.Length != data.Sail.Vertices.Length
                 || data.CanvasUV.Any(p => !(p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1))
