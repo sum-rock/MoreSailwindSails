@@ -116,6 +116,9 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
 
     internal struct SpritsailFitting
     {
+        internal bool IsBrailCringle =>
+            Kind == SpritsailMount.Corner && Name.StartsWith("Brail", StringComparison.Ordinal);
+
         internal string Name;
         internal SpritsailMount Kind;
         internal int Vertex;

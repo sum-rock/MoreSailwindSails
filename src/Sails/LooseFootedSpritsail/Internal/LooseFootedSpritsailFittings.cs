@@ -91,6 +91,8 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
             {
                 var part = rig.Data.Fittings[i];
                 var node = rig.Fittings[i];
+                if (!node)
+                    continue;
                 bool permanent =
                     part.Kind == SpritsailMount.Collar || part.Kind == SpritsailMount.Truck;
                 bool active = permanent || (!struck && (!part.Topsail || top));

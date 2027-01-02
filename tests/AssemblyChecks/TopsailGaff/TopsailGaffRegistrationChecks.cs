@@ -28,6 +28,18 @@ internal static class TopsailGaffRegistrationChecks
         Console.WriteLine("PASS: gaff canvas uses the shared PNG loader.");
         var update = cloth.GetMethod("UpdateReefGear", instance);
         var reefCalls = CalledMethods(update).ToArray();
+        var setup = Instructions(builder).ToArray();
+        int setting = Array.FindIndex(
+            setup,
+            i => i.Operand is MethodInfo m && m.Name == "get_ShowReefingRopes"
+        );
+        int build = Array.FindIndex(setup, i => i.Operand is MethodInfo m && m.Name == "ReefMesh");
+        if (
+            setting < 0
+            || build <= setting
+            || setup[setting + 1].Code.FlowControl != System.Reflection.Emit.FlowControl.Cond_Branch
+        )
+            throw new Exception("The reefing rope setting must gate gaff reef mesh creation.");
         if (
             CalledMethods(builder).Count(m => m.Name == "ReefMesh") != 1
             || !CalledMethods(cloth.GetMethod("Render", instance)).Contains(update)

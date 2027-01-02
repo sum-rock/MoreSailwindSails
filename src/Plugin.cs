@@ -88,7 +88,7 @@ namespace MoreSailwindSails
                     section: "Appearance",
                     key: "ShowReefingRopes",
                     defaultValue: true,
-                    description: "Show reef nettles and pendants on Topsail Gaffs and brailing lines on Loose Footed Spritsails. Hiding these ropes leaves cringles, hoops, ties and working controls in place. Requires a game restart."
+                    description: "Show reef nettles and pendants on Topsail Gaffs, brailing lines on Loose Footed Spritsails, and their cringles. Hoops, ties and working controls stay in place. Requires a game restart."
                 )
                 .Value;
             ForceSheetFallbacks = config

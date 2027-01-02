@@ -6,7 +6,6 @@ using MoreSailwindSails.Boats.Rigging;
 using MoreSailwindSails.Sails.TopsailGaff;
 using MoreSailwindSails.Sails.Utils.Fitting;
 using MoreSailwindSails.Sails.Utils.Flutter;
-using MoreSailwindSails.Sails.Utils.Ropes;
 using UnityEngine;
 
 namespace MoreSailwindSails.Tests.GeometryChecks.TopsailGaff;
@@ -148,20 +147,8 @@ internal static class TopsailGaffChecks
         )
             throw new Exception("Deployed gaff UVs must stay within the canvas.");
 
-        var mesh = new TopsailGaffReefGeometry(data: data, showReefingRopes: true);
+        var mesh = new TopsailGaffReefGeometry(data: data);
         int boom = data.ReefAnchors.Length;
-        var cringles = new TopsailGaffReefGeometry(data: data, showReefingRopes: false);
-        // Each current cut has eight closed turns around the boom. The other loops are cringles.
-        var loops = data.ReefLines.Where(l => l.Closed).ToArray();
-        int expected = (loops.Length - 8) * 12 * RoutedRopeGeometry.Sides;
-        if (
-            mesh.Vertices.Length != data.ReefLines.Sum(l => l.Count) * RoutedRopeGeometry.Sides
-            || cringles.Vertices.Length != expected
-            || cringles.Triangles.Length != expected * 6
-            || cringles.Triangles.Any(i => i < 0 || i >= expected)
-            || cringles.Weights.Any(w => w.boneIndex0 == boom)
-        )
-            throw new Exception("Hiding gaff reefing ropes must keep only cloth-bound cringles.");
         if (
             data.ReefAnchors.Any(i => i < 0 || i >= data.TopsailVertexStart)
             || data.ReefLines.Count(l => l.Closed) < 16

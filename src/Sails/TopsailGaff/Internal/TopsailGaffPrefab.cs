@@ -124,21 +124,27 @@ namespace MoreSailwindSails.Sails.TopsailGaff
                 }
                 rig.Cord = finishes[TopsailGaffMaterial.Black];
                 rig.Boom = Hardware(name: "Boom", part: data.Boom, parent: rig.AssemblyRoot);
-                var reef = NewNode(name: "Reef points and pendants", parent: rig.AssemblyRoot);
-                var bones = new Transform[data.ReefAnchors.Length + 1];
-                for (int i = 0; i < data.ReefAnchors.Length; i++)
-                    bones[i] = NewNode(name: "Reef anchor " + data.ReefAnchors[i], parent: reef);
-                bones[bones.Length - 1] = rig.Boom;
-                rig.ReefGear = reef.gameObject.AddComponent<SkinnedMeshRenderer>();
-                rig.ReefGear.sharedMesh = TopsailGaffAssets.ReefMesh(
-                    data: data,
-                    resources: resources
-                );
-                rig.ReefGear.rootBone = rig.AssemblyRoot;
-                rig.ReefGear.bones = bones;
-                rig.ReefGear.quality = SkinQuality.Bone4;
-                rig.ReefGear.sharedMaterial = rig.Cord;
-                rig.ReefGear.enabled = false;
+                if (Plugin.ShowReefingRopes)
+                {
+                    var reef = NewNode(name: "Reef points and pendants", parent: rig.AssemblyRoot);
+                    var bones = new Transform[data.ReefAnchors.Length + 1];
+                    for (int i = 0; i < data.ReefAnchors.Length; i++)
+                        bones[i] = NewNode(
+                            name: "Reef anchor " + data.ReefAnchors[i],
+                            parent: reef
+                        );
+                    bones[bones.Length - 1] = rig.Boom;
+                    rig.ReefGear = reef.gameObject.AddComponent<SkinnedMeshRenderer>();
+                    rig.ReefGear.sharedMesh = TopsailGaffAssets.ReefMesh(
+                        data: data,
+                        resources: resources
+                    );
+                    rig.ReefGear.rootBone = rig.AssemblyRoot;
+                    rig.ReefGear.bones = bones;
+                    rig.ReefGear.quality = SkinQuality.Bone4;
+                    rig.ReefGear.sharedMaterial = rig.Cord;
+                    rig.ReefGear.enabled = false;
+                }
                 rig.GaffSpar = Hardware(
                     name: "Gaff",
                     part: data.GaffSpar,

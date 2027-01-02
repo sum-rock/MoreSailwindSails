@@ -36,6 +36,14 @@ internal static class FittingDetailChecks
             )
                 throw new Exception("Hiding brails must preserve all other spritsail routes.");
             if (
+                data.Fittings.Count(f => f.IsBrailCringle) != brails
+                || data.Fittings.Any(f => f.IsBrailCringle != f.Name.EndsWith("leech cringle"))
+                || filtered.Any(r => r.Anchors.Any(i => i >= 0 && data.Fittings[i].IsBrailCringle))
+            )
+                throw new Exception(
+                    "Only the brail leech cringles should disappear with the brails."
+                );
+            if (
                 data.CanvasUV.Length != data.Sail.Vertices.Length
                 || data.CanvasUV.Any(p => !(p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1))
                 || (

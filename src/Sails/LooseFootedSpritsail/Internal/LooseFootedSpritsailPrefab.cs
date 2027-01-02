@@ -167,6 +167,9 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail
                 rig.Stowed = data.Struck.Fittings.Select(Fitting).ToArray();
                 Transform Fitting(SpritsailFitting fitting)
                 {
+                    // Keep the original fitting indices used by the other rope anchors.
+                    if (!Plugin.ShowReefingRopes && fitting.IsBrailCringle)
+                        return null;
                     // Direct parenting preserves the yard's full transform under nonuniform resizing.
                     var parent = rig.Frame;
                     switch (fitting.Kind)
