@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Text;
+using HarmonyLib;
 using MoreSailwindSails.Sails.LooseFootedSpritsail;
 using MoreSailwindSails.Sails.TopsailGaff;
 using MoreSailwindSails.Sails.Utils.Definitions;
@@ -226,9 +227,20 @@ internal static class DefinitionChecks
                 $"MoreSailwindSails.Sails.{name}.Patches.{prefix}{patch}",
                 true
             );
-            var calls = CalledMethods(
-                type.GetMethod(hook, BindingFlags.NonPublic | BindingFlags.Static)
-            );
+            var handler = type.GetMethod(hook, BindingFlags.NonPublic | BindingFlags.Static);
+            if (patch == "RegistrationPatch")
+            {
+                var before = handler.GetCustomAttribute<HarmonyBefore>()?.info.before;
+                if (
+                    before == null
+                    || !before.Contains("com.nandbrew.shipyardexpansion")
+                    || !before.Contains("NatoriusG.AllSailsAllShipyards")
+                )
+                    throw new Exception(
+                        $"{name} must register before Shipyard Expansion and All Sails."
+                    );
+            }
+            var calls = CalledMethods(handler);
             if (!calls.Any(m => m.DeclaringType == typeof(SailFamily<T>) && m.Name == method))
                 throw new Exception($"Missing {name} {patch} hook.");
         }

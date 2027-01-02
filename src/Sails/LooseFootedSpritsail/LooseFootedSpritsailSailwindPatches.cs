@@ -8,8 +8,7 @@ namespace MoreSailwindSails.Sails.LooseFootedSpritsail.Patches
     internal static class SpritsailRegistrationPatch
     {
         [HarmonyPostfix]
-        [HarmonyAfter("com.nandbrew.shipyardexpansion")]
-        [HarmonyBefore("NatoriusG.AllSailsAllShipyards")]
+        [HarmonyBefore("com.nandbrew.shipyardexpansion", "NatoriusG.AllSailsAllShipyards")]
         private static void Postfix(PrefabsDirectory __instance)
         {
             SailRegistry.Spritsails.Register(directory: __instance);

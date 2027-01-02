@@ -151,17 +151,6 @@ internal static class IntegrationChecks
                 )
         )
             throw new Exception("SE plain texture handling must include spritsails.");
-        var registration = Type("Patches.SpritsailRegistrationPatch")
-            .GetMethod(name: "Postfix", bindingAttr: All);
-        if (
-            !registration
-                .GetCustomAttributes<HarmonyAfter>()
-                .Any(a => a.info.after.Contains(value: "com.nandbrew.shipyardexpansion"))
-            || !registration
-                .GetCustomAttributes<HarmonyBefore>()
-                .Any(a => a.info.before.Contains(value: "NatoriusG.AllSailsAllShipyards"))
-        )
-            throw new Exception("Spritsail registration ordering changed.");
         // Native save/load still supplies both size axes to the family-scoped scale adapter.
         var nativeSail = register
             .GetParameters()[0]
