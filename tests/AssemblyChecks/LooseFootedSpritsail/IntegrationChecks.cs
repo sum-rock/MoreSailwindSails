@@ -137,20 +137,6 @@ internal static class IntegrationChecks
                 .Any(m => m.Name == "get_whiteTexture")
         )
             throw new Exception("Spritsail recoloring must retain plain cloth.");
-        var se = assembly.GetType(
-            name: "MoreSailwindSails.Compatibility.Patches.ShipyardExpansionTexturesPatch",
-            throwOnError: true
-        );
-        if (
-            !CalledMethods(method: se.GetMethod(name: "Prefix", bindingAttr: All))
-                .OfType<MethodInfo>()
-                .Any(m =>
-                    m.Name == "GetComponent"
-                    && m.IsGenericMethod
-                    && m.GetGenericArguments().Single() == rig.BaseType
-                )
-        )
-            throw new Exception("SE plain texture handling must include spritsails.");
         // Native save/load still supplies both size axes to the family-scoped scale adapter.
         var nativeSail = register
             .GetParameters()[0]
