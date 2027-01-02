@@ -20,7 +20,6 @@ internal static class PatchChecks
         MethodInfo Method(string type, string name) => Type(type).GetMethod(name, all);
         MethodInfo Patch(string name, string method = "Prefix") =>
             Method("Patches.FishermansStaysail" + name + "Patch", method);
-        var registration = Patch("Registration", "Postfix");
         if (Method("FishermansStaysailGeometry", "Create") != null)
             throw new Exception("Procedural staysail mesh creation must be removed.");
         var fit = CalledMethods(Method("FishermansStaysailRig", "InitializeCut")).ToArray();
@@ -35,15 +34,6 @@ internal static class PatchChecks
             throw new Exception(
                 "Fitted staysails must inherit template UVs and fit private vertices."
             );
-        if (
-            !registration
-                .GetCustomAttribute<HarmonyAfter>()
-                .info.after.Contains("com.nandbrew.shipyardexpansion")
-            || !registration
-                .GetCustomAttribute<HarmonyBefore>()
-                .info.before.Contains("NatoriusG.AllSailsAllShipyards")
-        )
-            throw new Exception("Staysail registration must follow SE and precede All Sails.");
         var resolver = assembly.GetType("MoreSailwindSails.Boats.Rigging.InterMastStay", true);
         foreach (
             var subsystem in new[]

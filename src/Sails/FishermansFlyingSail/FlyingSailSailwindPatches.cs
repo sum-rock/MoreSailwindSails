@@ -316,15 +316,12 @@ namespace MoreSailwindSails.Sails.FishermansFlyingSail.Patches
         }
     }
 
-    // Registers custom prefabs from the native donor after optional SE initialization.
+    // Register before SE initializes sail components and All Sails caches the inventory.
     [HarmonyPatch(typeof(PrefabsDirectory), "Start")]
     internal static class FishermansFlyingSailRegistrationPatch
     {
-        // When installed, let SE initialize donors first. Register before
-        // All Sails captures the prefab array for its cached menu pages.
         [HarmonyPostfix]
-        [HarmonyAfter("com.nandbrew.shipyardexpansion")]
-        [HarmonyBefore("NatoriusG.AllSailsAllShipyards")]
+        [HarmonyBefore("com.nandbrew.shipyardexpansion", "NatoriusG.AllSailsAllShipyards")]
         private static void Postfix(PrefabsDirectory __instance) =>
             SailRegistry.FlyingSails.Register(directory: __instance);
     }

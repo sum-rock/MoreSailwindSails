@@ -12,8 +12,7 @@ namespace MoreSailwindSails.Sails.TopsailGaff.Patches
     internal static class TopsailGaffRegistrationPatch
     {
         [HarmonyPostfix]
-        [HarmonyAfter("com.nandbrew.shipyardexpansion")]
-        [HarmonyBefore("NatoriusG.AllSailsAllShipyards")]
+        [HarmonyBefore("com.nandbrew.shipyardexpansion", "NatoriusG.AllSailsAllShipyards")]
         private static void Postfix(PrefabsDirectory __instance)
         {
             SailRegistry.Gaffs.Register(directory: __instance);

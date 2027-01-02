@@ -8,8 +8,7 @@ namespace MoreSailwindSails.Sails.Spencer.Patches
     internal static class SpencerRegistrationPatch
     {
         [HarmonyPostfix]
-        [HarmonyAfter("com.nandbrew.shipyardexpansion")]
-        [HarmonyBefore("NatoriusG.AllSailsAllShipyards")]
+        [HarmonyBefore("com.nandbrew.shipyardexpansion", "NatoriusG.AllSailsAllShipyards")]
         private static void Postfix(PrefabsDirectory __instance)
         {
             SailRegistry.Spencers.Register(directory: __instance);
